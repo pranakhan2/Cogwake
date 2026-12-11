@@ -66,7 +66,7 @@ export const worldGenerationSettings: WorldGenerationSettings = {
   mapHeightTiles: 48,
   minimumOceanGapTiles: 4,
   smallestLandPieceTiles: 40,
-  maximumGenerationAttempts: 20,
+  maximumGenerationAttempts: 60,
   islands: [
     {
       role: 'home',
