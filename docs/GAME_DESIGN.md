@@ -1,0 +1,136 @@
+# Cogwake — Game Design
+
+*Working title. A casual steampunk transport game for iOS, Android and desktop.*
+
+## 1. Pitch
+
+You run a small railway company on an island in a brass-and-steam ocean world.
+You gather basic resources, house and feed the workers who produce them, and
+build trains, ships and (later) airships to carry goods and people to where
+they are needed. Each new island offers resources the last one lacked.
+
+The tone is relaxed. There is no money, no bankruptcy and no timer. A mistake
+only slows you down.
+
+## 2. Design pillars
+
+1. **Transport is the game.** A resource is only useful where it physically is.
+   Buildings are paid for with resources stored on the same island.
+2. **Two taps to a railway.** Drag from one station to another and the track
+   routes itself. No signals, no tile-by-tile laying.
+3. **You can see it working.** Every worker, wagon load and ship is visible.
+   When something is stuck, the player can see where.
+4. **Readable on a phone.** Landscape, large touch targets, one clear goal on
+   screen at a time.
+
+## 3. Core loop
+
+1. Place a producer on its terrain (lumber camp on forest, quarry on rock).
+2. Give it workers: build cottages, and keep them fed.
+3. Connect it: place stations, drag between them to lay a line.
+4. Goods flow to the island's depot; spend them on the next building.
+5. Reach a milestone; unlock a new building, vehicle or island.
+
+## 4. World
+
+- A tile grid drawn in 2D isometric projection, mostly ocean, with islands.
+- Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit.
+- The vertical slice has two islands, generated from a seed:
+  - **Home island** — forest, rock and fertile soil. No iron.
+  - **Iron island** — iron ore deposits, some rock, little forest, no fertile soil.
+
+## 5. Resources (vertical slice)
+
+| Resource | Made by | From | Used for |
+|---|---|---|---|
+| Wood | Lumber camp (on/next to forest) | — | Construction, smelter fuel |
+| Stone | Quarry (on/next to rock) | — | Construction |
+| Food | Farm (on fertile soil) | — | Feeding workers |
+| Iron ore | Iron mine (on ore deposit) | — | Smelting |
+| Iron | Smelter | Iron ore + wood | Construction, final milestone |
+
+Later versions extend the tree: coal, steel, brass, glass, machine parts.
+
+## 6. Buildings (vertical slice)
+
+| Building | Role |
+|---|---|
+| Depot | Island storehouse. Its contents pay for construction on that island. Home island starts with one, pre-stocked. |
+| Harbour | Coastal storehouse and ship dock. Also counts as island storage. |
+| Station | Train stop. Serves every building within its catchment radius. |
+| Cottage | Houses workers. Consumes food. |
+| Lumber camp, Quarry, Farm, Iron mine | Producers. Need workers present to produce. |
+| Smelter | Converts iron ore and wood into iron. Needs workers. |
+
+**Island storage rule:** the resources available for construction on an island
+are the combined contents of that island's depots and harbours.
+
+## 7. Workers
+
+- Each cottage houses a fixed number of workers. Each worker is a visible
+  person with one home and, once assigned, one workplace.
+- Unemployed workers are assigned automatically to the nearest reachable
+  workplace with a vacancy.
+- A worker's day: travel to work, work a shift, travel home, rest.
+- Travel: walk if the workplace is within walking distance; otherwise walk to a
+  station, ride the train, walk from the destination station. If no route
+  exists the worker cannot take that job.
+- A building produces only while workers are on site, at a rate proportional
+  to how many of its posts are filled.
+- **Food** is a pooled need per cottage: cottages draw food from a depot,
+  harbour or station within reach. Fed workers work at full speed; hungry
+  workers work at half speed. Nobody starves or leaves.
+
+## 8. Transport
+
+### Trains
+- The player places stations, then drags from one station to another. The
+  track is routed automatically over land. This creates a **line** with one
+  train that shuttles between its stops. A line can be extended to more stops.
+- Trains carry cargo and passengers together.
+- Cargo is automatic:
+  - Producer output waits at the serving station and is carried towards any
+    stop on the line that accepts it (a consumer that needs it, or a storehouse).
+  - Consumer inputs (smelter fuel, cottage food) are drawn from storehouses on
+    the line and carried to the stop that serves the consumer.
+
+### Ships
+- Drag from one harbour to another to create a **sea route** with one ship.
+- Ships are slow and carry a lot.
+- The player chooses the cargo manifest for each direction (for example:
+  outbound food and wood, return iron ore). This is a deliberate decision.
+
+### Airships (after the vertical slice)
+- Unlock mid-game. Faster, smaller hold, dock at inland mooring towers, and
+  reach islands with no harbour site.
+
+## 9. Progression (vertical slice milestone chain)
+
+1. *First timber* — store 20 wood in the depot.
+2. *A roof and a meal* — house 8 workers and keep them fed.
+3. *Iron horse* — complete a train line carrying cargo.
+4. *Set sail* — build a harbour and open a sea route to the iron island.
+5. *Foothold* — operate an iron mine on the iron island.
+6. *First pour* — store 20 iron. Completes the slice and teases airships.
+
+One milestone is shown at a time, with a progress indicator.
+
+## 10. Art direction
+
+- Steampunk: brass, copper, riveted iron, teal patina, warm cream paper, deep
+  sea blue-green. Chimneys, gears, pipes, pressure gauges, gaslight glow.
+- Flat-shaded vector art with a consistent top-left light and dark outline.
+- All art is authored as SVG so it stays crisp at any resolution and can be
+  replaced later without code changes.
+
+## 11. Controls
+
+- Drag on empty map: pan. Pinch or mouse wheel: zoom.
+- Build menu: pick a building, tap a valid tile (valid tiles are highlighted).
+- Drag station to station: lay a line. Drag harbour to harbour: sea route.
+- Tap anything: an inspection panel shows what it has, needs and is waiting for.
+
+## 12. Out of scope for the vertical slice
+
+Airships, procedural archipelagos with more than two islands, sound and music,
+save slots beyond a single autosave, localisation, monetisation, multiplayer.
