@@ -67,6 +67,7 @@ function branchDrag(game: PlaythroughGame, notes: PlayerNotes): readonly TileCoo
   }
   notes.branchDrag = drag;
   notes.rememberStation('harbourStation', end);
+  game.plannedStationTiles.push(end);
   notes.keepClear(drag);
   return drag;
 }

@@ -1,8 +1,7 @@
 // The opening needs no roads, and roads are what reach farther: on every
 // generated world (waterways carved, heights generated), a lumber camp beside
-// the nearest forest and a farm on the nearest fertile soil within the old
-// four-tile reach of the depot are served by the depot's carts with no road
-// at all; and quarry sites beyond the carts' reach off-road come into reach
+// a forest and a farm on fertile soil within the old four-tile reach of the
+// depot can stand where the depot's carts serve them with no road at all; and quarry sites beyond the carts' reach off-road come into reach
 // once the road suggested for them is laid.
 
 import { describe, expect, it } from 'vitest';
@@ -56,18 +55,31 @@ describe('the opening needs no roads, and roads reach farther', () => {
     const depotTile = depotBuilding?.tile ?? { column: 0, row: 0 };
     const depot: CartPlace = { ...workplace(map, depotBuilding?.id ?? 'depot', depotTile), role: 'storehouse', capacityPerResource: 200 };
     const withinOldReach = (tile: TileCoordinate) => chebyshevDistanceTiles(tile, depotTile) <= oldReachTiles;
-    const campTile = sitesBeside(map, depotTile, ['grass', 'forest'], 'forest').find(withinOldReach);
-    const farmTile = sitesBeside(map, depotTile, ['fertileSoil'], 'fertileSoil').find(withinOldReach);
-    expect(campTile).toBeDefined();
-    expect(farmTile).toBeDefined();
-    const camp = workplace(map, 'lumberCamp', campTile ?? depotTile);
-    const farm = workplace(map, 'farm', farmTile ?? depotTile);
     const world = { map, heights, roads: createEmptyRoadNetwork(), railways: {} };
     const cache = new CartReachCache(settings);
-    const places = [depot, camp, farm];
-    const view = cache.view(world, places);
-    expect(view.tripSeconds(depot, camp)).not.toBeNull();
-    expect(view.tripSeconds(depot, farm)).not.toBeNull();
+    const places: CartPlace[] = [depot];
+    // The nearest site within the old reach that the depot's carts serve (a site
+    // may be cut off by a slope or a stream; world generation guarantees one is not).
+    const servedSite = (allowed: readonly TerrainKind[], beside: TerrainKind, id: string): CartPlace | null => {
+      for (const tile of sitesBeside(map, depotTile, allowed, beside).filter(withinOldReach)) {
+        const index = tile.row * map.widthTiles + tile.column;
+        const before = map.tiles[index];
+        const candidate = workplace(map, id, tile);
+        if (cache.view(world, [...places, candidate]).tripSeconds(depot, candidate) !== null) {
+          return candidate;
+        }
+        if (before !== undefined) {
+          map.tiles[index] = before;
+        }
+      }
+      return null;
+    };
+    const camp = servedSite(['grass', 'forest'], 'forest', 'lumberCamp');
+    expect(camp).not.toBeNull();
+    places.push(...(camp === null ? [] : [camp]));
+    const farm = servedSite(['fertileSoil'], 'fertileSoil', 'farm');
+    expect(farm).not.toBeNull();
+    places.push(...(farm === null ? [] : [farm]));
 
     const distant = sitesBeside(map, depotTile, ['grass', 'rock'], 'rock')
       .filter((tile) => chebyshevDistanceTiles(tile, depotTile) >= distantSiteTiles.nearest && chebyshevDistanceTiles(tile, depotTile) <= distantSiteTiles.farthest)

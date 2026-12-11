@@ -19,6 +19,7 @@ export type PlaceRole =
   | 'firstCottage'
   | 'farm'
   | 'secondCottage'
+  | 'lumberCottage'
   | 'quarry'
   | 'distantProducer'
   | 'workersCottage'

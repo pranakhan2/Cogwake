@@ -28,6 +28,7 @@ export function surveyTheLoop(notes: PlayerNotes): PlayerStep {
     notes.keepClear(plan.tiles);
     notes.rememberStation('depotStation', loopTile(plan, plan.depotStationIndex));
     notes.rememberStation('distantStation', loopTile(plan, plan.distantStationIndex));
+    game.plannedStationTiles.push(loopTile(plan, plan.depotStationIndex), loopTile(plan, plan.distantStationIndex));
     return done;
   });
 }

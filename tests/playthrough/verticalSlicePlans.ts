@@ -54,6 +54,7 @@ export function shipOreHomePlan(): PlayerStep[] {
     placePlannedStation(notes, 'distantStation'),
     waitForTrackWorks(notes, 'wait for the builders to put up the stations'),
     waitForMilestone('firstLine'),
+    whenStillShortOfWorkers(notes, 'lumberCamp', buildCottageNear(notes, 'lumberCottage', 'lumberCamp', depotTile)),
     // Iron horse
     buyTheFirstTrain(notes),
     buildDistantProducer(notes),

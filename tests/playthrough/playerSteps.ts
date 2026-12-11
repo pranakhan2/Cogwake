@@ -6,6 +6,10 @@ import { gameData, type BuildingKind, type MilestoneId, type ResourceAmounts } f
 import { type Building, type Island, isBuildingUnlocked, type TileCoordinate } from '../../src/simulation';
 import type { PlaythroughGame } from './playthroughGame';
 import { done, type PlayerStep, type StepOutcome, waitingOn } from './scriptedPlayer';
+import { cutOffTest } from './serviceGuard';
+
+/** How many of the best sites the player checks on the overlay before choosing. */
+const sitesCheckedForCutOffs = 12;
 
 export interface BuildingPlan {
   readonly kind: BuildingKind;
@@ -41,8 +45,13 @@ export function buildStep(description: string, plan: BuildingPlan): PlayerStep {
   };
 }
 
+/** The acceptable sites, best first, leaving out the best few that would cut something off (see serviceGuard). */
 function surveySites(game: PlaythroughGame, plan: BuildingPlan): TileCoordinate[] {
-  return plan.sitesBestFirst(game, game.sitesFor(plan.kind, plan.island(game)));
+  const island = plan.island(game);
+  const ranked = plan.sitesBestFirst(game, game.sitesFor(plan.kind, island));
+  const cutsOff = cutOffTest(game, island.id);
+  const safe = ranked.slice(0, sitesCheckedForCutOffs).filter((site) => !cutsOff(site));
+  return safe.length > 0 ? [...safe, ...ranked.slice(sitesCheckedForCutOffs)] : ranked;
 }
 
 interface PlacementAttempt {

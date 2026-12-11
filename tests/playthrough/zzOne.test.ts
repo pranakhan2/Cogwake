@@ -56,6 +56,7 @@ it('one seed', () => {
           }
           const mt = game.state.map.tiles[23 * game.state.map.widthTiles + 21];
           console.log('AT2123', JSON.stringify(mt), grid.cells[23 * grid.widthTiles + 21], JSON.stringify(Object.values(game.state.railways[game.homeIsland().id]!.stations).map((x) => x.tile)));
+          for (const o of Object.values(game.state.buildings)) console.log('WALK', b.id, '->', o.id, o.kind, JSON.stringify(o.tile), game.walkingSeconds(b.tile, o.tile));
           console.log('QSVC', JSON.stringify(cartServiceOf(game.state, gameData, b.id)), JSON.stringify(b.tile));
           const v = cartViewOf(game.state, gameData);
           console.log('HUBS', JSON.stringify(v.hubs.map((h) => [h.id, h.role, h.hasTrainService, JSON.stringify(h.tile), v.tripSeconds(h, v.placeById.get(b.id)!)])));

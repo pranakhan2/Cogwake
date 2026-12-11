@@ -6,6 +6,8 @@
 // Everything here goes through the simulation's public entry point, so the
 // playthrough can do no more than a human could through the interface.
 
+import type { TravelGrid } from '../../src/simulation/roads/travelGrid';
+import { gridWithPlacesAt } from './serviceGuard';
 import { gameData, type BuildingKind, type MilestoneId, type TerrainKind, type TravelPace, type WagonKind } from '../../src/game-data';
 import {
   type Building,
@@ -22,7 +24,6 @@ import {
   Simulation,
   tileAt,
   type TileCoordinate,
-  travelGridOf,
   travelReachFrom,
   type TravelReach,
 } from '../../src/simulation';
@@ -31,6 +32,9 @@ export class PlaythroughGame {
   private running: Simulation;
   private readonly reaches = new Map<string, TravelReach>();
   private reachesTick = -1;
+  private readonly grids = new Map<string, TravelGrid>();
+  /** Tiles where the player means to put a station: buildings stay off them, and site checks treat them as standing (see serviceGuard). */
+  readonly plannedStationTiles: TileCoordinate[] = [];
 
   constructor(seed: number) {
     this.running = new Simulation(createNewGame(seed));
@@ -166,12 +170,24 @@ export class PlaythroughGame {
     }
     if (this.reachesTick !== this.state.tick) {
       this.reaches.clear();
+      this.grids.clear();
       this.reachesTick = this.state.tick;
     }
     const key = `${kind}/${from.column},${from.row}`;
-    const reach = this.reaches.get(key) ?? travelReachFrom(travelGridOf(this.state, gameData, islandId), from, pace, rangeSeconds);
+    const reach = this.reaches.get(key) ?? travelReachFrom(this.plannedGrid(islandId), from, pace, rangeSeconds);
     this.reaches.set(key, reach);
     return secondsTo(reach, to);
+  }
+
+  /** The island's travel grid with the planned stations standing, as the player pictures it; one per tick. */
+  private plannedGrid(islandId: string): TravelGrid {
+    const known = this.grids.get(islandId);
+    if (known !== undefined) {
+      return known;
+    }
+    const grid = gridWithPlacesAt(this, islandId, this.plannedStationTiles);
+    this.grids.set(islandId, grid);
+    return grid;
   }
 
   private islandWithRole(role: 'home' | 'iron'): Island {
