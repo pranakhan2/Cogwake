@@ -1,5 +1,5 @@
 // A short sequence of hint cards for a brand-new player, pointing at the
-// milestone banner, the island's stores and the build button. Shown once:
+// milestone banner, the island's stores, the worker count and the build button. Shown once:
 // finishing or skipping it is remembered in localStorage.
 
 import { button, element } from '../dom/elements';
@@ -53,7 +53,17 @@ export class FirstRunHints {
       ),
     );
     this.element.hidden = false;
-    this.targets[hint.pointsAt].classList.add('is-hinted');
+    const target = this.targets[hint.pointsAt];
+    target.classList.add('is-hinted');
+    this.aimArrowAt(target);
+  }
+
+  /** The arrow sits under the middle of what the hint is about, wherever the layout put it. */
+  private aimArrowAt(target: HTMLElement): void {
+    const hintBox = this.element.getBoundingClientRect();
+    const targetBox = target.getBoundingClientRect();
+    const arrowLeft = targetBox.left + targetBox.width / 2 - hintBox.left;
+    this.element.style.setProperty('--arrow-left', `${Math.round(arrowLeft)}px`);
   }
 
   /** Ends the sequence for good. */

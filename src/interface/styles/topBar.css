@@ -63,6 +63,39 @@
   border-radius: 0;
 }
 
+/* The worker chip is a button: it opens the population overview. */
+button.worker-chip {
+  position: relative;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button.worker-chip:hover {
+  background: rgba(200, 160, 74, 0.18);
+}
+
+.worker-chip__building {
+  color: var(--brass-dark);
+}
+
+/* A small copper mark when someone is hungry or cannot reach work. */
+.worker-chip__alert {
+  position: absolute;
+  top: 0.05em;
+  right: 0.05em;
+  display: grid;
+  place-items: center;
+  width: 1.1em;
+  height: 1.1em;
+  border-radius: 50%;
+  background: var(--warning);
+  color: var(--cream-light);
+  font-size: 0.65em;
+  line-height: 1;
+}
+
 .worker-chip__counts {
   display: flex;
   flex-direction: column;

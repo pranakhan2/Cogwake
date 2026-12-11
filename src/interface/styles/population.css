@@ -1,0 +1,197 @@
+/* The population overview: one section per island with small stacked bars
+   for work, food and posts, a few figures in words, and the hitches worth a
+   look, each opening into an explanation and a one-tap step. */
+
+.modal-card.population-overview {
+  width: min(30em, 100%);
+}
+
+.population-overview__islands {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+}
+
+.population-island {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  padding-top: 0.6em;
+  border-top: 1px solid rgba(143, 109, 42, 0.35);
+}
+
+.population-island__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.population-island__name {
+  font-family: var(--heading-font);
+  font-size: 1.1em;
+}
+
+.population-island__housed {
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.population-row {
+  display: grid;
+  grid-template-columns: 7em 1fr;
+  align-items: start;
+  gap: 0.6em;
+  font-size: 0.92em;
+}
+
+.population-row__label {
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brass-dark);
+  line-height: 1.6;
+}
+
+.population-row__words {
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.stacked-bar {
+  display: flex;
+  gap: 2px;
+  height: 0.6em;
+  margin-top: 0.35em;
+  border-radius: 1em;
+  background: var(--ink-faint);
+  overflow: hidden;
+}
+
+.stacked-bar__part {
+  flex-basis: 0;
+  min-width: 0.4em;
+}
+
+.stacked-bar__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15em 0.8em;
+  margin-top: 0.25em;
+  color: var(--ink-soft);
+}
+
+.legend-item::before {
+  content: '';
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin-right: 0.3em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: baseline;
+}
+
+.is-good.stacked-bar__part,
+.legend-item.is-good::before {
+  background: var(--good);
+}
+
+.is-busy.stacked-bar__part,
+.legend-item.is-busy::before {
+  background: var(--brass);
+}
+
+.is-idle.stacked-bar__part,
+.legend-item.is-idle::before {
+  background: var(--iron);
+}
+
+.is-bad.stacked-bar__part,
+.legend-item.is-bad::before {
+  background: var(--warning);
+}
+
+.is-pending.stacked-bar__part,
+.legend-item.is-pending::before {
+  background: repeating-linear-gradient(45deg, var(--brass-light) 0 3px, var(--cream-shade) 3px 6px);
+}
+
+.population-note {
+  color: var(--ink-soft);
+  line-height: 1.4;
+}
+
+.population-note.is-good {
+  color: var(--good);
+  font-weight: 600;
+}
+
+.population-hitches {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+}
+
+.population-hitches__heading {
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--warning);
+}
+
+.hitch {
+  border-radius: 0.6em;
+  background: rgba(168, 81, 42, 0.08);
+}
+
+.hitch__toggle {
+  width: 100%;
+  min-height: var(--touch);
+  padding: 0 0.8em;
+  text-align: left;
+  font: inherit;
+  font-weight: 700;
+  color: var(--copper-dark);
+}
+
+.hitch__toggle::after {
+  content: '›';
+  float: right;
+  transition: transform 200ms var(--ease-out);
+}
+
+.hitch.is-open .hitch__toggle::after {
+  transform: rotate(90deg);
+}
+
+.hitch__detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+  padding: 0 0.8em 0.7em;
+}
+
+.hitch__explanation {
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+/* Short screens (a landscape phone): tighter rows so more fits without scrolling. */
+@media (max-height: 500px) {
+  .population-overview__islands,
+  .population-island {
+    gap: 0.3em;
+  }
+
+  .population-row {
+    font-size: 0.85em;
+  }
+
+  .hitch__toggle {
+    min-height: calc(var(--touch) - 0.4em);
+  }
+}

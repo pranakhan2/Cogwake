@@ -33,7 +33,7 @@
 
 /* The resets above use :where() so that every component class below overrides them. */
 
-:where(.game-interface) :is(h2, h3, p) {
+:where(.game-interface) :is(h2, h3, h4, p) {
   margin: 0;
 }
 

@@ -3,7 +3,7 @@
 // (open a panel, select something, show a dialog) without tapping the map.
 
 import type { BuildingKind } from '../../game-data';
-import { findPlacementRefusal, islandIdFor, type RefusalReason, type TileCoordinate } from '../../simulation';
+import { findPlacementRefusal, islandIdFor, isUnderConstruction, type RefusalReason, type TileCoordinate } from '../../simulation';
 import type { GameSession, Selection } from '../../session';
 import { refusalMessage } from '../commandFeedback';
 import type { GameInterface } from '../GameInterface';
@@ -16,8 +16,11 @@ export interface DevelopmentHandle {
   select(kind: Selection['kind'], buildingKind?: BuildingKind): boolean;
   /** Inspects the oldest (or newest) building of that kind on the island. */
   inspectBuilding(buildingKind: BuildingKind, islandRole?: 'home' | 'iron', which?: 'oldest' | 'newest'): boolean;
+  /** Inspects the first building still under construction. */
+  inspectConstructionSite(): boolean;
   openBuildMenu(): void;
   openGameMenu(): void;
+  openPopulationOverview(): void;
   askNewGame(): void;
   askDemolish(): void;
   showRefusal(reason: RefusalReason): void;
@@ -70,8 +73,14 @@ export function installDevelopmentHooks(
       interaction.select(building === undefined ? null : { kind: 'building', buildingId: building.id });
       return building !== undefined;
     },
+    inspectConstructionSite() {
+      const site = Object.values(session.state.buildings).find((candidate) => isUnderConstruction(candidate));
+      interaction.select(site === undefined ? null : { kind: 'building', buildingId: site.id });
+      return site !== undefined;
+    },
     openBuildMenu: () => gameInterface.buildMenu.open(),
     openGameMenu: () => gameInterface.gameMenu.open(),
+    openPopulationOverview: () => gameInterface.populationOverview.open(),
     askNewGame: () => document.querySelector<HTMLButtonElement>('.game-menu .menu-actions button:nth-child(2)')?.click(),
     askDemolish: () => document.querySelector<HTMLButtonElement>('[data-testid="demolish"]')?.click(),
     showRefusal: (reason) =>

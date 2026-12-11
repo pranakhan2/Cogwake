@@ -9,7 +9,7 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   depot: 'The island’s strongroom. Whatever it holds pays for new buildings.',
   harbour: 'A storehouse on the shore where ships dock. Any island can pay for one.',
   station: 'Where trains stop. Picks up from and delivers to everything nearby.',
-  cottage: 'Home for 4 workers. They fetch food from a store within a short walk.',
+  cottage: 'Beds for 4 settlers, who come once there is food within a short walk and work to do.',
   lumberCamp: 'Fells trees for wood. Goes on or beside forest.',
   quarry: 'Cuts stone. Goes on or beside rock.',
   farm: 'Grows food to keep workers cheerful. Goes on fertile soil.',

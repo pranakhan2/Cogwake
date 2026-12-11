@@ -8,7 +8,7 @@ import type { TileCoordinate } from '../world/worldState';
 import { describeLayout, type RailwayLayout, trackNeighbours, upstreamMainNeighbour } from './railwayLayout';
 import type { MainLineDirection, Railway, RailwayStationId, Train, TrainId } from './railwayState';
 import { secondsOfSteps, soloCircuit, soloRunFrom, type SoloRunOptions, type SoloStep } from './soloRun';
-import { emptyTrainWeightTonnes, trainLengthTiles, trainWeightTonnes } from './trainPhysics';
+import { emptyTrainWeightTonnes, stepSpeedTilesPerSecond, trainLengthTiles, trainWeightTonnes } from './trainPhysics';
 import { tileKey } from './tileSteps';
 
 /** The train a timing is for. */
@@ -115,38 +115,49 @@ export interface StationCall {
  */
 export function stationsAhead(railway: Railway, trainId: TrainId, settings: RailwaySettings): StationCall[] {
   const train = railway.trains[trainId];
-  const front = train?.trail.tiles[0];
-  const behindFront = train?.trail.tiles[1];
-  if (train === undefined || front === undefined || behindFront === undefined) {
+  const layout = describeLayout(railway);
+  const headingInto = train === undefined ? undefined : layout.trackTileByKey.get(tileKey(train.trail.tiles[0] ?? { column: -1, row: -1 }));
+  const comingFrom = train === undefined ? undefined : layout.trackTileByKey.get(tileKey(train.trail.tiles[1] ?? { column: -1, row: -1 }));
+  if (train === undefined || headingInto === undefined || comingFrom === undefined) {
     return [];
   }
-  const layout = describeLayout(railway);
-  const options = soloOptions(timingForTrain(train, settings), settings);
+  const timing = timingForTrain(train, settings);
+  const options = soloOptions(timing, settings);
   const circuitSteps = soloCircuit(layout, options, settings).length;
   const steps = soloRunFrom(
     layout,
-    { tile: behindFront, previous: train.trail.tiles[2] ?? null, direction: railway.mainLineDirection, runBackTiles: 0 },
+    { tile: headingInto.tile, previous: comingFrom.tile, direction: railway.mainLineDirection, runBackTiles: 0 },
     options,
     settings,
-    (_reached, _cameFrom, stepsTaken) => stepsTaken >= circuitSteps + 1,
+    (_reached, _cameFrom, stepsTaken) => stepsTaken >= circuitSteps,
   );
-  const alreadyCovered = train.trail.frontProgressTiles;
-  return callsAlong(steps, settings, alreadyCovered).filter((call) => call.distanceTiles > 1e-9);
+  const tilesToFirstCentre = 1 - train.trail.frontProgressTiles;
+  const firstStation = layout.stationByKey.get(tileKey(headingInto.tile));
+  const callsFirstTile =
+    tilesToFirstCentre > 1e-9 && firstStation !== undefined && !timing.skippedStationIds.includes(firstStation.id);
+  const firstStep: SoloStep = {
+    from: comingFrom,
+    to: headingInto,
+    turnedRoundFirst: false,
+    seconds: tilesToFirstCentre / stepSpeedTilesPerSecond(comingFrom, headingInto, timing.weightTonnes, settings.trains),
+    callsAt: callsFirstTile ? firstStation.id : null,
+  };
+  return callsAlong([firstStep, ...steps], settings, train.trail.frontProgressTiles);
 }
 
+/** Calls along the steps; the first step is already `alreadyCoveredTiles` done (its seconds are for the rest). */
 function callsAlong(steps: readonly SoloStep[], settings: RailwaySettings, alreadyCoveredTiles: number): StationCall[] {
   const calls: StationCall[] = [];
   let distanceTiles = -alreadyCoveredTiles;
   let seconds = 0;
-  steps.forEach((step, index) => {
-    const share = index === 0 ? Math.max(0, 1 - alreadyCoveredTiles) : 1;
+  for (const step of steps) {
     distanceTiles += 1;
-    seconds += step.seconds * share;
+    seconds += step.seconds;
     if (step.callsAt !== null) {
       calls.push({ stationId: step.callsAt, distanceTiles, secondsUntilArrival: seconds });
       seconds += settings.trains.stationDwellSeconds;
     }
-  });
+  }
   return calls;
 }
 

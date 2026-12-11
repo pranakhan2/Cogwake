@@ -143,3 +143,14 @@ function countsWithoutCommute(state: GameState, data: GameData, islandId: Island
     secondsPerSettler: secondsBetweenSettlersOn(state, data, islandId),
   };
 }
+
+/** Islands worth a section in the overview: any with people or buildings, the one being viewed first. */
+export function islandsWithPeopleOrBuildings(state: GameState, viewedIslandId: IslandId): IslandId[] {
+  const settled = new Set<IslandId>([
+    ...Object.values(state.workers).map((worker) => worker.islandId),
+    ...Object.values(state.buildings).map((building) => building.islandId),
+  ]);
+  return Object.keys(state.islands)
+    .filter((islandId) => settled.has(islandId))
+    .sort((first, second) => Number(second === viewedIslandId) - Number(first === viewedIslandId));
+}

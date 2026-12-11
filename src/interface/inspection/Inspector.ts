@@ -11,6 +11,8 @@ export interface Inspector {
   readonly actions: HTMLElement | null;
   /** Updates the shown values; returns false once the inspected thing no longer exists. */
   refresh(): boolean;
+  /** True once the inspected thing has changed shape (a construction site finished) and wants a fresh inspector. */
+  needsRebuilding?(): boolean;
 }
 
 export class InspectorHeading {

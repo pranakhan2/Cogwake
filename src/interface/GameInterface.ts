@@ -17,6 +17,7 @@ import { MilestoneBanner } from './parts/MilestoneBanner';
 import { MilestoneCelebration } from './parts/MilestoneCelebration';
 import { ModalLayer } from './parts/ModalLayer';
 import { ModeHintBar } from './parts/ModeHintBar';
+import { PopulationOverview } from './parts/PopulationOverview';
 import { StorageBar } from './parts/StorageBar';
 import { TimeControls } from './parts/TimeControls';
 import { ToastShelf } from './parts/ToastShelf';
@@ -40,6 +41,7 @@ export class GameInterface {
   readonly gameMenu: GameMenu;
   readonly celebration: MilestoneCelebration;
   readonly firstRunHints: FirstRunHints;
+  readonly populationOverview: PopulationOverview;
   private readonly liveParts: LivePart[];
   private readonly inspectionPanel: InspectionPanel;
   private millisecondsSinceRefresh = 0;
@@ -59,7 +61,8 @@ export class GameInterface {
     this.context = { session, modals, toasts, guide };
     this.gameMenu = new GameMenu(this.context, options.startNewGame);
 
-    const storageBar = new StorageBar(this.context);
+    this.populationOverview = new PopulationOverview(this.context);
+    const storageBar = new StorageBar(this.context, () => this.populationOverview.open());
     const milestoneBanner = new MilestoneBanner(this.context);
     const timeControls = new TimeControls(this.context, () => this.gameMenu.open());
     const inspectionPanel = new InspectionPanel(this.context);
@@ -71,8 +74,9 @@ export class GameInterface {
       milestone: milestoneBanner.element,
       storage: storageBar.element,
       buildButton: this.buildMenu.openButton,
+      workers: storageBar.workerChip,
     });
-    this.liveParts = [storageBar, milestoneBanner, timeControls, inspectionPanel, modeHintBar, this.buildMenu];
+    this.liveParts = [this.populationOverview, storageBar, milestoneBanner, timeControls, inspectionPanel, modeHintBar, this.buildMenu];
 
     this.element.append(
       element('div', 'corner corner--top-left', storageBar.element),

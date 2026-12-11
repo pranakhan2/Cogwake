@@ -166,6 +166,19 @@
   background: var(--cream-light);
 }
 
+.first-run-hint--workers {
+  left: var(--edge-left);
+  top: calc(var(--edge-top) + var(--top-row-height) + 0.8em);
+}
+
+/* The script sets --arrow-left to the worker chip's middle; clamp keeps the arrow on the card. */
+.first-run-hint--workers::after {
+  left: clamp(1em, calc(var(--arrow-left, 2em) - 0.45em), calc(100% - 2em));
+  top: -0.5em;
+  transform: rotate(225deg);
+  background: var(--cream-light);
+}
+
 .first-run-hint--buildButton {
   right: var(--edge-right);
   bottom: calc(var(--edge-bottom) + var(--touch) + 1.3em);

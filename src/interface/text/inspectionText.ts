@@ -13,7 +13,10 @@ export const workerActivityText = {
   restingAtHome: 'Resting at home',
   unemployedAtHome: 'At home, looking for work',
   atWork: 'Working a shift',
+  building: 'Lending a hand on a building site',
   walkingToWork: 'Walking to work',
+  walkingToBuild: 'Walking to a building site',
+  arrivingAsSettler: 'Newly arrived, walking to a new home',
   walkingHome: 'Walking home',
   waitingForTrainToWork: 'Waiting for a train to work',
   waitingForTrainHome: 'Waiting for a train home',
@@ -34,7 +37,7 @@ export const inspectionLabels = {
   recipe: (inputs: string, outputs: string) => (inputs === '' ? `Makes ${outputs} a batch` : `${inputs} → ${outputs}`),
   cyclesCompleted: (cycles: number) => (cycles === 1 ? '1 batch made so far' : `${cycles} batches made so far`),
   residents: 'Residents',
-  residentCount: (count: number) => (count === 1 ? '1 worker lives here' : `${count} workers live here`),
+  residentCount: (count: number) => (count === 0 ? 'Nobody lives here yet' : count === 1 ? '1 worker lives here' : `${count} workers live here`),
   catchment: 'Reach',
   servesBuildings: (radiusTiles: number, servedCount: number) =>
     `Serves ${servedCount === 1 ? '1 building' : `${servedCount} buildings`} within ${radiusTiles} tiles.`,
@@ -92,4 +95,20 @@ export const confirmationText = {
   removeSeaRouteBody: 'The ship retires, and anything in its hold goes overboard.',
   removeSeaRouteConfirm: 'Remove route',
   cancel: 'Keep it',
+} as const;
+
+/** Words for a building still under construction. */
+export const constructionText = {
+  subtitle: 'Under construction',
+  progress: 'Construction',
+  builders: 'Builders',
+  percentDone: (percent: number) => `${percent}% built`,
+  secondsToGo: (seconds: number) => `About ${seconds} seconds to go.`,
+  builderPips: (onSite: number, crew: number, most: number) =>
+    `${onSite} on site, ${crew - onSite} on the way or resting, room for ${most - crew} more.`,
+  crewAtWork: (mostBuilders: number) => `The crew is at it. Anyone without a job joins in, up to ${mostBuilders} at a time.`,
+  pioneers: "Nobody lives on this island yet, so the company's pioneers build it. Settlers come once there are beds, food and work.",
+  companyCrewAlone: 'Nobody is free to help, so the company crew works alone and slowly. A cottage brings hands that join in.',
+  givesNothingYet: 'Scaffolding gives nothing yet: no storage, homes, work or service until it is finished.',
+  demolishSite: 'Cancel and refund',
 } as const;

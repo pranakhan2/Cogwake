@@ -1,9 +1,10 @@
 // The panel beside the map that inspects whatever the player selected. It
 // swaps in the right inspector when the selection changes, steps aside while
 // the map is in another mode (so the map stays clear for laying track), and
-// closes itself when the thing inspected disappears.
+// closes itself when the thing inspected disappears. A construction site
+// gets its own inspector until it is finished.
 
-import type { BuildingId } from '../../simulation';
+import { isUnderConstruction, type BuildingId } from '../../simulation';
 import type { Selection } from '../../session';
 import { button, element, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
@@ -11,6 +12,7 @@ import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import { inspectionLabels } from '../text';
 import { BuildingInspector } from './BuildingInspector';
+import { ConstructionSiteInspector } from './ConstructionSiteInspector';
 import type { Inspector } from './Inspector';
 import { SeaRouteInspector } from './SeaRouteInspector';
 import { TileInspector } from './TileInspector';
@@ -42,6 +44,8 @@ export class InspectionPanel implements LivePart {
     setVisible(this.element, this.inspector !== null && isBrowsing);
     if (this.inspector !== null && isBrowsing && !this.inspector.refresh()) {
       this.context.session.interaction.select(null);
+    } else if (this.inspector?.needsRebuilding?.() === true) {
+      this.showSelection();
     }
   }
 
@@ -72,6 +76,11 @@ export class InspectionPanel implements LivePart {
 
   private buildingInspectorFor(buildingId: BuildingId): Inspector | null {
     const building = this.context.session.state.buildings[buildingId];
-    return building === undefined ? null : new BuildingInspector(this.context, buildingId, building);
+    if (building === undefined) {
+      return null;
+    }
+    return isUnderConstruction(building)
+      ? new ConstructionSiteInspector(this.context, buildingId, building.kind)
+      : new BuildingInspector(this.context, buildingId, building);
   }
 }

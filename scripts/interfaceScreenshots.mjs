@@ -21,6 +21,7 @@ const scenes = [
   { name: 'first-run-hint-1', world: 'fresh', act: (dev) => dev.showFirstRunHint(0) },
   { name: 'first-run-hint-2', world: 'fresh', act: (dev) => dev.showFirstRunHint(1) },
   { name: 'first-run-hint-3', world: 'fresh', act: (dev) => dev.showFirstRunHint(2) },
+  { name: 'first-run-hint-4', world: 'fresh', act: (dev) => dev.showFirstRunHint(3) },
   { name: 'build-menu-start', world: 'fresh', act: (dev) => dev.openBuildMenu() },
   { name: 'placing-building', world: 'fresh', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'lumberCamp' }) },
   // Moves the camera to the iron island, so it comes after the other fresh-world scenes.
@@ -59,6 +60,16 @@ const scenes = [
   },
   { name: 'overview', world: 'established', act: () => undefined },
   { name: 'inspect-producer', world: 'established', act: (dev) => dev.inspectBuilding('lumberCamp') },
+  { name: 'inspect-construction-site', world: 'established', act: (dev) => dev.inspectConstructionSite() },
+  { name: 'population-overview', world: 'established', act: (dev) => dev.openPopulationOverview() },
+  {
+    name: 'population-overview-hitch',
+    world: 'established',
+    act: (dev) => {
+      dev.openPopulationOverview();
+      document.querySelector('.hitch__toggle')?.click();
+    },
+  },
   { name: 'inspect-quarry', world: 'established', act: (dev) => dev.inspectBuilding('quarry') },
   { name: 'inspect-depot', world: 'established', act: (dev) => dev.inspectBuilding('depot') },
   { name: 'inspect-cottage', world: 'established', act: (dev) => dev.inspectBuilding('cottage') },

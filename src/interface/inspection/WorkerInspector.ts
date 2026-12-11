@@ -46,7 +46,7 @@ export class WorkerInspector implements Inspector {
     }
     this.homeId = worker.homeId;
     this.workplaceId = worker.workplaceId;
-    this.heading.set(inspectionLabels.workerTitle, describeWorkerActivity(worker));
+    this.heading.set(inspectionLabels.workerTitle, describeWorkerActivity(state, worker));
     setTextIfChanged(this.homeLink, buildingName(state, gameData, worker.homeId));
     const isFed = state.buildings[worker.homeId]?.housing?.residentsAreFed ?? false;
     if (isFed) {

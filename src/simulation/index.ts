@@ -23,7 +23,7 @@ export type { ConstructionPayer } from './economy/constructionPayment';
 export { buildingsServing, isStationWithTrainService } from './economy/catchment';
 export { workersOnSite, workSpeedOf } from './economy/productionSystem';
 export { isUnderConstruction, isComplete, constructionProgress } from './economy/constructionSites';
-export { constructionWorkRate, companyCrewWorkPerSecond } from './economy/constructionSystem';
+export { completeConstruction, constructionWorkRate, companyCrewWorkPerSecond } from './economy/constructionSystem';
 export { buildersOnSite, isBuilder, siteNeedsBuilders } from './population/buildingCrews';
 export { commuteSecondsOfWorkersOn, typicalCommuteSeconds } from './population/commuteEstimates';
 export {

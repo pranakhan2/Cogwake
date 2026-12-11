@@ -11,7 +11,7 @@ import { MathUtils } from 'three';
 const foundationsStart = 0.04;
 const foundationsEnd = 0.24;
 /** Height the foundations stage reveals, in tiles: a typical plinth and a little more. */
-export const foundationsHeightTiles = 0.07;
+const foundationsHeightTiles = 0.07;
 
 /** The scaffolding climbs from the ground to its full height over this stretch. */
 const scaffoldStart = 0.12;

@@ -28,6 +28,8 @@ const appearSeconds = 0.5;
 const dismantleSeconds = 0.7;
 /** The progress ring's lower edge floats this far above the top of the scaffolding. */
 const ringGapAboveScaffoldTiles = 0.1;
+/** Once the work is done the reveal lifts this far past the model's top, so nothing at its very top is cut. */
+const wellClearOfTheTopTiles = 0.5;
 /** Above the stakes and the builders' heads, while the scaffolding is still low. */
 const lowestRingTiles = 0.2;
 
@@ -104,12 +106,20 @@ export class ConstructionSite {
    * the work, but never low enough to hide the builders on a bare site.
    */
   get ringHeight(): number {
-    return Math.max(this.scaffoldHeight(), lowestRingTiles) + ringGapAboveScaffoldTiles;
+    return Math.max(this.scaffoldHeightNow, lowestRingTiles) + ringGapAboveScaffoldTiles;
   }
 
-  /** How high the scaffolding stands now, above the building's base. */
+  /**
+   * How high the scaffolding stands now, above the building's base: rising
+   * with the work, then coming down from the top once it is done.
+   */
   get scaffoldHeightNow(): number {
-    return this.scaffoldHeight();
+    const standing = scaffoldHeightAt(this.shownProgress, this.frame.height);
+    if (this.secondsSinceCompletion === null) {
+      return standing;
+    }
+    const dismantled = MathUtils.clamp(this.secondsSinceCompletion / dismantleSeconds, 0, 1);
+    return standing * (1 - dismantled * dismantled);
   }
 
   /** Turns a point in the site's own space (see ScaffoldFrame) into the world, into `out`. */
@@ -140,8 +150,9 @@ export class ConstructionSite {
     } else {
       this.shownProgress = MathUtils.damp(this.shownProgress, workDone, progressCatchUpRate, deltaSeconds);
     }
-    this.revealMaterials.revealUpTo(baseHeight + revealedHeightAt(this.shownProgress, this.frame.buildingHeight) + (this.isCompleting ? 1 : 0));
-    this.scaffoldPlane.constant = baseHeight + this.scaffoldHeight();
+    const revealedHeight = this.isCompleting ? this.frame.buildingHeight + wellClearOfTheTopTiles : revealedHeightAt(this.shownProgress, this.frame.buildingHeight);
+    this.revealMaterials.revealUpTo(baseHeight + revealedHeight);
+    this.scaffoldPlane.constant = baseHeight + this.scaffoldHeightNow;
     this.showMaterialsLeft(materialsLeftAt(this.shownProgress));
     this.ground.scale.set(1, this.groundRise(), 1);
   }
@@ -152,16 +163,6 @@ export class ConstructionSite {
     this.ground.geometry.dispose();
     this.scaffold.geometry.dispose();
     this.scaffoldMaterial.dispose();
-  }
-
-  /** While the work goes on the scaffolding follows the timeline; once done, it comes down from the top. */
-  private scaffoldHeight(): number {
-    const standing = scaffoldHeightAt(this.shownProgress, this.frame.height);
-    if (this.secondsSinceCompletion === null) {
-      return standing;
-    }
-    const dismantled = MathUtils.clamp(this.secondsSinceCompletion / dismantleSeconds, 0, 1);
-    return standing * (1 - dismantled * dismantled);
   }
 
   /** The stakes spring up when the site is placed, and the cleared ground sinks back once it is done. */

@@ -4,7 +4,6 @@
 import type { QualityPreference } from '../../session';
 
 export const topBarText = {
-  workersLabel: 'Workers housed, and how many of them have a job',
   employedSuffix: ' at work',
   pause: 'Pause',
   resume: 'Resume',
@@ -72,7 +71,7 @@ export interface FirstRunHint {
   readonly body: string;
   readonly button: string;
   /** Which part of the interface the hint points at. */
-  readonly pointsAt: 'milestone' | 'buildButton' | 'storage';
+  readonly pointsAt: 'milestone' | 'buildButton' | 'storage' | 'workers';
 }
 
 export const firstRunHints: readonly FirstRunHint[] = [
@@ -87,6 +86,12 @@ export const firstRunHints: readonly FirstRunHint[] = [
     body: 'These are the island’s stores. Every new building is paid for from them, and knocking one down refunds it all.',
     button: 'Next',
     pointsAt: 'storage',
+  },
+  {
+    title: 'Hands to raise it',
+    body: 'A new building starts as scaffolding, and anyone without a job lends a hand. Settlers come to spare beds where there is food and work. Tap here to see who is doing what.',
+    button: 'Next',
+    pointsAt: 'workers',
   },
   {
     title: 'Off you go',

@@ -8,6 +8,8 @@ export const populationText = {
   open: 'Workers: tap to see who is working, building or idle',
   close: 'Close',
   housed: 'Living here',
+  workRow: 'Work',
+  foodRow: 'Food',
   housingToCome: (count: number) => `+${count} moving in soon`,
   working: 'Working',
   building: 'Building',
@@ -20,7 +22,7 @@ export const populationText = {
   commute: 'Trip to work',
   commuteSeconds: (seconds: number) => `about ${seconds} s each way`,
   nobodyCommutes: 'nobody at work yet',
-  nobodyLivesHere: 'Nobody lives here yet. A cottage brings four pairs of hands.',
+  nobodyLivesHere: 'Nobody lives here yet. Settlers come to a cottage with food in reach and work to do.',
   allWell: 'All well: everyone housed, fed and busy.',
   hitchesHeading: 'Worth a look',
   showMe: 'Show me',
@@ -28,8 +30,21 @@ export const populationText = {
   spareBeds: (count: number) => (count === 1 ? '1 spare bed' : `${count} spare beds`),
   settlersOnTheirWay: (count: number) => (count === 1 ? '1 settler walking in' : `${count} settlers walking in`),
   settlersComing: (secondsPerSettler: number) => `A newcomer about every ${secondsPerSettler} s`,
-  summaryAtWork: ' at work',
-  summaryBuilding: (count: number) => `${count} building`,
+  holdUpWords: {
+    noSpareBeds: 'No newcomers until there are spare beds',
+    noFoodInReach: 'No newcomers until there is food by the beds',
+    noWorkWaiting: 'No newcomers until there is work for them',
+  },
+  chipBuilding: (count: number) => ` · ${count} building`,
+  chipSummary: (housed: number, employed: number, building: number, jobless: number, hungry: number) =>
+    [
+      `${housed} living here, ${employed} at work`,
+      building > 0 ? `${building} building` : '',
+      jobless > 0 ? `${jobless} with no work` : '',
+      hungry > 0 ? `${hungry} hungry` : '',
+    ]
+      .filter((part) => part !== '')
+      .join(', ') + '. Tap for who is doing what.',
 
   // The figures that point at a hitch, as tappable labels.
   hungryLabel: (count: number) => `${count} hungry`,

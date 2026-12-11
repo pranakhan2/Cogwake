@@ -7,21 +7,24 @@
 // it stands quiet. Tools and effects for every site are three draw calls in
 // all, and nothing is allocated per frame.
 
-import { Group, InstancedMesh, Matrix4, Quaternion, Vector3, type BufferGeometry } from 'three';
+import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import type { Building, BuildingId, GameState, Worker, WorkerId } from '../../../simulation';
 import { workerFigure, type WorkerModel } from '../../models';
-import { ModelAssembly } from '../../models/assembly/ModelAssembly';
-import { placed } from '../../models/assembly/placement';
-import { matteMaterial, palette } from '../../models/materials';
-import { createBevelledBoxGeometry } from '../../models/parts/bevelledBox';
-import { createRodGeometry } from '../../models/parts/basicSolids';
+import { createCarriedPlankGeometry, createHammerGeometry, hammerLengthTiles } from '../../models/construction/builderTools';
+import { matteMaterial } from '../../models/materials';
 import { chooseBuilderStation, createBuilderStation, type BuilderStation } from './builderStations';
 import type { ConstructionSite } from './ConstructionSite';
 import { WorkSparks } from './WorkSparks';
 
 /** Only every so many hammer blows throws sparks, so the site twinkles rather than fizzes. */
 const blowsPerSpark = 3;
-const hammerLengthTiles = 0.04;
+/** A carried plank rests in both hands, a little below the shoulders and out in front. */
+const carriedPlankBelowShouldersTiles = 0.018;
+const carriedPlankReachTiles = 0.04;
+/** The hammering hand hangs just outside the shoulder (see the worker model's arm). */
+const handOutsideShoulderTiles = 0.004;
+/** Sawdust puffs up from just above the ground where a load is set down. */
+const sawdustHeightTiles = 0.02;
 const toolCapacity = 64;
 const upwards = new Vector3(0, 1, 0);
 const sideways = new Vector3(1, 0, 0);
@@ -35,7 +38,7 @@ export class ConstructionCrews {
   readonly object = new Group();
   private readonly sparks = new WorkSparks();
   private readonly hammers = new InstancedMesh(createHammerGeometry(), matteMaterial, toolCapacity);
-  private readonly planks = new InstancedMesh(createPlankGeometry(), matteMaterial, toolCapacity);
+  private readonly planks = new InstancedMesh(createCarriedPlankGeometry(), matteMaterial, toolCapacity);
   private readonly placeOf = new Map<WorkerId, CrewPlace>();
   private readonly placePool: CrewPlace[] = [];
   private readonly strikesSeen = new Map<WorkerId, number>();
@@ -97,7 +100,7 @@ export class ConstructionCrews {
       target.y = Math.max(this.groundHeightAt(target.x, target.z), 0);
     }
     if (station.hasJustSetDownLoad) {
-      this.sparks.puffAt(target.x, target.y + 0.02, target.z);
+      this.sparks.puffAt(target.x, target.y + sawdustHeightTiles, target.z);
     }
     return station;
   }
@@ -114,7 +117,7 @@ export class ConstructionCrews {
     const figure = model.object;
     this.turn.setFromAxisAngle(upwards, figure.rotation.y);
     if (station.armWork === 'carrying') {
-      this.offset.set(0, workerFigure.shoulderHeight - 0.018, 0.04).applyQuaternion(this.turn).add(figure.position);
+      this.offset.set(0, workerFigure.shoulderHeight - carriedPlankBelowShouldersTiles, carriedPlankReachTiles).applyQuaternion(this.turn).add(figure.position);
       this.addTool(this.planks, this.offset, this.turn);
       return;
     }
@@ -124,16 +127,15 @@ export class ConstructionCrews {
     // The hammer carries on straight out of the raised arm, its head across the end.
     const raised = model.hammerArmRaisedRadians();
     this.armTurn.setFromAxisAngle(sideways, -raised).premultiply(this.turn);
-    this.offset.set(workerFigure.shoulderSideways + 0.004, workerFigure.shoulderHeight, 0).applyQuaternion(this.turn).add(figure.position);
+    this.offset.set(workerFigure.shoulderSideways + handOutsideShoulderTiles, workerFigure.shoulderHeight, 0).applyQuaternion(this.turn).add(figure.position);
     this.addTool(this.hammers, this.offset, this.armTurn);
     this.throwSparkOnBlow(worker.id, model.strikesLanded());
   }
 
   /** Call after every builder is placed. */
   endFrame(deltaSeconds: number): void {
-    for (const tools of [this.hammers, this.planks]) {
-      tools.instanceMatrix.needsUpdate = true;
-    }
+    this.hammers.instanceMatrix.needsUpdate = true;
+    this.planks.instanceMatrix.needsUpdate = true;
     this.sparks.advance(deltaSeconds);
   }
 
@@ -184,24 +186,4 @@ export class ConstructionCrews {
 /** On site: the simulation counts a builder's work only while they are at work at the site. */
 function isOnSite(worker: Worker, site: Building): boolean {
   return worker.workplaceId === site.id && worker.activity.kind === 'atWork';
-}
-
-/**
- * A small hammer for a figure whose shoulder is at the origin with the arm
- * hanging down along -y: the grip is at the hand, the handle carries on
- * along the arm and the head lies across its end.
- */
-function createHammerGeometry(): BufferGeometry {
-  const hammer = new ModelAssembly({ seed: 5 });
-  const gripBelowHand = workerFigure.armReach - 0.004;
-  hammer.add(createRodGeometry([0, -gripBelowHand, 0], [0, -gripBelowHand - hammerLengthTiles, 0], 0.0028, 4), palette.timberLight);
-  hammer.add(placed(createBevelledBoxGeometry({ width: 0.009, height: 0.009, depth: 0.024 }, 0), { at: [0, -gripBelowHand - hammerLengthTiles - 0.004, 0] }), palette.iron);
-  return hammer.buildSingleMesh('hammer').geometry;
-}
-
-/** A plank carried crosswise in both arms, centred on the origin. */
-function createPlankGeometry(): BufferGeometry {
-  const plank = new ModelAssembly({ seed: 6 });
-  plank.add(placed(createBevelledBoxGeometry({ width: 0.15, height: 0.011, depth: 0.03 }, 0), { at: [0, 0, 0], turn: [0, 0.08, 0] }), palette.timberLight);
-  return plank.buildSingleMesh('carried plank').geometry;
 }

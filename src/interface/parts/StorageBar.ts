@@ -1,11 +1,13 @@
 // The top-left panel: what the viewed island's storehouses hold, one chip
-// per resource with its icon and a rolling count, and the island's workers
-// (housed, and how many of them have a job).
+// per resource with its icon and a rolling count, and the island's workers:
+// everyone living there, how many are at work and building, and a mark when
+// someone is hungry or idle. The worker chip is a button that opens the
+// population overview.
 
 import type { ResourceKind } from '../../game-data';
 import { resourceIconUrl, workerIconUrl } from '../art';
 import { AnimatedCount } from '../dom/AnimatedCount';
-import { element, iconImage, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
+import { button, element, iconImage, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import { KeyedList, type KeyedRow } from '../dom/KeyedList';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
@@ -13,10 +15,10 @@ import {
   islandName,
   storageBarContents,
   viewedIslandId,
-  workerCountsOn,
   type StoredResource,
 } from '../queries/islandOverview';
-import { storageBarText, topBarText } from '../text';
+import { joblessCount, populationFiguresOf } from '../queries/population';
+import { populationText, storageBarText, topBarText } from '../text';
 
 export class StorageBar implements LivePart {
   readonly element = element('div', 'panel storage-bar');
@@ -24,14 +26,21 @@ export class StorageBar implements LivePart {
   private readonly resourceChips: KeyedList<StoredResource>;
   private readonly housedCount = new AnimatedCount();
   private readonly employedCount = new AnimatedCount();
+  private readonly buildingCount = element('span', 'worker-chip__building');
+  private readonly alertMark = element('span', 'worker-chip__alert', '!');
+  readonly workerChip: HTMLButtonElement;
 
-  constructor(private readonly context: InterfaceContext) {
+  constructor(
+    private readonly context: InterfaceContext,
+    openPopulationOverview: () => void,
+  ) {
     shieldMapFromPointerEvents(this.element);
     const chipRow = element('div', 'storage-bar__chips');
     this.resourceChips = new KeyedList(chipRow, (stored) => stored.resource, (stored) =>
       this.createResourceChip(stored.resource),
     );
-    this.element.append(this.islandLabel, element('div', 'storage-bar__row', chipRow, this.createWorkerChip()));
+    this.workerChip = this.createWorkerChip(openPopulationOverview);
+    this.element.append(this.islandLabel, element('div', 'storage-bar__row', chipRow, this.workerChip));
   }
 
   refresh(): void {
@@ -41,9 +50,15 @@ export class StorageBar implements LivePart {
     setTextIfChanged(this.islandLabel, name);
     setAttributeIfChanged(this.element, 'aria-label', topBarText.storageOf(name));
     this.resourceChips.update(storageBarContents(state, gameData, islandId));
-    const workers = workerCountsOn(state, islandId);
-    this.housedCount.set(workers.housed);
-    this.employedCount.set(workers.employed);
+    const figures = populationFiguresOf(state, gameData, islandId);
+    this.housedCount.set(figures.housed);
+    this.employedCount.set(figures.employed);
+    setTextIfChanged(this.buildingCount, figures.building > 0 ? populationText.chipBuilding(figures.building) : '');
+    const jobless = joblessCount(figures);
+    setVisible(this.alertMark, figures.hungry > 0 || figures.joblessNothingInReach > 0);
+    const summary = populationText.chipSummary(figures.housed, figures.employed, figures.building, jobless, figures.hungry);
+    setAttributeIfChanged(this.workerChip, 'aria-label', summary);
+    setAttributeIfChanged(this.workerChip, 'title', summary);
   }
 
   private createResourceChip(resource: ResourceKind): KeyedRow<StoredResource> {
@@ -68,19 +83,22 @@ export class StorageBar implements LivePart {
     };
   }
 
-  private createWorkerChip(): HTMLElement {
-    const chip = element(
-      'div',
+  private createWorkerChip(openPopulationOverview: () => void): HTMLButtonElement {
+    const chip = button(
       'resource-chip worker-chip',
-      iconImage(workerIconUrl, 'resource-chip__icon'),
-      element(
-        'span',
-        'worker-chip__counts',
-        this.housedCount.element,
-        element('span', 'worker-chip__employed', this.employedCount.element, topBarText.employedSuffix),
-      ),
+      [
+        iconImage(workerIconUrl, 'resource-chip__icon'),
+        element(
+          'span',
+          'worker-chip__counts',
+          this.housedCount.element,
+          element('span', 'worker-chip__employed', this.employedCount.element, topBarText.employedSuffix, this.buildingCount),
+        ),
+        this.alertMark,
+      ],
+      openPopulationOverview,
     );
-    chip.title = topBarText.workersLabel;
+    chip.dataset.testid = 'worker-chip';
     return chip;
   }
 }

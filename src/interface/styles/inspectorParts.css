@@ -169,3 +169,9 @@
   flex-wrap: wrap;
   gap: 0.4em;
 }
+
+/* Construction site: the time left reads first, above the progress bar. */
+.construction-time-left {
+  font-weight: 700;
+  margin-bottom: 0.35em;
+}

@@ -1,14 +1,18 @@
 // Development only: ready-made worlds that put the interface into each of
 // its states for screenshots and the smoke test, opened with
 // `?preview=fresh` or `?preview=established`. They are built through the
-// real simulation's commands; only stock and milestone completion are
-// written directly, to skip the waiting. Never autosaved.
+// real simulation's commands; only stock, milestone completion, finished
+// construction and the first residents are written directly, to skip the
+// waiting. The established world keeps one construction site with its crew
+// at work, for the site inspector. Never autosaved.
 
 import type { BuildingKind, ResourceAmounts } from '../../game-data';
 import {
+  completeConstruction,
   createNewGame,
   findPlacementRefusal,
   islandIdFor,
+  moveResidentsIn,
   Simulation,
   type Building,
   type GameState,
@@ -22,6 +26,8 @@ export type PreviewWorldName = 'fresh' | 'established';
 /** A seed the simulation's own tests use, so the generated world is known to be sound. */
 const previewSeed = 1234;
 const ticksToSettleTheEstablishedWorld = 1500;
+/** Long enough for builders to reach the deliberate construction site, short of finishing it. */
+const ticksToStartTheConstructionSite = 60;
 
 export function isPreviewWorldName(name: string | null): name is PreviewWorldName {
   return name === 'fresh' || name === 'established';
@@ -78,8 +84,15 @@ function buildEstablishedWorld(simulation: Simulation): void {
   }
   addThingsAPlayerMightGetWrong(simulation, homeId);
 
+  advanceTicks(simulation, ticksToSettleTheEstablishedWorld);
+  // Placed last and left unfinished, so the world shows a site with its crew at work.
+  placeNear(simulation, 'lumberCamp', homeId, offsetTile(depotTile, -3, -3), 'leaveUnfinished');
+  advanceTicks(simulation, ticksToStartTheConstructionSite);
+}
+
+function advanceTicks(simulation: Simulation, ticks: number): void {
   const secondsPerTick = 1 / simulation.gameData.simulation.ticksPerSecond;
-  for (let tick = 0; tick < ticksToSettleTheEstablishedWorld; tick += 1) {
+  for (let tick = 0; tick < ticks; tick += 1) {
     simulation.advance(secondsPerTick);
   }
 }
@@ -126,13 +139,31 @@ function forEachTileOnIsland(state: GameState, islandId: IslandId, visit: (tile:
   }
 }
 
-function placeAt(simulation: Simulation, kind: BuildingKind, tile: TileCoordinate): string | null {
+type Finish = 'finishAtOnce' | 'leaveUnfinished';
+
+/** Places the building; unless asked to leave it a site, finishes it and fills a cottage's beds. */
+function placeAt(simulation: Simulation, kind: BuildingKind, tile: TileCoordinate, finish: Finish = 'finishAtOnce'): string | null {
+  const { state, gameData } = simulation;
   const result = simulation.submit({ kind: 'placeBuilding', buildingKind: kind, tile });
-  return result.succeeded ? result.createdId : null;
+  const building = result.succeeded && result.createdId !== null ? state.buildings[result.createdId] : undefined;
+  if (building === undefined) {
+    return null;
+  }
+  if (finish === 'finishAtOnce') {
+    completeConstruction(state, gameData, building);
+    moveResidentsIn(state, building, gameData.buildings[kind].housing?.residentCount ?? 0);
+  }
+  return building.id;
 }
 
 /** Places the building on the valid tile nearest `near` and returns its id, or null if nowhere fits. */
-function placeNear(simulation: Simulation, kind: BuildingKind, islandId: IslandId, near: TileCoordinate): string | null {
+function placeNear(
+  simulation: Simulation,
+  kind: BuildingKind,
+  islandId: IslandId,
+  near: TileCoordinate,
+  finish: Finish = 'finishAtOnce',
+): string | null {
   const { state, gameData } = simulation;
   let best: TileCoordinate | null = null;
   let bestDistance = Infinity;
@@ -143,7 +174,7 @@ function placeNear(simulation: Simulation, kind: BuildingKind, islandId: IslandI
       bestDistance = distance;
     }
   });
-  return best === null ? null : placeAt(simulation, kind, best);
+  return best === null ? null : placeAt(simulation, kind, best, finish);
 }
 
 function firstBuildingOfKind(state: GameState, kind: BuildingKind): Building {
