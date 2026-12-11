@@ -1,12 +1,15 @@
-// The removeSeaRoute command.
-//
-// STUB for the transport developer: the signature is final, the body is not.
-// Removes a sea route and its ship; cargo aboard is lost.
+// The removeSeaRoute command: removes a sea route and its ship. Cargo aboard
+// is lost: it is at sea, bound for another island, with no storehouse to fall
+// back on.
 
 import type { GameData } from '../../game-data';
-import { type CommandResult, type RemoveSeaRouteCommand, refused } from '../commands/commandTypes';
+import { type CommandResult, type RemoveSeaRouteCommand, refused, succeeded } from '../commands/commandTypes';
 import type { GameState } from '../GameState';
 
-export function removeSeaRoute(_state: GameState, _data: GameData, _command: RemoveSeaRouteCommand): CommandResult {
-  return refused('notYetImplemented');
+export function removeSeaRoute(state: GameState, _data: GameData, command: RemoveSeaRouteCommand): CommandResult {
+  if (state.seaRoutes[command.seaRouteId] === undefined) {
+    return refused('seaRouteNotFound');
+  }
+  delete state.seaRoutes[command.seaRouteId];
+  return succeeded();
 }

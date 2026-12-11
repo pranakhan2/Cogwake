@@ -12,3 +12,6 @@ export { tileAt, allNeighboursOf, edgeNeighboursOf, chebyshevDistanceTiles } fro
 export { islandStorageTotals, storehousesOnIsland } from './economy/islandStorage';
 export { currentMilestone, unlockedBuildingKinds, isBuildingUnlocked } from './progression/unlocks';
 export { trainLinesStoppingAt, seaRoutesUsingHarbour, isTileUnderTrack } from './transport/transportQueries';
+export { trainCarPlacements, shipPlacement } from './transport/vehiclePlacement';
+export { trainRouteTiles } from './transport/trainRoute';
+export type { MapHeading, RoutePlacement } from './transport/trainRoute';

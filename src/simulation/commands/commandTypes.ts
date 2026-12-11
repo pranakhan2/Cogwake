@@ -36,7 +36,11 @@ export interface ConnectStationsCommand {
   readonly toStationId: BuildingId;
 }
 
-/** Removes the line, its track and its train. Cargo aboard is lost; passengers are set down idle. */
+/**
+ * Removes the line, its track and its train. Cargo aboard goes into the
+ * island's storehouses as far as it fits; passengers are set down idle at the
+ * nearest stop.
+ */
 export interface RemoveTrainLineCommand {
   readonly kind: 'removeTrainLine';
   readonly trainLineId: TrainLineId;
