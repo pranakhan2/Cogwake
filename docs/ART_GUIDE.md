@@ -56,7 +56,7 @@ interface GameModel {
 
 - Units: one tile is 1 unit; Y is up; the front faces `+Z`.
 - A building fits a footprint of 0.9 × 0.9 units. Typical heights: cottage 0.7,
-  depot 0.9, smelter chimney 1.6. A worker is 0.22 tall (deliberately large).
+  depot 0.9, smelter chimney 1.6. A worker is 0.15 tall, true to scale beside a cottage door.
 - A locomotive or wagon is about 0.8 long and rides with its origin on the
   rail top at its centre. A steamship is about 1.6 long with its origin at the
   waterline.
