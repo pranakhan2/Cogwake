@@ -26,7 +26,7 @@ export function railPointInTile(
   along: number,
 ): RailPoint {
   const exitStep = stepTowards(tile, exitTo) ?? reversed(stepTowards(tile, entryFrom)) ?? { column: 0, row: 1 };
-  const entryStep = stepTowards(tile, entryFrom) ?? reversed(exitStep);
+  const entryStep = stepTowards(tile, entryFrom) ?? { column: 0 - exitStep.column, row: 0 - exitStep.row };
   const isStraight = entryStep.column === -exitStep.column && entryStep.row === -exitStep.row;
   if (isStraight) {
     return {

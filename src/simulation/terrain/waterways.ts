@@ -97,7 +97,7 @@ function waterwayPath(
     return pathInland(map, island, settings, firstMouth, secondMouth, meander);
   }
   const mouth = nearestBearing(mouths, island.centreTile, bearing);
-  return pathInland(map, island, settings, mouth, inletHead(map, island, settings, mouth), meander);
+  return pathInland(map, island, settings, mouth, inletHead(island, settings, mouth), meander);
 }
 
 /** Shore tiles of the island with open sea along an edge, outside the clear area round the centre. */
@@ -111,7 +111,7 @@ function mouthCandidates(map: TileMap, island: Island, settings: WaterwaySetting
 }
 
 /** The island tile `inletLengthTiles` from the mouth towards the centre, stopping short of the clear area. */
-function inletHead(map: TileMap, island: Island, settings: WaterwaySettings, mouth: TileCoordinate): TileCoordinate {
+function inletHead(island: Island, settings: WaterwaySettings, mouth: TileCoordinate): TileCoordinate {
   const towardsCentre = Math.hypot(island.centreTile.column - mouth.column, island.centreTile.row - mouth.row);
   const reach = Math.min(settings.inletLengthTiles, towardsCentre - settings.clearanceFromCentreTiles - 1);
   const fraction = towardsCentre === 0 ? 0 : Math.max(0, reach) / towardsCentre;

@@ -8,12 +8,12 @@ import type { RailwaySettings } from '../../game-data/railway';
 import type { TileCoordinate } from '../world/worldState';
 import { cargoAboardUnits, cargoCapacityOf } from './cargoInterface';
 import { allTrackTiles, describeLayout } from './railwayLayout';
-import { type TrainForTiming } from './railwayQueries';
-import type { Railway, Train, TrackTile } from './railwayState';
-import { soloCircuit } from './soloRun';
+import type { TrainForTiming } from './railwayQueries';
+import type { Railway, Train } from './railwayState';
+import { soloCircuit, type SoloStep } from './soloRun';
 import { costOf } from './trackPlanning';
 import { trainLengthTiles } from './trainPhysics';
-import { tileKey, areEdgeNeighbours } from './tileSteps';
+import { areEdgeNeighbours } from './tileSteps';
 
 export interface TrackSummary {
   readonly trackLengthTiles: number;
@@ -74,24 +74,38 @@ export function slowestClimb(railway: Railway, timing: TrainForTiming, settings:
     settings,
   );
   let slowest: Climb | null = null;
-  let current: { from: TrackTile; to: TrackTile; lengthTiles: number; seconds: number } | null = null;
-  const finishClimb = () => {
-    if (current !== null && (slowest === null || current.seconds > slowest.seconds)) {
-      slowest = { fromTile: current.from.tile, toTile: current.to.tile, climbLevels: current.to.railLevel - current.from.railLevel, lengthTiles: current.lengthTiles, seconds: current.seconds };
-    }
-    current = null;
-  };
+  let current: Climb | null = null;
   for (const step of steps) {
-    if (step.to.railLevel > step.from.railLevel && !step.turnedRoundFirst) {
-      current = current === null
-        ? { from: step.from, to: step.to, lengthTiles: 1, seconds: step.seconds }
-        : { ...current, to: step.to, lengthTiles: current.lengthTiles + 1, seconds: current.seconds + step.seconds };
-    } else if (step.to.railLevel < step.from.railLevel || step.turnedRoundFirst) {
-      finishClimb();
+    const rise = step.to.railLevel - step.from.railLevel;
+    if (rise > 0 && !step.turnedRoundFirst) {
+      current = climbOnwards(current, step);
+    } else {
+      slowest = slowerOf(slowest, current);
+      current = null;
     }
   }
-  finishClimb();
-  return slowest;
+  return slowerOf(slowest, current);
+}
+
+function climbOnwards(climb: Climb | null, step: SoloStep): Climb {
+  const rise = step.to.railLevel - step.from.railLevel;
+  if (climb === null) {
+    return { fromTile: step.from.tile, toTile: step.to.tile, climbLevels: rise, lengthTiles: 1, seconds: step.seconds };
+  }
+  return {
+    fromTile: climb.fromTile,
+    toTile: step.to.tile,
+    climbLevels: climb.climbLevels + rise,
+    lengthTiles: climb.lengthTiles + 1,
+    seconds: climb.seconds + step.seconds,
+  };
+}
+
+function slowerOf(first: Climb | null, second: Climb | null): Climb | null {
+  if (first === null || second === null) {
+    return first ?? second;
+  }
+  return second.seconds > first.seconds ? second : first;
 }
 
 export interface TrainTimeShares {
@@ -138,9 +152,4 @@ export function railwayThroughput(railway: Railway, settings: RailwaySettings): 
     idleCargoCapacityUnits: idleNow,
     idleCargoCapacityShare: tally.cargoCapacityUnitSeconds === 0 ? 0 : 1 - tally.cargoAboardUnitSeconds / tally.cargoCapacityUnitSeconds,
   };
-}
-
-/** Lookup used by the panel to name where a station or climb is: the track tile record for a tile. */
-export function trackTileAt(railway: Railway, tile: TileCoordinate): TrackTile | null {
-  return describeLayout(railway).trackTileByKey.get(tileKey(tile)) ?? null;
 }

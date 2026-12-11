@@ -47,6 +47,17 @@ export interface TrainSettings {
   readonly referenceWagonCount: number;
 }
 
+/**
+ * What world generation promises about every island: a loop of track can be
+ * built that passes within reach of the places a railway must serve.
+ */
+export interface LoopGuaranteeSettings {
+  /** The loop passes a straight, stationable tile this close (counting diagonal steps) to each place. */
+  readonly siteReachTiles: number;
+  readonly shortestLoopTiles: number;
+  readonly longestLoopTiles: number;
+}
+
 export interface RailwaySettings {
   readonly trackCostPerTile: ResourceAmounts;
   /** Each tile of bridge over water costs this instead of ordinary track. */
@@ -69,6 +80,7 @@ export interface RailwaySettings {
   readonly buildSecondsPerTile: number;
   readonly buildSecondsPerBridgeTile: number;
   readonly trains: TrainSettings;
+  readonly loopGuarantee: LoopGuaranteeSettings;
   readonly wagons: Readonly<Record<WagonKind, WagonDefinition>>;
 }
 
@@ -85,6 +97,7 @@ export const railwaySettings: RailwaySettings = {
   longestWiggleTiles: 4,
   buildSecondsPerTile: 2,
   buildSecondsPerBridgeTile: 5,
+  loopGuarantee: { siteReachTiles: 4, shortestLoopTiles: 16, longestLoopTiles: 110 },
   trains: {
     locomotiveCost: { wood: 20, stone: 10 },
     locomotiveWeightTonnes: 12,
