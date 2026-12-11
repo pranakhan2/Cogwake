@@ -136,6 +136,32 @@
   filter: none;
 }
 
+/* A good switched on in both directions: a copper ring on both toggles, and a warning with its fix. */
+.resource-toggle.is-both-ways[aria-pressed='true'] {
+  background: linear-gradient(180deg, #c98a5e, var(--copper-dark));
+  border-color: var(--copper-dark);
+}
+
+.manifest-editor__warnings:empty {
+  display: none;
+}
+
+.manifest-editor__warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.manifest-editor__warning {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4em;
+  padding: 0.55em 0.7em;
+  border-radius: 0.6em;
+  background: rgba(168, 81, 42, 0.1);
+}
+
 /* Tile inspector */
 .tile-build-options {
   display: flex;

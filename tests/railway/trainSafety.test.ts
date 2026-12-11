@@ -8,12 +8,13 @@ import { describe, expect, it } from 'vitest';
 import { layTrack } from '../../src/simulation/railway/layTrack';
 import { findRailwayProblems } from '../../src/simulation/railway/railwayIntegrity';
 import type { Railway } from '../../src/simulation/railway/railwayState';
+import { placeStation, removeStation } from '../../src/simulation/railway/stations';
 import { removeTrack } from '../../src/simulation/railway/trackRemoval';
 import { buyTrain } from '../../src/simulation/railway/trainPurchase';
 import { advanceRailway } from '../../src/simulation/railway/trainMovement';
 import { addRandomTrains, randomRailway, tryRandomBranch, type RandomRailway } from './randomRailways';
 import { runRailway, runRailwayChecked, secondsPerTick } from './railwayRunner';
-import { at, flatGround, idIssuer, lay, path, rectangleLoop, settings } from './railwayTestGround';
+import { at, flatGround, idIssuer, lay, path, settings } from './railwayTestGround';
 
 /** Every train must cover some track in every stretch of this long. */
 const progressWindowSeconds = 150;
@@ -65,7 +66,7 @@ describe('trains never overlap, never deadlock and always keep moving', () => {
 });
 
 describe('changing the track under running trains leaves every train in a valid place', () => {
-  function runningConvoy(): { railways: Record<string, Railway>; railway: Railway; ground: ReturnType<typeof flatGround> } {
+  function runningConvoy(): { railways: Record<string, Railway>; railway: Railway; ground: ReturnType<typeof flatGround>; issueId: ReturnType<typeof idIssuer> } {
     const ground = flatGround(30, 24);
     const railways: Record<string, Railway> = {};
     const issueId = idIssuer();
@@ -74,7 +75,7 @@ describe('changing the track under running trains leaves every train in a valid 
       buyTrain(railway, ['goodsWagon', 'passengerCarriage'], settings, issueId, near);
     }
     runRailwayChecked(railway, 7);
-    return { railways, railway, ground };
+    return { railways, railway, ground, issueId };
   }
 
   it('extending the open line', () => {
@@ -95,26 +96,23 @@ describe('changing the track under running trains leaves every train in a valid 
   });
 
   it('adding a branch, then removing it while a train is up it', () => {
-    const { railways, railway, ground } = runningConvoy();
+    const { railways, railway, ground, issueId } = runningConvoy();
     lay(ground, railways, path([3, 18], [3, 3]));
     lay(ground, railways, path([14, 18], [14, 10]));
-    const issueId = idIssuer();
-    const stationResult = railway.stations;
-    expect(Object.keys(stationResult)).toHaveLength(0);
-    railway.stations['railwayStation-at-branch-end'] = { id: 'railwayStation-at-branch-end', tile: at(14, 10) };
-    let someoneOnBranch = false;
+    const branchStation = placeStation(railway, at(14, 10), settings, issueId);
+    if (!branchStation.placed) throw new Error('branch station refused');
+    let removedUnderTrain = false;
     runRailway(railway, 200, () => {
-      someoneOnBranch ||= Object.values(railway.trains).some((train) => train.branchTrip !== null && train.trail.tiles[0]?.row === 12);
-      if (someoneOnBranch && Object.keys(railway.branches).length > 0 && Object.values(railway.trains).some((train) => train.trail.tiles.some((tile) => tile.column === 14 && tile.row < 17))) {
-        delete railway.stations['railwayStation-at-branch-end'];
-        const removal = removeTrack(railway, path([14, 17], [14, 10]), settings);
-        expect(removal.removed).toBe(true);
+      const trainUpBranch = Object.values(railway.trains).some((train) => train.trail.tiles.some((tile) => tile.column === 14 && tile.row < 17));
+      if (!removedUnderTrain && trainUpBranch) {
+        removeStation(railway, branchStation.station.id, settings);
+        expect(removeTrack(railway, path([14, 17], [14, 10]), settings)).toMatchObject({ removed: true });
         expect(findRailwayProblems(railway, settings)).toEqual([]);
+        removedUnderTrain = true;
       }
     });
-    expect(someoneOnBranch).toBe(true);
+    expect(removedUnderTrain).toBe(true);
     expect(Object.keys(railway.branches)).toHaveLength(0);
-    expect(issueId('train')).toBeTruthy();
     expectSafeAndMovingFor(railway, 300);
   });
 

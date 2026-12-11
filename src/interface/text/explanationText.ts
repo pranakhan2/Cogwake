@@ -65,6 +65,10 @@ export const harbourText = {
     'Tap a good to load it. The ship takes only what is in the harbour it leaves from; chosen goods share the hold.',
   sailsEmpty: (fromName: string) => `Nothing chosen: the ship leaves ${fromName} with an empty hold.`,
   chooseCargoNow: 'Choose what the ship carries, or it sails with an empty hold.',
+  goingBothWays: (resourceName: string) => `${resourceName} is going both ways — the ship will bring it straight back.`,
+  keepOneWay: (resourceName: string, from: string, to: string) => `Carry ${resourceName.toLowerCase()} only ${from} → ${to}`,
+  goingBothWaysHitch: (resourceName: string, from: string, to: string) =>
+    `${resourceName} is going both ways, so the ship brings it straight back and ${to} keeps none. Tap to carry it only ${from} → ${to}.`,
 } as const;
 
 export const placementText = {

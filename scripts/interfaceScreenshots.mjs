@@ -141,6 +141,16 @@ const scenes = [
     },
   },
   {
+    name: 'inspect-sea-route-both-ways',
+    world: 'established',
+    act: (dev) => {
+      const route = Object.values(dev.session.state.seaRoutes)[0];
+      dev.session.submit({ kind: 'setSeaRouteManifest', seaRouteId: route.id, direction: 'outbound', resources: ['wood', 'food'] });
+      dev.session.submit({ kind: 'setSeaRouteManifest', seaRouteId: route.id, direction: 'return', resources: ['wood', 'ironOre'] });
+      dev.select('ship');
+    },
+  },
+  {
     name: 'storage-full',
     world: 'established',
     act: (dev) => {

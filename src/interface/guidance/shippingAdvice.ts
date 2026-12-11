@@ -1,9 +1,13 @@
 // Goods for an overseas island come by ship: the advice is to put them on
-// the ship's load if they are not on it, and otherwise to wait for the ship.
+// the ship's load if they are not on it, to take them off the load for the
+// way back if they are on both (the ship would bring them straight back),
+// and otherwise to wait for the ship.
 
 import type { GameData, ResourceKind } from '../../game-data';
 import { seaRoutesUsingHarbour, type GameState, type IslandId } from '../../simulation';
-import { step, waiting } from './adviceTones';
+import { directionIslandNames, manifestWithout, otherDirection } from '../queries/seaRouteManifest';
+import { harbourText } from '../text';
+import { problem, step, waiting } from './adviceTones';
 import type { Advice } from './adviceTypes';
 import { storehousesOf } from './islandFacts';
 
@@ -35,6 +39,18 @@ export function adviceToShipIn(
       direction,
       resources: [...manifest, resource],
     });
+  }
+  const backwards = otherDirection(direction);
+  if (route.manifests[backwards].includes(resource)) {
+    // Loaded both ways, the ship unloads the goods here and carries them straight back.
+    const { from, to } = directionIslandNames(state, route, direction);
+    const text = harbourText.goingBothWaysHitch(data.resources[resource].displayName, from, to);
+    return problem(
+      'goodsGoingBothWays',
+      text,
+      { kind: 'loadShip', seaRouteId: route.id, direction: backwards, resources: manifestWithout(route, backwards, resource) },
+      harbour.id,
+    );
   }
   return waiting('shipBringsSupplies', words.onItsWay);
 }

@@ -81,6 +81,7 @@ export type AdviceId =
   | 'buildProducerForShortfall'
   | 'shipBringsSupplies'
   | 'noFoodToShip'
+  | 'goodsGoingBothWays'
   | 'demolishToRecover'
   | 'waitForConstruction'
   | 'waitForSettlers'
