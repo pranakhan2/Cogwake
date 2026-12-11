@@ -69,6 +69,12 @@ Later versions extend the tree: coal, steel, brass, glass, machine parts.
 **Island storage rule:** the resources available for construction on an island
 are the combined contents of that island's depots and harbours.
 
+**Construction takes time and people.** Placing a building pays its cost and
+puts up scaffolding; the building is raised by the island's people and
+provides nothing (no storage, homes, work, food, catchment or service) until
+it is finished. A cottage goes up in roughly 20–30 seconds with a crew, a
+harbour, iron mine or smelter in about a minute. The rules are in section 13.
+
 ## 7. Workers
 
 - Each cottage houses a fixed number of workers. Each worker is a visible
@@ -84,6 +90,16 @@ are the combined contents of that island's depots and harbours.
 - **Food** is a pooled need per cottage: cottages draw food from a depot,
   harbour or station within reach. Fed workers work at full speed; hungry
   workers work at half speed. Nobody starves or leaves.
+- **Builders.** A worker with no job who can reach a construction site
+  joins its crew and builds it, keeping the same daily rhythm, travel and
+  food rules as any job; when the building is finished the crew take up its
+  posts first and the rest are free again. Workers with a job are never
+  pulled off it to build.
+- **Settlers.** A finished cottage starts empty. Settlers arrive one at a
+  time on an island that has a spare bed, food within reach of it and work
+  to do (free posts or building sites), sooner when the people already there
+  are well fed. They come ashore at the harbour, or at the depot on an
+  island without one, and walk to their new home.
 - **Pace.** Workers stroll: about 0.4 tiles a second, so passing a building
   takes a couple of seconds and a full 8-tile walk about 20 seconds. A train
   is roughly ten times faster, which is why a workplace beyond a short walk
@@ -132,8 +148,8 @@ start, so a player whose first camp lands out of the depot's reach can
 always fix it by rail. Counted goals (wood, meals, loads) count only what
 happens while that goal is on screen, so none completes the moment the
 previous one does. A competent player reaches the first pour in about
-16–22 minutes of game time; a player who only follows the goal card in about
-21–25.
+20–29 minutes of game time; a player who only follows the goal card in about
+21–30, building time and settlers' arrival included.
 
 One goal is shown at a time on the **goal card**: its title, one line about
 it, a progress bar, what it unlocks, and the foreman's advice for the next
@@ -149,7 +165,18 @@ statement of what they are waiting for:
   too thin to build what is needed). A brass gear with a "!" floats over the
   building at fault. A tap goes to the building and starts the fix; with no
   other way out it offers to demolish for a full refund.
-- **Meanwhile** — waiting on goods already on their way, with the count.
+- **Meanwhile** — waiting on goods already on their way, with the count,
+  on a crew still raising a building ("the crew is still raising the
+  cottage: about 40 seconds to go"), or on settlers coming to spare beds.
+
+The worker count in the top bar opens the **population overview**: per
+island, who is working, building or idle (and why: no free posts, or none
+within reach), who is fed or hungry, the typical trip to work, posts filled,
+empty and still being built, spare beds, settlers walking in and what holds
+more back. Each figure that points at a hitch opens into one line of
+explanation and the same one-tap step the goal card would give. The same
+balance (more posts than people, more people than posts, settlers held back)
+feeds the goal card's advice while it would otherwise only wait.
 
 The build menu shows locked buildings with a padlock and the goal that opens
 them, and marks the building the advice suggests as "Next step". A station
@@ -203,7 +230,36 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
 - **Placement:** one building per tile, never on track. "On or next to"
   means the tile or any of its eight neighbours. A harbour stands on shore
   with ocean along one of its four edges.
-- **Cottages** fill with their residents as soon as they are built.
+- **Construction.** Placing a building pays its full cost and opens a
+  construction site holding the work it needs (`constructionWorkSeconds` per
+  kind, in builder-seconds). Each second a site gains the work of the
+  island's **company crew** plus that of each builder on site, at most
+  `mostBuildersPerSite` of them, each at their work speed (half when hungry).
+  Builders are jobless workers who join the nearest reachable site that has
+  room; they are listed on the site, not given its posts, and keep the usual
+  day. A site provides nothing at all. When it is finished its builders take
+  its posts first and the rest are released. Demolishing a site refunds the
+  full cost. A link (track, sea route) to a station or harbour still under
+  scaffolding is refused until it is finished. The starting depot stands
+  complete; saves from before construction load with every building complete.
+- **Nothing is ever left unbuilt for want of people.** The company crew
+  works on every site whether or not anyone helps: slowly (the standing
+  crew) on an island where people live, briskly (the pioneer crew) on one
+  where nobody lives yet. That covers the opening, before the first
+  settlers, and the iron island, whose harbour and first buildings go up
+  before anyone can live there.
+- **Cottages start empty; settlers come.** On each island, settlers arrive
+  one at a time (every `secondsBetweenSettlers`, down to
+  `secondsBetweenSettlersWhenWellFed` as the share of fed residents rises)
+  while it has a spare bed in a finished cottage, food within reach of that
+  bed (in its pantry or a stocked depot, harbour or station a walk away), and
+  more work than jobless hands (free posts plus room on building sites).
+  With no food in reach of a spare bed nobody comes, with one exception so a
+  starving or empty island can always recover: on an island where nobody
+  lives, settlers come for a farm's free posts even with no food. They land
+  at a finished harbour, or else at a storehouse, and walk home; they are
+  ready for work on arrival. Arrivals are counted in whole settlers, so the
+  rule is deterministic.
 - **Workers stay on their home island.** Ships carry goods, not people.
 - **Demolition** refunds the full cost plus the building's stored goods into
   the island's other storehouses (what does not fit is lost). An island

@@ -22,8 +22,8 @@ src/
                    resources, terrain, buildings, vehicles, milestones.
   simulation/      Pure, deterministic game rules.
     world/         Tile grid, islands, seeded world generation.
-    economy/       Storage, production, construction costs.
-    population/    Workers, housing, food, job assignment, commuting.
+    economy/       Storage, production, construction costs and construction sites.
+    population/    Workers, housing, settlers, food, job assignment, building crews, commuting.
     transport/     Stations, track routing, train lines, sea routes, cargo.
     progression/   Milestones.
     commands/      Every player action, as a validated command.
