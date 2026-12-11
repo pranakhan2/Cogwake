@@ -16,12 +16,14 @@ const mostExtraTicksPerFrame = 40;
 export class DebugClock {
   private testingSpeed: TestingSpeedMultiplier | null = null;
   private owedTicks = 0;
-  private readonly stopListening: () => void;
+  private readonly unsubscribers: Array<() => void>;
 
   constructor(private readonly session: GameSession) {
-    this.stopListening = session.frameAdvanced.add((elapsedSeconds) => this.runExtraTicks(elapsedSeconds));
-    // Choosing a normal speed in the game's own controls ends the testing speed.
-    session.speedChanged.add(() => this.forgetTestingSpeedIfOverridden());
+    this.unsubscribers = [
+      session.frameAdvanced.add((elapsedSeconds) => this.runExtraTicks(elapsedSeconds)),
+      // Choosing 1× or 2× in the game's own controls ends the testing speed.
+      session.speedChanged.add(() => this.forgetTestingSpeedIfOverridden()),
+    ];
   }
 
   /** The speed the world is running at: a testing speed, or the session's own. */
@@ -55,7 +57,7 @@ export class DebugClock {
   }
 
   dispose(): void {
-    this.stopListening();
+    this.unsubscribers.forEach((unsubscribe) => unsubscribe());
   }
 
   private runExtraTicks(elapsedSeconds: number): void {
