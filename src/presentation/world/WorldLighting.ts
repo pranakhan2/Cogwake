@@ -1,0 +1,112 @@
+// The sun and the sky light. The sun casts soft shadows from a single shadow
+// map that is refitted every frame to the patch of ground the camera can see,
+// so shadows stay crisp at any zoom without a huge texture.
+
+import {
+  DirectionalLight,
+  HemisphereLight,
+  Matrix4,
+  PCFSoftShadowMap,
+  Plane,
+  Ray,
+  Vector2,
+  Vector3,
+  type PerspectiveCamera,
+  type Scene,
+  type WebGLRenderer,
+} from 'three';
+import { atmosphere } from './atmosphere';
+
+/** How far the sun sits from the area it lights; only the direction matters. */
+const sunDistance = 60;
+/** View rays that miss the ground (above the horizon) are cut off this far away. */
+const farthestShadowedDistance = 70;
+/** Extra room around the visible ground so things just off screen still cast shadows into view. */
+const shadowMarginTiles = 2.5;
+/** Tall things standing on the ground still need their shadows caught. */
+const tallestShadowCasterHeight = 3;
+
+export class WorldLighting {
+  readonly sun: DirectionalLight;
+  readonly skyLight: HemisphereLight;
+  private readonly groundPlane = new Plane(new Vector3(0, 1, 0), 0);
+  private readonly lightView = new Matrix4();
+
+  constructor(scene: Scene) {
+    this.sun = new DirectionalLight(atmosphere.sunColour, atmosphere.sunIntensity);
+    this.sun.castShadow = true;
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.normalBias = 0.02;
+    this.sun.shadow.radius = 3;
+    this.skyLight = new HemisphereLight(atmosphere.skyZenithColour, atmosphere.groundBounceColour, atmosphere.ambientSkyIntensity);
+    scene.add(this.sun, this.sun.target, this.skyLight);
+  }
+
+  configureRenderer(renderer: WebGLRenderer): void {
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFSoftShadowMap;
+  }
+
+  setShadowMapSize(sizePixels: number): void {
+    if (this.sun.shadow.mapSize.x === sizePixels) {
+      return;
+    }
+    this.sun.shadow.mapSize.set(sizePixels, sizePixels);
+    // The old map has the wrong size; Three.js makes a new one on the next render.
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null;
+  }
+
+  /** Fits the shadow camera around the ground the view camera sees. */
+  fitShadowsToView(camera: PerspectiveCamera): void {
+    const groundCorners = this.visibleGroundCorners(camera);
+    const centre = new Vector3();
+    groundCorners.forEach((corner) => centre.add(corner));
+    centre.divideScalar(groundCorners.length);
+
+    const sunPosition = centre.clone().addScaledVector(atmosphere.towardsSun, sunDistance);
+    this.sun.position.copy(sunPosition);
+    this.sun.target.position.copy(centre);
+    this.sun.target.updateMatrixWorld();
+    this.lightView.lookAt(sunPosition, centre, new Vector3(0, 1, 0)).setPosition(sunPosition).invert();
+
+    let minimum = new Vector2(Infinity, Infinity);
+    let maximum = new Vector2(-Infinity, -Infinity);
+    for (const corner of groundCorners) {
+      for (const height of [0, tallestShadowCasterHeight]) {
+        const inLightSpace = corner.clone().setY(height).applyMatrix4(this.lightView);
+        minimum = minimum.min(new Vector2(inLightSpace.x, inLightSpace.y));
+        maximum = maximum.max(new Vector2(inLightSpace.x, inLightSpace.y));
+      }
+    }
+    const shadowCamera = this.sun.shadow.camera;
+    const halfSize = Math.max(maximum.x - minimum.x, maximum.y - minimum.y) / 2 + shadowMarginTiles;
+    const middle = minimum.clone().add(maximum).multiplyScalar(0.5);
+    // Snap to whole shadow-map texels so shadow edges do not shimmer as the camera pans.
+    const texelSize = (halfSize * 2) / this.sun.shadow.mapSize.x;
+    middle.set(Math.round(middle.x / texelSize) * texelSize, Math.round(middle.y / texelSize) * texelSize);
+    shadowCamera.left = middle.x - halfSize;
+    shadowCamera.right = middle.x + halfSize;
+    shadowCamera.bottom = middle.y - halfSize;
+    shadowCamera.top = middle.y + halfSize;
+    shadowCamera.near = 1;
+    shadowCamera.far = sunDistance * 2 + tallestShadowCasterHeight * 4;
+    shadowCamera.updateProjectionMatrix();
+  }
+
+  private visibleGroundCorners(camera: PerspectiveCamera): Vector3[] {
+    const screenCorners = [new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1)];
+    return screenCorners.map((screenCorner) => {
+      const ray = new Ray(camera.position.clone());
+      const pointOnScreen = new Vector3(screenCorner.x, screenCorner.y, 0.5).unproject(camera);
+      ray.direction.copy(pointOnScreen.sub(camera.position).normalize());
+      const hit = ray.intersectPlane(this.groundPlane, new Vector3());
+      const distance = hit === null ? Infinity : hit.distanceTo(camera.position);
+      if (hit !== null && distance <= farthestShadowedDistance) {
+        return hit;
+      }
+      const flatDirection = ray.direction.clone().setY(0).normalize();
+      return camera.position.clone().setY(0).addScaledVector(flatDirection, farthestShadowedDistance);
+    });
+  }
+}
