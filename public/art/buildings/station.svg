@@ -1,0 +1,169 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 160" width="128" height="160">
+  <!-- Cogwake building: Station: brick booking hall with a copper roof, platform awning and a patina clock tower. Footprint centre (64,128); light from the top left. -->
+  <g stroke="#2b1d14" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Platform -->
+    <g>
+      <!-- Ground shadow -->
+      <g>
+        <path d="M67.8 101.8 L124.2 129.9 L66.6 158.7 L10.2 130.6 Z" fill="#2b1d14" fill-opacity="0.16" stroke="none"/>
+      </g>
+      <!-- stone platform -->
+      <g>
+        <path d="M120.3 128 L64 156.2 L64 152.3 L120.3 124.1 Z" fill="#675e53"/>
+        <path d="M64 156.2 L7.7 128 L7.7 124.1 L64 152.3 Z" fill="#8c8679"/>
+        <path d="M64 95.9 L120.3 124.1 L64 152.3 L7.7 124.1 Z" fill="#a59e8c"/>
+        <path d="M7.7 124.1 L64 95.9 L120.3 124.1 L120.3 128 L64 156.2 L7.7 128 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M7.7 124.1 L64 152.3 L120.3 124.1" fill="none" stroke="#e6c878" stroke-width="2"/>
+      <path d="M42.9 106.5 L99.2 134.7" fill="none" stroke="#675e53" stroke-width="0.8" stroke-opacity="0.6"/>
+      <path d="M28.8 113.5 L85.1 141.7" fill="none" stroke="#675e53" stroke-width="0.8" stroke-opacity="0.6"/>
+      <path d="M14.7 120.6 L71 148.7" fill="none" stroke="#675e53" stroke-width="0.8" stroke-opacity="0.6"/>
+    </g>
+    <!-- Booking hall -->
+    <g>
+      <!-- brick walls -->
+      <g>
+        <path d="M92.2 113.9 L70.4 124.7 L70.4 105.2 L92.2 94.4 Z" fill="#753923"/>
+        <path d="M70.4 124.7 L42.2 110.7 L42.2 91.2 L70.4 105.2 Z" fill="#a34a2c"/>
+        <path d="M64 80.3 L92.2 94.4 L70.4 105.2 L42.2 91.2 Z" fill="#b3694b"/>
+        <path d="M42.2 91.2 L64 80.3 L92.2 94.4 L92.2 113.9 L70.4 124.7 L42.2 110.7 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M42.2 93.5 L70.4 107.6 L92.2 96.7" fill="none" stroke="#f1e4c6" stroke-width="2"/>
+      <path d="M58.4 118.9 L58.4 109.1 L58.6 108.2 L59 107.6 L59.6 107.2 L60.4 107.1 L61.3 107.4 L62.2 108 L63 108.9 L63.6 109.9 L64.1 111 L64.2 112 L64.2 121.8 Z" fill="#4fa39a" stroke-width="1.5"/>
+      <path d="M58.4 115.2 L64.2 118.1" fill="none" stroke="#c8a04a" stroke-width="1.6"/>
+      <path d="M58.4 110.7 L64.2 113.5" fill="none" stroke="#c8a04a" stroke-width="1.6"/>
+      <path d="M61.3 119.5 L61.3 107.8" fill="none" stroke="#644227" stroke-width="0.8"/>
+      <circle cx="62.8" cy="115.1" r="1.2" fill="#e6c878" stroke="none"/>
+      <path d="M46 108.7 L53.6 112.6 L53.6 101.7 L46 97.8 Z" fill="#ffd27a" fill-opacity="0.3" stroke="none"/>
+      <path d="M47.2 107.8 L52.4 110.4 L52.4 102.6 L47.2 100 Z" fill="#c8a04a"/>
+      <path d="M48 107 L51.6 108.8 L51.6 103.4 L48 101.7 Z" fill="#ffd27a" stroke-width="0.75"/>
+      <path d="M49.8 107.9 L49.8 102.6" fill="none" stroke="#c8a04a" stroke-width="1.2"/>
+      <path d="M48 104.3 L51.6 106.1" fill="none" stroke="#c8a04a" stroke-width="1.2"/>
+      <path d="M76.9 117.7 L84.6 113.9 L84.6 102.9 L76.9 106.8 Z" fill="#ffd27a" fill-opacity="0.3" stroke="none"/>
+      <path d="M78.2 115.5 L83.3 112.9 L83.3 105.1 L78.2 107.7 Z" fill="#c8a04a"/>
+      <path d="M79 113.9 L82.6 112.1 L82.6 106.8 L79 108.6 Z" fill="#ffd27a" stroke-width="0.75"/>
+      <path d="M80.8 113 L80.8 107.7" fill="none" stroke="#c8a04a" stroke-width="1.2"/>
+      <path d="M79 111.2 L82.6 109.4" fill="none" stroke="#c8a04a" stroke-width="1.2"/>
+      <!-- gable walls -->
+      <g>
+        <path d="M92.2 94.4 L70.4 105.2 L81.3 85.8 Z" fill="#753923"/>
+        <path d="M70.4 105.2 L42.2 91.2 L53.1 71.7 L81.3 85.8 Z" fill="#ba7647"/>
+        <path d="M42.2 91.2 L53.1 71.7 L81.3 85.8 L92.2 94.4 L70.4 105.2 Z" fill="none" stroke-width="2"/>
+      </g>
+      <!-- roof, back slope -->
+      <g>
+        <path d="M97.3 97.7 L83.8 87 L83.8 84.7 L97.3 95.3 Z" fill="#7d3f22"/>
+        <path d="M83.8 87 L50.6 70.4 L50.6 68.1 L83.8 84.7 Z" fill="#b5653a"/>
+        <path d="M64 81 L97.3 97.7 L83.8 87 L50.6 70.4 Z" fill="#7d3f22"/>
+        <path d="M50.6 68.1 L83.8 84.7 L97.3 95.3 L97.3 97.7 L64 81 L50.6 70.4 Z" fill="none" stroke-width="2"/>
+      </g>
+      <!-- roof, front slope -->
+      <g>
+        <path d="M83.8 87 L70.4 111.1 L70.4 108.8 L83.8 84.7 Z" fill="#7d3f22"/>
+        <path d="M70.4 111.1 L37.1 94.5 L37.1 92.1 L70.4 108.8 Z" fill="#b5653a"/>
+        <path d="M50.6 68.1 L83.8 84.7 L70.4 108.8 L37.1 92.1 Z" fill="#c98d53"/>
+        <path d="M37.1 92.1 L50.6 68.1 L83.8 84.7 L83.8 87 L70.4 111.1 L37.1 94.5 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M50.6 67.7 L83.8 84.3" fill="none" stroke-width="4.5"/>
+      <path d="M50.6 67.7 L83.8 84.3" fill="none" stroke="#c8a04a" stroke-width="2"/>
+      <path d="M50.6 67.7 L83.8 84.3" fill="none" stroke="#e6c878" stroke-width="0.8"/>
+    </g>
+    <!-- Clock tower -->
+    <g>
+      <!-- tower shaft -->
+      <g>
+        <path d="M107.5 122.8 L94.7 129.2 L94.7 84.8 L107.5 78.4 Z" fill="#753923"/>
+        <path d="M94.7 129.2 L81.9 122.8 L81.9 78.4 L94.7 84.8 Z" fill="#a34a2c"/>
+        <path d="M94.7 72 L107.5 78.4 L94.7 84.8 L81.9 78.4 Z" fill="#b3694b"/>
+        <path d="M81.9 78.4 L94.7 72 L107.5 78.4 L107.5 122.8 L94.7 129.2 L81.9 122.8 Z" fill="none" stroke-width="2"/>
+      </g>
+      <!-- cornice -->
+      <g>
+        <path d="M110.1 78.4 L94.7 86 L94.7 82.9 L110.1 75.2 Z" fill="#675e53"/>
+        <path d="M94.7 86 L79.4 78.4 L79.4 75.2 L94.7 82.9 Z" fill="#8c8679"/>
+        <path d="M94.7 67.6 L110.1 75.2 L94.7 82.9 L79.4 75.2 Z" fill="#a59e8c"/>
+        <path d="M79.4 75.2 L94.7 67.6 L110.1 75.2 L110.1 78.4 L94.7 86 L79.4 78.4 Z" fill="none" stroke-width="2"/>
+      </g>
+      <!-- clock stage -->
+      <g>
+        <path d="M107.5 75.2 L94.7 81.6 L94.7 67.6 L107.5 61.2 Z" fill="#cab28c"/>
+        <path d="M94.7 81.6 L81.9 75.2 L81.9 61.2 L94.7 67.6 Z" fill="#f1e4c6"/>
+        <path d="M94.7 54.8 L107.5 61.2 L94.7 67.6 L81.9 61.2 Z" fill="#f1e4c6"/>
+        <path d="M81.9 61.2 L94.7 54.8 L107.5 61.2 L107.5 75.2 L94.7 81.6 L81.9 75.2 Z" fill="none" stroke-width="2"/>
+      </g>
+      <ellipse cx="88.1" cy="71.5" rx="7.7" ry="4.7" transform="rotate(63.2 88.1 71.5)" fill="#c8a04a"/>
+      <ellipse cx="88.1" cy="71.5" rx="6.1" ry="3.8" transform="rotate(63.2 88.1 71.5)" fill="#f1e4c6" stroke-width="1"/>
+      <path d="M88.1 67.6 L88.1 71.5 L90.4 72.6" fill="none" stroke="#2b1d14" stroke-width="1.5"/>
+      <ellipse cx="101.3" cy="71.5" rx="7.7" ry="4.7" transform="rotate(-63.2 101.3 71.5)" fill="#c8a04a"/>
+      <ellipse cx="101.3" cy="71.5" rx="6.1" ry="3.8" transform="rotate(-63.2 101.3 71.5)" fill="#f1e4c6" stroke-width="1"/>
+      <path d="M101.3 67.6 L101.3 71.5 L103.6 70.4" fill="none" stroke="#2b1d14" stroke-width="1.5"/>
+      <!-- pyramid roof -->
+      <g>
+        <path d="M111.4 61.2 L94.7 69.5 L94.7 42.5 Z" fill="#4fa39a"/>
+        <path d="M94.7 69.5 L78.1 61.2 L94.7 42.5 Z" fill="#6fb0a3"/>
+        <path d="M78.1 61.2 L94.7 42.5 L111.4 61.2 L94.7 69.5 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M94.7 42.5 L94.7 34.7" fill="none" stroke="#2e3238" stroke-width="1.5"/>
+      <ellipse cx="94.7" cy="34.7" rx="1.6" ry="1" transform="rotate(63.2 94.7 34.7)" fill="#e6c878"/>
+    </g>
+    <!-- Platform awning on iron columns -->
+    <g>
+      <path d="M32 118.3 L32 98.8" fill="none" stroke-width="4"/>
+      <path d="M32 118.3 L32 98.8" fill="none" stroke="#4a4f57" stroke-width="2"/>
+      <ellipse cx="32" cy="98.8" rx="1.6" ry="1" transform="rotate(63.2 32 98.8)" fill="#c8a04a"/>
+      <path d="M52.5 128.6 L52.5 109.1" fill="none" stroke-width="4"/>
+      <path d="M52.5 128.6 L52.5 109.1" fill="none" stroke="#4a4f57" stroke-width="2"/>
+      <ellipse cx="52.5" cy="109.1" rx="1.6" ry="1" transform="rotate(63.2 52.5 109.1)" fill="#c8a04a"/>
+      <!-- awning roof -->
+      <g>
+        <path d="M73 103.4 L56.3 116.4 L56.3 114.8 L73 101.8 Z" fill="#417067"/>
+        <path d="M56.3 116.4 L24.3 100.4 L24.3 98.8 L56.3 114.8 Z" fill="#4fa39a"/>
+        <path d="M41 85.8 L73 101.8 L56.3 114.8 L24.3 98.8 Z" fill="#6fb0a3"/>
+        <path d="M24.3 98.8 L41 85.8 L73 101.8 L73 103.4 L56.3 116.4 L24.3 100.4 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M24.3 100.4 L25.9 103.2 L27.5 102 L29.1 104.8 L30.7 103.6 L32.3 106.4 L33.9 105.2 L35.5 108 L37.1 106.8 L38.7 109.6 L40.3 108.4 L41.9 111.2 L43.5 110 L45.1 112.7 L46.7 111.6 L48.3 114.4 L49.9 113.2 L51.5 116 L53.1 114.8 L54.7 117.6 L56.3 116.4" fill="none" stroke="#c8a04a" stroke-width="1.8"/>
+    </g>
+    <!-- Bench, luggage and gas lamp -->
+    <g>
+      <!-- bench -->
+      <g>
+        <path d="M41 129.2 L38.4 130.5 L38.4 126.6 L41 125.3 Z" fill="#664328"/>
+        <path d="M38.4 130.5 L25.6 124.1 L25.6 120.2 L38.4 126.6 Z" fill="#8a5a34"/>
+        <path d="M28.2 118.9 L41 125.3 L38.4 126.6 L25.6 120.2 Z" fill="#9e7243"/>
+        <path d="M25.6 120.2 L28.2 118.9 L41 125.3 L41 129.2 L38.4 130.5 L25.6 124.1 Z" fill="none" stroke-width="2"/>
+      </g>
+      <!-- crate -->
+      <g>
+        <path d="M78.1 137.5 L73 140.1 L73 134.8 L78.1 132.2 Z" fill="#a37036"/>
+        <path d="M73 140.1 L67.8 137.5 L67.8 132.2 L73 134.8 Z" fill="#c8a04a"/>
+        <path d="M73 129.7 L78.1 132.2 L73 134.8 L67.8 132.2 Z" fill="#d7b461"/>
+        <path d="M67.8 132.2 L73 129.7 L78.1 132.2 L78.1 137.5 L73 140.1 L67.8 137.5 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M78.1 134.9 L73 137.4 L67.8 134.9" fill="none" stroke="#c8a04a" stroke-width="1.2"/>
+      <!-- sack -->
+      <g>
+        <path d="M71.4 144.4 L70.2 144.8 L68.8 144.9 L67.4 144.6 L66.4 144.1 L66 143.5 L67.2 139.6 L67.5 140 L68.1 140.3 L68.9 140.4 L69.7 140.4 L70.5 140.2 Z" fill="#f1e4c6" stroke="#f1e4c6" stroke-width="0.6"/>
+        <path d="M66 143.5 L66.1 142.8 L67.3 139.2 L67.2 139.6 Z" fill="#bfb5a0" stroke="#bfb5a0" stroke-width="0.6"/>
+        <path d="M72.3 143.1 L72.1 143.8 L71.4 144.4 L70.5 140.2 L70.9 139.8 L71 139.4 Z" fill="#bfb5a0" stroke="#bfb5a0" stroke-width="0.6"/>
+        <path d="M70.5 140.2 L69.7 140.4 L68.9 140.4 L68.1 140.3 L67.5 140 L67.2 139.6 L67.3 139.2 L67.8 138.8 L68.5 138.6 L69.3 138.5 L70.1 138.7 L70.7 139 L71 139.4 L70.9 139.8 Z" fill="#f1e4c6"/>
+        <path d="M66 143.5 L66.1 142.8 L67.3 139.2 L67.8 138.8 L68.5 138.6 L69.3 138.5 L70.1 138.7 L70.7 139 L71 139.4 L72.3 143.1 L72.1 143.8 L71.4 144.4 L70.2 144.8 L68.8 144.9 L67.4 144.6 L66.4 144.1 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M62.7 147.8 L62.7 118.9" fill="none" stroke-width="3.5"/>
+      <path d="M62.7 147.8 L62.7 118.9" fill="none" stroke="#2e3238" stroke-width="1.8"/>
+      <ellipse cx="62.7" cy="116.6" rx="6.3" ry="3.9" transform="rotate(63.2 62.7 116.6)" fill="#ffd27a" fill-opacity="0.35" stroke="none"/>
+      <!-- lamp glass -->
+      <g>
+        <path d="M65.9 118.9 L62.7 120.5 L62.7 115.8 L65.9 114.2 Z" fill="#e4b962"/>
+        <path d="M62.7 120.5 L59.5 118.9 L59.5 114.2 L62.7 115.8 Z" fill="#ffd27a"/>
+        <path d="M62.7 112.6 L65.9 114.2 L62.7 115.8 L59.5 114.2 Z" fill="#ffd27a"/>
+        <path d="M59.5 114.2 L62.7 112.6 L65.9 114.2 L65.9 118.9 L62.7 120.5 L59.5 118.9 Z" fill="none" stroke-width="2"/>
+      </g>
+      <!-- lamp cap -->
+      <g>
+        <path d="M67.2 114.2 L62.7 116.5 L62.7 111.1 Z" fill="#d7b461"/>
+        <path d="M62.7 116.5 L58.2 114.2 L62.7 111.1 Z" fill="#e6c878"/>
+        <path d="M58.2 114.2 L62.7 111.1 L67.2 114.2 L62.7 116.5 Z" fill="none" stroke-width="2"/>
+      </g>
+    </g>
+  </g>
+</svg>

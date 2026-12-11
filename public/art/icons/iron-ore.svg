@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Cogwake resource icon: iron ore. Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- ore lump -->
+    <path d="M6 34 L9 20 L19 11 L32 12 L42 22 L43 35 L33 42 L15 42 Z" fill="#8c8679"/>
+    <path d="M19 11 L32 12 L42 22 L28 22 L17 22 L9 20 Z" fill="#afa794"/>
+    <path d="M42 22 L43 35 L33 42 L30 30 L28 22 Z" fill="#6a6156"/>
+    <path d="M9 20 L17 22 L28 22 L30 30 L33 42" fill="none" stroke-width="1.25"/>
+    <!-- rust ore veins and flecks -->
+    <path d="M12 30 L16 26 L21 29 L19 35 L13 35 Z" fill="#a34a2c" stroke-width="1.5"/>
+    <path d="M23 15 L28 15 L27 19 L22 19 Z" fill="#a34a2c" stroke-width="1.25"/>
+    <path d="M33 27 L37 28 L36 33 L32 32 Z" fill="#a34a2c" stroke-width="1.25"/>
+    <circle cx="25" cy="34" r="1.4" fill="#a34a2c" stroke="none"/>
+    <path d="M39 9 L39 15 M36 12 L42 12" fill="none" stroke="#e6c878" stroke-width="1.6"/>
+  </g>
+</svg>

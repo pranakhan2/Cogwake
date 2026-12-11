@@ -4,6 +4,7 @@
 
 import type { GameState } from './GameState';
 
+/** Islands are named after their role ("island-home"), as the slice has one of each. */
 export type IslandId = string;
 export type BuildingId = string;
 export type WorkerId = string;

@@ -27,9 +27,12 @@ export interface Tile {
   buildingId: BuildingId | null;
 }
 
-export interface TileMap {
+export interface MapDimensions {
   readonly widthTiles: number;
   readonly heightTiles: number;
+}
+
+export interface TileMap extends MapDimensions {
   /** Row-major: the tile at (column, row) is `tiles[row * widthTiles + column]`. */
   readonly tiles: Tile[];
 }

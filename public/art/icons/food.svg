@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Cogwake resource icon: food (bread and wheat). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- wheat ears behind -->
+    <path d="M30 30 L38 6 M32 30 L44 12" fill="none" stroke-width="3.4"/>
+    <path d="M30 30 L38 6 M32 30 L44 12" fill="none" stroke="#c8a04a" stroke-width="1.6"/>
+    <g fill="#e6c878" stroke-width="1.25">
+    <ellipse cx="38" cy="7" rx="2" ry="3.4" transform="rotate(18 38 7)"/>
+    <ellipse cx="36.4" cy="12" rx="2" ry="3.4" transform="rotate(18 36.4 12)"/>
+    <ellipse cx="43.4" cy="13" rx="2" ry="3.4" transform="rotate(40 43.4 13)"/>
+    <ellipse cx="40.4" cy="17" rx="2" ry="3.4" transform="rotate(40 40.4 17)"/>
+    </g>
+    <!-- loaf -->
+    <path d="M4 34 Q4 18 22 18 Q40 18 40 34 Q40 40 34 40 L10 40 Q4 40 4 34 Z" fill="#b5653a"/>
+    <path d="M8 30 Q9 21 22 21 Q34 21 36 29" fill="none" stroke="#cb9256" stroke-width="3"/>
+    <path d="M13 24 L16 30 M21 22 L23 29 M29 23 L30 30" fill="none" stroke="#7d3f22" stroke-width="2"/>
+    <path d="M6 38 Q22 42 38 38" fill="none" stroke="#7d3f22" stroke-width="1.5"/>
+  </g>
+</svg>

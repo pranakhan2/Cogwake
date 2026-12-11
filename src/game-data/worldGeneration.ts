@@ -51,8 +51,8 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       centreFractionOfMapWidth: 0.3,
       centreFractionOfMapHeight: 0.5,
       centreJitterTiles: 2,
-      averageRadiusTiles: 12,
-      coastlineRoughness: 0.2,
+      averageRadiusTiles: 13,
+      coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
       terrainPatches: [
@@ -63,11 +63,11 @@ export const worldGenerationSettings: WorldGenerationSettings = {
     },
     {
       role: 'iron',
-      centreFractionOfMapWidth: 0.74,
+      centreFractionOfMapWidth: 0.76,
       centreFractionOfMapHeight: 0.5,
       centreJitterTiles: 2,
       averageRadiusTiles: 8,
-      coastlineRoughness: 0.2,
+      coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
       terrainPatches: [

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 80" width="128" height="80">
+  <!-- Cogwake terrain: ocean. Diamond top (64,0), bottom (64,64); 16px side below. -->
+  <g stroke="#2b1d14" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Side thickness (only visible at the map edge) -->
+    <g>
+      <path d="M0 32 L64 64 L64 80 L0 48 Z" fill="#234b51" stroke="none"/>
+      <path d="M64 64 L128 32 L128 48 L64 80 Z" fill="#253e40" stroke="none"/>
+      <path d="M0 48 L64 80 L128 48 M64 64 L64 80" fill="none" stroke-width="2" stroke-opacity="0.85"/>
+    </g>
+    <!-- Top surface -->
+    <g>
+      <path d="M64 -1 L129.5 32 L64 65 L-1.5 32 Z" fill="#1f5f6b" stroke="none"/>
+    </g>
+    <!-- Gentle swell bands (kept off the edges so tiles join seamlessly) -->
+    <g>
+      <ellipse cx="64" cy="32" rx="38" ry="17" fill="#296d78" fill-opacity="0.55" stroke="none"/>
+    </g>
+    <!-- Wave crests -->
+    <g>
+      <path d="M57.6 16 Q65.3 14.6 70.4 22.4 M73 31.4 Q81.9 30.6 88.3 39 M37.1 32.6 Q44.8 31.2 49.9 39" fill="none" stroke="#3f8f95" stroke-width="2"/>
+      <path d="M49.9 42.9 Q55 40.2 57.6 46.7 M37.8 24 Q42.2 21 44.2 27.2" fill="none" stroke="#3f8f95" stroke-width="1.5"/>
+    </g>
+    <!-- Glints -->
+    <g>
+      <circle cx="66.3" cy="15.6" r="1" fill="#f1e4c6" stroke="none"/>
+      <circle cx="85.5" cy="32.8" r="1" fill="#f1e4c6" stroke="none"/>
+      <circle cx="48.4" cy="33.5" r="1" fill="#f1e4c6" stroke="none"/>
+    </g>
+  </g>
+</svg>

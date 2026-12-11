@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 80" width="96" height="80">
+  <!-- Cogwake vehicle: open goods wagon, facing south-west (travelling down-left on screen (towards row + 1)). Track centre point under the vehicle centre is at (48,64). -->
+  <g stroke="#2b1d14" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round">
+    <!-- Shadow on the track -->
+    <g>
+      <path d="M73.6 59.5 L39 76.8 L22.4 68.5 L57 51.2 Z" fill="#2b1d14" fill-opacity="0.25" stroke="none"/>
+    </g>
+    <!-- Underframe and couplers -->
+    <g>
+      <!-- underframe -->
+      <g>
+        <path d="M71.7 54.7 L37.1 71.9 L37.1 68 L71.7 50.8 Z" fill="#2e3238"/>
+        <path d="M37.1 71.9 L24.3 65.5 L24.3 61.6 L37.1 68 Z" fill="#4a4f57"/>
+        <path d="M71.7 50.8 L37.1 68 L24.3 61.6 L58.9 44.4 Z" fill="#656769"/>
+        <path d="M24.3 61.6 L58.9 44.4 L71.7 50.8 L71.7 54.7 L37.1 71.9 L24.3 65.5 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M30.7 66.8 L28.2 68.1" fill="none" stroke="#2e3238" stroke-width="2"/>
+      <path d="M65.3 49.5 L67.8 48.2" fill="none" stroke="#2e3238" stroke-width="2"/>
+    </g>
+    <!-- Wagon body -->
+    <g>
+      <!-- timber sides -->
+      <g>
+        <path d="M71.7 52 L39.7 68 L39.7 56.3 L71.7 40.3 Z" fill="#664328"/>
+        <path d="M39.7 68 L24.3 60.4 L24.3 48.7 L39.7 56.3 Z" fill="#8a5a34"/>
+        <path d="M71.7 40.3 L39.7 56.3 L24.3 48.7 L56.3 32.7 Z" fill="#5b3c24"/>
+        <path d="M24.3 48.7 L56.3 32.7 L71.7 40.3 L71.7 52 L39.7 68 L24.3 60.4 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M63.7 56.1 L63.7 44.4" fill="none" stroke="#664328" stroke-width="0.8"/>
+      <path d="M55.7 60.1 L55.7 48.4" fill="none" stroke="#664328" stroke-width="0.8"/>
+      <path d="M47.7 64.1 L47.7 52.4" fill="none" stroke="#664328" stroke-width="0.8"/>
+      <path d="M71.7 46.2 L39.7 62.2" fill="none" stroke="#664328" stroke-width="0.8"/>
+      <path d="M71.5 52.3 L71.5 40.6" fill="none" stroke="#4a4f57" stroke-width="2.5"/>
+      <path d="M40.1 67.9 L40.1 56.2" fill="none" stroke="#4a4f57" stroke-width="2.5"/>
+      <circle cx="67.3" cy="46.5" r="1.1" fill="#e6c878" stroke="none"/>
+      <circle cx="44.3" cy="58.1" r="1.1" fill="#e6c878" stroke="none"/>
+      <circle cx="67.3" cy="52" r="1.1" fill="#e6c878" stroke="none"/>
+      <circle cx="44.3" cy="63.5" r="1.1" fill="#e6c878" stroke="none"/>
+      <circle cx="55.8" cy="51.5" r="1.1" fill="#e6c878" stroke="none"/>
+    </g>
+    <!-- Cargo: crate -->
+    <g>
+      <!-- crate -->
+      <g>
+        <path d="M65.9 45.2 L56.3 50 L56.3 40.6 L65.9 35.8 Z" fill="#a37036"/>
+        <path d="M56.3 50 L46.7 45.2 L46.7 35.8 L56.3 40.6 Z" fill="#c8a04a"/>
+        <path d="M65.9 35.8 L56.3 40.6 L46.7 35.8 L56.3 31 Z" fill="#d7b461"/>
+        <path d="M46.7 35.8 L56.3 31 L65.9 35.8 L65.9 45.2 L56.3 50 L46.7 45.2 Z" fill="none" stroke-width="2"/>
+      </g>
+      <path d="M56.3 45.3 L46.7 40.5 L56.3 35.7" fill="none" stroke="#7d3f22" stroke-width="1.2"/>
+    </g>
+    <!-- Cargo: sacks -->
+    <g>
+      <!-- sack -->
+      <g>
+        <path d="M48 52.6 L48.3 53.8 L47.5 55 L45.8 55.8 L44.8 47.3 L45.9 46.7 L46.5 45.9 L46.3 45.1 Z" fill="#bfb5a0" stroke="#bfb5a0" stroke-width="0.6"/>
+        <path d="M45.8 55.8 L43.5 56.2 L41.1 56.1 L39 55.4 L37.8 54.4 L37.5 53.2 L39.3 45.5 L39.5 46.3 L40.3 47 L41.7 47.4 L43.3 47.5 L44.8 47.3 Z" fill="#f1e4c6" stroke="#f1e4c6" stroke-width="0.6"/>
+        <path d="M40.3 47 L39.5 46.3 L39.3 45.5 L39.8 44.8 L41 44.2 L42.5 43.9 L44.1 44 L45.4 44.4 L46.3 45.1 L46.5 45.9 L45.9 46.7 L44.8 47.3 L43.3 47.5 L41.7 47.4 Z" fill="#f1e4c6"/>
+        <path d="M37.5 53.2 L39.3 45.5 L39.8 44.8 L41 44.2 L42.5 43.9 L44.1 44 L45.4 44.4 L46.3 45.1 L48 52.6 L48.3 53.8 L47.5 55 L45.8 55.8 L43.5 56.2 L41.1 56.1 L39 55.4 L37.8 54.4 Z" fill="none" stroke-width="2"/>
+      </g>
+      <!-- sack -->
+      <g>
+        <path d="M43.7 48.2 L44 49.3 L43.3 50.4 L41.7 43.6 L42.2 43 L42 42.3 Z" fill="#bfb5a0" stroke="#bfb5a0" stroke-width="0.6"/>
+        <path d="M43.3 50.4 L41.7 51.1 L39.6 51.5 L37.4 51.4 L35.5 50.8 L34.3 49.9 L34.1 48.8 L35.9 42.6 L36 43.3 L36.8 43.9 L38 44.3 L39.4 44.4 L40.7 44.1 L41.7 43.6 Z" fill="#f1e4c6" stroke="#f1e4c6" stroke-width="0.6"/>
+        <path d="M36.8 43.9 L36 43.3 L35.9 42.6 L36.4 42 L37.4 41.5 L38.7 41.2 L40.1 41.3 L41.3 41.7 L42 42.3 L42.2 43 L41.7 43.6 L40.7 44.1 L39.4 44.4 L38 44.3 Z" fill="#f1e4c6"/>
+        <path d="M34.1 48.8 L35.9 42.6 L36.4 42 L37.4 41.5 L38.7 41.2 L40.1 41.3 L41.3 41.7 L42 42.3 L43.7 48.2 L44 49.3 L43.3 50.4 L41.7 51.1 L39.6 51.5 L37.4 51.4 L35.5 50.8 L34.3 49.9 Z" fill="none" stroke-width="2"/>
+      </g>
+    </g>
+    <!-- Body rim -->
+    <g>
+      <path d="M71.7 40.3 L39.7 56.3" fill="none" stroke="#c8a04a" stroke-width="2"/>
+      <path d="M39.7 56.3 L24.3 48.7" fill="none" stroke="#c8a04a" stroke-width="2"/>
+    </g>
+    <!-- Wheels (near side) -->
+    <g>
+      <ellipse cx="65" cy="57.8" rx="5.6" ry="3.4" transform="rotate(-63.2 65 57.8)" fill="#2e3238" stroke-width="1.5"/>
+      <ellipse cx="65" cy="57.8" rx="4.4" ry="2.7" transform="rotate(-63.2 65 57.8)" fill="none" stroke="#c8a04a" stroke-width="1.4"/>
+      <path d="M62.4 57.8 L67.5 57.8" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <path d="M63.9 55.2 L66 60.4" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <path d="M66 54.2 L63.9 61.5" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <path d="M67.5 55.3 L62.4 60.4" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <ellipse cx="65" cy="57.8" rx="1.4" ry="0.9" transform="rotate(-63.2 65 57.8)" fill="#e6c878" stroke-width="1"/>
+      <ellipse cx="45.8" cy="67.4" rx="5.6" ry="3.4" transform="rotate(-63.2 45.8 67.4)" fill="#2e3238" stroke-width="1.5"/>
+      <ellipse cx="45.8" cy="67.4" rx="4.4" ry="2.7" transform="rotate(-63.2 45.8 67.4)" fill="none" stroke="#c8a04a" stroke-width="1.4"/>
+      <path d="M43.2 67.4 L48.3 67.4" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <path d="M44.7 64.8 L46.8 70" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <path d="M46.8 63.8 L44.7 71.1" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <path d="M48.3 64.9 L43.2 70" fill="none" stroke="#4a4f57" stroke-width="1"/>
+      <ellipse cx="45.8" cy="67.4" rx="1.4" ry="0.9" transform="rotate(-63.2 45.8 67.4)" fill="#e6c878" stroke-width="1"/>
+    </g>
+  </g>
+</svg>

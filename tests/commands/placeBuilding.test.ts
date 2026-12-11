@@ -1,0 +1,200 @@
+import { describe, expect, it } from 'vitest';
+import { gameData } from '../../src/game-data';
+import { placeBuilding } from '../../src/simulation/commands/placeBuilding';
+import { findPlacementRefusal } from '../../src/simulation/commands/placementRules';
+import { islandStorageTotals } from '../../src/simulation/economy/islandStorage';
+import type { GameState, TileCoordinate } from '../../src/simulation/GameState';
+import { createNewGame } from '../../src/simulation/world/createNewGame';
+import { allCoordinatesOf } from '../../src/simulation/world/tileMap';
+import {
+  createGameWithEverythingUnlocked,
+  findFreeTile,
+  findFreeTileOfTerrain,
+  homeDepot,
+  homeIsland,
+  ironIsland,
+  isNextTo,
+  requireValue,
+  setStorage,
+  terrainAt,
+  testSeed,
+  touchesOceanAlongAnEdge,
+} from '../helpers/testWorld';
+
+function place(state: GameState, buildingKind: Parameters<typeof findPlacementRefusal>[2], tile: TileCoordinate) {
+  return placeBuilding(state, gameData, { kind: 'placeBuilding', buildingKind, tile });
+}
+
+function refusalReasonOf(result: ReturnType<typeof placeBuilding>): string | null {
+  return result.succeeded ? null : result.refusal.reason;
+}
+
+function harbourSiteOn(state: GameState, island: ReturnType<typeof homeIsland>): TileCoordinate {
+  return findFreeTile(
+    state,
+    island,
+    (coordinate) => terrainAt(state, coordinate) === 'shore' && touchesOceanAlongAnEdge(state, coordinate),
+  );
+}
+
+describe('placeBuilding', () => {
+  it('places the building, records it on its tile and returns its id', () => {
+    const state = createGameWithEverythingUnlocked();
+    const tile = findFreeTileOfTerrain(state, homeIsland(state), 'grass');
+    const result = place(state, 'cottage', tile);
+    expect(result.succeeded).toBe(true);
+    const createdId = result.succeeded ? result.createdId : null;
+    const building = requireValue(createdId === null ? undefined : state.buildings[createdId], 'new cottage');
+    expect(building.kind).toBe('cottage');
+    expect(building.tile).toEqual(tile);
+    expect(state.map.tiles[tile.row * state.map.widthTiles + tile.column]?.buildingId).toBe(building.id);
+  });
+
+  it('pays the construction cost from the island storage', () => {
+    const state = createGameWithEverythingUnlocked();
+    const woodBefore = homeDepot(state).storage.wood ?? 0;
+    place(state, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
+    expect(homeDepot(state).storage.wood).toBe(woodBefore - (gameData.buildings.cottage.constructionCost.wood ?? 0));
+  });
+
+  it('refuses a building whose milestone has not been reached', () => {
+    const state = createNewGame(testSeed);
+    const result = place(state, 'quarry', findFreeTileOfTerrain(state, homeIsland(state), 'rock'));
+    expect(refusalReasonOf(result)).toBe('buildingLocked');
+  });
+
+  it('refuses a tile off the map', () => {
+    const state = createGameWithEverythingUnlocked();
+    expect(refusalReasonOf(place(state, 'cottage', { column: -1, row: 3 }))).toBe('tileOutsideMap');
+    expect(refusalReasonOf(place(state, 'cottage', { column: 1.5, row: 3 }))).toBe('tileOutsideMap');
+  });
+
+  it('never builds on ocean', () => {
+    const state = createGameWithEverythingUnlocked();
+    expect(refusalReasonOf(place(state, 'depot', { column: 0, row: 0 }))).toBe('terrainNotAllowed');
+  });
+
+  it('only builds on the terrain the building allows (a farm needs fertile soil)', () => {
+    const state = createGameWithEverythingUnlocked();
+    const grass = findFreeTileOfTerrain(state, homeIsland(state), 'grass');
+    expect(refusalReasonOf(place(state, 'farm', grass))).toBe('terrainNotAllowed');
+    const soil = findFreeTileOfTerrain(state, homeIsland(state), 'fertileSoil');
+    expect(place(state, 'farm', soil).succeeded).toBe(true);
+  });
+
+  it('allows only one building per tile', () => {
+    const state = createGameWithEverythingUnlocked();
+    expect(refusalReasonOf(place(state, 'cottage', homeDepot(state).tile))).toBe('tileOccupied');
+  });
+
+  it('does not build across track', () => {
+    const state = createGameWithEverythingUnlocked();
+    const tile = findFreeTileOfTerrain(state, homeIsland(state), 'grass');
+    state.trackSegments['trackSegment-test'] = {
+      id: 'trackSegment-test',
+      trainLineId: 'trainLine-test',
+      fromStationId: 'building-a',
+      toStationId: 'building-b',
+      tiles: [tile],
+    };
+    expect(refusalReasonOf(place(state, 'cottage', tile))).toBe('tileHasTrack');
+  });
+
+  it('builds a lumber camp only on or next to forest', () => {
+    const state = createGameWithEverythingUnlocked();
+    const island = homeIsland(state);
+    const farFromForest = findFreeTile(
+      state,
+      island,
+      (coordinate) => terrainAt(state, coordinate) === 'grass' && !isNextTo(state, coordinate, 'forest'),
+    );
+    expect(refusalReasonOf(place(state, 'lumberCamp', farFromForest))).toBe('requiredTerrainNotNearby');
+    const besideForest = findFreeTile(
+      state,
+      island,
+      (coordinate) => terrainAt(state, coordinate) === 'grass' && isNextTo(state, coordinate, 'forest'),
+    );
+    expect(place(state, 'lumberCamp', besideForest).succeeded).toBe(true);
+  });
+
+  it('builds a harbour only on shore touching the ocean along an edge', () => {
+    const state = createGameWithEverythingUnlocked();
+    const island = homeIsland(state);
+    expect(refusalReasonOf(place(state, 'harbour', findFreeTileOfTerrain(state, island, 'grass')))).toBe(
+      'terrainNotAllowed',
+    );
+    const shoreTouchingOceanOnlyAtACorner = requireValue(
+      allCoordinatesOf(state.map).find(
+        (coordinate) => terrainAt(state, coordinate) === 'shore' && !touchesOceanAlongAnEdge(state, coordinate),
+      ),
+      'shore touching ocean only at a corner',
+    );
+    expect(refusalReasonOf(place(state, 'harbour', shoreTouchingOceanOnlyAtACorner))).toBe('mustTouchOcean');
+    expect(place(state, 'harbour', harbourSiteOn(state, island)).succeeded).toBe(true);
+  });
+
+  it('refuses when the island cannot afford it, saying what is missing', () => {
+    const state = createGameWithEverythingUnlocked();
+    setStorage(homeDepot(state), { wood: 3 });
+    const result = place(state, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
+    expect(result).toEqual({ succeeded: false, refusal: { reason: 'cannotAfford', missingResources: { wood: 7 } } });
+    expect(homeDepot(state).storage).toEqual({ wood: 3 });
+  });
+
+  it('counts depots and harbours together as island storage', () => {
+    const state = createGameWithEverythingUnlocked();
+    const island = homeIsland(state);
+    const harbourResult = place(state, 'harbour', harbourSiteOn(state, island));
+    const harbour = requireValue(
+      harbourResult.succeeded && harbourResult.createdId !== null ? state.buildings[harbourResult.createdId] : null,
+      'harbour',
+    );
+    setStorage(homeDepot(state), { wood: 15, stone: 5 });
+    setStorage(harbour, { wood: 10, stone: 30 });
+    const result = place(state, 'smelter', findFreeTileOfTerrain(state, island, 'grass'));
+    expect(result.succeeded).toBe(true);
+    expect(islandStorageTotals(state, gameData, island.id)).toEqual({ wood: 5, stone: 5 });
+  });
+
+  it('pays for other buildings only from storage on their own island', () => {
+    const state = createGameWithEverythingUnlocked();
+    const result = place(state, 'cottage', findFreeTileOfTerrain(state, ironIsland(state), 'grass'));
+    expect(refusalReasonOf(result)).toBe('cannotAfford');
+  });
+
+  it('lets a harbour be paid for from another island, so the iron island can be reached', () => {
+    const state = createGameWithEverythingUnlocked();
+    const woodBefore = homeDepot(state).storage.wood ?? 0;
+    const result = place(state, 'harbour', harbourSiteOn(state, ironIsland(state)));
+    expect(result.succeeded).toBe(true);
+    expect(homeDepot(state).storage.wood).toBe(woodBefore - (gameData.buildings.harbour.constructionCost.wood ?? 0));
+  });
+
+  it('moves a cottage\'s residents in as soon as it is built, unemployed and at home', () => {
+    const state = createGameWithEverythingUnlocked();
+    const result = place(state, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
+    const cottage = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, 'cottage');
+    const residents = (cottage.housing?.residentWorkerIds ?? []).map((id) => requireValue(state.workers[id], id));
+    expect(residents).toHaveLength(gameData.buildings.cottage.housing?.residentCount ?? -1);
+    for (const resident of residents) {
+      expect(resident.homeId).toBe(cottage.id);
+      expect(resident.workplaceId).toBeNull();
+      expect(resident.activity.kind).toBe('atHome');
+      expect(resident.position).toEqual(cottage.tile);
+    }
+  });
+
+  it('gives producers a production state and other buildings none', () => {
+    const state = createGameWithEverythingUnlocked();
+    const soil = findFreeTileOfTerrain(state, homeIsland(state), 'fertileSoil');
+    const farmResult = place(state, 'farm', soil);
+    const farm = requireValue(farmResult.succeeded && farmResult.createdId ? state.buildings[farmResult.createdId] : null, 'farm');
+    expect(farm.production).toEqual({
+      progressSeconds: 0,
+      inputsTakenForCurrentCycle: false,
+      completedCycles: 0,
+      stall: 'noWorkersOnSite',
+    });
+    expect(homeDepot(state).production).toBeNull();
+  });
+});

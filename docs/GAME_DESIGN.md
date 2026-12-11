@@ -134,3 +134,28 @@ One milestone is shown at a time, with a progress indicator.
 
 Airships, procedural archipelagos with more than two islands, sound and music,
 save slots beyond a single autosave, localisation, monetisation, multiplayer.
+
+## 13. Rules settled for the vertical slice
+
+Decisions the sections above left open. Numbers live in `src/game-data`.
+
+- **Harbours are shipped in.** A harbour may be paid for from any one
+  island's storage (its own island first). That is how the player gets a
+  foothold on the iron island, which starts with no storehouse. Every other
+  building is paid from its own island's storage.
+- **Depots and harbours serve a catchment like stations do**, so the first
+  wood reaches the depot before there is a railway.
+- **Placement:** one building per tile, never on track. "On or next to"
+  means the tile or any of its eight neighbours. A harbour stands on shore
+  with ocean along one of its four edges.
+- **Cottages** fill with their residents as soon as they are built.
+- **Workers stay on their home island.** Ships carry goods, not people.
+- **Demolition** refunds the full cost plus the building's stored goods into
+  the island's other storehouses (what does not fit is lost). An island
+  always keeps one storehouse. A station on a line or a harbour on a route
+  must have the line or route removed first.
+- **Extending a line:** dragging from the first or last stop of a line to a
+  station on no line extends that line; any other drag creates a new line.
+- **Unlocks:** depot, cottage, lumber camp and farm at the start; then
+  quarry, station, harbour, iron mine and smelter, one per milestone.
+  *First timber* counts wood delivered to storehouses, not the starting stock.

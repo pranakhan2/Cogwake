@@ -24,7 +24,7 @@ export interface ProductionState {
 
 /** Cottages only. */
 export interface HousingState {
-  readonly residentWorkerIds: WorkerId[];
+  residentWorkerIds: WorkerId[];
   /**
    * How much longer the food already eaten will last. When it reaches zero the
    * cottage eats from its pantry (its storage); if the pantry is empty the

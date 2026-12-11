@@ -1,0 +1,121 @@
+// Owns the GameState and moves it forward in fixed ticks. The presentation
+// calls `advance` every frame with the real time elapsed and changes the
+// world only through `submit`.
+
+import { gameData as defaultGameData, type GameData } from '../game-data';
+import type { Command, CommandResult } from './commands/commandTypes';
+import { executeCommand } from './commands/executeCommand';
+import { deliverWithinCatchments } from './economy/localDeliverySystem';
+import { advanceProduction } from './economy/productionSystem';
+import type { GameState } from './GameState';
+import { advanceCommuting } from './population/commutingSystem';
+import { feedCottages } from './population/foodSystem';
+import { assignJobs } from './population/jobAssignmentSystem';
+import { checkMilestones } from './progression/milestoneSystem';
+import type { SimulationSystem } from './SimulationSystem';
+import { advanceShips } from './transport/shipSystem';
+import { advanceTrains } from './transport/trainSystem';
+
+/**
+ * The systems run once per tick, in this order:
+ *
+ * 1. Job assignment — unemployed workers find a reachable vacancy.
+ * 2. Commuting — workers rest, work shifts, walk and wait for trains.
+ * 3. Production — producers with workers on site make progress.
+ * 4. Local delivery — goods move between buildings and the storehouses and
+ *    stations whose catchment they lie in.
+ * 5. Food — cottages refill their pantries and eat.
+ * 6. Trains — trains move, load and unload cargo and passengers.
+ * 7. Ships — ships sail, load and unload cargo.
+ * 8. Milestones — check the current milestone against the tick's results.
+ *
+ * Workers settle where they are before anything is produced; goods produced
+ * this tick are collected and carried in the same tick; milestones see the
+ * finished tick.
+ */
+export const simulationSystemsInOrder: readonly SimulationSystem[] = [
+  assignJobs,
+  advanceCommuting,
+  advanceProduction,
+  deliverWithinCatchments,
+  feedCottages,
+  advanceTrains,
+  advanceShips,
+  checkMilestones,
+];
+
+/** Absorbs floating-point error so that, say, three 0.1 s frames make exactly three ticks. */
+const tickRoundingTolerance = 1e-9;
+
+export class Simulation {
+  private readonly gameState: GameState;
+  private readonly data: GameData;
+  /** Time received from `advance` not yet spent on a whole tick, in ticks (always below 1). */
+  private unspentTicks = 0;
+
+  constructor(state: GameState, data: GameData = defaultGameData) {
+    this.gameState = state;
+    this.data = data;
+  }
+
+  /** The live world. Read it freely; change it only through `submit`. */
+  get state(): GameState {
+    return this.gameState;
+  }
+
+  get gameData(): GameData {
+    return this.data;
+  }
+
+  /**
+   * How far the clock is between the latest tick and the next, from 0 to 1.
+   * Draw a moving thing at previousPosition + (position − previousPosition) × tickProgress.
+   */
+  get tickProgress(): number {
+    return this.unspentTicks;
+  }
+
+  /**
+   * Runs as many whole ticks as `elapsedSeconds` (plus any earlier remainder)
+   * covers, at most `maximumTicksPerAdvance`, and returns how many ran.
+   */
+  advance(elapsedSeconds: number): number {
+    if (!Number.isFinite(elapsedSeconds) || elapsedSeconds <= 0) {
+      return 0;
+    }
+    const availableTicks = this.unspentTicks + elapsedSeconds * this.data.simulation.ticksPerSecond;
+    const wholeTicks = Math.floor(availableTicks + tickRoundingTolerance);
+    const ticksToRun = Math.min(wholeTicks, this.data.simulation.maximumTicksPerAdvance);
+    this.unspentTicks = Math.max(0, availableTicks - wholeTicks);
+    for (let tick = 0; tick < ticksToRun; tick += 1) {
+      this.runOneTick();
+    }
+    return ticksToRun;
+  }
+
+  /** Carries out a player action at once, between ticks. */
+  submit(command: Command): CommandResult {
+    return executeCommand(this.gameState, this.data, command);
+  }
+
+  private runOneTick(): void {
+    rememberPreviousPositions(this.gameState);
+    for (const system of simulationSystemsInOrder) {
+      system(this.gameState, this.data);
+    }
+    this.gameState.tick += 1;
+  }
+}
+
+/** Lets the presentation blend each moving thing from where it was a tick ago. */
+function rememberPreviousPositions(state: GameState): void {
+  for (const worker of Object.values(state.workers)) {
+    worker.previousPosition = worker.position;
+  }
+  for (const trainLine of Object.values(state.trainLines)) {
+    trainLine.train.previousPosition = trainLine.train.position;
+  }
+  for (const seaRoute of Object.values(state.seaRoutes)) {
+    seaRoute.ship.previousPosition = seaRoute.ship.position;
+  }
+}
