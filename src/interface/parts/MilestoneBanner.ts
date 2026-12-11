@@ -46,7 +46,7 @@ export class MilestoneBanner implements LivePart {
       return;
     }
     const progress = state.progression.currentMilestoneProgress ?? { achieved: 0, required: 1 };
-    setTextIfChanged(this.stepLabel, `${milestoneText.heading} ${completedCount + 1} of ${gameData.milestones.length}`);
+    setTextIfChanged(this.stepLabel, milestoneText.step(completedCount + 1, gameData.milestones.length));
     setTextIfChanged(this.title, milestone.title);
     setTextIfChanged(this.description, milestone.description);
     const isYesOrNo = progress.required === 1;

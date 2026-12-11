@@ -3,21 +3,22 @@
 //
 // A train's call at a stop, in order:
 // - On arrival: passengers bound here get off, cargo bound here is unloaded,
-//   and at a stop with storehouse access the platform's goods are carried into
-//   the storehouses (see trainCargo and trainPassengers). At an end stop the train's
-//   travelDirection turns round at once, so while it stands at a stop
-//   travelDirection is the way it will leave.
+//   and at a stop with storehouse access the platform's goods are carried
+//   into the storehouses (see trainPassengers and trainUnloading). At an end
+//   stop the train's travelDirection turns round at once, so while it stands
+//   at a stop travelDirection is the way it will leave.
 // - Every tick it stands there: workers waiting here for this line, and
 //   heading the way it will leave, board.
-// - On departure: cargo is loaded for the stops ahead. The train moves off on
-//   the next tick, so it never passes a stop without calling.
+// - On departure: cargo is loaded for the stops ahead (see trainLoading). The
+//   train moves off on the next tick, so it never passes a stop without calling.
 // Updates train.position (and riding passengers' positions) every tick.
 
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import type { GameState } from '../GameState';
 import { secondsPerTick } from '../SimulationSystem';
-import { loadCargoAt, movePlatformGoodsIntoStorehouses, unloadCargoAt } from './trainCargo';
+import { loadCargoAt } from './trainLoading';
+import { movePlatformGoodsIntoStorehouses, unloadCargoAt } from './trainUnloading';
 import { boardWaitingPassengers, carryPassengersWithTrain, setDownPassengersAt } from './trainPassengers';
 import { placementAlongPath, stopDistancesAlongRoute, stopIndexOf, trainRouteTiles } from './trainRoute';
 import type { TrainLine } from './transportState';

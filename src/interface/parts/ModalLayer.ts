@@ -1,6 +1,6 @@
 // Shows one modal card at a time over a dimmed backdrop that blocks the map:
 // confirmations, the game menu and the completion screen. Escape or a tap
-// on the backdrop closes a modal that allows it.
+// on the backdrop closes a modal that allows it (see GameInterface for Escape).
 
 import { button, element, type Child } from '../dom/elements';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
@@ -30,12 +30,6 @@ export class ModalLayer {
     shieldMapFromPointerEvents(this.element);
     this.element.addEventListener('click', (event) => {
       if (event.target === this.element) {
-        this.dismiss();
-      }
-    });
-    window.addEventListener('keydown', (event) => {
-      if (event.key === 'Escape' && !this.element.hidden) {
-        event.stopPropagation();
         this.dismiss();
       }
     });
@@ -88,7 +82,8 @@ export class ModalLayer {
     });
   }
 
-  private dismiss(): void {
+  /** Closes the modal the way Escape or a backdrop tap does, if it allows that. */
+  dismiss(): void {
     const dismiss = this.currentDismiss;
     if (dismiss !== null) {
       dismiss();

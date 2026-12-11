@@ -1,0 +1,33 @@
+// The time-of-day mood shared by the sky, the haze, the sun, the ambient
+// light and the water, so they always agree: a low, warm late-afternoon sun
+// in a soft blue sky that fades to a warm haze at the horizon.
+
+import { Color, Vector3 } from 'three';
+
+/** Degrees above the horizon: low enough for long, soft shadows. */
+const sunElevationDegrees = 38;
+/** Compass angle the sunlight comes from; from behind-left of the default view. */
+const sunAzimuthDegrees = -130;
+
+function directionFromAngles(elevationDegrees: number, azimuthDegrees: number): Vector3 {
+  const elevation = (elevationDegrees * Math.PI) / 180;
+  const azimuth = (azimuthDegrees * Math.PI) / 180;
+  return new Vector3(Math.cos(elevation) * Math.sin(azimuth), Math.sin(elevation), Math.cos(elevation) * Math.cos(azimuth)).normalize();
+}
+
+export const atmosphere = {
+  /** Unit vector pointing from the ground towards the sun. */
+  towardsSun: directionFromAngles(sunElevationDegrees, sunAzimuthDegrees),
+  sunColour: new Color('#ffe0b0'),
+  sunIntensity: 2.6,
+  skyZenithColour: new Color('#6f9fc8'),
+  skyHorizonColour: new Color('#e9dcc4'),
+  /** Light bounced up from sunlit ground, for the hemisphere light. */
+  groundBounceColour: new Color('#8a7a5a'),
+  ambientSkyIntensity: 1.25,
+  /** The distance haze uses the horizon colour so the sea melts into the sky. */
+  hazeColour: new Color('#dcd6c6'),
+  waterShallowColour: new Color('#4fa8a0'),
+  waterDeepColour: new Color('#1f5f6b'),
+  foamColour: new Color('#f6f1e2'),
+};

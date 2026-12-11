@@ -1,16 +1,8 @@
-// Loading and unloading a train's cargo at a stop (GAME_DESIGN section 8).
-// See stopService for what a stop's receiving place, storehouse access and
-// consumer target are.
+// Loading a train at a stop (GAME_DESIGN section 8). See stopService for
+// what a stop's receiving place, storehouse access and consumer target are.
 //
-// Unloading, on arrival: every load bound for this stop goes into the stop's
-// receiving place as far as it has room. Whatever does not fit stays aboard
-// and is put down on a later call. Then, at a stop with storehouse access,
-// goods waiting on the platform are carried across into the storehouses as
-// far as they have room (local delivery leaves output on a platform when the
-// storehouses do not reach the producer, and leaves this step to trains).
-//
-// Loading, just before departure, only for stops the train will reach before
-// it turns back (stops ahead), nearest stop first, up to the train's capacity:
+// Just before departure the train loads only for stops it will reach before
+// it turns back (stops ahead), nearest stop first, up to its capacity:
 // 1. Consumer supplies: for each stop ahead whose stock of a resource is below
 //    its consumer target (counting goods already aboard for it), carry the
 //    difference, as far as its receiving place has room. Taken first from
@@ -23,63 +15,16 @@
 
 import type { GameData, ResourceKind } from '../../game-data';
 import type { Building } from '../economy/buildingState';
-import { storeInBuilding, takeFromBuilding } from '../economy/buildingStorage';
-import { recordDeliveryToStorehouse } from '../economy/deliveryStatistics';
-import { amountOf, positiveEntriesOf } from '../economy/resourceAmounts';
+import { takeFromBuilding } from '../economy/buildingStorage';
+import { amountOf } from '../economy/resourceAmounts';
 import type { BuildingId } from '../entityIds';
 import type { GameState } from '../GameState';
-import {
-  consumerTargetAtStop,
-  hasStorehouseAccess,
-  receivingPlaceOf,
-  roomAtStop,
-  stockAtStop,
-  storehousesServedBy,
-} from './stopService';
+import { consumerTargetAtStop, hasStorehouseAccess, roomAtStop, stockAtStop, storehousesServedBy } from './stopService';
 import { stopIndicesAhead } from './trainRoute';
 import type { CargoLoad, Train, TrainLine } from './transportState';
 
 /** Amounts smaller than this are rounding left-overs, not goods. */
 const negligibleAmount = 1e-9;
-
-export function unloadCargoAt(state: GameState, data: GameData, train: Train, station: Building): void {
-  for (const load of train.cargo.filter((cargoLoad) => cargoLoad.destinationStationId === station.id)) {
-    const delivered = putDownAtStop(state, data, station, load.resource, load.amount);
-    load.amount -= delivered;
-    state.statistics.cargoUnitsDeliveredByTrain += delivered;
-  }
-  train.cargo = train.cargo.filter((load) => load.amount > negligibleAmount);
-}
-
-export function movePlatformGoodsIntoStorehouses(state: GameState, data: GameData, station: Building): void {
-  if (!hasStorehouseAccess(state, data, station)) {
-    return;
-  }
-  for (const [resource, quantity] of positiveEntriesOf(station.storage)) {
-    const stored = putDownAtStop(state, data, station, resource, quantity);
-    takeFromBuilding(station, resource, stored);
-  }
-}
-
-/** Puts goods into the stop's receiving place and returns how much fitted. */
-function putDownAtStop(
-  state: GameState,
-  data: GameData,
-  station: Building,
-  resource: ResourceKind,
-  amount: number,
-): number {
-  let stillToPutDown = amount;
-  for (const place of receivingPlaceOf(state, data, station)) {
-    const leftOver = amountOf(storeInBuilding(place, { [resource]: stillToPutDown }, data), resource);
-    const stored = stillToPutDown - leftOver;
-    if (data.buildings[place.kind].isStorehouse) {
-      recordDeliveryToStorehouse(state, resource, stored);
-    }
-    stillToPutDown = leftOver;
-  }
-  return amount - stillToPutDown;
-}
 
 export function loadCargoAt(state: GameState, data: GameData, line: TrainLine, stopIndex: number): void {
   const station = stationAtStop(state, line, stopIndex);

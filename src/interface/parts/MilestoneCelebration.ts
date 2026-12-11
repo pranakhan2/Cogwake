@@ -1,0 +1,87 @@
+// Celebrates each completed milestone with a card that names what it
+// unlocked, and the final milestone with a completion screen.
+
+import type { MilestoneDefinition } from '../../game-data';
+import { buildingPictureUrl } from '../art';
+import { button, element, iconImage } from '../dom/elements';
+import { glyph } from '../dom/glyphs';
+import type { InterfaceContext } from '../InterfaceContext';
+import { milestoneText } from '../text';
+
+const celebrationLifetimeMilliseconds = 5200;
+const leavingAnimationMilliseconds = 300;
+
+export class MilestoneCelebration {
+  /** Holds the celebration card; empty, and transparent to taps, the rest of the time. */
+  readonly element = element('div', 'celebration-slot');
+  private hideTimeout = 0;
+
+  constructor(private readonly context: InterfaceContext) {
+    context.session.milestoneCompleted.add((milestone) => this.celebrate(milestone));
+  }
+
+  celebrate(milestone: MilestoneDefinition): void {
+    const milestones = this.context.session.gameData.milestones;
+    const isFinalMilestone = milestones[milestones.length - 1]?.id === milestone.id;
+    if (isFinalMilestone) {
+      this.showCompletionScreen();
+    } else {
+      this.showCard(milestone);
+    }
+  }
+
+  showCompletionScreen(): void {
+    const modals = this.context.modals;
+    modals.open({
+      className: 'completion-screen',
+      children: [
+        element('div', 'completion-screen__medal', glyph('star')),
+        element('h2', 'modal-title', milestoneText.finaleTitle),
+        element('p', 'modal-body', milestoneText.finaleBody),
+        element(
+          'div',
+          'modal-actions',
+          button('action-button is-primary is-default', milestoneText.finaleKeepPlaying, () => modals.close()),
+        ),
+      ],
+      onDismiss: () => modals.close(),
+    });
+  }
+
+  private showCard(milestone: MilestoneDefinition): void {
+    const card = button('panel celebration-card', this.cardContents(milestone), () => this.hide(card));
+    card.dataset.testid = 'milestone-celebration';
+    card.classList.add('takes-pointer');
+    this.element.replaceChildren(card);
+    window.clearTimeout(this.hideTimeout);
+    this.hideTimeout = window.setTimeout(() => this.hide(card), celebrationLifetimeMilliseconds);
+  }
+
+  private cardContents(milestone: MilestoneDefinition): HTMLElement[] {
+    const data = this.context.session.gameData;
+    const unlockedNames = milestone.unlocksBuildings.map((kind) => data.buildings[kind].displayName);
+    const unlockedPictures = milestone.unlocksBuildings.map((kind) =>
+      iconImage(buildingPictureUrl(kind), 'celebration-card__picture'),
+    );
+    return [
+      element('span', 'celebration-card__medal', glyph('star')),
+      element(
+        'span',
+        'celebration-card__text',
+        element('span', 'celebration-card__heading', milestoneText.completedHeading),
+        element('span', 'celebration-card__title', milestone.title),
+        element(
+          'span',
+          'celebration-card__unlocked',
+          unlockedNames.length > 0 ? milestoneText.unlocked(unlockedNames.join(', ')) : milestoneText.nothingUnlocked,
+        ),
+      ),
+      ...unlockedPictures,
+    ];
+  }
+
+  private hide(card: HTMLElement): void {
+    card.classList.add('is-leaving');
+    window.setTimeout(() => card.remove(), leavingAnimationMilliseconds);
+  }
+}

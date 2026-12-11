@@ -41,6 +41,7 @@ export const qualityNames: Readonly<Record<QualityPreference, string>> = {
 
 export const milestoneText = {
   heading: 'Milestone',
+  step: (number: number, total: number) => `Milestone ${number} of ${total}`,
   progress: (achieved: number, required: number) => `${achieved} / ${required}`,
   completedHeading: 'Milestone reached',
   unlocked: (names: string) => `Unlocked: ${names}`,
@@ -61,7 +62,7 @@ export const buildMenuText = {
   free: 'Free',
   missing: (list: string) => `Needs ${list} more`,
   lockedCount: (count: number) => (count === 1 ? '1 more to unlock' : `${count} more to unlock`),
-  paidFromAnyIsland: 'Paid from any island',
+  startHere: 'Start here',
 } as const;
 
 export const modeHintText = {
@@ -113,5 +114,5 @@ export const firstRunHints: readonly FirstRunHint[] = [
   },
 ];
 
-/** Shown on the build menu card of a building the hints recommend. */
+/** The build menu marks this building "Start here" until the first milestone is reached. */
 export const recommendedBuilding: BuildingKind = 'lumberCamp';

@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Development only: shows every model from src/presentation/models on a
+     ground plane under game-like lighting. Not part of the game build.
+     Query options: ?show=lineup (default) or ?show=<model name>,
+     &active=0 to see models idle, &time=<seconds> to pre-run animation,
+     &angle=<degrees> to turn the camera around a close-up. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cogwake model viewer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #a9cfe0;
+        font-family: Georgia, serif;
+      }
+      #labels {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+      }
+      .model-label {
+        position: absolute;
+        transform: translate(-50%, 0);
+        padding: 1px 6px;
+        border-radius: 6px;
+        background: rgba(241, 228, 198, 0.85);
+        color: #4a3220;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="labels"></div>
+    <script type="module" src="/src/presentation/models/viewer/modelViewer.ts"></script>
+  </body>
+</html>
