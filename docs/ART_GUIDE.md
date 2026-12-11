@@ -1,16 +1,20 @@
 # Cogwake — Art Guide
 
-All artwork is original SVG in `public/art/`, one file per asset.
+The world is real-time 3D. Models are built in code under
+`src/presentation/models/` and can later be replaced, one at a time, by
+artist-made glTF files behind the same functions.
 
-## Style
+## Look
 
-- Steampunk, flat-shaded vector, isometric (2:1 dimetric).
-- Light comes from the top left: left-facing walls are lighter than
-  right-facing walls; roofs are lightest.
-- Dark warm outline (`#2b1d14`), 2px, rounded joins.
-- Motifs: rivets, gears, pipes, chimneys with steam puffs, pressure gauges,
-  porthole windows with a gaslight glow.
-- Must read clearly when shown at half size on a phone.
+- Stylised low-poly with natural, soft lighting. Chunky, slightly exaggerated
+  proportions that read from a high camera on a phone; no hard black outlines.
+- Flat-shaded facets and bevelled edges catch the light; colour comes from
+  materials and vertex colours, not image textures.
+- Steampunk motifs: chimneys with drifting steam, turning gears and winding
+  wheels, pipes, rivets, boilers, porthole windows that glow like gaslight.
+- Brass and copper are gently metallic; iron is dark and rough; patina teal
+  is the accent colour. Nature is soft and a little desaturated so the
+  machinery stands out.
 
 ## Palette
 
@@ -24,71 +28,49 @@ All artwork is original SVG in `public/art/`, one file per asset.
 | Iron | `#4a4f57` | Machinery, rails |
 | Iron dark | `#2e3238` | Shaded iron |
 | Timber | `#8a5a34` | Wooden walls, sleepers |
-| Cream | `#f1e4c6` | Plaster walls, paper, interface panels |
-| Gaslight | `#ffd27a` | Window glow |
-| Sea deep | `#1f5f6b` | Ocean |
-| Sea light | `#3f8f95` | Wave highlights, shallows |
+| Cream | `#f1e4c6` | Plaster walls, interface panels |
+| Gaslight | `#ffd27a` | Window glow (emissive) |
+| Sea deep | `#1f5f6b` | Deep water |
+| Sea light | `#3f8f95` | Shallows |
 | Grass | `#7fa35a` | Grass |
-| Forest | `#3f6b3c` | Trees |
+| Forest | `#3f6b3c` | Foliage |
 | Rock | `#8c8679` | Rock, stone |
 | Soil | `#9a7446` | Fertile soil |
-| Ore rust | `#a34a2c` | Iron ore flecks |
-| Outline | `#2b1d14` | Outlines |
+| Sand | `#e3cf9b` | Shore |
+| Ore rust | `#a34a2c` | Iron ore |
 
-## Geometry
+## Model contract
 
-- A ground tile is a diamond 128 wide and 64 high.
-- **Terrain tiles:** `viewBox="0 0 128 80"`. The diamond's top corner is at
-  (64, 0), its bottom corner at (64, 64); the extra 16px below is the tile's
-  visible side thickness.
-- **Buildings (one tile):** `viewBox="0 0 128 160"`. The footprint diamond
-  occupies the bottom of the image: its centre is at (64, 128).
-- **Vehicles and people:** drawn for each facing they need. The anchor point
-  (where the asset touches the ground or water) is the bottom centre.
+Every model comes from a function in `src/presentation/models/index.ts`:
 
-## Asset list (vertical slice)
+```ts
+interface GameModel {
+  /** Add this to the scene. Its origin is on the ground at the tile centre. */
+  readonly object: THREE.Object3D;
+  /** Moves the model's own parts: smoke, wheels, gears, glow. */
+  advanceAnimation(deltaSeconds: number, isActive: boolean): void;
+  /** Frees geometries and materials the model owns. */
+  dispose(): void;
+}
+```
 
-Terrain — `public/art/terrain/`:
-`ocean.svg`, `shore.svg`, `grass.svg`, `forest.svg`, `rock.svg`,
-`fertile-soil.svg`, `iron-ore-deposit.svg`
+- Units: one tile is 1 unit; Y is up; the front faces `+Z`.
+- A building fits a footprint of 0.9 × 0.9 units. Typical heights: cottage 0.7,
+  depot 0.9, smelter chimney 1.6. A worker is 0.22 tall (deliberately large).
+- A locomotive or wagon is about 0.8 long and rides with its origin on the
+  rail top at its centre. A steamship is about 1.6 long with its origin at the
+  waterline.
+- `isActive` is true while a building is producing, a vehicle is moving, or a
+  worker is walking.
+- Meshes set `castShadow` and `receiveShadow`. Keep each model to a handful of
+  draw calls: merge static parts into one geometry with vertex colours.
+- Scenery that appears in hundreds (trees, rocks, ore outcrops, crop rows) is
+  exported as a single merged geometry plus material, so the world can draw it
+  with instancing.
+- Shared colours and materials live in `src/presentation/models/materials.ts`.
 
-Buildings — `public/art/buildings/`:
-`depot.svg`, `harbour.svg`, `station.svg`, `cottage.svg`, `lumber-camp.svg`,
-`quarry.svg`, `farm.svg`, `iron-mine.svg`, `smelter.svg`
+## Interface icons
 
-Track — `public/art/track/`:
-`track-straight-column.svg`, `track-straight-row.svg`, and the four curves
-`track-curve-north.svg`, `track-curve-east.svg`, `track-curve-south.svg`,
-`track-curve-west.svg` (named for the diamond corner the curve bends around).
-Same viewBox as terrain, transparent background.
-
-Vehicles — `public/art/vehicles/`:
-`locomotive-<facing>.svg` and `wagon-<facing>.svg` for the four isometric
-facings `north-east`, `south-east`, `south-west`, `north-west`
-(`viewBox="0 0 96 80"`); `steamship-<facing>.svg` for the same four facings
-(`viewBox="0 0 160 128"`).
-
-People — `public/art/people/`:
-`worker.svg` (`viewBox="0 0 24 40"`).
-
-Resource icons — `public/art/icons/` (`viewBox="0 0 48 48"`, front-on, not
-isometric): `wood.svg`, `stone.svg`, `food.svg`, `iron-ore.svg`, `iron.svg`,
-`worker.svg`.
-
-## Contracts the drawing code relies on
-
-- **Vehicle anchors.** Locomotives and wagons touch the track at (48, 64) in
-  their 96×80 image: origin (0.5, 0.8). Steamships sit on the water at
-  (80, 100) in their 160×128 image: origin (0.5, 0.78125). The worker's feet
-  are at true bottom centre.
-- **Facings.** north-east is up-right on screen (towards row − 1); south-east
-  is down-right (column + 1); south-west is down-left (row + 1); north-west is
-  up-left (column − 1).
-- **Track.** Every piece meets a tile edge at its midpoint.
-  `track-straight-column` joins the north-west and south-east edges;
-  `track-straight-row` joins the north-east and south-west edges. A curve
-  joins the two edges that meet at the corner it is named after.
-- **Ground under buildings.** Draw plain grass under a building that stands on
-  forest, rock or an ore deposit; keep shore under harbours and soil under farms.
-- **Draw order.** Ascending column + row; at each depth ground, then track,
-  then objects. A vehicle spanning two tiles sorts by its front-most tile.
+`public/art/icons/` (`viewBox="0 0 48 48"`, front-on SVG): `wood.svg`,
+`stone.svg`, `food.svg`, `iron-ore.svg`, `iron.svg`, `worker.svg`. The
+interface uses cream paper panels with brass trim and warm dark text.

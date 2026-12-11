@@ -2,7 +2,7 @@
 
 ## Technology
 
-- **TypeScript** (strict), **Vite**, **Phaser 3** for rendering and input.
+- **TypeScript** (strict), **Vite**, **Three.js** (WebGL) for 3D rendering.
 - **Vitest** for unit tests of the simulation.
 - **Playwright** (pre-installed in the development container) for smoke tests.
 - Packaging, added later: **Capacitor** for iOS and Android, **Tauri** for desktop.
@@ -10,7 +10,7 @@
 ## The one rule
 
 **The simulation knows nothing about how it is drawn.**
-Code under `src/simulation` and `src/game-data` must not import Phaser, touch
+Code under `src/simulation` and `src/game-data` must not import Three.js, touch
 the DOM, read the clock or call `Math.random`. It is deterministic: the same
 seed and the same commands always give the same world.
 
@@ -30,13 +30,18 @@ src/
     GameState.ts   The whole world as plain serialisable data.
     Simulation.ts  Owns a GameState; advances it one fixed tick at a time.
     saving/        GameState <-> JSON.
-  presentation/    Phaser scenes. Reads GameState, draws it, never changes it.
-    isometric/     Tile <-> screen projection, depth sorting.
-    ...
+  session/         One running game: the simulation driver, speed and pause,
+                   autosave, and the player's current interaction mode.
+                   Shared by presentation and interface; knows neither.
+  presentation/    Three.js. Reads GameState, draws it, never changes it.
+    world/         Terrain mesh, water, scenery, lighting, sky, quality tiers.
+    models/        Buildings, vehicles, people and scenery as 3D models.
+    entities/      Keeps models in step with buildings, trains, ships, workers.
+    camera/        Pan, zoom, rotate; picking what is under a tap.
   interface/       HUD as HTML/CSS over the canvas: build menu, milestone
                    banner, inspection panel, route manifest editor.
   main.ts
-public/art/        SVG artwork. See docs/ART_GUIDE.md.
+public/art/icons/  SVG icons for the interface. See docs/ART_GUIDE.md.
 tests/             Vitest unit tests mirroring src/simulation.
 ```
 
@@ -78,9 +83,13 @@ The code must be human readable, understandable and self-documenting.
 - One concept per file; files rarely over ~200 lines.
 - Every simulation rule in GAME_DESIGN.md has a unit test named after the rule.
 
-## Isometric convention
+## 3D convention
 
-- Tile coordinates `(column, row)`; a tile is a 128×64 pixel diamond.
-- Screen position of a tile's centre:
-  `x = (column - row) * 64`, `y = (column + row) * 32`.
-- Draw order: ascending `column + row`, so nearer things overlap farther ones.
+- One tile is one world unit. Y is up. Tile `(column, row)` has its centre at
+  world `x = column`, `z = row`.
+- The simulation is flat; height is purely visual. The presentation derives a
+  smooth ground height from the tile map and the game seed, and exposes it as
+  one function, `groundHeightAt(x, z)`, that everything drawn on land uses.
+  Sea level is `y = 0`.
+- Models face `+Z` (a vehicle's front, a building's door) and stand with their
+  origin on the ground at the centre of their tile. See docs/ART_GUIDE.md.

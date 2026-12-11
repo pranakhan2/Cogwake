@@ -4,12 +4,34 @@
 // milestone to progression.completedMilestoneIds, which unlocks its buildings
 // (see progression/unlocks). One milestone completes per tick at most.
 //
-// STUB: the signature and place in the tick order (see Simulation.ts) are
-// final; the body is still to be written.
+// After a completion the progress shown is already that of the next
+// milestone, so the banner never shows a finished goal.
 
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
+import { measureMilestoneCondition } from './milestoneMeasures';
+import type { MilestoneProgress } from './progressionState';
+import { currentMilestone } from './unlocks';
 
-export function checkMilestones(_state: GameState, _data: GameData): void {
-  // Not yet implemented.
+export function checkMilestones(state: GameState, data: GameData): void {
+  const milestone = currentMilestone(state, data);
+  if (milestone === null) {
+    state.progression.currentMilestoneProgress = null;
+    return;
+  }
+  const progress = progressTowards(state, data);
+  if (progress !== null && progress.achieved >= progress.required) {
+    state.progression.completedMilestoneIds.push(milestone.id);
+  }
+  state.progression.currentMilestoneProgress = progressTowards(state, data);
+}
+
+/** Progress towards the current milestone, capped at what it requires; null once the chain is complete. */
+function progressTowards(state: GameState, data: GameData): MilestoneProgress | null {
+  const milestone = currentMilestone(state, data);
+  if (milestone === null) {
+    return null;
+  }
+  const measure = measureMilestoneCondition(state, data, milestone.condition);
+  return { achieved: Math.min(measure.achieved, measure.required), required: measure.required };
 }

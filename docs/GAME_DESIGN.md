@@ -33,7 +33,9 @@ only slows you down.
 
 ## 4. World
 
-- A tile grid drawn in 2D isometric projection, mostly ocean, with islands.
+- A tile grid, mostly ocean, with islands. The rules live on the grid; the
+  world is drawn in full 3D with rolling terrain, so the grid is not visible
+  except while building.
 - Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit.
 - The vertical slice has two islands, generated from a seed:
   - **Home island** — forest, rock and fertile soil. No iron.
@@ -117,17 +119,29 @@ One milestone is shown at a time, with a progress indicator.
 
 ## 10. Art direction
 
-- Steampunk: brass, copper, riveted iron, teal patina, warm cream paper, deep
-  sea blue-green. Chimneys, gears, pipes, pressure gauges, gaslight glow.
-- Flat-shaded vector art with a consistent top-left light and dark outline.
-- All art is authored as SVG so it stays crisp at any resolution and can be
-  replaced later without code changes.
+- **Real 3D, natural and warm.** Stylised low-poly models under soft, natural
+  lighting: a low sun, long soft shadows, atmospheric haze towards the horizon,
+  gentle colour grading. The world should feel like a living miniature, not a
+  board of tiles.
+- **Living surfaces.** Animated shader water with depth-tinted shallows, foam
+  along the shore and sun glints; terrain that blends smoothly between grass,
+  sand, rock and soil; trees and crops that sway; steam and smoke that drift.
+- **Steampunk identity.** Brass, copper, riveted iron and teal patina; chimneys,
+  gears, pipes and gaslit windows that glow as evening light warms the scene.
+- **Scales to the device.** Quality tiers so that a mid-range phone runs
+  smoothly and a desktop gets the full shadows and post-processing.
+- Models are built in code for now and can be replaced one at a time by
+  artist-made glTF models without touching game rules. See docs/ART_GUIDE.md.
 
 ## 11. Controls
 
-- Drag on empty map: pan. Pinch or mouse wheel: zoom.
-- Build menu: pick a building, tap a valid tile (valid tiles are highlighted).
-- Drag station to station: lay a line. Drag harbour to harbour: sea route.
+- One-finger drag or left-drag on the map: pan. Pinch or mouse wheel: zoom.
+- Two-finger twist or right-drag: rotate the view. The tilt eases flatter as
+  the camera zooms in.
+- Build menu: pick a building, tap a valid tile (valid tiles are highlighted
+  on the ground).
+- Tap a station, then "Lay track" and tap or drag to another station: lay a
+  line. The same from harbour to harbour opens a sea route.
 - Tap anything: an inspection panel shows what it has, needs and is waiting for.
 
 ## 12. Out of scope for the vertical slice

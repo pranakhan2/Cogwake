@@ -5,12 +5,116 @@
 // storage when the cycle starts and stores the outputs when it completes;
 // records production.stall when it cannot proceed.
 //
-// STUB: the signature and place in the tick order (see Simulation.ts) are
-// final; the body is still to be written.
+// Each worker on site contributes their own share, so a fed and a hungry
+// worker together work at (1 + hungryWorkSpeedFactor) ÷ posts. A cycle does
+// not start while its outputs would not fit, so finished goods are never lost.
 
-import type { GameData } from '../../game-data';
+import type { GameData, ProductionRecipe } from '../../game-data';
 import type { GameState } from '../GameState';
+import { secondsPerTick } from '../SimulationSystem';
+import type { Worker } from '../population/workerState';
+import type { Building, ProductionStall, ProductionState } from './buildingState';
+import { freeSpaceFor, storeInBuilding, takeFromBuilding } from './buildingStorage';
+import { covers, positiveEntriesOf } from './resourceAmounts';
 
-export function advanceProduction(_state: GameState, _data: GameData): void {
-  // Not yet implemented.
+/** Absorbs floating-point error so a 15-second cycle takes exactly 150 ticks of 0.1 s. */
+const cycleCompletionTolerance = 1e-9;
+
+export function advanceProduction(state: GameState, data: GameData): void {
+  for (const building of Object.values(state.buildings)) {
+    const recipe = data.buildings[building.kind].production;
+    if (building.production !== null && recipe !== null) {
+      advanceProducer(state, data, building, building.production, recipe);
+    }
+  }
+}
+
+/** Workers whose workplace this is and who are at work there right now. */
+export function workersOnSite(state: GameState, workplace: Building): Worker[] {
+  return workplace.assignedWorkerIds
+    .map((workerId) => state.workers[workerId])
+    .filter(
+      (worker): worker is Worker =>
+        worker !== undefined && worker.workplaceId === workplace.id && worker.activity.kind === 'atWork',
+    );
+}
+
+/** 1 for a worker whose cottage is fed, hungryWorkSpeedFactor for one whose cottage is not. */
+export function workSpeedOf(state: GameState, data: GameData, worker: Worker): number {
+  const residentsAreFed = state.buildings[worker.homeId]?.housing?.residentsAreFed ?? false;
+  return residentsAreFed ? 1 : data.workers.hungryWorkSpeedFactor;
+}
+
+function advanceProducer(
+  state: GameState,
+  data: GameData,
+  building: Building,
+  production: ProductionState,
+  recipe: ProductionRecipe,
+): void {
+  const stall = findStall(state, data, building, production, recipe);
+  production.stall = stall;
+  if (stall !== null) {
+    return;
+  }
+  if (!production.inputsTakenForCurrentCycle) {
+    takeInputs(building, recipe);
+    production.inputsTakenForCurrentCycle = true;
+  }
+  production.progressSeconds += secondsPerTick(data) * staffedShare(state, data, building);
+  if (production.progressSeconds + cycleCompletionTolerance >= recipe.cycleSeconds) {
+    completeCycle(data, building, production, recipe);
+  }
+}
+
+/** Why the producer cannot work this tick, checked in the order the player should fix them. */
+function findStall(
+  state: GameState,
+  data: GameData,
+  building: Building,
+  production: ProductionState,
+  recipe: ProductionRecipe,
+): ProductionStall | null {
+  if (workersOnSite(state, building).length === 0) {
+    return 'noWorkersOnSite';
+  }
+  if (!outputsWouldFit(data, building, recipe)) {
+    return 'outputStorageFull';
+  }
+  if (!production.inputsTakenForCurrentCycle && !covers(building.storage, recipe.inputs)) {
+    return 'missingInputs';
+  }
+  return null;
+}
+
+/** Filled posts as a share of all posts, each worker counted at their work speed. */
+function staffedShare(state: GameState, data: GameData, building: Building): number {
+  const workerPosts = data.buildings[building.kind].workerPosts;
+  if (workerPosts === 0) {
+    return 0;
+  }
+  const combinedWorkSpeed = workersOnSite(state, building).reduce(
+    (total, worker) => total + workSpeedOf(state, data, worker),
+    0,
+  );
+  return Math.min(combinedWorkSpeed, workerPosts) / workerPosts;
+}
+
+function outputsWouldFit(data: GameData, building: Building, recipe: ProductionRecipe): boolean {
+  return positiveEntriesOf(recipe.outputs).every(
+    ([resource, quantity]) => freeSpaceFor(building, resource, data) >= quantity,
+  );
+}
+
+function takeInputs(building: Building, recipe: ProductionRecipe): void {
+  for (const [resource, quantity] of positiveEntriesOf(recipe.inputs)) {
+    takeFromBuilding(building, resource, quantity);
+  }
+}
+
+function completeCycle(data: GameData, building: Building, production: ProductionState, recipe: ProductionRecipe): void {
+  storeInBuilding(building, recipe.outputs, data);
+  production.progressSeconds = 0;
+  production.inputsTakenForCurrentCycle = false;
+  production.completedCycles += 1;
 }
