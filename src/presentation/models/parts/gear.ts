@@ -48,7 +48,7 @@ export function createGearGeometry(gear: GearOptions): BufferGeometry {
     bevelThickness: bevel,
     bevelSize: bevel * 0.8,
     bevelSegments: 1,
-    curveSegments: 6,
+    curveSegments: 3,
   });
   geometry.translate(0, 0, -(gear.thickness - bevel * 2) / 2);
   return geometry;

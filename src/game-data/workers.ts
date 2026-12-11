@@ -17,7 +17,7 @@ export interface WorkerSettings {
 export const workerSettings: WorkerSettings = {
   walkingSpeedTilesPerSecond: 1.5,
   walkingRangeTiles: 8,
-  shiftLengthSeconds: 60,
-  restLengthSeconds: 30,
+  shiftLengthSeconds: 90,
+  restLengthSeconds: 20,
   hungryWorkSpeedFactor: 0.5,
 };

@@ -1,0 +1,133 @@
+/* The storage bar (top left) and the time controls (top right). */
+
+.storage-bar {
+  display: flex;
+  flex-direction: column;
+  padding: 0.3em 0.45em 0.35em;
+  max-width: 100%;
+  min-height: var(--top-row-height);
+}
+
+.storage-bar__island {
+  padding: 0 0.4em;
+  font-family: var(--heading-font);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--brass-dark);
+  line-height: 1.4;
+}
+
+.storage-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  min-width: 0;
+}
+
+.storage-bar__chips {
+  display: flex;
+  align-items: center;
+  gap: 0.15em;
+  min-width: 0;
+}
+
+.resource-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  height: calc(var(--touch) - 0.4em);
+  padding: 0 0.45em 0 0.2em;
+  border-radius: 0.6em;
+  font-weight: 700;
+  font-size: 1.05em;
+  white-space: nowrap;
+}
+
+.resource-chip__icon {
+  width: 1.75em;
+  height: 1.75em;
+  flex: none;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.6));
+}
+
+.resource-chip .animated-count {
+  min-width: 2ch;
+}
+
+.worker-chip {
+  margin-left: 0.25em;
+  padding-left: 0.5em;
+  border-left: 1px solid rgba(143, 109, 42, 0.45);
+  border-radius: 0;
+}
+
+.worker-chip__counts {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.worker-chip__employed {
+  font-size: 0.68em;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.worker-chip__employed .animated-count {
+  min-width: 0;
+}
+
+.time-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.35em;
+  min-height: var(--top-row-height);
+}
+
+/* The pause button shows "pause" while running and "play" while paused. */
+.pause-button .glyph--play,
+.time-controls.is-paused .pause-button .glyph--pause {
+  display: none;
+}
+
+.time-controls.is-paused .pause-button .glyph--play {
+  display: block;
+}
+
+.time-controls.is-paused .pause-button {
+  background: linear-gradient(180deg, #5cb3a9, var(--patina-dark));
+  color: #fffaf0;
+  animation: paused-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes paused-pulse {
+  50% {
+    box-shadow: var(--button-shadow), 0 0 0 5px rgba(79, 163, 154, 0.35);
+  }
+}
+
+.speed-group {
+  display: flex;
+  border-radius: calc(var(--touch) / 2);
+  background: var(--ink-faint);
+  box-shadow: inset 0 1px 2px rgba(36, 22, 10, 0.18);
+}
+
+.speed-button {
+  min-width: var(--touch);
+  height: var(--touch);
+  padding: 0 0.3em;
+  border-radius: calc(var(--touch) / 2);
+  font-weight: 700;
+  color: var(--ink-soft);
+  transition: background 160ms, color 160ms;
+}
+
+.speed-button[aria-pressed='true'] {
+  background: linear-gradient(180deg, var(--brass-light), var(--brass));
+  color: var(--ink);
+  box-shadow: var(--button-shadow);
+}

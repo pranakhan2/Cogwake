@@ -107,7 +107,7 @@ const weatherCogX = -0.2;
 
 function addWeatherCogMast(cottage: ModelAssembly): void {
   const mastFoot = eavesHeight + roofRise + 0.02;
-  cottage.add(createRodGeometry([weatherCogX, mastFoot, wallsCentreZ], [weatherCogX, weatherCogHeight, wallsCentreZ], 0.007, 5), palette.ironDark, 'metal');
+  cottage.add(createRodGeometry([weatherCogX, mastFoot, wallsCentreZ], [weatherCogX, weatherCogHeight, wallsCentreZ], 0.007, 5), palette.ironDark);
   cottage.add(placed(createColumnGeometry(0.016, 0.02, 0.01, 6), { at: [weatherCogX, mastFoot, wallsCentreZ] }), palette.brass, 'metal');
 }
 

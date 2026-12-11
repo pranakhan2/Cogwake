@@ -20,11 +20,11 @@ const beachTopHeight = 0.1;
 const inlandRiseHeight = 0.32;
 const inlandRiseDistanceTiles = 6;
 /** Rolling relief on ordinary land; kept low so buildings and track sit well. */
-const gentleReliefHeight = 0.12;
+const gentleReliefHeight = 0.2;
 const forestExtraReliefHeight = 0.06;
 /** Rock stands proud of the land around it, with craggy crests. */
-const rockBaseHeight = 0.22;
-const rockCragHeight = 0.42;
+const rockBaseHeight = 0.28;
+const rockCragHeight = 0.6;
 const oreMoundHeight = 0.12;
 /** The sea floor drops this much per tile near the coast, and steepens farther out. */
 const seaFloorShelfSlope = 0.32;

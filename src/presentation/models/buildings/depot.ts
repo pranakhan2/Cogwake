@@ -29,7 +29,7 @@ const stoneCourseHeight = 0.14;
 const wallHeight = 0.36;
 const springHeight = plinthHeight + wallHeight;
 const frontWallZ = hallCentreZ + hallDepth / 2;
-const hoistGearCentre = [0.17, springHeight + 0.07, frontWallZ + 0.02] as const;
+const hoistGearCentre = [0.2, springHeight - 0.08, frontWallZ + 0.01] as const;
 
 export function createDepotModel(): GameModel {
   const depot = new ModelAssembly({ groundShadeHeight: 0.14, seed: 7 });
@@ -48,8 +48,8 @@ export function createDepotModel(): GameModel {
   });
   addRoofVentilator(depot);
 
-  addDoor(depot, { at: [-0.06, plinthHeight, frontWallZ], facing: 'front', width: 0.2, height: 0.28, colour: palette.timber });
-  addPorthole(depot, { at: [-0.06, springHeight + 0.12, frontWallZ + 0.04], facing: 'front', radius: 0.05, hasRivets: true });
+  addDoor(depot, { at: [-0.04, plinthHeight, frontWallZ], facing: 'front', width: 0.2, height: 0.27, colour: palette.timber });
+  addPorthole(depot, { at: [0, springHeight + 0.15, frontWallZ + 0.01], facing: 'front', radius: 0.05, hasRivets: true });
   for (const sideZ of [-0.16, 0.08]) {
     addGaslitWindow(depot, { at: [hallWidth / 2, plinthHeight + 0.25, hallCentreZ + sideZ], facing: 'right', width: 0.07, height: 0.09, hasArchedHead: true });
     addGaslitWindow(depot, { at: [-hallWidth / 2, plinthHeight + 0.25, hallCentreZ + sideZ], facing: 'left', width: 0.07, height: 0.09, hasArchedHead: true });
@@ -90,14 +90,15 @@ function addRoofVentilator(depot: ModelAssembly): void {
 }
 
 function addHoistBeam(depot: ModelAssembly): void {
-  const beamHeight = springHeight + 0.17;
-  const beam = createBevelledBoxGeometry({ width: 0.05, height: 0.05, depth: 0.2 }, 0.008);
-  depot.add(placed(beam, { at: [-0.06, beamHeight, frontWallZ + 0.07] }), palette.timberDark);
-  depot.add(createRodGeometry([-0.06, beamHeight, frontWallZ + 0.16], [-0.06, plinthHeight + 0.2, frontWallZ + 0.16], 0.004, 4), palette.ironDark, 'metal');
-  depot.add(placed(createBevelledBoxGeometry({ width: 0.03, height: 0.03, depth: 0.03 }, 0.005), { at: [-0.06, beamHeight - 0.03, frontWallZ + 0.16] }), palette.brass, 'metal');
-  addCrate(depot, [-0.06, plinthHeight + 0.12, frontWallZ + 0.16], 0.075, 0.3);
+  const beamHeight = springHeight + 0.03;
+  const beamX = -0.04;
+  const beam = createBevelledBoxGeometry({ width: 0.045, height: 0.045, depth: 0.18 }, 0.008);
+  depot.add(placed(beam, { at: [beamX, beamHeight, frontWallZ + 0.07] }), palette.timberDark);
+  depot.add(createRodGeometry([beamX, beamHeight, frontWallZ + 0.14], [beamX, plinthHeight + 0.24, frontWallZ + 0.14], 0.004, 4), palette.ironDark);
+  depot.add(placed(createBevelledBoxGeometry({ width: 0.03, height: 0.03, depth: 0.03 }, 0.005), { at: [beamX, beamHeight - 0.03, frontWallZ + 0.14] }), palette.brass, 'metal');
+  addCrate(depot, [beamX, plinthHeight + 0.17, frontWallZ + 0.14], 0.07, 0.3);
   // The gear's axle housing on the wall.
-  depot.add(placed(createColumnGeometry(0.02, 0.03, 0.02, 8), { at: [...hoistGearCentre], turn: [Math.PI / 2, 0, 0] }), palette.ironDark, 'metal');
+  depot.add(placed(createColumnGeometry(0.02, 0.03, 0.02, 8), { at: [...hoistGearCentre], turn: [Math.PI / 2, 0, 0] }), palette.ironDark);
 }
 
 function addLoadingBay(depot: ModelAssembly): void {

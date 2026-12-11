@@ -3,7 +3,7 @@
 
 import { DoubleSide, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { GameState, TrackSegment, TrackSegmentId } from '../../simulation';
-import { buildTrackGeometries } from './trackGeometry';
+import { buildTrackGeometries, type TerminusExtensions } from './trackGeometry';
 
 /** Ground is averaged over this radius so the rails ride smoothly over bumps. */
 const bedSmoothingRadiusTiles = 0.35;
@@ -26,7 +26,12 @@ export function createTrackBedHeight(groundHeightAt: (x: number, z: number) => n
   };
 }
 
+/** At a line's end stops the rails run on to the far end of the platform. */
+const terminusRunOnTiles = 0.42;
+
 interface DrawnSegment {
+  /** Changes when the segment's ends become or stop being the line's end stops. */
+  readonly shapeKey: string;
   readonly group: Group;
   readonly dispose: () => void;
 }
@@ -47,7 +52,8 @@ export class TrackLayer {
   /** Adds track for new segments and removes track whose segment is gone. */
   synchronise(state: GameState): void {
     for (const [segmentId, drawnSegment] of this.drawn) {
-      if (state.trackSegments[segmentId] === undefined) {
+      const segment = state.trackSegments[segmentId];
+      if (segment === undefined || shapeKeyOf(terminusExtensionsOf(state, segment)) !== drawnSegment.shapeKey) {
         this.object.remove(drawnSegment.group);
         drawnSegment.dispose();
         this.drawn.delete(segmentId);
@@ -55,7 +61,7 @@ export class TrackLayer {
     }
     Object.values(state.trackSegments).forEach((segment, index) => {
       if (!this.drawn.has(segment.id)) {
-        this.drawn.set(segment.id, this.drawSegment(segment, index));
+        this.drawn.set(segment.id, this.drawSegment(segment, index, terminusExtensionsOf(state, segment)));
       }
     });
   }
@@ -67,9 +73,9 @@ export class TrackLayer {
     this.railMaterial.dispose();
   }
 
-  private drawSegment(segment: TrackSegment, index: number): DrawnSegment {
+  private drawSegment(segment: TrackSegment, index: number, extensions: TerminusExtensions): DrawnSegment {
     const lift = (index % crossingLiftVariants) * crossingLiftStep;
-    const geometries = buildTrackGeometries(segment.tiles, this.bedHeightAt, this.groundHeightAt, lift);
+    const geometries = buildTrackGeometries(segment.tiles, this.bedHeightAt, this.groundHeightAt, lift, extensions);
     const bed = new Mesh(geometries.bed, this.bedMaterial);
     const rails = new Mesh(geometries.rails, this.railMaterial);
     bed.receiveShadow = true;
@@ -81,6 +87,7 @@ export class TrackLayer {
     group.add(bed, rails);
     this.object.add(group);
     return {
+      shapeKey: shapeKeyOf(extensions),
       group,
       dispose: () => {
         geometries.bed.dispose();
@@ -88,4 +95,16 @@ export class TrackLayer {
       },
     };
   }
+}
+
+function terminusExtensionsOf(state: GameState, segment: TrackSegment): TerminusExtensions {
+  const stops = state.trainLines[segment.trainLineId]?.stopStationIds ?? [];
+  return {
+    atStartTiles: segment.fromStationId === stops[0] ? terminusRunOnTiles : 0,
+    atEndTiles: segment.toStationId === stops[stops.length - 1] ? terminusRunOnTiles : 0,
+  };
+}
+
+function shapeKeyOf(extensions: TerminusExtensions): string {
+  return `${extensions.atStartTiles}:${extensions.atEndTiles}`;
 }

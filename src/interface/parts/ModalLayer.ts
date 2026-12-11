@@ -48,7 +48,6 @@ export class ModalLayer {
     this.element.replaceChildren(card);
     this.currentDismiss = content.onDismiss;
     this.element.hidden = false;
-    card.querySelector<HTMLElement>('button.is-default, button')?.focus({ preventScroll: true });
   }
 
   close(): void {
@@ -73,7 +72,7 @@ export class ModalLayer {
           element(
             'div',
             'modal-actions',
-            button('action-button is-default', request.cancelLabel, () => answer(false)),
+            button('action-button', request.cancelLabel, () => answer(false)),
             button(confirmClass, request.confirmLabel, () => answer(true)),
           ),
         ],

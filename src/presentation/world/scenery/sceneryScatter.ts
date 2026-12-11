@@ -5,7 +5,7 @@
 
 import type { TerrainKind } from '../../../game-data';
 import type { TileMap } from '../../../simulation';
-import { rockVariants, type RockVariant, type TreeVariant } from '../../models';
+import { cropPatchSize, rockVariants, type RockVariant, type TreeVariant } from '../../models';
 import { hashToFraction } from '../seededNoise';
 
 export type SceneryKind =
@@ -74,15 +74,16 @@ function tileRandom(seed: number, column: number, row: number): () => number {
 function itemsForTerrain(terrain: TerrainKind, random: () => number): SceneryKind[] {
   switch (terrain) {
     case 'forest':
-      return repeat(2 + Math.floor(random() * 3), () => ({ category: 'tree', variant: pickWeighted(forestTreeMix, random()) }));
+      return repeat(3 + Math.floor(random() * 3), () => ({ category: 'tree', variant: pickWeighted(forestTreeMix, random()) }));
     case 'grass':
       return random() < loneTreeChanceOnGrass ? [{ category: 'tree', variant: pickWeighted(loneTreeMix, random()) }] : [];
     case 'rock':
-      return repeat(1 + Math.floor(random() * 2), () => ({ category: 'rock', variant: pickRock(random()) }));
+      return repeat(2 + Math.floor(random() * 2), () => ({ category: 'rock', variant: pickRock(random()) }));
     case 'ironOreDeposit':
       return [{ category: 'oreOutcrop' }, ...(random() < 0.5 ? [{ category: 'rock', variant: pickRock(random()) } as const] : [])];
     case 'fertileSoil':
-      return [{ category: 'crops' }];
+      // Four crop patches fill a tile, one in each quarter.
+      return repeat(4, () => ({ category: 'crops' }));
     case 'shore':
     case 'ocean':
       return [];
@@ -92,23 +93,24 @@ function itemsForTerrain(terrain: TerrainKind, random: () => number): SceneryKin
 /**
  * Items share the tile out between the four quarters of a tile, then jitter
  * within their quarter, which spreads them evenly without looking planted.
- * Crops fill the whole tile and stay square to it, as a field would.
+ * Crop patches fill their quarter exactly and all four rows of a field run
+ * the same way, as a ploughed field would.
  */
 function placeItem(kind: SceneryKind, tileIndex: number, column: number, row: number, slot: number, random: () => number): SceneryItem {
-  const quarter = (slot + Math.floor(random() * 4)) % 4;
   const isCrops = kind.category === 'crops';
-  const quarterCentreX = isCrops ? 0 : (quarter % 2 === 0 ? -0.22 : 0.22);
-  const quarterCentreZ = isCrops ? 0 : (quarter < 2 ? -0.22 : 0.22);
-  const jitterRange = isCrops ? 0.04 : 0.5 - 0.22 - tileInsetTiles;
+  const quarter = isCrops ? slot : (slot + Math.floor(random() * 4)) % 4;
+  const quarterOffset = isCrops ? cropPatchSize / 2 + 0.01 : 0.22;
+  const jitterRange = isCrops ? 0.01 : 0.5 - quarterOffset - tileInsetTiles;
   const quarterTurn = Math.PI / 2;
+  const fieldTurn = ((column * 7 + row * 3) % 2) * quarterTurn;
   return {
     modelKey: modelKeyOf(kind),
     kind,
     tileIndex,
-    x: column + quarterCentreX + (random() * 2 - 1) * jitterRange,
-    z: row + quarterCentreZ + (random() * 2 - 1) * jitterRange,
-    scale: isCrops ? 0.95 + random() * 0.1 : 0.75 + random() * 0.5,
-    turnRadians: isCrops ? Math.floor(random() * 2) * quarterTurn : random() * Math.PI * 2,
+    x: column + (quarter % 2 === 0 ? -quarterOffset : quarterOffset) + (random() * 2 - 1) * jitterRange,
+    z: row + (quarter < 2 ? -quarterOffset : quarterOffset) + (random() * 2 - 1) * jitterRange,
+    scale: isCrops ? 0.95 + random() * 0.08 : 0.75 + random() * 0.5,
+    turnRadians: isCrops ? fieldTurn : random() * Math.PI * 2,
     thinningRank: random(),
   };
 }

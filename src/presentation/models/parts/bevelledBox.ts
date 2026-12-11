@@ -2,7 +2,7 @@
 // chamfer faces catch the light and keep silhouettes from looking like
 // raw cubes.
 
-import { Vector3 } from 'three';
+import { BoxGeometry, Vector3 } from 'three';
 import type { BufferGeometry } from 'three';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 
@@ -12,11 +12,18 @@ export interface BoxSize {
   readonly depth: number;
 }
 
+/**
+ * Chamfers narrower than this cannot be seen from the game's camera, so
+ * such boxes are left square and cost 12 triangles instead of 44.
+ */
+const smallestVisibleChamfer = 0.004;
+
 /** Origin at the centre of the bottom face. */
 export function createBevelledBoxGeometry(size: BoxSize, bevel: number): BufferGeometry {
   const halfWidth = size.width / 2;
   const halfDepth = size.depth / 2;
   const chamfer = Math.min(bevel, halfWidth * 0.9, halfDepth * 0.9, size.height * 0.45);
+  if (chamfer < smallestVisibleChamfer) return createSquareBoxGeometry(size);
   const cornerPoints: Vector3[] = [];
   for (const sideX of [-1, 1]) {
     for (const sideZ of [-1, 1]) {
@@ -35,11 +42,11 @@ export function createBevelledBoxGeometry(size: BoxSize, bevel: number): BufferG
       }
     }
   }
-  return chamfer > 0 ? new ConvexGeometry(cornerPoints) : createConvexFromCorners(halfWidth, size.height, halfDepth);
+  return new ConvexGeometry(cornerPoints);
 }
 
-function createConvexFromCorners(halfWidth: number, height: number, halfDepth: number): BufferGeometry {
-  const corners: Vector3[] = [];
-  for (const sideX of [-1, 1]) for (const sideZ of [-1, 1]) for (const y of [0, height]) corners.push(new Vector3(sideX * halfWidth, y, sideZ * halfDepth));
-  return new ConvexGeometry(corners);
+function createSquareBoxGeometry(size: BoxSize): BufferGeometry {
+  const box = new BoxGeometry(size.width, size.height, size.depth);
+  box.translate(0, size.height / 2, 0);
+  return box;
 }

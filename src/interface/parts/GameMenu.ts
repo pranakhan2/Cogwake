@@ -24,7 +24,7 @@ export class GameMenu {
         element(
           'div',
           'menu-actions',
-          button('action-button is-primary is-default', menuText.resume, () => modals.close()),
+          button('action-button is-primary', menuText.resume, () => modals.close()),
           button('action-button', menuText.newGame, () => void this.confirmNewGame()),
           button('action-button', menuText.about, () => this.openAbout()),
         ),
@@ -80,7 +80,7 @@ export class GameMenu {
         element('div', 'modal-heading', element('h2', 'modal-title', menuText.aboutTitle), this.closeButton()),
         element('p', 'modal-body', menuText.aboutBody),
         element('p', 'modal-footnote', menuText.aboutSeed(this.context.session.state.seed)),
-        element('div', 'modal-actions', button('action-button is-primary is-default', menuText.resume, () => modals.close())),
+        element('div', 'modal-actions', button('action-button is-primary', menuText.resume, () => modals.close())),
       ],
       onDismiss: () => modals.close(),
     });

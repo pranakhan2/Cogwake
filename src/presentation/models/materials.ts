@@ -2,7 +2,7 @@
 // Models colour their parts with vertex colours from this palette, so whole
 // buildings merge into one mesh per surface finish. See docs/ART_GUIDE.md.
 
-import { Color, DoubleSide, MeshStandardMaterial } from 'three';
+import { Color, MeshStandardMaterial } from 'three';
 
 /** The art guide's palette, plus a few supporting shades derived from it. */
 export const palette = {
@@ -45,7 +45,7 @@ export const palette = {
   smokeLight: new Color('#f2efe8'),
   smokeDark: new Color('#6e6a66'),
   steamWhite: new Color('#ffffff'),
-  furnaceOrange: new Color('#ff8a2a'),
+  furnaceOrange: new Color('#ff6a1f'),
 } as const;
 
 export type PaletteColourName = keyof typeof palette;
@@ -86,14 +86,6 @@ export const smokeMaterial = new MeshStandardMaterial({
   transparent: true,
   opacity: 0.82,
   depthWrite: false,
-  flatShading: true,
-});
-
-/** Thin cloth such as flags and sails, seen from both sides. */
-export const clothMaterial = new MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.9,
-  side: DoubleSide,
   flatShading: true,
 });
 

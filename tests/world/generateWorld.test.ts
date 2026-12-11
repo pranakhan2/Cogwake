@@ -54,6 +54,17 @@ describe('world generation', () => {
     }
   });
 
+  it.each(seedsToCheck)('puts forest and fertile soil within reach of the home depot (seed %i)', (seed) => {
+    const state = createNewGame(seed);
+    const depot = Object.values(state.buildings).find((building) => building.kind === 'depot');
+    const reachTiles = gameData.buildings.depot.catchmentRadiusTiles ?? 0;
+    const terrainInReach = tilesOfIsland(state, 'home')
+      .filter((coordinate) => depot !== undefined && chebyshevDistanceTiles(coordinate, depot.tile) <= reachTiles)
+      .map((coordinate) => terrainAt(state, coordinate));
+    expect(terrainInReach).toContain('forest');
+    expect(terrainInReach).toContain('fertileSoil');
+  });
+
   it.each(seedsToCheck)('puts no iron on the home island and no fertile soil on the iron island (seed %i)', (seed) => {
     const state = createNewGame(seed);
     expect(countTerrain(state, 'home', 'ironOreDeposit')).toBe(0);

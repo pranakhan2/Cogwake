@@ -16,33 +16,46 @@ export interface BuildingPlan {
   readonly remember: (building: Building) => void;
 }
 
-/** Build one building on the best acceptable site, once it is unlocked and affordable. */
+/**
+ * Build one building on the best acceptable site, once it is unlocked and
+ * affordable. While saving up, the player keeps the site they picked rather
+ * than surveying the island again every time they look; they look for
+ * another only if that site stops being accepted.
+ */
 export function buildStep(description: string, plan: BuildingPlan): PlayerStep {
+  let pickedSite: TileCoordinate | null = null;
   return {
     description,
     attempt: (game) => {
       if (!isBuildingUnlocked(game.state, gameData, plan.kind)) {
         return waitingOn(`the ${plan.kind} to be unlocked`);
       }
-      const island = plan.island(game);
-      const sites = plan.sitesBestFirst(game, game.sitesFor(plan.kind, island));
+      const sites = pickedSite !== null ? [pickedSite] : surveySites(game, plan);
       if (sites.length === 0) {
         return waitingOn(`a site for a ${plan.kind} (none acceptable)`);
       }
-      const shortfall = game.shortfallFor(plan.kind, island);
-      if (Object.keys(shortfall).length > 0) {
-        return waitingOn(`${resourceNames(shortfall)} to build a ${plan.kind}`);
-      }
-      return placeOnFirstSiteThatWorks(game, plan, sites);
+      const attempt = placeOnFirstSiteThatWorks(game, plan, sites);
+      pickedSite = attempt.savingUpFor;
+      return attempt.outcome;
     },
   };
+}
+
+function surveySites(game: PlaythroughGame, plan: BuildingPlan): TileCoordinate[] {
+  return plan.sitesBestFirst(game, game.sitesFor(plan.kind, plan.island(game)));
+}
+
+interface PlacementAttempt {
+  readonly outcome: StepOutcome;
+  /** The site the player is saving up to build on, if the island cannot pay yet. */
+  readonly savingUpFor: TileCoordinate | null;
 }
 
 function placeOnFirstSiteThatWorks(
   game: PlaythroughGame,
   plan: BuildingPlan,
   sites: readonly TileCoordinate[],
-): StepOutcome {
+): PlacementAttempt {
   const refusals: string[] = [];
   for (const site of sites) {
     const result = game.place(plan.kind, site);
@@ -52,11 +65,16 @@ function placeOnFirstSiteThatWorks(
         throw new Error(`Placing a ${plan.kind} succeeded but no building was created`);
       }
       plan.remember(building);
-      return done;
+      return { outcome: done, savingUpFor: null };
+    }
+    if (result.refusal.reason === 'cannotAfford') {
+      const missing = resourceNames(result.refusal.missingResources);
+      return { outcome: waitingOn(`${missing} to build a ${plan.kind}`), savingUpFor: site };
     }
     refusals.push(result.refusal.reason);
   }
-  return waitingOn(`a ${plan.kind} to be accepted (refused: ${[...new Set(refusals)].join(', ')})`);
+  const refused = [...new Set(refusals)].join(', ');
+  return { outcome: waitingOn(`a ${plan.kind} to be accepted (refused: ${refused})`), savingUpFor: null };
 }
 
 /** Do something once, if it is wanted at all; skip it otherwise. */
@@ -68,6 +86,32 @@ export function stepIf(
   return {
     description,
     attempt: (game) => (isWanted(game) ? step.attempt(game) : done),
+  };
+}
+
+/**
+ * Gives the game `graceSeconds` to sort something out by itself (workers
+ * finding a job by train, say); if it is still needed after that, does `step`.
+ */
+export function stepIfStillNeededAfter(
+  description: string,
+  graceSeconds: number,
+  isNeeded: (game: PlaythroughGame) => boolean,
+  step: PlayerStep,
+): PlayerStep {
+  let firstLookSeconds: number | null = null;
+  return {
+    description,
+    attempt: (game) => {
+      if (!isNeeded(game)) {
+        return done;
+      }
+      firstLookSeconds ??= game.elapsedSeconds;
+      if (game.elapsedSeconds - firstLookSeconds < graceSeconds) {
+        return waitingOn(`a moment to see whether it is still needed: ${description}`);
+      }
+      return step.attempt(game);
+    },
   };
 }
 

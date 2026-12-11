@@ -1,0 +1,120 @@
+// Development only: `window.cogwakeDevelopment`, a handle the smoke test and
+// screenshot script use to put the interface into each of its states
+// (open a panel, select something, show a dialog) without tapping the map.
+
+import type { BuildingKind } from '../../game-data';
+import { findPlacementRefusal, islandIdFor, type RefusalReason, type TileCoordinate } from '../../simulation';
+import type { GameSession, Selection } from '../../session';
+import { refusalMessage } from '../commandFeedback';
+import type { GameInterface } from '../GameInterface';
+
+export interface DevelopmentHandle {
+  readonly session: GameSession;
+  readonly worldViewKind: 'real' | 'standIn';
+  buildingCount(): number;
+  select(kind: Selection['kind'], buildingKind?: BuildingKind): boolean;
+  inspectBuilding(buildingKind: BuildingKind, islandRole?: 'home' | 'iron'): boolean;
+  openBuildMenu(): void;
+  openGameMenu(): void;
+  askNewGame(): void;
+  askDemolish(): void;
+  showRefusal(reason: RefusalReason): void;
+  celebrateMilestone(index: number): void;
+  showCompletionScreen(): void;
+  showFirstRunHint(step: number): void;
+  closeEverything(): void;
+}
+
+declare global {
+  interface Window {
+    cogwakeDevelopment?: DevelopmentHandle;
+  }
+}
+
+export function installDevelopmentHooks(gameInterface: GameInterface, worldViewKind: 'real' | 'standIn'): void {
+  const session = gameInterface.session;
+  const { state, gameData, interaction } = session;
+  const firstOf = <Item>(items: Item[]) => items[0];
+
+  window.cogwakeDevelopment = {
+    session,
+    worldViewKind,
+    buildingCount: () => Object.keys(session.state.buildings).length,
+    select(kind, buildingKind) {
+      const selection = selectionOfKind(session, kind, buildingKind);
+      interaction.select(selection);
+      return selection !== null;
+    },
+    inspectBuilding(buildingKind, islandRole = 'home') {
+      const building = firstOf(
+        Object.values(state.buildings).filter(
+          (candidate) => candidate.kind === buildingKind && state.islands[candidate.islandId]?.role === islandRole,
+        ),
+      );
+      interaction.select(building === undefined ? null : { kind: 'building', buildingId: building.id });
+      return building !== undefined;
+    },
+    openBuildMenu: () => gameInterface.buildMenu.open(),
+    openGameMenu: () => gameInterface.gameMenu.open(),
+    askNewGame: () => document.querySelector<HTMLButtonElement>('.game-menu .menu-actions button:nth-child(2)')?.click(),
+    askDemolish: () => document.querySelector<HTMLButtonElement>('[data-testid="demolish"]')?.click(),
+    showRefusal: (reason) =>
+      gameInterface.context.toasts.show(
+        refusalMessage(gameInterface.context, reason === 'cannotAfford' ? { reason, missingResources: { stone: 12, wood: 5 } } : { reason }),
+        'refusal',
+      ),
+    celebrateMilestone: (index) => {
+      const milestone = gameData.milestones[index];
+      if (milestone !== undefined) {
+        gameInterface.celebration.celebrate(milestone);
+      }
+    },
+    showCompletionScreen: () => gameInterface.celebration.showCompletionScreen(),
+    showFirstRunHint: (step) => gameInterface.firstRunHints.show(step),
+    closeEverything: () => {
+      gameInterface.context.modals.close();
+      gameInterface.context.toasts.clear();
+      gameInterface.celebration.dismissCard();
+      gameInterface.buildMenu.close();
+      gameInterface.firstRunHints.finish();
+      interaction.returnToBrowsing();
+      interaction.select(null);
+    },
+  };
+}
+
+function selectionOfKind(session: GameSession, kind: Selection['kind'], buildingKind?: BuildingKind): Selection | null {
+  const state = session.state;
+  const building = Object.values(state.buildings).find((candidate) => buildingKind === undefined || candidate.kind === buildingKind);
+  const line = Object.values(state.trainLines)[0];
+  const route = Object.values(state.seaRoutes)[0];
+  const workers = Object.values(state.workers);
+  const worker = workers.find((candidate) => candidate.workplaceId !== null) ?? workers[0];
+  const selections: Record<Selection['kind'], Selection | null> = {
+    building: building === undefined ? null : { kind: 'building', buildingId: building.id },
+    train: line === undefined ? null : { kind: 'train', trainLineId: line.id },
+    ship: route === undefined ? null : { kind: 'ship', seaRouteId: route.id },
+    worker: worker === undefined ? null : { kind: 'worker', workerId: worker.id },
+    tile: { kind: 'tile', tile: nearestEmptyLandTile(session) },
+  };
+  return selections[kind];
+}
+
+/** A tile near the home island's centre where a cottage could stand, for previewing the tile inspector. */
+function nearestEmptyLandTile(session: GameSession): TileCoordinate {
+  const { state, gameData } = session;
+  const centre = state.islands[islandIdFor('home')]?.centreTile ?? { column: 0, row: 0 };
+  for (let radius = 1; radius < 12; radius += 1) {
+    for (const candidate of [
+      { column: centre.column + radius, row: centre.row },
+      { column: centre.column - radius, row: centre.row },
+      { column: centre.column, row: centre.row + radius },
+      { column: centre.column, row: centre.row - radius },
+    ]) {
+      if (findPlacementRefusal(state, gameData, 'cottage', candidate) === null) {
+        return candidate;
+      }
+    }
+  }
+  return centre;
+}

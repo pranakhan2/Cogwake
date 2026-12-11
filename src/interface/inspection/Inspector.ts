@@ -7,6 +7,8 @@ import { glyph, type GlyphName } from '../dom/glyphs';
 
 export interface Inspector {
   readonly element: HTMLElement;
+  /** Buttons kept in view below the scrolling body; null when there are none. */
+  readonly actions: HTMLElement | null;
   /** Updates the shown values; returns false once the inspected thing no longer exists. */
   refresh(): boolean;
 }

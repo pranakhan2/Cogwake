@@ -40,6 +40,13 @@ export class ToastShelf {
     this.dropOldestBeyondLimit();
   }
 
+  /** Removes every toast at once. */
+  clear(): void {
+    for (const message of [...this.shownByMessage.keys()]) {
+      this.hide(message);
+    }
+  }
+
   private restartTimer(message: string, toast: ShownToast): void {
     window.clearTimeout(toast.hideTimeout);
     toast.hideTimeout = window.setTimeout(() => this.hide(message), toastLifetimeMilliseconds);

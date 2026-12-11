@@ -23,7 +23,8 @@ export interface MapGestureListener {
 /** Movement within this many CSS pixels still counts as a tap; fingers wobble more than mice. */
 const tapSlopTouchPixels = 12;
 const tapSlopMousePixels = 5;
-const longestTapMilliseconds = 650;
+/** Generous, as there is no long-press action; movement is what tells a tap from a drag. */
+const longestTapMilliseconds = 1000;
 const turnRadiansPerPixel = 0.008;
 const wheelZoomPerPixel = 0.0015;
 /** A drag released after resting still this long does not glide on. */
@@ -103,7 +104,7 @@ export class MapGestures {
     const previousClient = pointer.client.clone();
     pointer.client.copy(client);
     if (this.gesture === 'pending' && this.hasMovedBeyondTapSlop(pointer, event.pointerType)) {
-      this.beginDrag(pointer);
+      this.beginDrag(pointer, previousClient);
     }
     switch (this.gesture) {
       case 'pan':
@@ -149,7 +150,8 @@ export class MapGestures {
     this.rig.zoomBy(factor, this.toScreenPoint(new Vector2(event.clientX, event.clientY)), true);
   }
 
-  private beginDrag(pointer: TrackedPointer): void {
+  /** Decides what the drag is; a pan first catches up on the movement made within the tap allowance. */
+  private beginDrag(pointer: TrackedPointer, previousClient: Vector2): void {
     this.panVelocity.set(0, 0);
     if (this.isTurnButton) {
       this.gesture = 'turn';
@@ -157,7 +159,7 @@ export class MapGestures {
       this.gesture = 'claimedDrag';
     } else {
       this.gesture = 'pan';
-      this.panBetween(pointer.startClient, pointer.client);
+      this.panBetween(pointer.startClient, previousClient);
     }
   }
 

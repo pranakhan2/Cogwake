@@ -35,6 +35,7 @@ export class GameInterface {
   readonly celebration: MilestoneCelebration;
   readonly firstRunHints: FirstRunHints;
   private readonly liveParts: LivePart[];
+  private readonly inspectionPanel: InspectionPanel;
   private millisecondsSinceRefresh = 0;
 
   constructor(
@@ -50,6 +51,7 @@ export class GameInterface {
     const milestoneBanner = new MilestoneBanner(this.context);
     const timeControls = new TimeControls(this.context, () => this.gameMenu.open());
     const inspectionPanel = new InspectionPanel(this.context);
+    this.inspectionPanel = inspectionPanel;
     const modeHintBar = new ModeHintBar(this.context);
     this.buildMenu = new BuildMenu(this.context);
     this.celebration = new MilestoneCelebration(this.context);
@@ -61,12 +63,12 @@ export class GameInterface {
     this.liveParts = [storageBar, milestoneBanner, timeControls, inspectionPanel, modeHintBar, this.buildMenu];
 
     this.element.append(
-      element('div', 'corner corner--top-left', storageBar.element, milestoneBanner.element),
+      element('div', 'corner corner--top-left', storageBar.element),
       element('div', 'corner corner--top-right', timeControls.element),
-      element('div', 'notice-area', this.celebration.element, toasts.element),
+      element('div', 'bottom-left', milestoneBanner.element),
       inspectionPanel.element,
-      element('div', 'bottom-bar', modeHintBar.element),
       this.buildMenu.element,
+      element('div', 'notice-area', modeHintBar.element, this.celebration.element, toasts.element),
       this.firstRunHints.element,
       modals.element,
     );
@@ -83,6 +85,19 @@ export class GameInterface {
     for (const part of this.liveParts) {
       part.refresh();
     }
+    this.markWhichPanelsAreOpen();
+  }
+
+  /** Lets the layout make room: notices move clear of the inspection panel, the build button steps aside. */
+  private markWhichPanelsAreOpen(): void {
+    const classes = this.element.classList;
+    const isInspecting = !this.inspectionPanel.element.hidden;
+    if (classes.contains('is-inspecting') !== isInspecting) {
+      classes.toggle('is-inspecting', isInspecting);
+    }
+    if (classes.contains('is-building') !== this.buildMenu.isOpen) {
+      classes.toggle('is-building', this.buildMenu.isOpen);
+    }
   }
 
   private refreshOnSessionEvents(): void {
@@ -96,6 +111,8 @@ export class GameInterface {
     session.commandSucceeded.add(() => this.refresh());
     session.interaction.selectionChanged.add(() => this.refresh());
     session.interaction.focusedIslandChanged.add(() => this.refresh());
+    session.interaction.modeChanged.add(() => this.refresh());
+    this.buildMenu.openChanged.add(() => this.markWhichPanelsAreOpen());
   }
 
   /** Escape backs out of one thing at a time: a modal, then a mode, then the build menu, then the selection. */

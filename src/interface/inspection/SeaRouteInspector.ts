@@ -15,6 +15,7 @@ import { StorageRows, type StorageRow } from './StorageRows';
 
 export class SeaRouteInspector implements Inspector {
   readonly element: HTMLElement;
+  readonly actions: HTMLElement;
   private readonly heading = new InspectorHeading(glyph('anchor'));
   private readonly hold: StorageRows;
   private readonly holdTotal = element('p', 'inspector-footnote');
@@ -37,16 +38,16 @@ export class SeaRouteInspector implements Inspector {
         this.manifest.element,
       ),
       inspectorSection(inspectionLabels.cargoAboard, this.hold.element, this.holdTotal),
-      inspectorActions([
-        {
-          label: inspectionLabels.removeSeaRoute,
-          glyph: 'demolish',
-          style: 'destructive',
-          testId: 'remove-sea-route',
-          onPress: () => void this.confirmRemoval(),
-        },
-      ]),
     );
+    this.actions = inspectorActions([
+      {
+        label: inspectionLabels.removeSeaRoute,
+        glyph: 'demolish',
+        style: 'destructive',
+        testId: 'remove-sea-route',
+        onPress: () => void this.confirmRemoval(),
+      },
+    ]);
   }
 
   refresh(): boolean {

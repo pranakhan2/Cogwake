@@ -1,0 +1,80 @@
+/* Where each part sits on screen. Top row: stores (left), time and menu
+   (right). Bottom: milestone (left), build button (right). The inspection
+   panel runs down the right below the top row. Notices and the mode hint
+   appear top centre, clear of the inspection panel when it is open. */
+
+.corner {
+  position: absolute;
+  display: flex;
+  gap: var(--gap);
+}
+
+.corner--top-left {
+  top: var(--edge-top);
+  left: var(--edge-left);
+  flex-direction: column;
+  align-items: flex-start;
+  /* Leave room for the time controls on the right. */
+  max-width: calc(100% - var(--edge-left) - var(--edge-right) - 4 * var(--touch) - 4em);
+}
+
+.corner--top-right {
+  top: var(--edge-top);
+  right: var(--edge-right);
+}
+
+.notice-area {
+  position: absolute;
+  top: calc(var(--edge-top) + var(--top-row-height) + var(--gap));
+  left: var(--edge-left);
+  right: var(--edge-right);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap);
+  z-index: 20;
+  transition: right 250ms var(--ease-out);
+}
+
+.game-interface.is-inspecting .notice-area {
+  right: calc(var(--edge-right) + var(--panel-width) + var(--gap));
+}
+
+.bottom-left {
+  position: absolute;
+  left: var(--edge-left);
+  bottom: var(--edge-bottom);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap);
+}
+
+.inspection-panel {
+  position: absolute;
+  z-index: 15;
+  top: calc(var(--edge-top) + var(--top-row-height) + var(--gap));
+  right: var(--edge-right);
+  width: var(--panel-width);
+  max-height: calc(100% - var(--edge-top) - var(--top-row-height) - var(--gap) - var(--edge-bottom));
+  display: flex;
+  flex-direction: column;
+  animation: panel-slide-in 260ms var(--ease-out);
+}
+
+@keyframes panel-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(1.5em);
+  }
+}
+
+/* While inspecting, the build button would sit under the panel: tuck it away. */
+.game-interface.is-inspecting .build-button {
+  display: none;
+}
+
+/* On short screens the milestone banner gives way to an open build tray. */
+.game-interface.is-building .milestone-banner {
+  visibility: hidden;
+}

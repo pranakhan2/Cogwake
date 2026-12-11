@@ -5,17 +5,16 @@
 import { BufferAttribute, BufferGeometry, Color, Group, Mesh, MathUtils } from 'three';
 import type { Material } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { clothMaterial, gaslightMaterial, matteMaterial, metalMaterial } from '../materials';
+import { gaslightMaterial, matteMaterial, metalMaterial } from '../materials';
 import { createSeededRandom } from './seededRandom';
 
 /** How a part's surface reacts to light; each finish becomes one draw call. */
-export type SurfaceFinish = 'matte' | 'metal' | 'gaslight' | 'cloth';
+export type SurfaceFinish = 'matte' | 'metal' | 'gaslight';
 
 const materialForFinish: Record<SurfaceFinish, Material> = {
   matte: matteMaterial,
   metal: metalMaterial,
   gaslight: gaslightMaterial,
-  cloth: clothMaterial,
 };
 
 export interface ModelAssemblyOptions {
@@ -77,6 +76,34 @@ export class ModelAssembly {
     }
     this.partsByFinish.clear();
     return meshes;
+  }
+
+  /**
+   * Merges every part, whatever its finish, into a single mesh drawn with one
+   * material. Moving parts use this to stay one draw call; a furnace glow uses
+   * it with a material of its own that flickers independently of other models.
+   */
+  buildSingleMesh(name: string, material: Material = matteMaterial): Mesh {
+    const parts = [...this.partsByFinish.values()].flat();
+    const merged = mergeGeometries(parts);
+    for (const part of parts) part.dispose();
+    this.shadeFacets(merged);
+    merged.computeVertexNormals();
+    merged.computeBoundingSphere();
+    this.partsByFinish.clear();
+    const mesh = new Mesh(merged, material);
+    mesh.name = name;
+    mesh.castShadow = material !== gaslightMaterial;
+    mesh.receiveShadow = true;
+    return mesh;
+  }
+
+  /** A single mesh in one finish, inside a group that can be moved or turned as a whole. */
+  buildSingleMeshGroup(name: string, finish: SurfaceFinish): Group {
+    const group = new Group();
+    group.name = name;
+    group.add(this.buildSingleMesh(name, materialForFinish[finish]));
+    return group;
   }
 
   /** The merged meshes gathered under one group, ready to add to a model. */

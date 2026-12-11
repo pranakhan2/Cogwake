@@ -8,10 +8,18 @@ import { forEachSample, gaussianBlur, type GroundSampleGrid } from './groundSamp
 import { layeredNoise } from './seededNoise';
 
 /** How far the drawn coastline may wander from the tile edges, in tiles. */
-const coastlineWobbleTiles = 0.16;
-const coastlineWobbleFeatureSizeTiles = 2.5;
+const coastlineWobbleTiles = 0.28;
+const coastlineWobbleFeatureSizeTiles = 3;
 /** Rounds the square corners the tile grid would otherwise leave in the coast. */
-const coastlineRoundingTiles = 0.32;
+const coastlineRoundingTiles = 0.6;
+/**
+ * However much the coast is rounded, every land tile's centre stays this far
+ * above the waterline and every ocean tile's centre this far below it, so a
+ * harbour always stands on dry land and a ship's path is always on water.
+ */
+const guaranteedTileCentreMarginTiles = 0.28;
+/** How quickly that guarantee fades with distance from the tile centre. */
+const guaranteeFalloffPerTile = 0.75;
 
 export function computeSignedCoastDistance(map: TileMap, grid: GroundSampleGrid, seed: number): Float32Array {
   const isLand = landMask(map, grid);
@@ -27,7 +35,25 @@ export function computeSignedCoastDistance(map: TileMap, grid: GroundSampleGrid,
     const wobble = layeredNoise(seed + 101, x, z, coastlineWobbleFeatureSizeTiles) * coastlineWobbleTiles;
     signedDistance[index] = straightDistance + wobble;
   });
-  return gaussianBlur(grid, signedDistance, coastlineRoundingTiles);
+  const rounded = gaussianBlur(grid, signedDistance, coastlineRoundingTiles);
+  keepTileCentresOnTheirSide(map, grid, rounded);
+  return rounded;
+}
+
+/** Narrow spits and channels would otherwise be rounded away entirely. */
+function keepTileCentresOnTheirSide(map: TileMap, grid: GroundSampleGrid, signedDistance: Float32Array): void {
+  forEachSample(grid, (index, x, z) => {
+    const column = Math.round(x);
+    const row = Math.round(z);
+    const tile = tileAt(map, { column, row });
+    const guarantee = guaranteedTileCentreMarginTiles - guaranteeFalloffPerTile * Math.hypot(x - column, z - row);
+    if (guarantee <= 0) {
+      return;
+    }
+    const current = signedDistance[index] ?? 0;
+    const isLand = tile !== null && tile.terrain !== 'ocean';
+    signedDistance[index] = isLand ? Math.max(current, guarantee) : Math.min(current, -guarantee);
+  });
 }
 
 /** 1 where the tile under the sample is land, 0 for ocean and for anything off the map. */

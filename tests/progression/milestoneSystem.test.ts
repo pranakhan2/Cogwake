@@ -66,14 +66,14 @@ describe('milestoneSystem', () => {
     expect(isBuildingUnlocked(state, gameData, 'quarry')).toBe(true);
   });
 
-  it('A roof and a meal: house 8 workers in cottages whose residents are fed', () => {
+  it('A roof and a meal: house 12 workers in cottages whose residents are fed', () => {
     const state = worldAtMilestone('aRoofAndAMeal');
-    const cottages = [build(state, 'cottage', 5, 5), build(state, 'cottage', 6, 5)];
+    const cottages = [build(state, 'cottage', 5, 5), build(state, 'cottage', 6, 5), build(state, 'cottage', 7, 5)];
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 8 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 12 });
     feedEveryone(cottages.slice(0, 1));
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 4, required: 8 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 4, required: 12 });
     feedEveryone(cottages);
     check(state);
     expect(isCompleted(state, 'aRoofAndAMeal')).toBe(true);
@@ -126,11 +126,11 @@ describe('milestoneSystem', () => {
     const state = worldAtMilestone('firstTimber');
     state.statistics.resourcesDeliveredToStorehouses = { wood: 50 };
     state.statistics.cargoUnitsDeliveredByTrain = 5;
-    const cottages = [build(state, 'cottage', 5, 5), build(state, 'cottage', 6, 5)];
+    const cottages = [build(state, 'cottage', 5, 5), build(state, 'cottage', 6, 5), build(state, 'cottage', 7, 5)];
     feedEveryone(cottages);
     check(state);
     expect(state.progression.completedMilestoneIds).toEqual(['firstTimber']);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 8, required: 8 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 12, required: 12 });
     check(state);
     check(state);
     expect(state.progression.completedMilestoneIds).toEqual(['firstTimber', 'aRoofAndAMeal', 'ironHorse']);
@@ -139,10 +139,15 @@ describe('milestoneSystem', () => {
   it('shows progress capped at the amount required', () => {
     const state = worldAtMilestone('firstTimber');
     state.statistics.resourcesDeliveredToStorehouses = { wood: 20 };
-    feedEveryone([build(state, 'cottage', 5, 5), build(state, 'cottage', 6, 5), build(state, 'cottage', 7, 5)]);
+    feedEveryone([
+      build(state, 'cottage', 5, 5),
+      build(state, 'cottage', 6, 5),
+      build(state, 'cottage', 7, 5),
+      build(state, 'cottage', 8, 5),
+    ]);
     check(state);
-    // Twelve fed workers, while "A roof and a meal" asks for eight.
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 8, required: 8 });
+    // Sixteen fed workers, while "A roof and a meal" asks for twelve.
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 12, required: 12 });
   });
 
   it('shows no progress once the whole chain is complete', () => {

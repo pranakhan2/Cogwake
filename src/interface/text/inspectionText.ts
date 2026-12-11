@@ -9,6 +9,9 @@ export const stallExplanations: Readonly<Record<ProductionStall, string>> = {
   outputStorageFull: 'Its store is full. Goods need collecting: put a depot or a served station within reach.',
 };
 
+/** Shown instead of the noWorkersOnSite explanation when workers have the job but are resting or travelling. */
+export const workersAwayExplanation = 'Its workers are resting or on their way. Work resumes when they arrive.';
+
 export const workerActivityText = {
   restingAtHome: 'Resting at home',
   unemployedAtHome: 'At home, looking for work',
@@ -39,6 +42,7 @@ export const inspectionLabels = {
   residentCount: (count: number) => (count === 1 ? '1 worker lives here' : `${count} workers live here`),
   fed: 'Fed and working at full speed',
   hungry: 'Hungry: working at half speed until food arrives',
+  hungryHelp: 'Cottages fetch food from a depot, harbour or station within walking distance.',
   catchment: 'Reach',
   servesBuildings: (radiusTiles: number, servedCount: number) =>
     `Serves ${servedCount === 1 ? '1 building' : `${servedCount} buildings`} within ${radiusTiles} tiles.`,
@@ -47,9 +51,15 @@ export const inspectionLabels = {
   trainLines: 'Train lines',
   trainLineName: (stopCount: number) => `Train line · ${stopCount} stops`,
   noTrainLine: 'No train stops here yet.',
+  trainLineLink: (stopNames: readonly string[]) => stopNames.join(' – '),
+  seaRouteLink: (otherHarbourName: string) => `⇄ ${otherHarbourName}`,
+  cargoDestination: (stationName: string) => ` → ${stationName}`,
   seaRoutes: 'Sea routes',
   noSeaRoute: 'No ship calls here yet.',
   seaRouteTitle: 'Sea route',
+  openSea: 'Open sea',
+  buildHere: 'Build here',
+  nothingFitsHere: 'Nothing you can build fits on this spot yet.',
   workerTitle: 'Worker',
   stops: 'Stops',
   cargoAboard: 'Cargo aboard',

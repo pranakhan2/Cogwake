@@ -3,6 +3,7 @@
 // the map is in another mode (so the map stays clear for laying track), and
 // closes itself when the thing inspected disappears.
 
+import type { BuildingId } from '../../simulation';
 import type { Selection } from '../../session';
 import { button, element, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
@@ -12,12 +13,14 @@ import { inspectionLabels } from '../text';
 import { BuildingInspector } from './BuildingInspector';
 import type { Inspector } from './Inspector';
 import { SeaRouteInspector } from './SeaRouteInspector';
+import { TileInspector } from './TileInspector';
 import { TrainLineInspector } from './TrainLineInspector';
 import { WorkerInspector } from './WorkerInspector';
 
 export class InspectionPanel implements LivePart {
   readonly element = element('aside', 'panel inspection-panel');
   private readonly body = element('div', 'inspection-panel__body');
+  private readonly footer = element('div', 'inspection-panel__footer');
   private inspector: Inspector | null = null;
 
   constructor(private readonly context: InterfaceContext) {
@@ -28,7 +31,7 @@ export class InspectionPanel implements LivePart {
       interaction.select(null),
     );
     closeButton.setAttribute('aria-label', inspectionLabels.close);
-    this.element.append(closeButton, this.body);
+    this.element.append(closeButton, this.body, this.footer);
     this.element.hidden = true;
     interaction.selectionChanged.add(() => this.showSelection());
     interaction.modeChanged.add(() => this.refresh());
@@ -46,23 +49,29 @@ export class InspectionPanel implements LivePart {
     const selection = this.context.session.interaction.selection;
     this.inspector = selection === null ? null : this.inspectorFor(selection);
     this.body.replaceChildren(this.inspector?.element ?? '');
+    this.footer.replaceChildren(this.inspector?.actions ?? '');
+    this.footer.hidden = this.inspector?.actions === null;
     this.body.scrollTop = 0;
     this.refresh();
   }
 
   private inspectorFor(selection: Selection): Inspector | null {
-    const state = this.context.session.state;
     switch (selection.kind) {
-      case 'building': {
-        const building = state.buildings[selection.buildingId];
-        return building === undefined ? null : new BuildingInspector(this.context, selection.buildingId, building);
-      }
+      case 'building':
+        return this.buildingInspectorFor(selection.buildingId);
       case 'train':
         return new TrainLineInspector(this.context, selection.trainLineId);
       case 'ship':
         return new SeaRouteInspector(this.context, selection.seaRouteId);
       case 'worker':
         return new WorkerInspector(this.context, selection.workerId);
+      case 'tile':
+        return new TileInspector(this.context, selection.tile);
     }
+  }
+
+  private buildingInspectorFor(buildingId: BuildingId): Inspector | null {
+    const building = this.context.session.state.buildings[buildingId];
+    return building === undefined ? null : new BuildingInspector(this.context, buildingId, building);
   }
 }

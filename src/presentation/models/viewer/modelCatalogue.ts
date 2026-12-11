@@ -7,6 +7,7 @@ import { buildingKinds } from '../../../game-data/buildings';
 import {
   createBuildingModel,
   createCropPatchScenery,
+  cropPatchSize,
   createIronOreOutcropScenery,
   createLocomotiveModel,
   createRockScenery,
@@ -38,8 +39,28 @@ export const showcaseEntries: readonly ShowcaseEntry[] = [
   ...treeVariants.map((variant): ShowcaseEntry => ({ name: variant, row: 'scenery', width: 0.9, create: () => showSceneryCluster(createTreeScenery(variant), 3) })),
   ...rockVariants.map((variant): ShowcaseEntry => ({ name: variant, row: 'scenery', width: 0.8, create: () => showSceneryCluster(createRockScenery(variant), 3) })),
   { name: 'ironOreOutcrop', row: 'scenery', width: 0.8, create: () => showSceneryCluster(createIronOreOutcropScenery(), 2) },
-  { name: 'cropPatch', row: 'scenery', width: 0.9, create: () => showSceneryCluster(createCropPatchScenery(), 4) },
+  { name: 'cropPatch', row: 'scenery', width: 1, create: () => showSceneryTiles(createCropPatchScenery(), cropPatchSize) },
 ];
+
+/** Lays four patches edge to edge, as a field of them fills a tile. */
+function showSceneryTiles(scenery: InstancedSceneryModel, tileSize: number): GameModel {
+  const mesh = new InstancedMesh(scenery.geometry, scenery.material, 4);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  const matrix = new Matrix4();
+  for (let tile = 0; tile < 4; tile += 1) {
+    matrix.makeTranslation(((tile % 2) - 0.5) * tileSize, 0, (Math.floor(tile / 2) - 0.5) * tileSize);
+    mesh.setMatrixAt(tile, matrix);
+  }
+  return {
+    object: mesh,
+    advanceAnimation: () => undefined,
+    dispose: () => {
+      mesh.dispose();
+      scenery.dispose();
+    },
+  };
+}
 
 /** Draws scenery the way the world will: as an instanced mesh, here with a few scaled, turned copies. */
 function showSceneryCluster(scenery: InstancedSceneryModel, copies: number): GameModel {

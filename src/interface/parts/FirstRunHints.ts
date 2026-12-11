@@ -5,7 +5,7 @@
 import { button, element } from '../dom/elements';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext } from '../InterfaceContext';
-import { firstRunHints, type FirstRunHint } from '../text';
+import { firstRunHints, firstRunSkip, type FirstRunHint } from '../text';
 
 const hintsSeenStorageKey = 'cogwake.firstRunHintsSeen';
 
@@ -48,7 +48,7 @@ export class FirstRunHints {
         'div',
         'first-run-hint__footer',
         element('span', 'first-run-hint__steps', ...firstRunHints.map((_, index) => stepDot(index === stepIndex))),
-        button('text-button', 'Skip', () => this.finish()),
+        button('text-button', firstRunSkip, () => this.finish()),
         button('action-button is-primary', hint.button, () => this.show(this.stepIndex + 1)),
       ),
     );
@@ -56,7 +56,8 @@ export class FirstRunHints {
     this.targets[hint.pointsAt].classList.add('is-hinted');
   }
 
-  private finish(): void {
+  /** Ends the sequence for good. */
+  finish(): void {
     this.clearHighlight();
     this.element.hidden = true;
     rememberHintsSeen();

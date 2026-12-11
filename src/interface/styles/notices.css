@@ -1,0 +1,199 @@
+/* Toasts, the mode hint bar and the first-run hint cards. */
+
+.toast-shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  max-width: 100%;
+}
+
+.toast {
+  max-width: min(30em, 100%);
+  padding: 0.6em 1.1em;
+  border-radius: 1.4em;
+  background: rgba(43, 29, 20, 0.9);
+  color: #fff6e6;
+  font-size: 0.92em;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 6px 18px -6px rgba(20, 12, 5, 0.6);
+  backdrop-filter: blur(4px);
+  animation: notice-in 260ms var(--ease-out);
+}
+
+.toast--refusal {
+  background: rgba(125, 48, 22, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(255, 190, 150, 0.35), 0 6px 18px -6px rgba(20, 12, 5, 0.6);
+}
+
+.toast--success {
+  background: rgba(31, 88, 80, 0.94);
+  box-shadow: inset 0 0 0 1px rgba(170, 230, 220, 0.3), 0 6px 18px -6px rgba(20, 12, 5, 0.6);
+}
+
+.toast.is-bumped {
+  animation: toast-bump 300ms var(--ease-out);
+}
+
+.toast.is-leaving {
+  animation: notice-out 260ms ease-in forwards;
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6em) scale(0.96);
+  }
+}
+
+@keyframes notice-out {
+  to {
+    opacity: 0;
+    transform: translateY(-0.6em) scale(0.96);
+  }
+}
+
+@keyframes toast-bump {
+  40% {
+    transform: scale(1.05);
+  }
+}
+
+/* Mode hint bar */
+.mode-hint-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  max-width: min(36em, 100%);
+  padding: 0.4em 0.45em 0.4em 0.6em;
+  animation: notice-in 260ms var(--ease-out);
+}
+
+.mode-hint-bar__picture {
+  display: grid;
+  place-items: center;
+  width: 2.5em;
+  height: 2.5em;
+  flex: none;
+  border-radius: 50%;
+  background: rgba(200, 160, 74, 0.2);
+  color: var(--brass-dark);
+}
+
+.mode-hint-bar__image {
+  width: 2.1em;
+  height: 2.1em;
+}
+
+.mode-hint-bar__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.mode-hint-bar__title {
+  font-family: var(--heading-font);
+  font-size: 1.02em;
+}
+
+.mode-hint-bar__hint {
+  font-size: 0.84em;
+  color: var(--ink-soft);
+}
+
+.mode-hint-bar__cancel {
+  flex: none;
+}
+
+/* First-run hints */
+.first-run-hint {
+  position: absolute;
+  z-index: 30;
+  width: min(20em, 60vw);
+  padding: 0.85em 0.95em 0.4em;
+  animation: notice-in 300ms var(--ease-out);
+  border-color: var(--brass);
+}
+
+.first-run-hint::after {
+  content: '';
+  position: absolute;
+  width: 0.9em;
+  height: 0.9em;
+  background: inherit;
+  border: inherit;
+  border-width: 0 1px 1px 0;
+  transform: rotate(45deg);
+}
+
+.first-run-hint--milestone {
+  left: var(--edge-left);
+  bottom: calc(var(--edge-bottom) + 6.4em);
+}
+
+.first-run-hint--milestone::after {
+  left: 1.6em;
+  bottom: -0.5em;
+  background: var(--cream);
+}
+
+.first-run-hint--storage {
+  left: var(--edge-left);
+  top: calc(var(--edge-top) + var(--top-row-height) + 0.8em);
+}
+
+.first-run-hint--storage::after {
+  left: 2em;
+  top: -0.5em;
+  transform: rotate(225deg);
+  background: var(--cream-light);
+}
+
+.first-run-hint--buildButton {
+  right: var(--edge-right);
+  bottom: calc(var(--edge-bottom) + var(--touch) + 1.3em);
+}
+
+.first-run-hint--buildButton::after {
+  right: 2.4em;
+  bottom: -0.5em;
+  background: var(--cream);
+}
+
+.first-run-hint__title {
+  font-family: var(--heading-font);
+  font-size: 1.1em;
+  margin-bottom: 0.25em;
+}
+
+.first-run-hint__body {
+  font-size: 0.9em;
+  color: var(--ink-soft);
+}
+
+.first-run-hint__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2em;
+  margin-top: 0.3em;
+}
+
+.first-run-hint__steps {
+  display: flex;
+  gap: 0.3em;
+  margin-right: auto;
+}
+
+.step-dot {
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+
+.step-dot.is-current {
+  background: var(--brass);
+}

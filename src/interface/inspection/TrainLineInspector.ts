@@ -20,6 +20,7 @@ interface StopEntry {
 
 export class TrainLineInspector implements Inspector {
   readonly element: HTMLElement;
+  readonly actions: HTMLElement;
   private readonly heading = new InspectorHeading(glyph('track'));
   private readonly stops: KeyedList<StopEntry>;
   private readonly cargo: StorageRows;
@@ -40,16 +41,16 @@ export class TrainLineInspector implements Inspector {
       inspectorSection(inspectionLabels.stops, this.stops.container),
       inspectorSection(inspectionLabels.cargoAboard, this.cargo.element, this.cargoTotal),
       inspectorSection(inspectionLabels.passengers, this.passengers),
-      inspectorActions([
-        {
-          label: inspectionLabels.removeTrainLine,
-          glyph: 'demolish',
-          style: 'destructive',
-          testId: 'remove-train-line',
-          onPress: () => void this.confirmRemoval(),
-        },
-      ]),
     );
+    this.actions = inspectorActions([
+      {
+        label: inspectionLabels.removeTrainLine,
+        glyph: 'demolish',
+        style: 'destructive',
+        testId: 'remove-train-line',
+        onPress: () => void this.confirmRemoval(),
+      },
+    ]);
   }
 
   refresh(): boolean {
@@ -87,6 +88,9 @@ export class TrainLineInspector implements Inspector {
   private createStopRow(stationId: BuildingId) {
     const name = element('span', 'stop-list__name');
     const row = element('li', 'stop-list__stop', element('span', 'stop-list__marker'), name);
+    // Each stop inspects its station when tapped.
+    row.setAttribute('role', 'button');
+    row.tabIndex = 0;
     row.addEventListener('click', (event) => {
       event.stopPropagation();
       this.context.session.interaction.select({ kind: 'building', buildingId: stationId });
@@ -125,7 +129,7 @@ function cargoRows(line: TrainLine, state: GameState, data: GameData): StorageRo
       resource: load.resource,
       amount: (previous?.amount ?? 0) + load.amount,
       capacity: null,
-      note: ` → ${buildingName(state, data, load.destinationStationId)}`,
+      note: inspectionLabels.cargoDestination(buildingName(state, data, load.destinationStationId)),
     });
   }
   return [...rows.values()];

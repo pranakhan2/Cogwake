@@ -80,6 +80,22 @@ describe('commutingSystem', () => {
     expect(restTicks).toBe(ticksIn(workers.restLengthSeconds));
   });
 
+  it.each([
+    [90, 20],
+    [73.3, 12.7],
+  ])('a shift of %d s and a rest of %d s last exactly that many ticks, without rounding drift', (shiftSeconds, restSeconds) => {
+    const data = { ...gameData, workers: { ...workers, shiftLengthSeconds: shiftSeconds, restLengthSeconds: restSeconds } };
+    const { state, worker } = walkingCommute();
+    runUntil(state, () => worker.activity.kind === 'atWork', commutingSystems, 10_000, data);
+    expect(runUntil(state, () => worker.activity.kind !== 'atWork', commutingSystems, 10_000, data)).toBe(
+      Math.round(shiftSeconds * data.simulation.ticksPerSecond),
+    );
+    runUntil(state, () => worker.activity.kind === 'atHome', commutingSystems, 10_000, data);
+    expect(runUntil(state, () => worker.activity.kind !== 'atHome', commutingSystems, 10_000, data)).toBe(
+      Math.round(restSeconds * data.simulation.ticksPerSecond),
+    );
+  });
+
   it('workers walk at walkingSpeedTilesPerSecond', () => {
     const { state, worker } = walkingCommute(6);
     runTicks(state, 1, commutingSystems);

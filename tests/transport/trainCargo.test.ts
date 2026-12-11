@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
 import type { Building, GameState, TrainLine } from '../../src/simulation/GameState';
+import { createSeaRoute } from '../../src/simulation/transport/createSeaRoute';
+import { setSeaRouteManifest } from '../../src/simulation/transport/setSeaRouteManifest';
 import { setStorage } from '../helpers/testWorld';
 import { buildAt, connect, createHandBuiltWorld, runTrainsUntil } from './handBuiltWorld';
 
@@ -167,6 +169,58 @@ describe('carrying consumer supplies', () => {
     expect(line.train.cargo).toEqual([
       { resource: 'ironOre', amount: 4, destinationStationId: line.stopStationIds[0] },
     ]);
+  });
+});
+
+// A long home island with its harbour at the east end, facing a small iron island.
+const harbourAtTheFarEnd = [
+  '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+  '~.....................,~~~~,.~',
+  '~.....................,~~~~,.~',
+  '~......................~~~~...~',
+  '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
+];
+
+/** A depot at the west stop, a harbour at the east stop, and a sea route from that harbour. */
+function lineFromDepotToHarbour() {
+  const state = createHandBuiltWorld(harbourAtTheFarEnd);
+  const depot = buildAt(state, 'depot', 2, 3);
+  const homeHarbour = buildAt(state, 'harbour', 22, 1);
+  const ironHarbour = buildAt(state, 'harbour', 27, 1);
+  const depotStation = buildAt(state, 'station', 3, 2);
+  const harbourStation = buildAt(state, 'station', 19, 2);
+  const line = connect(state, depotStation, harbourStation);
+  const seaRoute = createSeaRoute(state, gameData, {
+    kind: 'createSeaRoute',
+    originHarbourId: homeHarbour.id,
+    destinationHarbourId: ironHarbour.id,
+  });
+  const seaRouteId = seaRoute.succeeded ? (seaRoute.createdId ?? '') : '';
+  return { state, depot, homeHarbour, depotStation, harbourStation, line, seaRouteId };
+}
+
+describe('supplying a harbour for its ship', () => {
+  it("brings the goods the ship's manifest loads there from a storehouse on the line", () => {
+    const { state, depot, homeHarbour, depotStation, harbourStation, line, seaRouteId } = lineFromDepotToHarbour();
+    setSeaRouteManifest(state, gameData, {
+      kind: 'setSeaRouteManifest',
+      seaRouteId,
+      direction: 'outbound',
+      resources: ['wood'],
+    });
+    setStorage(depot, { wood: 50, stone: 50 });
+    runUntilDepartedFrom(state, line, depotStation);
+    runTrainsUntil(state, arrivesAt(line, harbourStation));
+    expect(homeHarbour.storage).toEqual({ wood: gameData.vehicles.train.cargoCapacityUnits });
+    expect(depot.storage).toEqual({ wood: 50 - gameData.vehicles.train.cargoCapacityUnits, stone: 50 });
+  });
+
+  it('brings nothing to a harbour whose ship does not load there', () => {
+    const { state, depot, homeHarbour, depotStation, harbourStation, line } = lineFromDepotToHarbour();
+    setStorage(depot, { wood: 50 });
+    runUntilDepartedFrom(state, line, depotStation);
+    runTrainsUntil(state, arrivesAt(line, harbourStation));
+    expect(homeHarbour.storage).toEqual({});
   });
 });
 

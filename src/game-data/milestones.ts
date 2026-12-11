@@ -70,8 +70,9 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   {
     id: 'aRoofAndAMeal',
     title: 'A roof and a meal',
-    description: 'House 8 workers and keep them fed.',
-    condition: { kind: 'workersHousedAndFed', workerCount: 8 },
+    description: 'House 12 workers and keep them fed.',
+    // Three cottages: the two that staff the first lumber camp and farm are not enough on their own.
+    condition: { kind: 'workersHousedAndFed', workerCount: 12 },
     unlocksBuildings: ['station'],
   },
   {

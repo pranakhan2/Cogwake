@@ -12,6 +12,7 @@ import { inspectorSection, InspectorHeading, StatusLine, type Inspector } from '
 
 export class WorkerInspector implements Inspector {
   readonly element: HTMLElement;
+  readonly actions = null;
   private readonly heading = new InspectorHeading(iconImage(workerIconUrl, 'inspector-heading__image'));
   private readonly homeLink: HTMLButtonElement;
   private readonly jobLink: HTMLButtonElement;

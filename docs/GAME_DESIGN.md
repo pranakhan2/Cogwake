@@ -109,7 +109,7 @@ are the combined contents of that island's depots and harbours.
 ## 9. Progression (vertical slice milestone chain)
 
 1. *First timber* — store 20 wood in the depot.
-2. *A roof and a meal* — house 8 workers and keep them fed.
+2. *A roof and a meal* — house 12 workers and keep them fed.
 3. *Iron horse* — complete a train line carrying cargo.
 4. *Set sail* — build a harbour and open a sea route to the iron island.
 5. *Foothold* — operate an iron mine on the iron island.
@@ -173,3 +173,13 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
 - **Unlocks:** depot, cottage, lumber camp and farm at the start; then
   quarry, station, harbour, iron mine and smelter, one per milestone.
   *First timber* counts wood delivered to storehouses, not the starting stock.
+  *A roof and a meal* asks for three cottages, because the two that staff
+  the first lumber camp and farm would already meet a smaller goal.
+- **A good start is guaranteed.** The home island always has forest and
+  fertile soil within the home depot's reach, so the first wood and food
+  reach the depot without a railway.
+- **Ships load only from their harbour; trains bring them their cargo.** A
+  harbour counts as a consumer, at any station serving it, of every good its
+  ship's manifest loads there, and trains keep one hold load of each in the
+  harbour, drawn from storehouses on the line. Without this, goods in the
+  depot could never reach the ship and the iron island could not be settled.

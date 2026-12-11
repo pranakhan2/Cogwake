@@ -1,0 +1,153 @@
+/* Pieces particular to some inspectors: links, train stops, the sea route
+   manifest editor and the tile inspector's build buttons. */
+
+/* Links to lines, routes and buildings */
+.link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.link-button {
+  display: flex;
+  align-items: center;
+  min-height: var(--touch);
+  padding: 0 0.7em;
+  border-radius: 0.6em;
+  background: rgba(79, 163, 154, 0.12);
+  color: var(--patina-dark);
+  font-weight: 600;
+  text-align: left;
+}
+
+.link-button::after {
+  content: '›';
+  margin-left: auto;
+  padding-left: 0.5em;
+  font-size: 1.3em;
+}
+
+/* Train stops */
+.stop-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.stop-list__stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+  min-height: var(--touch);
+  padding-left: 0.2em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* The line running between stop markers. */
+.stop-list__stop:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: calc(0.2em + 0.45em - 2px);
+  top: 50%;
+  height: 100%;
+  width: 4px;
+  background: var(--iron);
+}
+
+.stop-list__marker {
+  position: relative;
+  width: 0.9em;
+  height: 0.9em;
+  flex: none;
+  border-radius: 50%;
+  background: var(--cream-light);
+  border: 3px solid var(--iron);
+}
+
+.stop-list__stop.is-next .stop-list__marker {
+  background: var(--gaslight);
+  border-color: var(--copper);
+  box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.45);
+}
+
+.stop-list__stop.is-next .stop-list__name {
+  font-weight: 700;
+}
+
+/* Sea route manifest editor */
+.manifest-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+}
+
+.manifest-editor__direction {
+  font-size: 0.82em;
+  font-weight: 700;
+  margin-bottom: 0.25em;
+}
+
+.manifest-editor__toggles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.3em;
+}
+
+/* Square tiles, icon above name, so all five goods fit one row even on a phone. */
+.resource-toggle {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1em;
+  min-height: calc(var(--touch) + 0.9em);
+  padding: 0.3em 0.1em;
+  border-radius: 0.7em;
+  border: 1px solid rgba(143, 109, 42, 0.45);
+  font-size: 0.72em;
+  font-weight: 700;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--ink-soft);
+  transition: background 150ms, color 150ms;
+}
+
+.resource-toggle__icon {
+  width: 2.2em;
+  height: 2.2em;
+  opacity: 0.5;
+  filter: grayscale(0.8);
+  transition: opacity 150ms, filter 150ms;
+}
+
+.resource-toggle[aria-pressed='true'] {
+  background: linear-gradient(180deg, #5cb3a9, var(--patina-dark));
+  border-color: #23605a;
+  color: #fffaf0;
+  box-shadow: var(--button-shadow);
+}
+
+.resource-toggle[aria-pressed='true'] .resource-toggle__icon {
+  opacity: 1;
+  filter: none;
+}
+
+/* Tile inspector */
+.tile-build-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.tile-build-button {
+  padding-left: 0.4em;
+}
+
+.tile-build-button__picture {
+  width: 1.9em;
+  height: 1.9em;
+}

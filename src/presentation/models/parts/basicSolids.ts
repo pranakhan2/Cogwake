@@ -36,9 +36,9 @@ export function createDiscGeometry(radius: number, thickness: number, sides = 14
   return geometry;
 }
 
-/** A ring with its axis along z, centred on the origin: rims, bands, porthole frames. */
-export function createRingGeometry(radius: number, tubeRadius: number, sides = 14): BufferGeometry {
-  return new TorusGeometry(radius, tubeRadius, 4, sides);
+/** A ring with its axis along z, centred on the origin: rims, bands, porthole frames. Pass an arc below a full turn for an arch. */
+export function createRingGeometry(radius: number, tubeRadius: number, sides = 14, arc = Math.PI * 2): BufferGeometry {
+  return new TorusGeometry(radius, tubeRadius, 3, sides, arc);
 }
 
 /** A faceted ball centred on the origin: domes, finials, rivet heads, puffs of foliage. */

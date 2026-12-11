@@ -1,6 +1,8 @@
 // Grows patches of forest, rock, fertile soil and ore inland on an island.
 // Each patch starts from a random grass tile and spreads to random
-// neighbouring grass tiles until it is big enough.
+// neighbouring grass tiles until it is big enough. A terrain the first depot
+// needs within its reach (see firstPatchWithinTilesOfCentre) has its first
+// patch started near the island centre, where that depot stands.
 
 import type { IslandGenerationSettings, TerrainKind, TerrainPatchSettings } from '../../game-data';
 import { coordinatesOfIsland, type GenerationGrid, islandRoleAt, setTile, terrainAt } from './generationGrid';
@@ -23,7 +25,7 @@ export function growTerrainPatches(
     chebyshevDistanceTiles(coordinate, centre) > settings.clearRadiusAroundCentreTiles;
 
   for (const patchSettings of settings.terrainPatches) {
-    growPatchesOfOneTerrain(grid, patchSettings, canBecomePatch, settings, random);
+    growPatchesOfOneTerrain(grid, patchSettings, canBecomePatch, centre, settings, random);
   }
 }
 
@@ -31,6 +33,7 @@ function growPatchesOfOneTerrain(
   grid: GenerationGrid,
   patchSettings: TerrainPatchSettings,
   canBecomePatch: (coordinate: TileCoordinate) => boolean,
+  centre: TileCoordinate,
   islandSettings: IslandGenerationSettings,
   random: SeededRandom,
 ): void {
@@ -38,13 +41,31 @@ function growPatchesOfOneTerrain(
   const patchStartsAllowed = patchSettings.patchCount * patchStartsAllowedPerPlannedPatch;
   let tilesPlaced = 0;
   for (let patchStarts = 0; tilesPlaced < patchSettings.minimumTiles && patchStarts < patchStartsAllowed; patchStarts += 1) {
-    const candidates = coordinatesOfIsland(grid, islandSettings.role).filter(canBecomePatch);
+    const isFirstPatch = patchStarts === 0;
+    const candidates = patchStartCandidates(grid, patchSettings, canBecomePatch, centre, islandSettings, isFirstPatch);
     if (candidates.length === 0) {
       return;
     }
     const patchSize = Math.min(tilesPerPatch, patchSettings.minimumTiles - tilesPlaced);
     tilesPlaced += growPatch(grid, random.pickFrom(candidates), patchSize, patchSettings.terrain, canBecomePatch, random);
   }
+}
+
+/** Where a patch may start: anywhere it can grow, or near the centre for a first patch that must be. */
+function patchStartCandidates(
+  grid: GenerationGrid,
+  patchSettings: TerrainPatchSettings,
+  canBecomePatch: (coordinate: TileCoordinate) => boolean,
+  centre: TileCoordinate,
+  islandSettings: IslandGenerationSettings,
+  isFirstPatch: boolean,
+): TileCoordinate[] {
+  const candidates = coordinatesOfIsland(grid, islandSettings.role).filter(canBecomePatch);
+  const nearCentreTiles = patchSettings.firstPatchWithinTilesOfCentre;
+  if (!isFirstPatch || nearCentreTiles === null) {
+    return candidates;
+  }
+  return candidates.filter((coordinate) => chebyshevDistanceTiles(coordinate, centre) <= nearCentreTiles);
 }
 
 /** Spreads `terrain` from `start`; returns how many tiles it covered. */

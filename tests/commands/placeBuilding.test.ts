@@ -150,7 +150,7 @@ describe('placeBuilding', () => {
       'harbour',
     );
     setStorage(homeDepot(state), { wood: 15, stone: 5 });
-    setStorage(harbour, { wood: 10, stone: 30 });
+    setStorage(harbour, { wood: 10, stone: 20 });
     const result = place(state, 'smelter', findFreeTileOfTerrain(state, island, 'grass'));
     expect(result.succeeded).toBe(true);
     expect(islandStorageTotals(state, gameData, island.id)).toEqual({ wood: 5, stone: 5 });
@@ -168,6 +168,17 @@ describe('placeBuilding', () => {
     const result = place(state, 'harbour', harbourSiteOn(state, ironIsland(state)));
     expect(result.succeeded).toBe(true);
     expect(homeDepot(state).storage.wood).toBe(woodBefore - (gameData.buildings.harbour.constructionCost.wood ?? 0));
+  });
+
+  it('tells what the home island still lacks when it cannot yet pay for a harbour on the iron island', () => {
+    const state = createGameWithEverythingUnlocked();
+    setStorage(homeDepot(state), { wood: 25, stone: 100 });
+    const result = place(state, 'harbour', harbourSiteOn(state, ironIsland(state)));
+    const harbourWood = gameData.buildings.harbour.constructionCost.wood ?? 0;
+    expect(result).toEqual({
+      succeeded: false,
+      refusal: { reason: 'cannotAfford', missingResources: { wood: harbourWood - 25 } },
+    });
   });
 
   it('moves a cottage\'s residents in as soon as it is built, unemployed and at home', () => {

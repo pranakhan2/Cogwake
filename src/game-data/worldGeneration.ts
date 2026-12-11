@@ -1,6 +1,7 @@
 // Shape and contents of the generated vertical-slice world. Generation code
 // lives in src/simulation/world; these are its tunable numbers.
 
+import { buildingDefinitions } from './buildings';
 import type { IslandRole } from './islands';
 import type { TerrainKind } from './terrain';
 
@@ -10,6 +11,13 @@ export interface TerrainPatchSettings {
   readonly minimumTiles: number;
   /** The tiles are grown as this many separate patches. */
   readonly patchCount: number;
+  /**
+   * If set, the first patch is started at most this many tiles from the
+   * island centre (outside the clear radius), so the first depot, which
+   * stands at the centre, has this terrain within its reach. Null lets every
+   * patch start anywhere.
+   */
+  readonly firstPatchWithinTilesOfCentre: number | null;
 }
 
 export interface IslandGenerationSettings {
@@ -40,6 +48,12 @@ export interface WorldGenerationSettings {
   readonly islands: readonly IslandGenerationSettings[];
 }
 
+/**
+ * The home depot's reach. The first wood and food reach the depot before
+ * there is any railway only if a forest and fertile soil lie this close.
+ */
+const homeDepotReachTiles = buildingDefinitions.depot.catchmentRadiusTiles;
+
 export const worldGenerationSettings: WorldGenerationSettings = {
   mapWidthTiles: 64,
   mapHeightTiles: 48,
@@ -56,9 +70,9 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
       terrainPatches: [
-        { terrain: 'forest', minimumTiles: 45, patchCount: 4 },
-        { terrain: 'rock', minimumTiles: 25, patchCount: 3 },
-        { terrain: 'fertileSoil', minimumTiles: 30, patchCount: 3 },
+        { terrain: 'forest', minimumTiles: 45, patchCount: 4, firstPatchWithinTilesOfCentre: homeDepotReachTiles },
+        { terrain: 'rock', minimumTiles: 25, patchCount: 3, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'fertileSoil', minimumTiles: 30, patchCount: 3, firstPatchWithinTilesOfCentre: homeDepotReachTiles },
       ],
     },
     {
@@ -71,9 +85,9 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
       terrainPatches: [
-        { terrain: 'ironOreDeposit', minimumTiles: 14, patchCount: 3 },
-        { terrain: 'rock', minimumTiles: 10, patchCount: 2 },
-        { terrain: 'forest', minimumTiles: 5, patchCount: 1 },
+        { terrain: 'ironOreDeposit', minimumTiles: 14, patchCount: 3, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'rock', minimumTiles: 10, patchCount: 2, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'forest', minimumTiles: 5, patchCount: 1, firstPatchWithinTilesOfCentre: null },
       ],
     },
   ],

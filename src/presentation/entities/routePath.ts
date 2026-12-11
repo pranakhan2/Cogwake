@@ -73,9 +73,24 @@ function cornerPoint(centre: TileCoordinate, incoming: TileCoordinate, outgoing:
   };
 }
 
-/** Points every `stepTiles` along the whole path, both ends included. */
-export function samplePath(tiles: readonly TileCoordinate[], stepTiles: number): PathPoint[] {
+/**
+ * Points every `stepTiles` along the whole path, both ends included. The
+ * path can be carried on straight past its ends by the given extensions,
+ * as track runs on through a terminus platform.
+ */
+export function samplePath(tiles: readonly TileCoordinate[], stepTiles: number, extendStartTiles = 0, extendEndTiles = 0): PathPoint[] {
   const length = pathLengthTiles(tiles);
-  const stepCount = Math.max(1, Math.ceil(length / stepTiles));
-  return Array.from({ length: stepCount + 1 }, (_unused, index) => pointAlongPath(tiles, (index / stepCount) * length));
+  const start = -extendStartTiles;
+  const span = length + extendStartTiles + extendEndTiles;
+  const stepCount = Math.max(1, Math.ceil(span / stepTiles));
+  return Array.from({ length: stepCount + 1 }, (_unused, index) => pointAlongExtendedPath(tiles, start + (index / stepCount) * span));
+}
+
+/** Like pointAlongPath, but beyond either end the path carries straight on. */
+function pointAlongExtendedPath(tiles: readonly TileCoordinate[], distanceTiles: number): PathPoint {
+  const length = pathLengthTiles(tiles);
+  const clamped = Math.min(Math.max(distanceTiles, 0), length);
+  const point = pointAlongPath(tiles, clamped);
+  const overshoot = distanceTiles - clamped;
+  return { ...point, x: point.x + point.headingX * overshoot, z: point.z + point.headingZ * overshoot };
 }

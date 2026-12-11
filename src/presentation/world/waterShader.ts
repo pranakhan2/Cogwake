@@ -61,16 +61,24 @@ void addWaveSlope(inout vec2 slope, vec2 point, vec2 direction, float wavelength
   slope += direction * cos(phase) * frequency * amplitude;
 }
 
+/** Slope of the value noise at a point: small, irregular ripples between the waves. */
+vec2 rippleSlope(vec2 point) {
+  const float step = 0.08;
+  float east = waterNoise(point + vec2(step, 0.0)) - waterNoise(point - vec2(step, 0.0));
+  float south = waterNoise(point + vec2(0.0, step)) - waterNoise(point - vec2(0.0, step));
+  return vec2(east, south) / (2.0 * step) * 0.1;
+}
+
 vec3 waveNormalAt(vec2 point, float calmness) {
   vec2 slope = vec2(0.0);
-  addWaveSlope(slope, point, normalize(vec2(1.0, 0.35)), 3.1, 0.035, 1.1);
-  addWaveSlope(slope, point, normalize(vec2(-0.4, 1.0)), 2.3, 0.025, 1.4);
-  addWaveSlope(slope, point, normalize(vec2(0.8, -0.6)), 1.3, 0.012, 1.9);
-  addWaveSlope(slope, point, normalize(vec2(-0.9, -0.2)), 0.7, 0.006, 2.6);
-  vec2 drift = vec2(time * 0.11, time * 0.07);
-  float rippleEast = waterNoise((point + drift) * 3.0 + vec2(0.05, 0.0)) - waterNoise((point + drift) * 3.0 - vec2(0.05, 0.0));
-  float rippleSouth = waterNoise((point - drift) * 3.0 + vec2(0.0, 0.05)) - waterNoise((point - drift) * 3.0 - vec2(0.0, 0.05));
-  slope += vec2(rippleEast, rippleSouth) * 0.9;
+  addWaveSlope(slope, point, normalize(vec2(1.0, 0.35)), 3.1, 0.03, 1.1);
+  addWaveSlope(slope, point, normalize(vec2(-0.4, 1.0)), 2.3, 0.022, 1.4);
+  addWaveSlope(slope, point, normalize(vec2(0.8, -0.6)), 1.1, 0.01, 2.0);
+  addWaveSlope(slope, point, normalize(vec2(-0.9, -0.2)), 0.61, 0.0045, 2.7);
+  addWaveSlope(slope, point, normalize(vec2(0.3, -1.0)), 0.37, 0.0022, 3.4);
+  addWaveSlope(slope, point, normalize(vec2(0.95, 0.5)), 0.23, 0.0012, 4.3);
+  vec2 drift = vec2(time * 0.13, time * 0.08);
+  slope += rippleSlope(point * 5.0 + drift) * 0.35 + rippleSlope(point * 11.0 - drift * 1.7) * 0.2;
   slope *= calmness;
   return normalize(vec3(-slope.x, 1.0, -slope.y));
 }
@@ -88,27 +96,28 @@ void main() {
   vec3 normal = waveNormalAt(point, calmness);
   vec3 towardsViewer = normalize(cameraPosition - waterWorldPosition);
 
-  float depthTint = smoothstep(0.0, 2.6, depth);
+  float depthTint = smoothstep(0.0, 1.9, depth);
   vec3 bodyColour = mix(shallowColour, deepColour, depthTint);
   float sunFacing = max(dot(normal, towardsSun), 0.0);
   bodyColour *= 0.55 + 0.45 * sunFacing;
 
   vec3 reflected = reflect(-towardsViewer, normal);
   float fresnel = 0.03 + 0.97 * pow(1.0 - max(dot(normal, towardsViewer), 0.0), 5.0);
-  vec3 colour = mix(bodyColour, skyColourInDirection(reflected), fresnel * 0.8);
+  // Shallows reflect less of the hazy sky, so their turquoise is not washed out.
+  vec3 colour = mix(bodyColour, skyColourInDirection(reflected), fresnel * mix(0.35, 0.8, depthTint));
 
   float sunAlignment = max(dot(reflected, towardsSun), 0.0);
-  colour += sunColour * (pow(sunAlignment, 400.0) * 5.0 + pow(sunAlignment, 40.0) * 0.18);
+  colour += sunColour * (pow(sunAlignment, 600.0) * 2.5 + pow(sunAlignment, 40.0) * 0.12);
 
-  float foamBreakup = waterNoise(point * 4.0 + vec2(time * 0.2, -time * 0.15));
-  float edgeFoam = 1.0 - smoothstep(0.0, 0.07 + foamBreakup * 0.08, depth);
-  float surfBand = smoothstep(0.7, 1.0, sin(depth * 22.0 - time * 1.7 + foamBreakup * 2.5));
-  float surf = surfBand * (1.0 - smoothstep(0.04, 0.3, depth)) * smoothstep(0.25, 0.7, foamBreakup);
-  float foam = clamp(edgeFoam * 0.85 + surf * 0.6, 0.0, 1.0);
+  float foamBreakup = waterNoise(point * 7.0 + vec2(time * 0.2, -time * 0.15));
+  float edgeFoam = smoothstep(0.0, 0.012, depth) * (1.0 - smoothstep(0.02, 0.05 + foamBreakup * 0.05, depth));
+  float surfBand = smoothstep(0.75, 1.0, sin(depth * 40.0 - time * 1.7 + foamBreakup * 2.5));
+  float surf = surfBand * (1.0 - smoothstep(0.03, 0.18, depth)) * smoothstep(0.35, 0.75, foamBreakup);
+  float foam = clamp(edgeFoam * 0.8 + surf * 0.45, 0.0, 1.0);
   colour = mix(colour, foamColour * (0.75 + 0.25 * sunFacing), foam);
 
   // Near the beach the sea floor shows through.
-  float opacity = mix(0.25, 0.95, smoothstep(0.0, 0.9, depth));
+  float opacity = smoothstep(0.0, 0.06, depth) * mix(0.5, 0.95, smoothstep(0.05, 0.9, depth));
   opacity = max(opacity, foam);
   opacity = max(opacity, smoothstep(1.2, 2.5, depth));
   gl_FragColor = vec4(colour, opacity);

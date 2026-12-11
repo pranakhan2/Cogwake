@@ -41,11 +41,17 @@ export class MilestoneCelebration {
         element(
           'div',
           'modal-actions',
-          button('action-button is-primary is-default', milestoneText.finaleKeepPlaying, () => modals.close()),
+          button('action-button is-primary', milestoneText.finaleKeepPlaying, () => modals.close()),
         ),
       ],
       onDismiss: () => modals.close(),
     });
+  }
+
+  /** Removes the celebration card at once, if one is showing. */
+  dismissCard(): void {
+    window.clearTimeout(this.hideTimeout);
+    this.element.replaceChildren();
   }
 
   private showCard(milestone: MilestoneDefinition): void {

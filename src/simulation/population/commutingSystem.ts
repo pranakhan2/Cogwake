@@ -25,6 +25,12 @@ import type { Worker, WorkerActivity } from './workerState';
 type AtHomeActivity = Extract<WorkerActivity, { kind: 'atHome' }>;
 type AtWorkActivity = Extract<WorkerActivity, { kind: 'atWork' }>;
 
+/**
+ * Absorbs floating-point error when counting a shift or rest down in tenths
+ * of a second, so a 90-second shift lasts exactly 900 ticks, not 901.
+ */
+const timeRoundingTolerance = 1e-9;
+
 export function advanceCommuting(state: GameState, data: GameData): void {
   const commute: CommuteContext = {
     state,
@@ -63,7 +69,7 @@ function advanceWorkersDay(commute: CommuteContext, worker: Worker): void {
 
 /** Unemployed workers stay at home with their rest long over. */
 function restAtHome(commute: CommuteContext, worker: Worker, activity: AtHomeActivity): void {
-  activity.restSecondsRemaining = Math.max(0, activity.restSecondsRemaining - commute.tickSeconds);
+  activity.restSecondsRemaining = countDown(activity.restSecondsRemaining, commute.tickSeconds);
   if (activity.restSecondsRemaining === 0 && worker.workplaceId !== null) {
     setOffToWork(commute, worker, worker.workplaceId);
   }
@@ -71,10 +77,16 @@ function restAtHome(commute: CommuteContext, worker: Worker, activity: AtHomeAct
 
 function workShift(commute: CommuteContext, worker: Worker, activity: AtWorkActivity): void {
   const stillEmployedHere = worker.workplaceId !== null && commute.state.buildings[worker.workplaceId] !== undefined;
-  activity.shiftSecondsRemaining = Math.max(0, activity.shiftSecondsRemaining - commute.tickSeconds);
+  activity.shiftSecondsRemaining = countDown(activity.shiftSecondsRemaining, commute.tickSeconds);
   if (activity.shiftSecondsRemaining === 0 || !stillEmployedHere) {
     setOffHome(commute, worker);
   }
+}
+
+/** The seconds left after one more tick, never below zero. */
+function countDown(secondsRemaining: number, tickSeconds: number): number {
+  const remaining = secondsRemaining - tickSeconds;
+  return remaining <= timeRoundingTolerance ? 0 : remaining;
 }
 
 function setOffToWork(commute: CommuteContext, worker: Worker, workplaceId: BuildingId): void {

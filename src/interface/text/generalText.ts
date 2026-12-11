@@ -58,7 +58,6 @@ export const buildMenuText = {
   open: 'Build',
   title: 'Build',
   close: 'Close',
-  cost: 'Cost',
   free: 'Free',
   missing: (list: string) => `Needs ${list} more`,
   lockedCount: (count: number) => (count === 1 ? '1 more to unlock' : `${count} more to unlock`),
@@ -72,7 +71,6 @@ export const modeHintText = {
   chartingSeaRoute: 'Charting a sea route',
   chartingSeaRouteHint: 'Tap a harbour on another island to send a ship there.',
   cancel: 'Cancel',
-  done: 'Done',
 } as const;
 
 export const successText = {
@@ -113,6 +111,8 @@ export const firstRunHints: readonly FirstRunHint[] = [
     pointsAt: 'buildButton',
   },
 ];
+
+export const firstRunSkip = 'Skip';
 
 /** The build menu marks this building "Start here" until the first milestone is reached. */
 export const recommendedBuilding: BuildingKind = 'lumberCamp';

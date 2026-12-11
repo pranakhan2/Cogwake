@@ -17,16 +17,31 @@ import {
   type Island,
   islandIdFor,
   islandStorageTotals,
+  loadGameFromJson,
+  saveGameToJson,
   Simulation,
   tileAt,
   type TileCoordinate,
 } from '../../src/simulation';
 
 export class PlaythroughGame {
-  readonly simulation: Simulation;
+  private running: Simulation;
 
   constructor(seed: number) {
-    this.simulation = new Simulation(createNewGame(seed));
+    this.running = new Simulation(createNewGame(seed));
+  }
+
+  get simulation(): Simulation {
+    return this.running;
+  }
+
+  /** The player closes the game and opens it again: the world goes through a save file. */
+  saveAndReload(): void {
+    const loaded = loadGameFromJson(saveGameToJson(this.state));
+    if (!loaded.loaded) {
+      throw new Error(`The game could not load its own save: ${loaded.problem}`);
+    }
+    this.running = new Simulation(loaded.state);
   }
 
   get state(): GameState {
@@ -121,20 +136,6 @@ export class PlaythroughGame {
       const refusal = findPlacementRefusal(this.state, gameData, buildingKind, tile);
       return refusal === null || refusal.reason === 'cannotAfford';
     });
-  }
-
-  /** What the island still lacks to pay for the building; empty when it can. */
-  shortfallFor(buildingKind: BuildingKind, island: Island): ResourceAmounts {
-    const cost = gameData.buildings[buildingKind].constructionCost;
-    const stored = this.storedOn(island);
-    const shortfall: ResourceAmounts = {};
-    for (const [resource, amount] of Object.entries(cost) as Array<[ResourceKind, number]>) {
-      const lacking = amount - (stored[resource] ?? 0);
-      if (lacking > 0) {
-        shortfall[resource] = lacking;
-      }
-    }
-    return shortfall;
   }
 
   private islandWithRole(role: 'home' | 'iron'): Island {

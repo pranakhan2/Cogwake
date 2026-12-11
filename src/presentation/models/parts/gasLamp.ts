@@ -10,8 +10,8 @@ import { createColumnGeometry } from './basicSolids';
 export function addGasLamp(assembly: ModelAssembly, at: Vec3, height: number): void {
   const [x, y, z] = at;
   const postRadius = height * 0.035;
-  assembly.add(placed(createColumnGeometry(postRadius * 2.2, height * 0.08, postRadius * 1.6, 6), { at: [x, y, z] }), palette.ironDark, 'metal');
-  assembly.add(placed(createColumnGeometry(postRadius, height * 0.82, postRadius * 0.8, 6), { at: [x, y, z] }), palette.ironDark, 'metal');
+  assembly.add(placed(createColumnGeometry(postRadius * 2.2, height * 0.08, postRadius * 1.6, 6), { at: [x, y, z] }), palette.ironDark);
+  assembly.add(placed(createColumnGeometry(postRadius, height * 0.82, postRadius * 0.8, 6), { at: [x, y, z] }), palette.ironDark);
 
   const lanternSize = height * 0.16;
   const lanternBase = y + height * 0.8;

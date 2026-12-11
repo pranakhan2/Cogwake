@@ -55,11 +55,14 @@ const secondsBetweenLooks = 1;
 /** A player who has just built something often builds the next thing straight away. */
 const mostStepsPerLook = 3;
 
-export function playThrough(
-  game: PlaythroughGame,
-  plan: readonly PlayerStep[],
-  timeLimitSeconds: number,
-): Timeline {
+export interface PlaythroughOptions {
+  readonly timeLimitSeconds: number;
+  /** If set, the player saves, closes and reopens the game at each of these game times. */
+  readonly reloadAtSeconds?: readonly number[];
+}
+
+export function playThrough(game: PlaythroughGame, plan: readonly PlayerStep[], options: PlaythroughOptions): Timeline {
+  const { timeLimitSeconds, reloadAtSeconds = [] } = options;
   const steps: StepRecord[] = [];
   const waitsByMilestone = new Map<MilestoneId, Map<string, number>>();
   const completedAt = new Map<MilestoneId, number>();
@@ -90,6 +93,9 @@ export function playThrough(
       addWait(waitsByMilestone, milestoneBefore, currentWait, secondsBetweenLooks);
     }
     recordCompletions(game, completedAt);
+    if (reloadAtSeconds.includes(game.elapsedSeconds)) {
+      game.saveAndReload();
+    }
   }
 
   const milestones = gameData.milestones.map((milestone) => ({

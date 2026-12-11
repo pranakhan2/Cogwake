@@ -1,0 +1,123 @@
+// Development only: the script of world-preview.html, a page for looking at
+// and testing the 3D world on its own, before and apart from the game's
+// interface. It opens either the showcase (every kind of thing, animated by
+// ShowcaseDriver) or a real new game, and offers buttons for the quality
+// tiers and the interaction modes.
+//
+// Address options: ?scenario=game|showcase &seed=N &quality=automatic|low|medium|high
+//                  &focus=column,row,distance &panel=0 (hide this panel, for screenshots)
+
+import { buildingKinds, gameData, type BuildingKind } from '../../game-data';
+import { createNewGame, Simulation } from '../../simulation';
+import { GameSession } from '../../session/GameSession';
+import { InteractionState } from '../../session/InteractionState';
+import type { WorldDriver } from '../../session/WorldDriver';
+import { createWorldView, qualityTiers, type QualityPreference, type WorldView } from '..';
+import { ShowcaseDriver } from './ShowcaseDriver';
+import { createShowcase } from './showcaseState';
+
+const defaultSeed = 7;
+const parameters = new URLSearchParams(window.location.search);
+const scenario = parameters.get('scenario') === 'game' ? 'game' : 'showcase';
+const seed = Number(parameters.get('seed') ?? defaultSeed);
+
+const driver: WorldDriver = scenario === 'game'
+  ? new Simulation(createNewGame(seed, gameData), gameData)
+  : new ShowcaseDriver(createShowcase(seed, gameData), gameData);
+const session = new GameSession(driver, false);
+const interaction = new InteractionState();
+const container = document.getElementById('world');
+if (container === null) {
+  throw new Error('world-preview.html needs a #world element');
+}
+const view = createWorldView(container, session, interaction);
+applyAddressOptions(view);
+buildPanel(view);
+Object.assign(window, { cogwakePreview: { view, session, interaction, gameData } });
+
+function applyAddressOptions(worldView: WorldView): void {
+  const quality = parameters.get('quality');
+  if (quality === 'automatic' || qualityTiers.some((tier) => tier === quality)) {
+    worldView.setQualityPreference(quality as QualityPreference);
+  }
+  const focus = parameters.get('focus')?.split(',').map(Number);
+  if (focus !== undefined && focus.length >= 2) {
+    worldView.focusOnTile({ column: focus[0] ?? 0, row: focus[1] ?? 0 }, focus[2]);
+  }
+}
+
+function buildPanel(worldView: WorldView): void {
+  const panel = document.getElementById('preview-panel');
+  if (panel === null) {
+    return;
+  }
+  if (parameters.get('panel') === '0') {
+    panel.remove();
+    return;
+  }
+  const status = element('div', { id: 'preview-status' });
+  const qualitySelect = element('select') as HTMLSelectElement;
+  for (const option of ['automatic', ...qualityTiers]) {
+    qualitySelect.append(new Option(option, option, false, option === worldView.qualityPreference));
+  }
+  qualitySelect.onchange = () => worldView.setQualityPreference(qualitySelect.value as QualityPreference);
+  const kindSelect = element('select') as HTMLSelectElement;
+  buildingKinds.forEach((kind) => kindSelect.append(new Option(kind, kind)));
+
+  panel.append(
+    row(element('b', {}, `World preview — ${scenario}, seed ${seed}`)),
+    row(link('Showcase', `?scenario=showcase&seed=${seed}`), link('New game', `?scenario=game&seed=${seed}`), element('span', {}, 'Quality'), qualitySelect),
+    row(kindSelect, button('Place', () => interaction.setMode({ kind: 'placingBuilding', buildingKind: kindSelect.value as BuildingKind }))),
+    row(
+      button('Lay track from selected station', () => startConnecting('layingTrack')),
+      button('Chart route from selected harbour', () => startConnecting('chartingSeaRoute')),
+      button('Browse', () => interaction.returnToBrowsing()),
+    ),
+    status,
+  );
+  let lastOutcome = '';
+  session.commandSucceeded.add(({ command }) => (lastOutcome = `${command.kind}: done`));
+  session.commandRefused.add(({ command, refusal }) => (lastOutcome = `${command.kind}: refused (${refusal.reason})`));
+  worldView.frameDrawn.add(() => {
+    status.textContent = [
+      `tier ${worldView.qualityTier}, frame ${worldView.diagnostics.averageFrameMilliseconds.toFixed(1)} ms, script ${worldView.diagnostics.averageScriptMilliseconds.toFixed(1)} ms`,
+      `${worldView.diagnostics.drawCalls} draw calls, ${Math.round(worldView.diagnostics.triangles / 1000)}k triangles`,
+      `mode ${interaction.mode.kind}`,
+      `selected ${JSON.stringify(interaction.selection)}`,
+      lastOutcome,
+    ].join('\n');
+  });
+}
+
+function startConnecting(kind: 'layingTrack' | 'chartingSeaRoute'): void {
+  const selection = interaction.selection;
+  if (selection?.kind !== 'building') {
+    return;
+  }
+  interaction.setMode(kind === 'layingTrack'
+    ? { kind, fromStationId: selection.buildingId }
+    : { kind, fromHarbourId: selection.buildingId });
+}
+
+function element(tag: string, attributes: Record<string, string> = {}, text = ''): HTMLElement {
+  const created = document.createElement(tag);
+  Object.entries(attributes).forEach(([name, value]) => created.setAttribute(name, value));
+  created.textContent = text;
+  return created;
+}
+
+function row(...children: HTMLElement[]): HTMLElement {
+  const container = element('div', { class: 'row' });
+  container.append(...children);
+  return container;
+}
+
+function button(label: string, onClick: () => void): HTMLElement {
+  const created = element('button', {}, label);
+  created.onclick = onClick;
+  return created;
+}
+
+function link(label: string, href: string): HTMLElement {
+  return element('a', { href }, label);
+}

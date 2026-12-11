@@ -6,11 +6,15 @@
 import { gameData, type BuildingKind } from '../../src/game-data';
 import { type Building, chebyshevDistanceTiles, type TileCoordinate } from '../../src/simulation';
 
-/** True if a station, depot or harbour on `server` would serve a building on `tile`. */
-export function isInsideReachOf(server: Building | TileCoordinate, tile: TileCoordinate, serverKind?: BuildingKind): boolean {
-  const kind = 'kind' in server ? server.kind : serverKind;
-  const radius = kind === undefined ? null : gameData.buildings[kind].catchmentRadiusTiles;
-  return radius !== null && chebyshevDistanceTiles(tileOf(server), tile) <= radius;
+/** True if the depot, harbour or station `server` serves a building on `tile`. */
+export function isInsideReachOf(server: Building, tile: TileCoordinate): boolean {
+  return wouldServe(server.kind, server.tile, tile);
+}
+
+/** True if a station, depot or harbour of `serverKind` standing on `serverTile` would serve a building on `tile`. */
+export function wouldServe(serverKind: BuildingKind, serverTile: TileCoordinate, tile: TileCoordinate): boolean {
+  const radius = gameData.buildings[serverKind].catchmentRadiusTiles;
+  return radius !== null && chebyshevDistanceTiles(serverTile, tile) <= radius;
 }
 
 /**

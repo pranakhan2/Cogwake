@@ -10,11 +10,16 @@ import type { BuildingKind, GameData, ResourceAmounts } from '../../game-data';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { islandStorageTotals } from './islandStorage';
-import { covers, shortfallBetween } from './resourceAmounts';
+import { covers, positiveEntriesOf, shortfallBetween } from './resourceAmounts';
 
 export type ConstructionPayer =
   | { readonly canPay: true; readonly payingIslandId: IslandId }
-  /** `shortfall` is measured against the island the building would stand on. */
+  /**
+   * `shortfall` is what the island nearest to paying still lacks: the island
+   * the building would stand on, or for a harbour whichever island that may
+   * pay lacks least (its own island on a tie). A harbour on an island with no
+   * storehouse yet would otherwise always report its whole cost as missing.
+   */
   | { readonly canPay: false; readonly shortfall: ResourceAmounts };
 
 export function findConstructionPayer(
@@ -31,7 +36,27 @@ export function findConstructionPayer(
   if (payingIslandId !== undefined) {
     return { canPay: true, payingIslandId };
   }
-  return { canPay: false, shortfall: shortfallBetween(islandStorageTotals(state, data, buildingIslandId), cost) };
+  return { canPay: false, shortfall: smallestShortfall(state, data, candidateIslandIds, cost) };
+}
+
+/** The shortfall of the island that lacks the fewest units in all; the earliest candidate on a tie. */
+function smallestShortfall(
+  state: GameState,
+  data: GameData,
+  candidateIslandIds: readonly IslandId[],
+  cost: ResourceAmounts,
+): ResourceAmounts {
+  const shortfalls = candidateIslandIds.map((islandId) =>
+    shortfallBetween(islandStorageTotals(state, data, islandId), cost),
+  );
+  return shortfalls.reduce(
+    (smallest, shortfall) => (totalUnits(shortfall) < totalUnits(smallest) ? shortfall : smallest),
+    shortfalls[0] ?? cost,
+  );
+}
+
+function totalUnits(amounts: ResourceAmounts): number {
+  return positiveEntriesOf(amounts).reduce((total, [, quantity]) => total + quantity, 0);
 }
 
 function islandsThatMayPay(state: GameState, buildingKind: BuildingKind, buildingIslandId: IslandId): IslandId[] {

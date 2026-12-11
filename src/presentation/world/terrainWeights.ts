@@ -24,10 +24,10 @@ const groundLookOfTerrain: Readonly<Record<TerrainKind, GroundLook | null>> = {
 };
 
 /** How far a patch's edge may be pushed in or out by noise, in tiles. */
-const patchEdgeWobbleTiles = 0.35;
+const patchEdgeWobbleTiles = 0.45;
 const patchEdgeFeatureSizeTiles = 1.6;
 /** Width of the soft band where two kinds of ground meet. */
-const patchEdgeSoftnessTiles = 0.4;
+const patchEdgeSoftnessTiles = 0.28;
 
 export type TerrainWeights = Readonly<Record<GroundLook, Float32Array>>;
 

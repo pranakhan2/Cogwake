@@ -27,7 +27,7 @@ export const atmosphere = {
   ambientSkyIntensity: 1.25,
   /** The distance haze uses the horizon colour so the sea melts into the sky. */
   hazeColour: new Color('#dcd6c6'),
-  waterShallowColour: new Color('#4fa8a0'),
+  waterShallowColour: new Color('#45b3a8'),
   waterDeepColour: new Color('#1f5f6b'),
   foamColour: new Color('#f6f1e2'),
 };

@@ -22,6 +22,7 @@ import { StorageRows, type StorageRow } from './StorageRows';
 
 export class BuildingInspector implements Inspector {
   readonly element: HTMLElement;
+  readonly actions: HTMLElement;
   private readonly heading: InspectorHeading;
   private readonly storage: StorageRows;
   private readonly sections: BuildingSection[];
@@ -41,8 +42,8 @@ export class BuildingInspector implements Inspector {
       this.heading.element,
       ...this.sections.map((section) => section.element),
       inspectorSection(storageLabelFor(building.kind), this.storage.element),
-      inspectorActions(this.actionsFor(building.kind)),
     );
+    this.actions = inspectorActions(this.actionsFor(building.kind));
   }
 
   refresh(): boolean {
@@ -88,7 +89,7 @@ export class BuildingInspector implements Inspector {
     return new TransportLinksSection(inspectionLabels.trainLines, inspectionLabels.noTrainLine, (building, state) =>
       trainLinesStoppingAt(state, building.id).map((line) => ({
         id: line.id,
-        label: line.stopStationIds.map((stopId) => buildingName(state, session.gameData, stopId)).join(' – '),
+        label: inspectionLabels.trainLineLink(line.stopStationIds.map((stopId) => buildingName(state, session.gameData, stopId))),
         inspect: () => session.interaction.select({ kind: 'train', trainLineId: line.id }),
       })),
     );
@@ -101,7 +102,7 @@ export class BuildingInspector implements Inspector {
     return new TransportLinksSection(inspectionLabels.seaRoutes, inspectionLabels.noSeaRoute, (building, state) =>
       seaRoutesUsingHarbour(state, building.id).map((route) => ({
         id: route.id,
-        label: `⇄ ${otherEnd(state, building.id, route.originHarbourId, route.destinationHarbourId)}`,
+        label: inspectionLabels.seaRouteLink(otherEnd(state, building.id, route.originHarbourId, route.destinationHarbourId)),
         inspect: () => session.interaction.select({ kind: 'ship', seaRouteId: route.id }),
       })),
     );

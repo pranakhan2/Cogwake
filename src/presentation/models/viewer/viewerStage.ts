@@ -15,7 +15,7 @@ import {
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
-  PlaneGeometry,
+  CircleGeometry,
   PMREMGenerator,
   Scene,
   SphereGeometry,
@@ -59,7 +59,7 @@ export function createViewerStage(): ViewerStage {
   sun.shadow.radius = 3;
   scene.add(sun, sun.target);
 
-  const ground = new Mesh(new PlaneGeometry(80, 80), new MeshStandardMaterial({ color: palette.grass, roughness: 1 }));
+  const ground = new Mesh(new CircleGeometry(11, 48), new MeshStandardMaterial({ color: palette.grass, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);

@@ -1,31 +1,29 @@
 // Picks the model for each building kind.
 
-import { BoxGeometry, Group, Mesh } from 'three';
 import type { BuildingKind } from '../../../game-data/buildings';
 import type { GameModel } from '../GameModel';
-import { matteMaterial } from '../materials';
 import { createCottageModel } from './cottage';
+import { createDepotModel } from './depot';
+import { createFarmModel } from './farm';
+import { createHarbourModel } from './harbour';
+import { createIronMineModel } from './ironMine';
+import { createLumberCampModel } from './lumberCamp';
+import { createQuarryModel } from './quarry';
+import { createSmelterModel } from './smelter';
+import { createStationModel } from './station';
 
 const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
-  depot: placeholder,
-  harbour: placeholder,
-  station: placeholder,
+  depot: createDepotModel,
+  harbour: createHarbourModel,
+  station: createStationModel,
   cottage: createCottageModel,
-  lumberCamp: placeholder,
-  quarry: placeholder,
-  farm: placeholder,
-  ironMine: placeholder,
-  smelter: placeholder,
+  lumberCamp: createLumberCampModel,
+  quarry: createQuarryModel,
+  farm: createFarmModel,
+  ironMine: createIronMineModel,
+  smelter: createSmelterModel,
 };
 
 export function createBuildingModel(kind: BuildingKind): GameModel {
   return buildingModelMakers[kind]();
-}
-
-function placeholder(): GameModel {
-  const geometry = new BoxGeometry(0.9, 0.8, 0.9);
-  geometry.translate(0, 0.4, 0);
-  const object = new Group();
-  object.add(new Mesh(geometry, matteMaterial));
-  return { object, advanceAnimation: () => undefined, dispose: () => geometry.dispose() };
 }

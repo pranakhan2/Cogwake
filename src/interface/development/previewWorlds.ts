@@ -1,0 +1,125 @@
+// Development only: ready-made worlds that put the interface into each of
+// its states for screenshots and the smoke test, opened with
+// `?preview=fresh` or `?preview=established`. They are built through the
+// real simulation's commands; only stock and milestone completion are
+// written directly, to skip the waiting. Never autosaved.
+
+import type { BuildingKind, ResourceAmounts } from '../../game-data';
+import {
+  createNewGame,
+  findPlacementRefusal,
+  islandIdFor,
+  Simulation,
+  type Building,
+  type GameState,
+  type IslandId,
+  type TileCoordinate,
+} from '../../simulation';
+import { GameSession } from '../../session';
+
+export type PreviewWorldName = 'fresh' | 'established';
+
+/** A seed the simulation's own tests use, so the generated world is known to be sound. */
+const previewSeed = 1234;
+const ticksToSettleTheEstablishedWorld = 1500;
+
+export function isPreviewWorldName(name: string | null): name is PreviewWorldName {
+  return name === 'fresh' || name === 'established';
+}
+
+export function createPreviewSession(name: PreviewWorldName): GameSession {
+  const simulation = new Simulation(createNewGame(previewSeed));
+  if (name === 'fresh') {
+    showSomeEarlyProgress(simulation.state);
+  } else {
+    buildEstablishedWorld(simulation);
+  }
+  return new GameSession(simulation, false);
+}
+
+function showSomeEarlyProgress(state: GameState): void {
+  state.statistics.resourcesDeliveredToStorehouses.wood = 12;
+  state.progression.currentMilestoneProgress = { achieved: 12, required: 20 };
+}
+
+/** Two islands with cottages, producers, a train line and a sea route, run for a few minutes. */
+function buildEstablishedWorld(simulation: Simulation): void {
+  const state = simulation.state;
+  const homeId = islandIdFor('home');
+  const ironId = islandIdFor('iron');
+  state.progression.completedMilestoneIds = ['firstTimber', 'aRoofAndAMeal', 'ironHorse'];
+  addStock(firstBuildingOfKind(state, 'depot'), { wood: 200, stone: 200, food: 160 });
+
+  const depotTile = firstBuildingOfKind(state, 'depot').tile;
+  for (const kind of ['cottage', 'cottage', 'lumberCamp', 'farm', 'cottage', 'quarry', 'lumberCamp'] as const) {
+    placeNear(simulation, kind, homeId, depotTile);
+  }
+  const nearStation = placeNear(simulation, 'station', homeId, depotTile);
+  const farStation = placeNear(simulation, 'station', homeId, offsetTile(depotTile, 7, 3));
+  placeNear(simulation, 'quarry', homeId, offsetTile(depotTile, 7, 3));
+  if (nearStation !== null && farStation !== null) {
+    simulation.submit({ kind: 'connectStations', fromStationId: nearStation, toStationId: farStation });
+  }
+
+  const homeHarbour = placeNear(simulation, 'harbour', homeId, depotTile);
+  const ironCentre = state.islands[ironId]?.centreTile ?? depotTile;
+  const ironHarbour = placeNear(simulation, 'harbour', ironId, ironCentre);
+  if (homeHarbour !== null && ironHarbour !== null) {
+    const result = simulation.submit({ kind: 'createSeaRoute', originHarbourId: homeHarbour, destinationHarbourId: ironHarbour });
+    if (result.succeeded && result.createdId !== null) {
+      const routeId = result.createdId;
+      simulation.submit({ kind: 'setSeaRouteManifest', seaRouteId: routeId, direction: 'outbound', resources: ['wood', 'food'] });
+      simulation.submit({ kind: 'setSeaRouteManifest', seaRouteId: routeId, direction: 'return', resources: ['ironOre'] });
+    }
+    addStock(state.buildings[ironHarbour], { wood: 60, stone: 40 });
+    state.progression.completedMilestoneIds.push('setSail');
+    placeNear(simulation, 'ironMine', ironId, ironCentre);
+    placeNear(simulation, 'cottage', ironId, ironCentre);
+  }
+
+  const secondsPerTick = 1 / simulation.gameData.simulation.ticksPerSecond;
+  for (let tick = 0; tick < ticksToSettleTheEstablishedWorld; tick += 1) {
+    simulation.advance(secondsPerTick);
+  }
+}
+
+/** Places the building on the valid tile nearest `near` and returns its id, or null if nowhere fits. */
+function placeNear(simulation: Simulation, kind: BuildingKind, islandId: IslandId, near: TileCoordinate): string | null {
+  const { state, gameData } = simulation;
+  let best: TileCoordinate | null = null;
+  let bestDistance = Infinity;
+  for (let row = 0; row < state.map.heightTiles; row += 1) {
+    for (let column = 0; column < state.map.widthTiles; column += 1) {
+      const tile = { column, row };
+      const distance = Math.hypot(column - near.column, row - near.row);
+      const isOnIsland = state.map.tiles[row * state.map.widthTiles + column]?.islandId === islandId;
+      if (distance < bestDistance && isOnIsland && findPlacementRefusal(state, gameData, kind, tile) === null) {
+        best = tile;
+        bestDistance = distance;
+      }
+    }
+  }
+  if (best === null) {
+    return null;
+  }
+  const result = simulation.submit({ kind: 'placeBuilding', buildingKind: kind, tile: best });
+  return result.succeeded ? result.createdId : null;
+}
+
+function firstBuildingOfKind(state: GameState, kind: BuildingKind): Building {
+  const building = Object.values(state.buildings).find((candidate) => candidate.kind === kind);
+  if (building === undefined) {
+    throw new Error(`The preview world has no ${kind}`);
+  }
+  return building;
+}
+
+function addStock(building: Building | undefined, amounts: ResourceAmounts): void {
+  if (building !== undefined) {
+    building.storage = { ...building.storage, ...amounts };
+  }
+}
+
+function offsetTile(tile: TileCoordinate, columns: number, rows: number): TileCoordinate {
+  return { column: tile.column + columns, row: tile.row + rows };
+}

@@ -4,6 +4,7 @@
 // map into placing mode; the mode hint bar then offers the way back out.
 
 import type { BuildingKind } from '../../game-data';
+import { Signal } from '../../session';
 import { currentMilestone, unlockedBuildingKinds } from '../../simulation';
 import { buildingPictureUrl, resourceIconUrl } from '../art';
 import { button, element, iconImage, replaceChildrenIfChanged, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
@@ -24,6 +25,8 @@ interface BuildCardState {
 export class BuildMenu implements LivePart {
   readonly element = element('div', 'build-menu');
   readonly openButton: HTMLButtonElement;
+  /** Emitted when the tray opens or closes. */
+  readonly openChanged = new Signal();
   private readonly tray = element('section', 'panel build-tray');
   private readonly cards: KeyedList<BuildCardState>;
   private readonly lockedNote = element('div', 'build-card build-card--locked');
@@ -75,11 +78,16 @@ export class BuildMenu implements LivePart {
     interaction.select(null);
     this.trayOpen = true;
     this.refresh();
+    this.openChanged.emit();
   }
 
   close(): void {
+    if (!this.trayOpen) {
+      return;
+    }
     this.trayOpen = false;
     this.refresh();
+    this.openChanged.emit();
   }
 
   refresh(): void {
@@ -143,6 +151,7 @@ export class BuildMenu implements LivePart {
         card.classList.toggle('is-unaffordable', !isAffordable);
         setAttributeIfChanged(card, 'aria-disabled', String(!isAffordable));
         setVisible(recommendation, cardState.isRecommended);
+        card.classList.toggle('is-recommended', cardState.isRecommended);
         setVisible(missingNote, !isAffordable);
         setTextIfChanged(missingNote, isAffordable ? '' : buildMenuText.missing(describeAmounts(cardState.missing, data)));
         this.fillCost(costRow, kind, cardState.missing);

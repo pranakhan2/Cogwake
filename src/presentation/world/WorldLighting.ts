@@ -6,7 +6,7 @@ import {
   DirectionalLight,
   HemisphereLight,
   Matrix4,
-  PCFSoftShadowMap,
+  PCFShadowMap,
   Plane,
   Ray,
   Vector2,
@@ -55,7 +55,7 @@ export class WorldLighting {
 
   configureRenderer(renderer: WebGLRenderer): void {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = PCFSoftShadowMap;
+    renderer.shadowMap.type = PCFShadowMap;
   }
 
   setShadowMapSize(sizePixels: number): void {

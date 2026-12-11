@@ -60,7 +60,7 @@ export class WorldEnvironment {
 
   advance(deltaSeconds: number, elapsedSeconds: number, camera: PerspectiveCamera, cameraDistance: number): void {
     this.water.advance(elapsedSeconds);
-    this.scenery.advance(elapsedSeconds);
+    this.scenery.advance(deltaSeconds);
     this.terrain.overlay.advance(deltaSeconds, elapsedSeconds);
     this.sky.followCamera(camera);
     this.lighting.fitShadowsToView(camera);

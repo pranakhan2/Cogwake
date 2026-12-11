@@ -40,8 +40,8 @@ export function addSmokestack(assembly: ModelAssembly, stack: ChimneyOptions): V
   const [x, y, z] = stack.at;
   const radius = stack.width / 2;
   const colour = stack.colour ?? palette.ironDark;
-  assembly.add(placed(createColumnGeometry(radius * 1.25, stack.height * 0.12, radius * 1.05, 10), { at: [x, y, z] }), palette.ironDark, 'metal');
-  assembly.add(placed(createColumnGeometry(radius, stack.height, radius * 0.88, 10), { at: [x, y, z] }), colour, 'metal');
+  assembly.add(placed(createColumnGeometry(radius * 1.25, stack.height * 0.12, radius * 1.05, 10), { at: [x, y, z] }), palette.ironDark);
+  assembly.add(placed(createColumnGeometry(radius, stack.height, radius * 0.88, 10), { at: [x, y, z] }), colour);
 
   const bandCount = Math.max(2, Math.round(stack.height / (stack.width * 1.6)));
   for (let band = 1; band <= bandCount; band += 1) {

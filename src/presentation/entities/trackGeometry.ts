@@ -4,6 +4,7 @@
 
 import { Color, Vector3, type BufferGeometry } from 'three';
 import type { TileCoordinate } from '../../simulation';
+import { railwayWheelGauge } from '../models';
 import { FlatMeshBuilder } from './FlatMeshBuilder';
 import { pathLengthTiles, samplePath, type PathPoint } from './routePath';
 
@@ -18,8 +19,8 @@ const ballastFootWidth = 0.56;
 const sleeperLength = 0.4;
 const sleeperWidth = 0.065;
 const sleeperSpacingTiles = 0.17;
-/** Distance between the two rails. */
-const railGauge = 0.2;
+/** The rails sit under the trains' wheels. */
+const railGauge = railwayWheelGauge;
 const railWidth = 0.028;
 const railHeight = 0.032;
 const sampleStepTiles = 0.1;
@@ -28,6 +29,12 @@ const ballastColour = new Color('#8d8576');
 const ballastShadeColour = new Color('#6f6759');
 const sleeperColour = new Color('#7a5232');
 const railColour = new Color('#5d636b');
+
+/** How far track runs on past a segment's ends, where they are the end stops of the line. */
+export interface TerminusExtensions {
+  readonly atStartTiles: number;
+  readonly atEndTiles: number;
+}
 
 export interface TrackGeometries {
   /** Ballast and sleepers: matte, coloured per vertex. */
@@ -46,8 +53,10 @@ export function buildTrackGeometries(
   bedHeightAt: (x: number, z: number) => number,
   groundHeightAt: (x: number, z: number) => number,
   lift: number,
+  terminusExtensions: TerminusExtensions,
 ): TrackGeometries {
-  const samples = samplePath(tiles, sampleStepTiles);
+  const { atStartTiles, atEndTiles } = terminusExtensions;
+  const samples = samplePath(tiles, sampleStepTiles, atStartTiles, atEndTiles);
   const bed = new FlatMeshBuilder();
   const rails = new FlatMeshBuilder();
   const heightOf = (point: PathPoint) => bedHeightAt(point.x, point.z) + lift;
@@ -62,7 +71,7 @@ export function buildTrackGeometries(
       addRailStretch(rails, from, to, heightOf, railOffset);
     }
   }
-  addSleepers(bed, tiles, heightOf);
+  addSleepers(bed, tiles, heightOf, terminusExtensions);
   return { bed: bed.build(), rails: rails.build() };
 }
 
@@ -125,10 +134,15 @@ function addRailStretch(
   builder.addQuad(fromRightTop, toRightTop, toRightFoot, fromRightFoot, railColour);
 }
 
-function addSleepers(builder: FlatMeshBuilder, tiles: readonly TileCoordinate[], heightOf: (point: PathPoint) => number): void {
-  const length = pathLengthTiles(tiles);
+function addSleepers(
+  builder: FlatMeshBuilder,
+  tiles: readonly TileCoordinate[],
+  heightOf: (point: PathPoint) => number,
+  extensions: TerminusExtensions,
+): void {
+  const length = pathLengthTiles(tiles) + extensions.atStartTiles + extensions.atEndTiles;
   const sleeperCount = Math.max(1, Math.round(length / sleeperSpacingTiles));
-  for (const point of samplePath(tiles, length / sleeperCount)) {
+  for (const point of samplePath(tiles, length / sleeperCount, extensions.atStartTiles, extensions.atEndTiles)) {
     const sleeperHeight = sleeperTopAboveBed - ballastTopAboveBed + 0.01;
     const centre = new Vector3(point.x, heightOf(point) + sleeperTopAboveBed - sleeperHeight / 2, point.z);
     // A sleeper lies across the track: its long side runs sideways.

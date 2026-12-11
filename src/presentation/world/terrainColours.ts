@@ -10,16 +10,17 @@ import { layeredNoise, smoothStep } from './seededNoise';
 
 /** Nature is soft and a little desaturated so the machinery stands out (docs/ART_GUIDE.md). */
 const groundPalette = {
-  grass: new Color('#86a65e'),
-  drierGrass: new Color('#a3a865'),
+  grass: new Color('#86a35c'),
+  lushGrass: new Color('#6c9450'),
+  drierGrass: new Color('#b3ad70'),
   forestFloor: new Color('#5a7a42'),
   rock: new Color('#8c8679'),
   paleRock: new Color('#a8a293'),
-  soil: new Color('#9a7446'),
+  soil: new Color('#8f7550'),
   ore: new Color('#94583a'),
   sand: new Color('#e3cf9b'),
   wetSand: new Color('#b9a476'),
-  seabed: new Color('#8a8a6a'),
+  seabed: new Color('#6f8a72'),
 };
 
 /** Where sand gives way to grass, in tiles from the water's edge. */
@@ -47,8 +48,9 @@ export function computeGroundColours(field: GroundField, seed: number): Float32A
 
 function landColour(field: GroundField, seed: number, index: number, x: number, z: number, coastDistance: number, colour: Color): void {
   const weights = field.terrainWeights;
-  const dryness = smoothStep(-0.4, 0.6, layeredNoise(seed + 809, x, z, 4));
-  colour.copy(groundPalette.grass).lerp(groundPalette.drierGrass, dryness * 0.45);
+  const dryness = smoothStep(-0.3, 0.7, layeredNoise(seed + 809, x, z, 5));
+  const lushness = smoothStep(-0.2, 0.6, layeredNoise(seed + 853, x, z, 2.5));
+  colour.copy(groundPalette.grass).lerp(groundPalette.lushGrass, lushness * 0.6).lerp(groundPalette.drierGrass, dryness * 0.55);
   colour.lerp(groundPalette.forestFloor, weights.forestFloor[index] ?? 0);
   colour.lerp(groundPalette.soil, weights.soil[index] ?? 0);
   const rockShade = smoothStep(-0.5, 0.5, layeredNoise(seed + 907, x, z, 1.2));
@@ -57,7 +59,7 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   colour.lerp(groundPalette.ore, (weights.ore[index] ?? 0) * 0.85);
 
   const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
-  const sandiness = 1 - smoothStep(sandInlandReachTiles - 0.35, sandInlandReachTiles + 0.2, coastDistance + sandEdgeWobble);
+  const sandiness = 1 - smoothStep(sandInlandReachTiles - 0.15, sandInlandReachTiles + 0.15, coastDistance + sandEdgeWobble);
   colour.lerp(groundPalette.sand, sandiness);
   colour.lerp(groundPalette.wetSand, 1 - smoothStep(0, 0.18, coastDistance));
   applyColourVariation(colour, seed, x, z);

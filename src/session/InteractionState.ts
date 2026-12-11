@@ -4,7 +4,7 @@
 // island the camera is looking at.
 
 import type { BuildingKind } from '../game-data';
-import type { BuildingId, IslandId, SeaRouteId, TrainLineId, WorkerId } from '../simulation';
+import type { BuildingId, IslandId, SeaRouteId, TileCoordinate, TrainLineId, WorkerId } from '../simulation';
 import { Signal } from './Signal';
 
 export type InteractionMode =
@@ -21,7 +21,9 @@ export type Selection =
   | { readonly kind: 'building'; readonly buildingId: BuildingId }
   | { readonly kind: 'train'; readonly trainLineId: TrainLineId }
   | { readonly kind: 'ship'; readonly seaRouteId: SeaRouteId }
-  | { readonly kind: 'worker'; readonly workerId: WorkerId };
+  | { readonly kind: 'worker'; readonly workerId: WorkerId }
+  /** A tap on bare ground or sea: the inspection panel can describe the terrain. */
+  | { readonly kind: 'tile'; readonly tile: TileCoordinate };
 
 const browsing: InteractionMode = { kind: 'browsing' };
 

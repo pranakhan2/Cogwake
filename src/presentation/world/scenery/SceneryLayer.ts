@@ -2,8 +2,9 @@
 // costs a handful of draw calls. Scenery on a tile disappears when a building
 // or track takes the tile, and lower quality tiers thin the forest a little.
 
-import { Group, InstancedMesh, Matrix4, Quaternion, Vector3, type Material } from 'three';
+import { Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import {
+  advanceSceneryWind,
   createCropPatchScenery,
   createIronOreOutcropScenery,
   createRockScenery,
@@ -11,24 +12,19 @@ import {
   type InstancedSceneryModel,
 } from '../../models';
 import { modelKeyOf, type SceneryItem, type SceneryKind } from './sceneryScatter';
-import { createSwayingMaterial, type WindClock } from './windSway';
 
 /** Scenery is sunk this far into the ground so it never floats on a slope. */
 const sinkIntoGroundTiles = 0.03;
-const treeSwayTiles = 0.035;
-const cropSwayTiles = 0.25;
 
 interface ModelGroup {
   readonly model: InstancedSceneryModel;
   readonly mesh: InstancedMesh;
   readonly items: readonly SceneryItem[];
-  readonly swayingMaterial: Material | null;
 }
 
 export class SceneryLayer {
   readonly object = new Group();
   private readonly groups: ModelGroup[] = [];
-  private readonly clock: WindClock = { windTime: { value: 0 } };
 
   constructor(items: readonly SceneryItem[], private readonly groundHeightAt: (x: number, z: number) => number) {
     this.object.name = 'scenery';
@@ -64,29 +60,27 @@ export class SceneryLayer {
     }
   }
 
-  advance(elapsedSeconds: number): void {
-    this.clock.windTime.value = elapsedSeconds;
+  /** Moves the breeze that sways trees and crops (the sway itself is in the models' shared material). */
+  advance(deltaSeconds: number): void {
+    advanceSceneryWind(deltaSeconds);
   }
 
   dispose(): void {
     for (const group of this.groups) {
       group.model.dispose();
-      group.swayingMaterial?.dispose();
       group.mesh.dispose();
     }
   }
 
   private addModelGroup(modelKey: string, kind: SceneryKind, items: readonly SceneryItem[]): void {
     const model = createSceneryModel(kind);
-    const swayTiles = kind.category === 'tree' ? treeSwayTiles : kind.category === 'crops' ? cropSwayTiles : 0;
-    const swayingMaterial = swayTiles > 0 ? createSwayingMaterial(model.material, this.clock, swayTiles) : null;
-    const mesh = new InstancedMesh(model.geometry, swayingMaterial ?? model.material, items.length);
+    const mesh = new InstancedMesh(model.geometry, model.material, items.length);
     mesh.name = `scenery ${modelKey}`;
     // Crops are low and flat; their shadows would cost more than they add.
     mesh.castShadow = kind.category !== 'crops';
     mesh.receiveShadow = true;
     this.object.add(mesh);
-    this.groups.push({ model, mesh, items, swayingMaterial });
+    this.groups.push({ model, mesh, items });
   }
 }
 

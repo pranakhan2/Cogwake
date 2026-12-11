@@ -41,8 +41,12 @@ vec4 overlayMaskAt(vec2 tile) {
 export const groundOverlayFragmentChunk = /* glsl */ `
 {
   vec2 groundPoint = groundWorldPosition.xz;
-  float mottling = overlayValueNoise(groundPoint * 6.0) * 0.6 + overlayValueNoise(groundPoint * 17.0) * 0.4;
-  diffuseColor.rgb *= 0.94 + mottling * 0.12;
+  // Close up, the ground gets sun-bleached patches, mottling and a fine grain.
+  float bleachedPatches = smoothstep(0.45, 0.85, overlayValueNoise(groundPoint * 1.4));
+  float mottling = overlayValueNoise(groundPoint * 6.0);
+  float grain = overlayValueNoise(groundPoint * 23.0);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.1, 1.06, 0.82), bleachedPatches * 0.45);
+  diffuseColor.rgb *= 0.88 + mottling * 0.16 + grain * 0.08;
 
   vec2 tile = floor(groundPoint + 0.5);
   vec2 pointInTile = groundPoint - tile;
@@ -53,8 +57,8 @@ export const groundOverlayFragmentChunk = /* glsl */ `
   const vec3 patinaColour = vec3(0.08, 0.38, 0.33);
   float tileShape = roundedSquareDistance(pointInTile, 0.44, 0.14);
   float tileFill = 1.0 - smoothstep(-pixelWidth, pixelWidth, tileShape);
-  float tileRim = tileFill * smoothstep(-0.09, -0.02, tileShape);
-  float highlight = mask.r * (tileFill * 0.22 + tileRim * 0.55);
+  float tileRim = tileFill * smoothstep(-0.06, -0.015, tileShape);
+  float highlight = mask.r * (tileFill * 0.12 + tileRim * 0.5);
   diffuseColor.rgb = mix(diffuseColor.rgb, highlightColour, highlight * 0.55);
   totalEmissiveRadiance += highlightColour * highlight * 0.3;
 

@@ -3,12 +3,15 @@
 // light and a high camera like the game's. Used to judge the models by eye
 // and to take the screenshots in docs/screenshots/models/.
 
-import { Mesh, MeshStandardMaterial, PlaneGeometry, Timer, Vector3, MathUtils } from 'three';
+import { Box3, Mesh, MeshStandardMaterial, PlaneGeometry, Timer, Vector3, MathUtils } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { GameModel } from '../GameModel';
+import { advanceSceneryWind } from '../index';
 import { palette } from '../materials';
 import { showcaseEntries } from './modelCatalogue';
 import type { ShowcaseEntry } from './modelCatalogue';
+import { measureModel } from './modelStatistics';
+import type { ModelStatistics } from './modelStatistics';
 import { createViewerStage, fitSunToArea } from './viewerStage';
 
 interface PlacedModel {
@@ -41,10 +44,13 @@ stage.renderer.setAnimationLoop(() => {
   timer.update();
   const deltaSeconds = Math.min(timer.getDelta(), 0.1);
   for (const placed of placedModels) placed.model.advanceAnimation(deltaSeconds, isActive);
+  advanceSceneryWind(deltaSeconds);
   controls.update();
   stage.renderer.render(stage.scene, stage.camera);
   updateLabels();
 });
+// Lets a script read what each model costs to draw.
+(window as unknown as { modelStatistics: ModelStatistics[] }).modelStatistics = placedModels.map((placed) => measureModel(placed.entry.name, placed.model.object));
 // Tells the screenshot script the scene is ready.
 (window as unknown as { viewerReady: boolean }).viewerReady = true;
 
@@ -65,19 +71,26 @@ function layOutLineUp(): void {
 function showCloseUp(name: string): void {
   const entry = showcaseEntries.find((candidate) => candidate.name === name);
   if (entry === undefined) throw new Error(`No model called ${name} in the viewer catalogue`);
-  placeModel(entry, 0, 0);
+  const model = placeModel(entry, 0, 0);
   fitSunToArea(stage.sun, 0, 0, 2);
-  const distance = Math.max(1.3, entry.width * 1.9);
-  aimCamera(new Vector3(0, entry.row === 'buildings' ? 0.3 : 0.12, 0), distance);
+  // Frame the model's visible bulk; smoke is left out as it drifts far.
+  const bounds = new Box3();
+  model.object.traverse((child) => {
+    if (child instanceof Mesh && child.name !== 'smoke') bounds.expandByObject(child);
+  });
+  const size = bounds.getSize(new Vector3());
+  const distance = Math.max(0.7, Math.max(size.x, size.z) * 2.3, size.y * 2.2);
+  aimCamera(bounds.getCenter(new Vector3()).setY(size.y * 0.42), distance);
 }
 
-function placeModel(entry: ShowcaseEntry, x: number, z: number): void {
+function placeModel(entry: ShowcaseEntry, x: number, z: number): GameModel {
   const model = entry.create();
   model.object.position.set(x, 0, z);
   stage.scene.add(model.object);
   placedModels.push({ entry, model });
   if (entry.floats === true) addPoolUnder(x, z, entry.width);
   addLabel(entry.name);
+  return model;
 }
 
 /** A patch of sea for floating models; it hides the hull below the waterline as the game's water will. */
@@ -111,6 +124,7 @@ function prerunAnimation(seconds: number): void {
   const stepSeconds = 1 / 30;
   for (let elapsed = 0; elapsed < seconds; elapsed += stepSeconds) {
     for (const placed of placedModels) placed.model.advanceAnimation(stepSeconds, isActive);
+    advanceSceneryWind(stepSeconds);
   }
 }
 

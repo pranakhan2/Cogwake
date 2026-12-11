@@ -7,7 +7,7 @@ import { element, setAttributeIfChanged, setFraction, setTextIfChanged } from '.
 import { amountsAsList } from '../queries/affordability';
 import { buildingsServing, buildingsWithinCatchmentOf } from '../queries/catchment';
 import { buildingName } from '../queries/names';
-import { inspectionLabels, stallExplanations } from '../text';
+import { inspectionLabels, stallExplanations, workersAwayExplanation } from '../text';
 import { inspectorSection, StatusLine } from './Inspector';
 
 export interface BuildingSection {
@@ -39,6 +39,8 @@ export class ProductionSection implements BuildingSection {
     }
     if (production.stall === null) {
       this.status.set(inspectionLabels.producing, 'good');
+    } else if (production.stall === 'noWorkersOnSite' && building.assignedWorkerIds.length > 0) {
+      this.status.set(workersAwayExplanation, 'normal');
     } else {
       this.status.set(stallExplanations[production.stall], 'warning');
     }
@@ -88,9 +90,10 @@ export class ResidentsSection implements BuildingSection {
   readonly element: HTMLElement;
   private readonly count = element('p', 'inspector-text');
   private readonly status = new StatusLine();
+  private readonly help = element('p', 'inspector-footnote', inspectionLabels.hungryHelp);
 
   constructor() {
-    this.element = inspectorSection(inspectionLabels.residents, this.count, this.status.element);
+    this.element = inspectorSection(inspectionLabels.residents, this.count, this.status.element, this.help);
   }
 
   update(building: Building): void {
@@ -104,6 +107,7 @@ export class ResidentsSection implements BuildingSection {
     } else {
       this.status.set(inspectionLabels.hungry, 'warning');
     }
+    this.help.hidden = housing.residentsAreFed;
   }
 }
 

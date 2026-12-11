@@ -8,10 +8,13 @@
 //   otherwise onto the station's platform (its storage), from which local
 //   delivery and the food system supply the consumers around it.
 // - A stop serves the consumers of a resource that the station supplies:
-//   producers whose recipe takes the resource, in the catchment, and, for
-//   food, cottages within walking range (the reach of the food system).
+//   producers whose recipe takes the resource, in the catchment; harbours in
+//   the catchment whose ship loads the resource there (a ship loads only from
+//   its harbour, so the railway must bring the goods its manifest names);
+//   and, for food, cottages within walking range (the reach of the food system).
 // - A stop's consumer target for a resource is one full storage load for each
-//   consumer it serves, kept in stock at its receiving place. Trains bring
+//   consumer it serves (one hold load for a harbour), kept in stock at its
+//   receiving place. Trains bring
 //   goods only while the stock is below the target, and a stop never sends
 //   away the stock its own consumers are due, so goods cannot shuttle back
 //   and forth between stops.
@@ -22,6 +25,7 @@ import { freeSpaceFor } from '../economy/buildingStorage';
 import { amountOf } from '../economy/resourceAmounts';
 import type { GameState } from '../GameState';
 import { chebyshevDistanceTiles } from '../world/tileMap';
+import { resourcesShippedFrom } from './transportQueries';
 
 /** Depots and harbours in the station's catchment, nearest first. */
 export function storehousesServedBy(state: GameState, data: GameData, station: Building): Building[] {
@@ -40,23 +44,34 @@ export function receivingPlaceOf(state: GameState, data: GameData, station: Buil
   return storehouses.length > 0 ? storehouses : [station];
 }
 
-/** Buildings around the stop that use up `resource`. */
+/** Buildings around the stop that use up `resource` or ship it overseas. */
 export function consumersServedBy(
   state: GameState,
   data: GameData,
   station: Building,
   resource: ResourceKind,
 ): Building[] {
-  const producersTakingIt = buildingsAround(state, station, catchmentRadiusOf(data, station)).filter(
+  const inCatchment = buildingsAround(state, station, catchmentRadiusOf(data, station));
+  const producersTakingIt = inCatchment.filter(
     (building) => amountOf(data.buildings[building.kind].production?.inputs ?? {}, resource) > 0,
   );
+  const harboursShippingIt = inCatchment.filter(
+    (building) => building.kind === 'harbour' && resourcesShippedFrom(state, building.id).includes(resource),
+  );
   if (resource !== 'food') {
-    return producersTakingIt;
+    return [...producersTakingIt, ...harboursShippingIt];
   }
   const cottages = buildingsAround(state, station, data.workers.walkingRangeTiles).filter(
     (building) => building.housing !== null,
   );
-  return [...producersTakingIt, ...cottages];
+  return [...producersTakingIt, ...harboursShippingIt, ...cottages];
+}
+
+/** How much of a resource a consumer wants kept in stock for it: a storage load, or a ship's hold load. */
+function stockWantedBy(data: GameData, consumer: Building): number {
+  return consumer.kind === 'harbour'
+    ? data.vehicles.steamship.cargoCapacityUnits
+    : data.buildings[consumer.kind].storageCapacityPerResource;
 }
 
 /** How much of `resource` the stop's receiving place holds. */
@@ -72,7 +87,7 @@ export function roomAtStop(state: GameState, data: GameData, station: Building, 
   );
 }
 
-/** One full storage load of `resource` per consumer served, at most what the receiving place can hold. */
+/** One full load of `resource` per consumer served, at most what the receiving place can hold. */
 export function consumerTargetAtStop(
   state: GameState,
   data: GameData,
@@ -80,7 +95,7 @@ export function consumerTargetAtStop(
   resource: ResourceKind,
 ): number {
   const wanted = consumersServedBy(state, data, station, resource).reduce(
-    (total, consumer) => total + data.buildings[consumer.kind].storageCapacityPerResource,
+    (total, consumer) => total + stockWantedBy(data, consumer),
     0,
   );
   const receivingCapacity = receivingPlaceOf(state, data, station).reduce(

@@ -1,7 +1,8 @@
 // Seeded, deterministic generation of the vertical-slice world: a home island
 // and an iron island separated by open ocean. Generation checks its own
-// guarantees (terrain amounts, harbour sites, the ocean gap) and, if one is
-// missed, tries again with a seed derived from the original.
+// guarantees (terrain amounts, the terrain the first depot needs within its
+// reach, harbour sites, the ocean gap) and, if one is missed, tries again
+// with a seed derived from the original.
 
 import type { GameData, IslandGenerationSettings, IslandRole, WorldGenerationSettings } from '../../game-data';
 import type { IslandId } from '../entityIds';
@@ -81,6 +82,7 @@ function meetsAllGuarantees(
 ): boolean {
   return (
     placedIslands.every((island) => hasMinimumTerrain(grid, island)) &&
+    placedIslands.every((island) => hasTerrainNeededNearCentre(grid, island)) &&
     placedIslands.every((island) => hasHarbourSitesFacingOthers(grid, island, placedIslands)) &&
     islandsAreSeparatedByOcean(grid, placedIslands, settings.minimumOceanGapTiles) &&
     landStaysOffMapEdge(grid)
@@ -92,6 +94,22 @@ function hasMinimumTerrain(grid: GenerationGrid, island: PlacedIsland): boolean 
   return island.settings.terrainPatches.every(
     (patch) => islandTiles.filter((coordinate) => terrainAt(grid, coordinate) === patch.terrain).length >= patch.minimumTiles,
   );
+}
+
+/** Each terrain whose first patch must start near the centre has a tile there. */
+function hasTerrainNeededNearCentre(grid: GenerationGrid, island: PlacedIsland): boolean {
+  const islandTiles = coordinatesOfIsland(grid, island.settings.role);
+  return island.settings.terrainPatches.every((patch) => {
+    const nearCentreTiles = patch.firstPatchWithinTilesOfCentre;
+    return (
+      nearCentreTiles === null ||
+      islandTiles.some(
+        (coordinate) =>
+          terrainAt(grid, coordinate) === patch.terrain &&
+          chebyshevDistanceTiles(coordinate, island.centre) <= nearCentreTiles,
+      )
+    );
+  });
 }
 
 function hasHarbourSitesFacingOthers(
