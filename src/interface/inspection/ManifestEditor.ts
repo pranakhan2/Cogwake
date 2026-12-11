@@ -34,6 +34,8 @@ export class ManifestEditor {
     private readonly session: GameSession,
     private readonly seaRouteId: SeaRouteId,
   ) {
+    // The warning goes first, so it is in view on a small screen without scrolling.
+    this.element.append(this.bothWaysWarnings);
     for (const direction of seaRouteDirections) {
       const label = element('p', 'manifest-editor__direction');
       this.directionLabels.set(direction, label);
@@ -51,7 +53,6 @@ export class ManifestEditor {
       }
       this.element.append(element('div', 'manifest-editor__leg', label, toggleRow));
     }
-    this.element.append(this.bothWaysWarnings);
   }
 
   update(route: SeaRoute): void {

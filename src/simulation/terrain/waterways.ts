@@ -96,8 +96,14 @@ function waterwayPath(
     const secondMouth = nearestBearing(mouths, island.centreTile, bearing - riverMouthSpreadRadians);
     return pathInland(map, island, settings, firstMouth, secondMouth, meander);
   }
-  const mouth = nearestBearing(mouths, island.centreTile, bearing);
-  return pathInland(map, island, settings, mouth, inletHead(island, settings, mouth), meander);
+  // A mouth on a thin headland may have no inland way to its head, so the next mouths round are tried.
+  for (const mouth of byBearing(mouths, island.centreTile, bearing)) {
+    const path = pathInland(map, island, settings, mouth, inletHead(island, settings, mouth), meander);
+    if (path !== null && path.length > 1) {
+      return path;
+    }
+  }
+  return null;
 }
 
 /** Shore tiles of the island with open sea along an edge, outside the clear area round the centre. */
@@ -181,12 +187,17 @@ function meanderPrices(map: TileMap, random: SeededRandom): number[] {
   return map.tiles.map(() => random.nextBetween(0, meanderPrice));
 }
 
-function nearestBearing(candidates: readonly TileCoordinate[], centre: TileCoordinate, bearingRadians: number): TileCoordinate {
+/** Candidates sorted by how far their bearing from the centre is from `bearingRadians`, nearest first. */
+function byBearing(candidates: readonly TileCoordinate[], centre: TileCoordinate, bearingRadians: number): TileCoordinate[] {
   const offBearing = (coordinate: TileCoordinate) => {
     const angle = Math.atan2(coordinate.row - centre.row, coordinate.column - centre.column);
     return Math.abs(Math.atan2(Math.sin(angle - bearingRadians), Math.cos(angle - bearingRadians)));
   };
-  return [...candidates].sort((first, second) => offBearing(first) - offBearing(second))[0] ?? centre;
+  return [...candidates].sort((first, second) => offBearing(first) - offBearing(second));
+}
+
+function nearestBearing(candidates: readonly TileCoordinate[], centre: TileCoordinate, bearingRadians: number): TileCoordinate {
+  return byBearing(candidates, centre, bearingRadians)[0] ?? centre;
 }
 
 function isIslandLand(map: TileMap, island: Island, coordinate: TileCoordinate): boolean {

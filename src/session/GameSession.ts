@@ -24,6 +24,13 @@ export interface RefusedCommand {
   readonly refusal: Refusal;
 }
 
+/** One run of the world's clock that ran at least one tick, for the debug window's timings and movement log. */
+export interface TicksRun {
+  readonly ticks: number;
+  /** Real time the ticks took to compute. */
+  readonly milliseconds: number;
+}
+
 /** Long enough not to cost frame time, short enough that a closed tab loses little. */
 const autosaveIntervalSeconds = 20;
 
@@ -36,6 +43,8 @@ export class GameSession {
   readonly frameAdvanced = new Signal<number>();
   /** Emitted once for each milestone the world completes, in chain order. */
   readonly milestoneCompleted = new Signal<MilestoneDefinition>();
+  /** Emitted each time the world runs one or more ticks, with how many and how long they took. */
+  readonly ticksRan = new Signal<TicksRun>();
 
   /** The current mode, selection and focused island, shared by the world view and the interface. */
   readonly interaction = new InteractionState();
@@ -99,14 +108,24 @@ export class GameSession {
    */
   advanceFrame(elapsedSeconds: number): void {
     if (!this.paused) {
-      this.driver.advance(elapsedSeconds * this.currentSpeed);
-      this.announceNewlyCompletedMilestones();
+      this.runWorldFor(elapsedSeconds * this.currentSpeed);
     }
     this.secondsSinceAutosave += elapsedSeconds;
     if (this.secondsSinceAutosave >= autosaveIntervalSeconds) {
       this.saveNow();
     }
     this.frameAdvanced.emit(elapsedSeconds);
+  }
+
+  /**
+   * For the debug tools: runs exactly `tickCount` ticks now, one at a time,
+   * whether or not the game is paused.
+   */
+  runTicks(tickCount: number): void {
+    const secondsPerTick = 1 / this.driver.gameData.simulation.ticksPerSecond;
+    for (let tick = 0; tick < tickCount; tick += 1) {
+      this.runWorldFor(secondsPerTick);
+    }
   }
 
   submit(command: Command): CommandResult {
@@ -133,6 +152,15 @@ export class GameSession {
   abandonWithoutSaving(): void {
     this.autosaveEnabled = false;
     deleteAutosave();
+  }
+
+  private runWorldFor(gameSeconds: number): void {
+    const startedAt = performance.now();
+    const ticks = this.driver.advance(gameSeconds);
+    if (ticks > 0) {
+      this.ticksRan.emit({ ticks, milliseconds: performance.now() - startedAt });
+    }
+    this.announceNewlyCompletedMilestones();
   }
 
   private announceNewlyCompletedMilestones(): void {

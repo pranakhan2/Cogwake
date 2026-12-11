@@ -201,3 +201,9 @@
   font-weight: 700;
   margin-bottom: 0.35em;
 }
+
+.manifest-editor__fix {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}

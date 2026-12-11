@@ -75,7 +75,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'depot',
     displayName: 'Depot',
     constructionCost: { wood: 20, stone: 10 },
-    constructionWorkSeconds: 120,
+    constructionWorkSeconds: 100,
     allowedTerrain: ordinaryLand,
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,

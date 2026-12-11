@@ -281,6 +281,13 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
 - **A good start is guaranteed.** The home island always has forest and
   fertile soil within the home depot's reach, so the first wood and food
   reach the depot without a railway.
+- **A good loaded in both directions comes straight back.** The ship
+  unloads it at the far harbour and loads it again for the way home, so the
+  far island keeps none. The manifest editor labels each direction by island
+  ("Home island → Iron island"), warns when a good is switched on both ways
+  and offers a one-tap fix that keeps it on the way it was last switched on
+  (or out of the island holding more of it); the goal card raises the same
+  hitch when the far island is waiting for that good.
 - **Ships load only from their harbour; trains bring them their cargo.** A
   harbour counts as a consumer, at any station serving it, of every good its
   ship's manifest loads there, and trains keep one hold load of each in the
