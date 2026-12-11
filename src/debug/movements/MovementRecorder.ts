@@ -16,9 +16,14 @@ import type { Movement, MovementCause } from './movementTypes';
 export const movementLogCapacity = 5000;
 export const totalsWindowSeconds = 60;
 
+/** A log entry, numbered in the order recorded so views can tell identical movements apart. */
+export interface LoggedMovement extends Movement {
+  readonly sequence: number;
+}
+
 export class MovementRecorder {
   private previous: HoldingsSnapshot;
-  private readonly log: Movement[] = [];
+  private readonly log: LoggedMovement[] = [];
   private readonly lastMinute: Movement[] = [];
   private paused = false;
   /** Grows with every entry ever appended, so views can tell whether anything is new. */
@@ -31,7 +36,7 @@ export class MovementRecorder {
     this.previous = takeHoldingsSnapshot(readState(), data);
   }
 
-  get entries(): readonly Movement[] {
+  get entries(): readonly LoggedMovement[] {
     return this.log;
   }
 
@@ -67,7 +72,7 @@ export class MovementRecorder {
     this.lastMinute.push(...movements);
     this.forgetOlderThanTheWindow(state.tick);
     if (!this.paused) {
-      this.log.push(...movements);
+      this.log.push(...movements.map((movement, index) => ({ ...movement, sequence: this.appendedCount + index })));
       if (this.log.length > movementLogCapacity) {
         this.log.splice(0, this.log.length - movementLogCapacity);
       }

@@ -1,7 +1,9 @@
 // Boots the game in the browser: starts the session (the autosave, or a new
 // world from `?seed=` or a random seed), creates the world view in the
-// full-window container, and mounts the interface over it.
+// full-window container, mounts the interface over it, and installs the
+// debug mode's switch (the debug mode itself loads only when switched on).
 
+import { installDebugSwitch } from './debug/debugSwitch';
 import { createStandInWorldView } from './interface/development/standInWorldView';
 import { mountInterface, type GameInterface } from './interface';
 import { createWorldView, type WorldView } from './presentation';
@@ -16,7 +18,9 @@ interface CreatedWorld {
 async function boot(): Promise<void> {
   const session = await startSession();
   const world = createWorld(requireElement('world'), session);
+  const debugMode = installDebugSwitch({ session, worldView: world.worldView });
   const gameInterface = mountInterface(requireElement('interface'), session, {
+    debugMode,
     startNewGame: () => startNewGame(session),
     focusCameraOn: (tile) => world.worldView?.focusOnTile(tile),
     markForAttention: (buildingIds) => world.worldView?.setAttentionMarkers(buildingIds),

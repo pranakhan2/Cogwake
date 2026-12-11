@@ -4,7 +4,7 @@
 
 import type { GameData } from '../../../game-data';
 import type { GameState, JourneyLeg, Worker } from '../../../simulation';
-import { whyWorkerHasNoJob } from '../../state/simulationQueries';
+import { pathLengthTiles, whyWorkerHasNoJob } from '../../state/simulationQueries';
 import {
   buildingLabelById,
   buildingWithId,
@@ -121,7 +121,7 @@ function journeyLegText(worker: Worker): string {
 
 function legText(leg: JourneyLeg, distanceAlongTiles: number | null): string {
   if (leg.kind === 'walk') {
-    const lengthTiles = Math.max(0, leg.path.length - 1);
+    const lengthTiles = pathLengthTiles(leg.path).toFixed(1);
     return distanceAlongTiles === null ? `walk ${lengthTiles} tiles` : `walk ${distanceAlongTiles.toFixed(1)}/${lengthTiles} tiles`;
   }
   return `ride ${shortId(leg.trainLineId)} ${shortId(leg.boardingStationId)} → ${shortId(leg.alightingStationId)}`;

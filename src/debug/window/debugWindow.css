@@ -1,0 +1,602 @@
+/* The debug mode's chip, window and map overlays. A plain engineering look,
+   deliberately unlike the game's brass interface, so a screenshot shows at a
+   glance which is which. Touch targets are at least 44px on touch screens. */
+
+.debug-chip,
+.debug-window {
+  --debug-panel: rgba(18, 22, 28, 0.94);
+  --debug-panel-see-through: rgba(18, 22, 28, 0.5);
+  --debug-line: rgba(255, 255, 255, 0.14);
+  --debug-text: #e6e9ee;
+  --debug-dim: #9aa4b2;
+  --debug-accent: #4cc2ff;
+  --debug-warning: #f5a524;
+  --debug-problem: #ff6369;
+  --debug-cheat: #d4508c;
+  --debug-touch-target: 32px;
+  font: 12px/1.35 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color: var(--debug-text);
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+@media (pointer: coarse) {
+  .debug-chip,
+  .debug-window {
+    --debug-touch-target: 44px;
+    font-size: 13px;
+  }
+}
+
+/* The chip: on the left edge, between the storage bar and the goal card,
+   where no game panel sits on any screen size. */
+.debug-chip {
+  position: fixed;
+  z-index: 1000;
+  top: 38%;
+  left: env(safe-area-inset-left, 0px);
+  border-radius: 0 6px 6px 0;
+  min-height: var(--debug-touch-target);
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--debug-accent);
+  border-left: none;
+  background: var(--debug-panel);
+  cursor: pointer;
+}
+
+.debug-chip__name {
+  font-weight: 700;
+  color: var(--debug-accent);
+  letter-spacing: 0.08em;
+}
+
+.debug-chip__detail {
+  color: var(--debug-dim);
+}
+
+/* The window. Floating: placed by inline styles. Docked: by data-placement. */
+.debug-window {
+  position: fixed;
+  z-index: 1001;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  background: var(--debug-panel);
+  border: 1px solid var(--debug-line);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.debug-window[hidden] {
+  display: none;
+}
+
+.debug-window[data-placement='floating'] {
+  border-radius: 8px;
+}
+
+.debug-window[data-placement='dockedLeft'],
+.debug-window[data-placement='dockedRight'] {
+  top: 0;
+  bottom: 0;
+  width: var(--debug-docked-size, 420px);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.debug-window[data-placement='dockedLeft'] {
+  left: 0;
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+.debug-window[data-placement='dockedRight'] {
+  right: 0;
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.debug-window[data-placement='dockedBottom'] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--debug-docked-size, 45vh);
+  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+/* Collapsed: only the title bar, a thin strip. */
+.debug-window.is-collapsed {
+  height: auto !important;
+  bottom: auto;
+}
+
+.debug-window[data-placement='dockedBottom'].is-collapsed {
+  top: auto;
+  bottom: 0;
+}
+
+.debug-window.is-collapsed .debug-window__tabs,
+.debug-window.is-collapsed .debug-window__body,
+.debug-window.is-collapsed .debug-window__resize {
+  display: none;
+}
+
+.debug-window.is-see-through {
+  background: var(--debug-panel-see-through);
+  box-shadow: none;
+}
+
+.debug-window.is-see-through .debug-table td {
+  text-shadow: 0 1px 2px #000;
+}
+
+.debug-window {
+  container-type: inline-size;
+  container-name: debug-window;
+}
+
+.debug-window__bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px 2px 10px;
+  border-bottom: 1px solid var(--debug-line);
+  cursor: default;
+  touch-action: none;
+}
+
+.debug-window[data-placement='floating'] .debug-window__bar {
+  cursor: move;
+}
+
+.debug-window__title {
+  font-weight: 700;
+  color: var(--debug-accent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  flex: 1 0 auto;
+}
+
+.debug-tab-button__short-title {
+  display: none;
+}
+
+@container debug-window (max-width: 640px) {
+  .debug-tab-button__title {
+    display: none;
+  }
+
+  .debug-tab-button__short-title {
+    display: inline;
+  }
+
+  .debug-tab-button {
+    padding: 0 8px;
+  }
+}
+
+@container debug-window (max-width: 480px) {
+  .debug-window__title {
+    display: none;
+  }
+
+  .debug-bar-button {
+    padding: 0 7px;
+  }
+}
+
+.debug-window__controls {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.debug-bar-button,
+.debug-tab-button,
+.debug-button {
+  min-height: var(--debug-touch-target);
+  min-width: var(--debug-touch-target);
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--debug-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.debug-bar-button:hover,
+.debug-tab-button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.debug-button[aria-pressed='true'] {
+  background: rgba(76, 194, 255, 0.22);
+}
+
+.debug-bar-button[aria-pressed='true'] {
+  border-color: var(--debug-accent);
+  color: var(--debug-accent);
+}
+
+.debug-bar-button.is-off {
+  color: var(--debug-problem);
+}
+
+.debug-window__tabs {
+  display: flex;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--debug-line);
+  scrollbar-width: none;
+  flex: none;
+}
+
+.debug-tab-button {
+  flex: none;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: var(--debug-dim);
+}
+
+.debug-tab-button[aria-selected='true'] {
+  color: var(--debug-text);
+  border-bottom-color: var(--debug-accent);
+}
+
+.debug-window__body {
+  container-type: inline-size;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  padding: 4px 8px 12px;
+}
+
+.debug-window__resize {
+  position: absolute;
+  touch-action: none;
+}
+
+.debug-window[data-placement='floating'] .debug-window__resize {
+  right: 0;
+  bottom: 0;
+  width: 24px;
+  height: 24px;
+  cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 55%, var(--debug-dim) 55%, var(--debug-dim) 62%, transparent 62%, transparent 75%, var(--debug-dim) 75%, var(--debug-dim) 82%, transparent 82%);
+}
+
+/* A docked sheet resizes from its inner edge; the strip is wide enough for a finger. */
+.debug-window[data-placement='dockedLeft'] .debug-window__resize,
+.debug-window[data-placement='dockedRight'] .debug-window__resize {
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  cursor: ew-resize;
+}
+
+.debug-window[data-placement='dockedLeft'] .debug-window__resize {
+  right: 0;
+}
+
+.debug-window[data-placement='dockedRight'] .debug-window__resize {
+  left: 0;
+}
+
+.debug-window[data-placement='dockedBottom'] .debug-window__resize {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 10px;
+  cursor: ns-resize;
+}
+
+.debug-window[data-placement='dockedBottom'] .debug-window__bar {
+  padding-top: 8px;
+}
+
+/* Sections, figures and controls. */
+.debug-section {
+  margin-top: 6px;
+}
+
+.debug-section__title {
+  min-height: var(--debug-touch-target);
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+  color: var(--debug-accent);
+  cursor: pointer;
+  list-style-position: inside;
+}
+
+.debug-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px 12px;
+}
+
+.debug-figure {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px dotted var(--debug-line);
+}
+
+.debug-figure.is-wide {
+  grid-column: 1 / -1;
+}
+
+.debug-figure__name {
+  color: var(--debug-dim);
+}
+
+.debug-figure__value {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.is-warning {
+  color: var(--debug-warning);
+}
+
+.is-problem {
+  color: var(--debug-problem);
+}
+
+.debug-frame-graph {
+  display: block;
+  width: 100%;
+  height: 72px;
+  margin: 4px 0 8px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+}
+
+.debug-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.debug-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.debug-field__label {
+  color: var(--debug-dim);
+  font-size: 11px;
+}
+
+.debug-field__input {
+  min-height: var(--debug-touch-target);
+  min-width: 90px;
+  max-width: 220px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border: 1px solid var(--debug-line);
+  border-radius: 5px;
+  background: #0d1117;
+  color: var(--debug-text);
+  font: inherit;
+}
+
+input.debug-field__input {
+  width: 90px;
+}
+
+.debug-button {
+  border-color: var(--debug-line);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.debug-button.is-primary {
+  border-color: var(--debug-accent);
+  color: var(--debug-accent);
+}
+
+.debug-button.is-testing {
+  border-color: var(--debug-warning);
+  color: var(--debug-warning);
+}
+
+.debug-button.is-cheat {
+  border-color: var(--debug-cheat);
+  color: #ff9cc8;
+}
+
+.debug-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--debug-touch-target);
+  cursor: pointer;
+}
+
+.debug-check input {
+  width: 20px;
+  height: 20px;
+}
+
+.debug-note {
+  margin: 4px 0;
+  color: var(--debug-dim);
+}
+
+.debug-note.is-warning {
+  color: var(--debug-warning);
+}
+
+.debug-paste-box,
+.debug-copy-box__text {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 64px;
+  margin: 4px 0;
+  padding: 6px;
+  border: 1px solid var(--debug-line);
+  border-radius: 5px;
+  background: #0d1117;
+  color: var(--debug-text);
+  font: inherit;
+  font-size: 11px;
+}
+
+.debug-copy-box {
+  margin-top: 8px;
+  padding: 6px;
+  border: 1px solid var(--debug-accent);
+  border-radius: 6px;
+}
+
+.debug-copy-box__text {
+  min-height: 140px;
+}
+
+/* Tables: scroll sideways inside their frame rather than squeezing columns. */
+.debug-table__scroller {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.debug-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.debug-table th {
+  position: sticky;
+  top: 0;
+  text-align: left;
+  font-weight: 600;
+  color: var(--debug-dim);
+  background: #1b2129;
+  padding: 4px 8px 4px 0;
+  white-space: nowrap;
+}
+
+.debug-window.is-see-through .debug-table th {
+  background: rgba(27, 33, 41, 0.6);
+}
+
+.debug-table td {
+  padding: 3px 10px 3px 0;
+  border-top: 1px solid var(--debug-line);
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.debug-table td.wraps {
+  white-space: normal;
+  min-width: 140px;
+  max-width: 300px;
+}
+
+.debug-table tr.is-pressable {
+  cursor: pointer;
+}
+
+.debug-table tr.is-pressable:hover td {
+  background: rgba(76, 194, 255, 0.08);
+}
+
+@media (pointer: coarse) {
+  /* 32px of content and 12px of padding: a 44px row to tap. */
+  .debug-table tr.is-pressable td {
+    height: 32px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+
+/* A narrow window (a phone, a side sheet) shows each row as a card of
+   "heading  value" lines instead of a table too wide to read. */
+@container (max-width: 620px) {
+  .debug-table thead {
+    display: none;
+  }
+
+  .debug-table,
+  .debug-table tbody,
+  .debug-table tr,
+  .debug-table td {
+    display: block;
+  }
+
+  .debug-table tr {
+    padding: 4px 0;
+    border-top: 1px solid var(--debug-line);
+  }
+
+  .debug-table td,
+  .debug-table td.wraps,
+  .debug-table tr.is-pressable td {
+    display: grid;
+    grid-template-columns: minmax(96px, 34%) 1fr;
+    gap: 8px;
+    height: auto;
+    max-width: none;
+    min-width: 0;
+    padding: 1px 0;
+    border: none;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .debug-table td::before {
+    content: attr(data-heading);
+    color: var(--debug-dim);
+  }
+
+  .debug-table tr.is-pressable {
+    min-height: 44px;
+  }
+}
+
+.debug-table__note {
+  margin: 4px 0;
+  color: var(--debug-dim);
+}
+
+/* Map overlays: between the 3D world and the interface; never catch a tap. */
+.debug-overlay-canvas,
+.debug-overlay-labels {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.debug-overlay-canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.debug-overlay-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(18, 22, 28, 0.82);
+  color: #fff;
+  font: 11px/1.2 ui-monospace, Menlo, monospace;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.debug-overlay-label[hidden] {
+  display: none;
+}

@@ -28,8 +28,8 @@ export interface TrackTile {
   readonly railLevel: number;
   /** Track over water. Bridges are straight and level. */
   readonly isBridge: boolean;
-  /** A road crosses the track here at right angles. Roads come later; nothing sets this yet. */
-  readonly hasLevelCrossing: boolean;
+  /** A road crosses the track here at right angles. Set when track is laid over a road, or by setLevelCrossing. */
+  hasLevelCrossing: boolean;
 }
 
 export interface MainLine {

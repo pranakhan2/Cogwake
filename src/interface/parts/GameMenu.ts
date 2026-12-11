@@ -1,5 +1,6 @@
 // The game menu: back to the game, a new game (after confirmation), the
-// graphics quality setting and a few words about the game.
+// graphics quality setting, a few words about the game, and the switch for
+// the debug mode.
 
 import { qualityPreferences } from '../../session';
 import { button, element } from '../dom/elements';
@@ -7,11 +8,18 @@ import { glyph } from '../dom/glyphs';
 import type { InterfaceContext } from '../InterfaceContext';
 import { menuText, qualityNames } from '../text';
 
+/** The debug mode's switch (see src/debug/debugSwitch), as the menu needs it. */
+export interface DebugModeToggle {
+  readonly isOn: boolean;
+  toggle(): void;
+}
+
 export class GameMenu {
   constructor(
     private readonly context: InterfaceContext,
     /** Starts a fresh world; the interface supplies how (normally by reloading the page). */
     private readonly startNewGame: () => void,
+    private readonly debugMode?: DebugModeToggle,
   ) {}
 
   open(): void {
@@ -27,10 +35,25 @@ export class GameMenu {
           button('action-button is-primary', menuText.resume, () => modals.close()),
           button('action-button', menuText.newGame, () => void this.confirmNewGame()),
           button('action-button', menuText.about, () => this.openAbout()),
+          ...this.debugModeButton(),
         ),
       ],
       onDismiss: () => modals.close(),
     });
+  }
+
+  private debugModeButton(): HTMLButtonElement[] {
+    const debugMode = this.debugMode;
+    if (debugMode === undefined) {
+      return [];
+    }
+    const label = debugMode.isOn ? menuText.debugModeOff : menuText.debugModeOn;
+    return [
+      button('action-button', label, () => {
+        this.context.modals.close();
+        debugMode.toggle();
+      }),
+    ];
   }
 
   private closeButton(): HTMLButtonElement {

@@ -1,0 +1,70 @@
+// The state and tools tab: testing shortcuts. Each one changes the world
+// outside the game's rules, so each is marked as such, and using any of them
+// marks the session as debug-modified in the diagnostic report.
+
+import type { ResourceKind } from '../../../game-data';
+import type { DebugContext } from '../../DebugContext';
+import {
+  debugAddResourcesToStorehouse,
+  debugAddSettlers,
+  debugCompleteAllConstruction,
+  debugCompleteCurrentMilestone,
+} from '../../tools/developmentCheats';
+import { buildingLabel, buildingsOf, isStorehouseKind } from '../../state/stateAccess';
+import { choiceField, debugButton, element, setTextIfChanged, textField, toolbar } from '../../window/dom';
+import type { DebugSection } from '../DebugSection';
+import { islandChoices } from '../islandFilter';
+
+export function cheatsSection(context: DebugContext): DebugSection {
+  const { session } = context;
+  const status = element('p', 'debug-note');
+  const run = (cheat: () => string) => setTextIfChanged(status, context.applyDebugChange(cheat));
+
+  const storehouseChoices = () =>
+    buildingsOf(session.state)
+      .filter((building) => isStorehouseKind(session.gameData, building))
+      .map((building) => ({ value: building.id, label: buildingLabel(building) }));
+  const storehouse = choiceField('Storehouse', storehouseChoices(), storehouseChoices()[0]?.value ?? '', () => undefined);
+  const resource = choiceField<ResourceKind>(
+    'Resource',
+    session.gameData.resourceKinds.map((kind) => ({ value: kind, label: kind })),
+    session.gameData.resourceKinds[0] ?? 'wood',
+    () => undefined,
+  );
+  const amount = textField('Amount', '50', 'number');
+  const settlerIsland = choiceField('Island', islandChoices(session.state).slice(1), islandChoices(session.state)[1]?.value ?? '', () => undefined);
+  const settlerCount = textField('Settlers', '4', 'number');
+
+  return {
+    title: 'Cheats — for testing only',
+    element: element(
+      'div',
+      'debug-cheats',
+      element('p', 'debug-note is-warning', 'These bypass the game rules. Any use marks this session as debug-modified in the report.'),
+      toolbar(
+        storehouse.element,
+        resource.element,
+        amount.element,
+        debugButton(
+          'Add to storehouse',
+          () => run(() => debugAddResourcesToStorehouse(session.state, session.gameData, storehouse.select.value, resource.select.value as ResourceKind, Number(amount.input.value))),
+          'is-cheat',
+        ),
+      ),
+      toolbar(
+        settlerIsland.element,
+        settlerCount.element,
+        debugButton('Add settlers', () => run(() => debugAddSettlers(session.state, session.gameData, settlerIsland.select.value, Math.max(0, Math.floor(Number(settlerCount.input.value))))), 'is-cheat'),
+      ),
+      toolbar(
+        debugButton('Complete all construction', () => run(() => debugCompleteAllConstruction(session.state, session.gameData)), 'is-cheat'),
+        debugButton('Complete current milestone', () => run(() => debugCompleteCurrentMilestone(session.state, session.gameData)), 'is-cheat'),
+      ),
+      status,
+    ),
+    refresh() {
+      storehouse.setChoices(storehouseChoices());
+      settlerIsland.setChoices(islandChoices(session.state).slice(1));
+    },
+  };
+}

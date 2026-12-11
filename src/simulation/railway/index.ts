@@ -25,4 +25,5 @@ export { trainLengthTiles, trainWeightTonnes, emptyTrainWeightTonnes, stepSpeedT
 export { findRailwayProblems, type RailwayProblem } from './railwayIntegrity';
 export { keepTrainsOnTrack, type TrackChangeOutcome } from './trackChangeRecovery';
 export { findLoopNearSites, type SurveySite } from './loopSurvey';
+export { setLevelCrossing } from './levelCrossings';
 export type { TileEdge } from './tileSteps';

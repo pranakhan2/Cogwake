@@ -28,6 +28,8 @@ export const menuText = {
     'A small railway company in a world of brass, steam and sea. Gather goods, house and feed your workers, and run trains and ships to carry it all where it is needed. No money, no timer: a mistake only slows you down, and demolishing refunds everything.',
   aboutSeed: (seed: number) => `World seed ${seed}`,
   close: 'Close',
+  debugModeOn: 'Switch debug mode on',
+  debugModeOff: 'Switch debug mode off',
 } as const;
 
 export const qualityNames: Readonly<Record<QualityPreference, string>> = {

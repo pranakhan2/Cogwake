@@ -12,7 +12,7 @@ import { InspectionPanel } from './inspection/InspectionPanel';
 import type { InterfaceContext, LivePart } from './InterfaceContext';
 import { BuildMenu } from './parts/BuildMenu';
 import { FirstRunHints } from './parts/FirstRunHints';
-import { GameMenu } from './parts/GameMenu';
+import { GameMenu, type DebugModeToggle } from './parts/GameMenu';
 import { MilestoneBanner } from './parts/MilestoneBanner';
 import { MilestoneCelebration } from './parts/MilestoneCelebration';
 import { ModalLayer } from './parts/ModalLayer';
@@ -32,6 +32,8 @@ export interface InterfaceOptions {
   readonly focusCameraOn?: CameraFocus;
   /** Floats markers over buildings that block the current goal. */
   readonly markForAttention?: AttentionMarkers;
+  /** Switches the debug mode on and off from the game menu (see src/debug). */
+  readonly debugMode?: DebugModeToggle;
 }
 
 export class GameInterface {
@@ -59,7 +61,7 @@ export class GameInterface {
       options.markForAttention ?? (() => undefined),
     );
     this.context = { session, modals, toasts, guide };
-    this.gameMenu = new GameMenu(this.context, options.startNewGame);
+    this.gameMenu = new GameMenu(this.context, options.startNewGame, options.debugMode);
 
     this.populationOverview = new PopulationOverview(this.context);
     const storageBar = new StorageBar(this.context, () => this.populationOverview.open());

@@ -9,14 +9,11 @@ export {
   buildingsServing,
   buildersOnSite,
   consumersServedBy,
-  constructionProgress,
   constructionWorkRate,
   completeConstruction,
   cottageForNextSettler,
   currentMilestone,
   currentSaveFormatVersion,
-  hasVacancy,
-  isComplete,
   isStationWithTrainService,
   isUnderConstruction,
   islandStorageTotals,
@@ -24,23 +21,21 @@ export {
   moveResidentsIn,
   resourcesShippedFrom,
   saveGameToJson,
-  seaRoutesUsingHarbour,
   spareBedsOn,
-  storehousesOnIsland,
   storehousesServedBy,
   trainLinesStoppingAt,
-  trainRouteTiles,
   stopDistancesAlongRoute,
   whatHoldsSettlersBack,
+  workWaitingForHands,
+  secondsBetweenSettlersOn,
   workersOnSite,
 } from '../../simulation';
 export {
   consumerTargetAtStop,
   hasStorehouseAccess,
   receivingPlaceOf,
-  roomAtStop,
   stockAtStop,
 } from '../../simulation/transport/stopService';
 export { loadCargoAt } from '../../simulation/transport/trainLoading';
-export { stopIndexOf, stopIndicesAhead } from '../../simulation/transport/trainRoute';
+export { pathLengthTiles } from '../../simulation/population/walkingPaths';
 export { whyPostsAreEmpty, whyWorkerHasNoJob } from '../../interface/queries/staffing';
