@@ -28,6 +28,8 @@ const appearSeconds = 0.5;
 const dismantleSeconds = 0.7;
 /** The progress ring's lower edge floats this far above the top of the scaffolding. */
 const ringGapAboveScaffoldTiles = 0.1;
+/** Above the stakes and the builders' heads, while the scaffolding is still low. */
+const lowestRingTiles = 0.2;
 
 export class ConstructionSite {
   /** The scaffold's frame in the site's own space, whose front is where the work goes on. */
@@ -96,9 +98,13 @@ export class ConstructionSite {
     return this.secondsSinceCompletion === null ? 1 : 1 - MathUtils.clamp(this.secondsSinceCompletion / dismantleSeconds, 0, 1);
   }
 
-  /** Height of the progress ring's lower edge above the ground the building stands on. */
+  /**
+   * Height of the progress ring's lower edge above the ground the building
+   * stands on. The ring rides up with the scaffolding, so it stays close to
+   * the work, but never low enough to hide the builders on a bare site.
+   */
   get ringHeight(): number {
-    return this.frame.height + ringGapAboveScaffoldTiles;
+    return Math.max(this.scaffoldHeight(), lowestRingTiles) + ringGapAboveScaffoldTiles;
   }
 
   /** How high the scaffolding stands now, above the building's base. */

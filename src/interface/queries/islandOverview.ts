@@ -1,5 +1,5 @@
 // What the top bar shows about the island being viewed: which island that
-// is, what its storehouses hold and how many of its workers have homes and jobs.
+// is and what its storehouses hold. Its people are counted in queries/population.
 
 import type { GameData, ResourceKind } from '../../game-data';
 import {
@@ -15,26 +15,6 @@ import type { GameSession } from '../../session';
 /** The island the camera is over; the home island until the world view says otherwise. */
 export function viewedIslandId(session: GameSession): IslandId {
   return session.interaction.focusedIslandId ?? islandIdFor('home');
-}
-
-export interface WorkerCounts {
-  /** Every worker lives in a cottage, so this is everyone on the island. */
-  readonly housed: number;
-  readonly employed: number;
-}
-
-export function workerCountsOn(state: GameState, islandId: IslandId): WorkerCounts {
-  let housed = 0;
-  let employed = 0;
-  for (const worker of Object.values(state.workers)) {
-    if (worker.islandId === islandId) {
-      housed += 1;
-      if (worker.workplaceId !== null) {
-        employed += 1;
-      }
-    }
-  }
-  return { housed, employed };
 }
 
 export interface StoredResource {
