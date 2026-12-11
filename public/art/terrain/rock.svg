@@ -28,17 +28,17 @@
     <!-- Crag and boulders (back to front) -->
     <g>
       <g>
-        <path d="M77 33.9 L55.6 33.8 L57.7 23.3 L77.4 24.1 Z" fill="#a59e8c" stroke-width="1"/>
-        <path d="M55.6 33.8 L45.1 31.2 L48 22.2 L57.7 23.3 Z" fill="#a59e8c" stroke-width="1"/>
-        <path d="M45.1 31.2 L47 20 L49.8 11.6 L48 22.2 Z" fill="#675e53" stroke-width="1"/>
-        <path d="M82.9 27.4 L77 33.9 L77.4 24.1 L82.8 16.1 Z" fill="#675e53" stroke-width="1"/>
-        <path d="M77.4 24.1 L57.7 23.3 L63.3 12.2 L72.9 11 Z" fill="#b9b09c" stroke-width="1"/>
-        <path d="M57.7 23.3 L48 22.2 L58.6 11.1 L63.3 12.2 Z" fill="#b9b09c" stroke-width="1"/>
-        <path d="M48 22.2 L49.8 11.6 L59.4 4.8 L58.6 11.1 Z" fill="#8c8679" stroke-width="1"/>
-        <path d="M80.1 10.9 L82.8 16.1 L75.6 8.9 L74.3 5.7 Z" fill="#675e53" stroke-width="1"/>
-        <path d="M82.8 16.1 L77.4 24.1 L72.9 11 L75.6 8.9 Z" fill="#8c8679" stroke-width="1"/>
-        <path d="M72.9 11 L63.3 12.2 L58.6 11.1 L59.4 4.8 L66.3 4.6 L74.3 5.7 L75.6 8.9 Z" fill="#a59e8c"/>
-        <path d="M45.1 31.2 L47 20 L49.8 11.6 L59.4 4.8 L66.3 4.6 L74.3 5.7 L80.1 10.9 L82.8 16.1 L82.9 27.4 L77 33.9 L55.6 33.8 Z" fill="none" stroke-width="2"/>
+        <path d="M75.8 33.1 L56.4 33.1 L58.3 23.5 L76.2 24.2 Z" fill="#a59e8c" stroke-width="1"/>
+        <path d="M56.4 33.1 L46.8 30.7 L49.5 22.4 L58.3 23.5 Z" fill="#a59e8c" stroke-width="1"/>
+        <path d="M46.8 30.7 L48.5 20.5 L51 12.8 L49.5 22.4 Z" fill="#675e53" stroke-width="1"/>
+        <path d="M81.2 27.2 L75.8 33.1 L76.2 24.2 L81.1 16.9 Z" fill="#675e53" stroke-width="1"/>
+        <path d="M76.2 24.2 L58.3 23.5 L63.4 13.3 L72.1 12.2 Z" fill="#b9b09c" stroke-width="1"/>
+        <path d="M58.3 23.5 L49.5 22.4 L59.1 12.3 L63.4 13.3 Z" fill="#b9b09c" stroke-width="1"/>
+        <path d="M49.5 22.4 L51 12.8 L59.9 6.5 L59.1 12.3 Z" fill="#8c8679" stroke-width="1"/>
+        <path d="M78.6 12.1 L81.1 16.9 L74.5 10.2 L73.4 7.4 Z" fill="#675e53" stroke-width="1"/>
+        <path d="M81.1 16.9 L76.2 24.2 L72.1 12.2 L74.5 10.2 Z" fill="#8c8679" stroke-width="1"/>
+        <path d="M72.1 12.2 L63.4 13.3 L59.1 12.3 L59.9 6.5 L66.1 6.4 L73.4 7.4 L74.5 10.2 Z" fill="#a59e8c"/>
+        <path d="M46.8 30.7 L48.5 20.5 L51 12.8 L59.9 6.5 L66.1 6.4 L73.4 7.4 L78.6 12.1 L81.1 16.9 L81.2 27.2 L75.8 33.1 L56.4 33.1 Z" fill="none" stroke-width="2"/>
       </g>
       <g>
         <path d="M88.8 41.3 L80.2 42.5 L81.2 36.1 L89.1 33.6 Z" fill="#8c8679" stroke-width="1"/>

@@ -74,3 +74,21 @@ People — `public/art/people/`:
 Resource icons — `public/art/icons/` (`viewBox="0 0 48 48"`, front-on, not
 isometric): `wood.svg`, `stone.svg`, `food.svg`, `iron-ore.svg`, `iron.svg`,
 `worker.svg`.
+
+## Contracts the drawing code relies on
+
+- **Vehicle anchors.** Locomotives and wagons touch the track at (48, 64) in
+  their 96×80 image: origin (0.5, 0.8). Steamships sit on the water at
+  (80, 100) in their 160×128 image: origin (0.5, 0.78125). The worker's feet
+  are at true bottom centre.
+- **Facings.** north-east is up-right on screen (towards row − 1); south-east
+  is down-right (column + 1); south-west is down-left (row + 1); north-west is
+  up-left (column − 1).
+- **Track.** Every piece meets a tile edge at its midpoint.
+  `track-straight-column` joins the north-west and south-east edges;
+  `track-straight-row` joins the north-east and south-west edges. A curve
+  joins the two edges that meet at the corner it is named after.
+- **Ground under buildings.** Draw plain grass under a building that stands on
+  forest, rock or an ore deposit; keep shore under harbours and soil under farms.
+- **Draw order.** Ascending column + row; at each depth ground, then track,
+  then objects. A vehicle spanning two tiles sorts by its front-most tile.

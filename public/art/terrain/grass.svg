@@ -14,9 +14,9 @@
     </g>
     <!-- Lighter meadow patches -->
     <g>
-      <ellipse cx="65.3" cy="19.8" rx="12.6" ry="6.3" fill="#96ab61" stroke="none"/>
-      <ellipse cx="67.8" cy="41.6" rx="10.8" ry="5.4" fill="#96ab61" stroke="none"/>
-      <ellipse cx="89.6" cy="26.9" rx="7.2" ry="3.6" fill="#96ab61" stroke="none"/>
+      <ellipse cx="65.3" cy="19.8" rx="12.6" ry="6.3" fill="#8ba75e" stroke="none"/>
+      <ellipse cx="67.8" cy="41.6" rx="10.8" ry="5.4" fill="#8ba75e" stroke="none"/>
+      <ellipse cx="89.6" cy="26.9" rx="7.2" ry="3.6" fill="#8ba75e" stroke="none"/>
     </g>
     <!-- Grass tufts -->
     <g>
