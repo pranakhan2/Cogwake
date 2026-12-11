@@ -28,7 +28,8 @@ export function setDownPassengersAt(state: GameState, data: GameData, line: Trai
       continue;
     }
     const leg = currentRideLeg(worker);
-    const ridesOn = leg !== null && leg.alightingStationId !== station.id && stopIndexOf(line, leg.alightingStationId) >= 0;
+    const ridesOn =
+      leg !== null && leg.alightingStationId !== station.id && stopIndexOf(line, leg.alightingStationId) >= 0;
     if (ridesOn) {
       staying.push(workerId);
       continue;
@@ -97,14 +98,16 @@ function activityAfterRide(state: GameState, data: GameData, worker: Worker): Wo
   return arrivalAtDestination(state, data, worker, journey);
 }
 
+/** The ride ended the journey: the worker arrives, standing at the destination like any arrival. */
 function arrivalAtDestination(state: GameState, data: GameData, worker: Worker, journey: Journey): WorkerActivity {
-  const destinationStillStands = state.buildings[journey.destinationBuildingId] !== undefined;
-  if (!destinationStillStands) {
+  const destination = state.buildings[journey.destinationBuildingId];
+  const isStillWanted = journey.purpose === 'toHome' || worker.workplaceId === journey.destinationBuildingId;
+  if (destination === undefined || !isStillWanted) {
     return { kind: 'idle' };
   }
+  worker.position = { column: destination.tile.column, row: destination.tile.row };
   if (journey.purpose === 'toWork') {
-    const stillWorksThere = worker.workplaceId === journey.destinationBuildingId;
-    return stillWorksThere ? { kind: 'atWork', shiftSecondsRemaining: data.workers.shiftLengthSeconds } : { kind: 'idle' };
+    return { kind: 'atWork', shiftSecondsRemaining: data.workers.shiftLengthSeconds };
   }
   return { kind: 'atHome', restSecondsRemaining: data.workers.restLengthSeconds };
 }

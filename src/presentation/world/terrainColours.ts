@@ -1,0 +1,84 @@
+// The colour of the ground at every sample: grass, forest floor, rock, soil
+// and ore blended by their weights, sand along the coast, darker wet sand at
+// the waterline, bare rock on steep slopes, and a little noise so no two
+// patches of grass are quite the same green.
+
+import { Color } from 'three';
+import type { GroundField } from './GroundField';
+import { forEachSample } from './groundSampleGrid';
+import { layeredNoise, smoothStep } from './seededNoise';
+
+/** Nature is soft and a little desaturated so the machinery stands out (docs/ART_GUIDE.md). */
+const groundPalette = {
+  grass: new Color('#86a65e'),
+  drierGrass: new Color('#a3a865'),
+  forestFloor: new Color('#5a7a42'),
+  rock: new Color('#8c8679'),
+  paleRock: new Color('#a8a293'),
+  soil: new Color('#9a7446'),
+  ore: new Color('#94583a'),
+  sand: new Color('#e3cf9b'),
+  wetSand: new Color('#b9a476'),
+  seabed: new Color('#8a8a6a'),
+};
+
+/** Where sand gives way to grass, in tiles from the water's edge. */
+const sandInlandReachTiles = 0.75;
+/** Ground steeper than this rise per tile shows bare rock. */
+const bareRockSlope = 0.55;
+
+/** Linear RGB triples, three per sample, ready for a vertex colour attribute. */
+export function computeGroundColours(field: GroundField, seed: number): Float32Array {
+  const colours = new Float32Array(field.heights.length * 3);
+  const colour = new Color();
+  forEachSample(field.grid, (index, x, z) => {
+    const coastDistance = field.signedCoastDistance[index] ?? 0;
+    if (coastDistance >= 0) {
+      landColour(field, seed, index, x, z, coastDistance, colour);
+    } else {
+      seabedColour(seed, x, z, -coastDistance, colour);
+    }
+    colours[index * 3] = colour.r;
+    colours[index * 3 + 1] = colour.g;
+    colours[index * 3 + 2] = colour.b;
+  });
+  return colours;
+}
+
+function landColour(field: GroundField, seed: number, index: number, x: number, z: number, coastDistance: number, colour: Color): void {
+  const weights = field.terrainWeights;
+  const dryness = smoothStep(-0.4, 0.6, layeredNoise(seed + 809, x, z, 4));
+  colour.copy(groundPalette.grass).lerp(groundPalette.drierGrass, dryness * 0.45);
+  colour.lerp(groundPalette.forestFloor, weights.forestFloor[index] ?? 0);
+  colour.lerp(groundPalette.soil, weights.soil[index] ?? 0);
+  const rockShade = smoothStep(-0.5, 0.5, layeredNoise(seed + 907, x, z, 1.2));
+  const rockColour = groundPalette.rock.clone().lerp(groundPalette.paleRock, rockShade);
+  colour.lerp(rockColour, Math.max(weights.rock[index] ?? 0, steepness(field, x, z)));
+  colour.lerp(groundPalette.ore, (weights.ore[index] ?? 0) * 0.85);
+
+  const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
+  const sandiness = 1 - smoothStep(sandInlandReachTiles - 0.35, sandInlandReachTiles + 0.2, coastDistance + sandEdgeWobble);
+  colour.lerp(groundPalette.sand, sandiness);
+  colour.lerp(groundPalette.wetSand, 1 - smoothStep(0, 0.18, coastDistance));
+  applyColourVariation(colour, seed, x, z);
+}
+
+function seabedColour(seed: number, x: number, z: number, distanceOutToSea: number, colour: Color): void {
+  colour.copy(groundPalette.wetSand).lerp(groundPalette.seabed, smoothStep(0, 2.5, distanceOutToSea));
+  applyColourVariation(colour, seed, x, z);
+}
+
+/** Brightness varies a little at two scales: broad patches and fine mottling. */
+function applyColourVariation(colour: Color, seed: number, x: number, z: number): void {
+  const broad = layeredNoise(seed + 1103, x, z, 6, 2) * 0.07;
+  const fine = layeredNoise(seed + 1201, x, z, 0.7, 2) * 0.05;
+  colour.multiplyScalar(1 + broad + fine);
+}
+
+/** 0 on gentle ground, rising to 1 where the slope is steep enough to bare the rock. */
+function steepness(field: GroundField, x: number, z: number): number {
+  const step = 1 / field.grid.samplesPerTile;
+  const slopeX = (field.groundHeightAt(x + step, z) - field.groundHeightAt(x - step, z)) / (2 * step);
+  const slopeZ = (field.groundHeightAt(x, z + step) - field.groundHeightAt(x, z - step)) / (2 * step);
+  return smoothStep(bareRockSlope * 0.7, bareRockSlope * 1.3, Math.hypot(slopeX, slopeZ));
+}

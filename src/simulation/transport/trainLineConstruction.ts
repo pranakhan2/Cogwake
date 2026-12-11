@@ -81,7 +81,11 @@ function addTrackSegment(
   return segment;
 }
 
-function createTrainAtFirstStop(data: GameData, firstStationId: BuildingId, routeTiles: readonly TileCoordinate[]): Train {
+function createTrainAtFirstStop(
+  data: GameData,
+  firstStationId: BuildingId,
+  routeTiles: readonly TileCoordinate[],
+): Train {
   const firstTile = routeTiles[0] ?? { column: 0, row: 0 };
   const position = { column: firstTile.column, row: firstTile.row };
   return {

@@ -34,7 +34,10 @@ export function trainCarPlacements(
   return placements;
 }
 
-export function shipPlacement(seaRoute: SeaRoute, atDistanceTiles: number = seaRoute.ship.distanceAlongPathTiles): RoutePlacement {
+export function shipPlacement(
+  seaRoute: SeaRoute,
+  atDistanceTiles: number = seaRoute.ship.distanceAlongPathTiles,
+): RoutePlacement {
   const along = placementAlongPath(seaRoute.waterPath, atDistanceTiles);
   const travelsTowardsStart = seaRoute.ship.travelDirection === 'return';
   return { position: along.position, heading: headingForTravel(along.heading, travelsTowardsStart) };

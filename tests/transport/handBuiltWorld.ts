@@ -30,7 +30,11 @@ export function createHandBuiltWorld(rows: readonly string[]): GameState {
   const widthTiles = rows[0]?.length ?? 0;
   const terrain = rows.flatMap((row) => [...row].map((symbol) => terrainFor(symbol)));
   const islandIds = labelIslands(widthTiles, heightTiles, terrain);
-  const tiles: Tile[] = terrain.map((kind, index) => ({ terrain: kind, islandId: islandIds[index] ?? null, buildingId: null }));
+  const tiles: Tile[] = terrain.map((kind, index) => ({
+    terrain: kind,
+    islandId: islandIds[index] ?? null,
+    buildingId: null,
+  }));
   const islands: Record<string, Island> = {};
   islandRolesInOrder.forEach((role) => {
     const firstIndex = islandIds.indexOf(islandIdFor(role));
@@ -115,7 +119,11 @@ function floodFill(
 
 /** Runs the connectStations command and returns the train line it created or extended. */
 export function connect(state: GameState, from: Building, to: Building): TrainLine {
-  const result = connectStations(state, gameData, { kind: 'connectStations', fromStationId: from.id, toStationId: to.id });
+  const result = connectStations(state, gameData, {
+    kind: 'connectStations',
+    fromStationId: from.id,
+    toStationId: to.id,
+  });
   if (!result.succeeded || result.createdId === null) {
     throw new Error(`Test setup could not connect ${from.id} to ${to.id}`);
   }

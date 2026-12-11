@@ -13,6 +13,7 @@
 import type { GameData, ResourceKind } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { storeInBuilding, takeFromBuilding } from '../economy/buildingStorage';
+import { recordDeliveryToStorehouse } from '../economy/deliveryStatistics';
 import { addAmounts, amountOf, positiveEntriesOf } from '../economy/resourceAmounts';
 import type { GameState } from '../GameState';
 import type { Ship } from './transportState';
@@ -23,11 +24,7 @@ const unitsPerLoadingTurn = 1;
 export function unloadShipInto(state: GameState, data: GameData, ship: Ship, harbour: Building): void {
   const leftOver = storeInBuilding(harbour, ship.cargo, data);
   for (const [resource, quantity] of positiveEntriesOf(ship.cargo)) {
-    const unloaded = quantity - amountOf(leftOver, resource);
-    if (unloaded > 0) {
-      const delivered = state.statistics.resourcesDeliveredToStorehouses;
-      delivered[resource] = amountOf(delivered, resource) + unloaded;
-    }
+    recordDeliveryToStorehouse(state, resource, quantity - amountOf(leftOver, resource));
   }
   ship.cargo = leftOver;
 }

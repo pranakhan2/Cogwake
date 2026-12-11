@@ -5,14 +5,7 @@ import { connectStations } from '../../src/simulation/transport/connectStations'
 import { tileAt } from '../../src/simulation/world/tileMap';
 import { bendsIn, buildAt, connect, createHandBuiltWorld, isLandTile, stepsOnlyAcrossEdges } from './handBuiltWorld';
 
-const openField = [
-  '~~~~~~~~~~~~',
-  '~..........~',
-  '~..........~',
-  '~..........~',
-  '~..........~',
-  '~~~~~~~~~~~~',
-];
+const openField = ['~~~~~~~~~~~~', '~..........~', '~..........~', '~..........~', '~..........~', '~~~~~~~~~~~~'];
 
 function attemptConnection(state: GameState, from: Building, to: Building) {
   return connectStations(state, gameData, { kind: 'connectStations', fromStationId: from.id, toStationId: to.id });
@@ -37,7 +30,10 @@ describe('track routing', () => {
 
   it('prefers the gentlest path: the shortest route with the fewest bends', () => {
     const state = createHandBuiltWorld(openField);
-    const tiles = segmentTilesOf(state, connect(state, buildAt(state, 'station', 1, 1), buildAt(state, 'station', 8, 3)).id);
+    const tiles = segmentTilesOf(
+      state,
+      connect(state, buildAt(state, 'station', 1, 1), buildAt(state, 'station', 8, 3)).id,
+    );
     expect(tiles).toHaveLength(7 + 2 + 1);
     expect(bendsIn(tiles)).toBe(1);
   });
@@ -57,7 +53,10 @@ describe('track routing', () => {
 
   it('keeps track on land, going round water', () => {
     const state = createHandBuiltWorld(['~~~~~~~~~', '~...~...~', '~...~...~', '~.......~', '~~~~~~~~~']);
-    const tiles = segmentTilesOf(state, connect(state, buildAt(state, 'station', 1, 1), buildAt(state, 'station', 7, 1)).id);
+    const tiles = segmentTilesOf(
+      state,
+      connect(state, buildAt(state, 'station', 1, 1), buildAt(state, 'station', 7, 1)).id,
+    );
     expect(tiles.every((tile) => isLandTile(state, tile))).toBe(true);
     expect(tiles).toContainEqual({ column: 4, row: 3 });
   });
@@ -99,13 +98,19 @@ describe('connectStations refusals', () => {
     const state = createHandBuiltWorld(openField);
     const station = buildAt(state, 'station', 1, 1);
     const cottage = buildAt(state, 'cottage', 5, 1);
-    expect(attemptConnection(state, station, cottage)).toEqual({ succeeded: false, refusal: { reason: 'notAStation' } });
+    expect(attemptConnection(state, station, cottage)).toEqual({
+      succeeded: false,
+      refusal: { reason: 'notAStation' },
+    });
   });
 
   it('refuses to connect a station to itself', () => {
     const state = createHandBuiltWorld(openField);
     const station = buildAt(state, 'station', 1, 1);
-    expect(attemptConnection(state, station, station)).toEqual({ succeeded: false, refusal: { reason: 'sameStation' } });
+    expect(attemptConnection(state, station, station)).toEqual({
+      succeeded: false,
+      refusal: { reason: 'sameStation' },
+    });
   });
 
   it('refuses stations on different islands', () => {
@@ -132,8 +137,14 @@ describe('connectStations refusals', () => {
     const third = buildAt(state, 'station', 9, 1);
     connect(state, first, second);
     connect(state, second, third);
-    expect(attemptConnection(state, second, first)).toEqual({ succeeded: false, refusal: { reason: 'stationAlreadyOnLine' } });
-    expect(attemptConnection(state, third, first)).toEqual({ succeeded: false, refusal: { reason: 'stationAlreadyOnLine' } });
+    expect(attemptConnection(state, second, first)).toEqual({
+      succeeded: false,
+      refusal: { reason: 'stationAlreadyOnLine' },
+    });
+    expect(attemptConnection(state, third, first)).toEqual({
+      succeeded: false,
+      refusal: { reason: 'stationAlreadyOnLine' },
+    });
   });
 });
 
@@ -168,7 +179,10 @@ describe('creating and extending train lines', () => {
     const line = connect(state, first, second);
     expect(connect(state, second, third).id).toBe(line.id);
     expect(line.stopStationIds).toEqual([first.id, second.id, third.id]);
-    expect(state.trackSegments[line.trackSegmentIds[1] ?? '']).toMatchObject({ fromStationId: second.id, toStationId: third.id });
+    expect(state.trackSegments[line.trackSegmentIds[1] ?? '']).toMatchObject({
+      fromStationId: second.id,
+      toStationId: third.id,
+    });
     expect(Object.keys(state.trainLines)).toHaveLength(1);
   });
 

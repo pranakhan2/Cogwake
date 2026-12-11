@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Cogwake building picture: iron mine (timbered adit and ore cart). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- hillside with ore -->
+    <path d="M1 42 L8 14 Q24 2 40 14 L47 42 Z" fill="#8c8679"/>
+    <circle cx="12" cy="22" r="2.2" fill="#a34a2c" stroke-width="1.2"/>
+    <circle cx="37" cy="20" r="2.6" fill="#a34a2c" stroke-width="1.2"/>
+    <circle cx="40" cy="30" r="1.8" fill="#a34a2c" stroke-width="1.2"/>
+    <!-- mine mouth with timber frame -->
+    <path d="M14 42 L14 24 Q24 16 34 24 L34 42 Z" fill="#2e3238"/>
+    <path d="M14 42 L14 24 L34 24 L34 42" fill="none" stroke="#8a5a34" stroke-width="4"/>
+    <path d="M14 42 L14 24 L34 24 L34 42" fill="none" stroke-width="1.4"/>
+    <circle cx="24" cy="29" r="2" fill="#ffd27a" stroke-width="1.2"/>
+    <!-- rails and cart -->
+    <path d="M1 46 L47 46" fill="none" stroke="#4a4f57" stroke-width="2.4"/>
+    <path d="M16 43 L18 35 L32 35 L30 43 Z" fill="#c8a04a"/>
+    <path d="M18 35 L20 31 L23 33 L26 30 L29 33 L32 35" fill="#a34a2c" stroke-width="1.4"/>
+    <circle cx="20" cy="44" r="2" fill="#4a4f57" stroke-width="1.4"/>
+    <circle cx="28" cy="44" r="2" fill="#4a4f57" stroke-width="1.4"/>
+  </g>
+</svg>

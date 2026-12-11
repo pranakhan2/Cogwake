@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Cogwake building picture: depot (storehouse). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- walls -->
+    <path d="M6 44 L6 20 L42 20 L42 44 Z" fill="#f1e4c6"/>
+    <!-- copper roof -->
+    <path d="M2 21 L24 7 L46 21 Z" fill="#b5653a"/>
+    <path d="M24 7 L46 21 L30 21 Z" fill="#7d3f22" stroke="none"/>
+    <path d="M2 21 L24 7 L46 21 Z" fill="none"/>
+    <!-- brass gear emblem -->
+    <circle cx="24" cy="15.5" r="3.2" fill="#c8a04a" stroke-width="1.5"/>
+    <!-- big timber door with cross brace -->
+    <path d="M15 44 L15 27 L33 27 L33 44 Z" fill="#8a5a34"/>
+    <path d="M15 27 L33 44 M33 27 L15 44" fill="none" stroke-width="1.6"/>
+    <!-- crates -->
+    <path d="M36 44 L36 37 L44 37 L44 44 Z" fill="#c8a04a" stroke-width="1.6"/>
+    <path d="M4 44 L4 39 L11 39 L11 44 Z" fill="#c8a04a" stroke-width="1.6"/>
+  </g>
+</svg>

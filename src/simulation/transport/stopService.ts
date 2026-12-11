@@ -66,7 +66,10 @@ export function stockAtStop(state: GameState, data: GameData, station: Building,
 
 /** How much more of `resource` the stop's receiving place can take. */
 export function roomAtStop(state: GameState, data: GameData, station: Building, resource: ResourceKind): number {
-  return receivingPlaceOf(state, data, station).reduce((total, place) => total + freeSpaceFor(place, resource, data), 0);
+  return receivingPlaceOf(state, data, station).reduce(
+    (total, place) => total + freeSpaceFor(place, resource, data),
+    0,
+  );
 }
 
 /** One full storage load of `resource` per consumer served, at most what the receiving place can hold. */

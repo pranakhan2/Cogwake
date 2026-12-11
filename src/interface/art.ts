@@ -1,0 +1,36 @@
+// Where the interface finds its pictures in public/art. Paths are relative to
+// the page so the game also runs from a file inside the app shells.
+
+import type { BuildingKind, ResourceKind } from '../game-data';
+
+const iconFileNames: Readonly<Record<ResourceKind, string>> = {
+  wood: 'wood.svg',
+  stone: 'stone.svg',
+  food: 'food.svg',
+  ironOre: 'iron-ore.svg',
+  iron: 'iron.svg',
+};
+
+const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
+  depot: 'depot.svg',
+  harbour: 'harbour.svg',
+  station: 'station.svg',
+  cottage: 'cottage.svg',
+  lumberCamp: 'lumber-camp.svg',
+  quarry: 'quarry.svg',
+  farm: 'farm.svg',
+  ironMine: 'iron-mine.svg',
+  smelter: 'smelter.svg',
+};
+
+const iconFolder = `${import.meta.env.BASE_URL}art/icons/`;
+
+export function resourceIconUrl(resource: ResourceKind): string {
+  return iconFolder + iconFileNames[resource];
+}
+
+export function buildingPictureUrl(kind: BuildingKind): string {
+  return `${iconFolder}buildings/${buildingPictureFileNames[kind]}`;
+}
+
+export const workerIconUrl = `${iconFolder}worker.svg`;

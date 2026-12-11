@@ -63,6 +63,18 @@ describe('carrying producer output', () => {
     expect(state.statistics.cargoUnitsDeliveredByTrain).toBe(19);
   });
 
+  it('carries goods waiting on the platform of a stop with storehouse access into its storehouses', () => {
+    const { state, west, east, line } = twoStopLine();
+    const depot = buildAt(state, 'depot', 22, 4);
+    setStorage(east, { stone: 8 });
+    runTrainsUntil(state, arrivesAt(line, east));
+    expect(east.storage).toEqual({});
+    expect(depot.storage).toEqual({ stone: 8 });
+    expect(state.statistics.resourcesDeliveredToStorehouses).toEqual({ stone: 8 });
+    expect(state.statistics.cargoUnitsDeliveredByTrain).toBe(0);
+    expect(west.storage).toEqual({});
+  });
+
   it('carries producer output to a stop whose consumer needs it, onto that platform', () => {
     const { state, west, east, line } = twoStopLine();
     buildAt(state, 'smelter', 20, 3);
@@ -144,7 +156,7 @@ describe('carrying consumer supplies', () => {
     expect(depot.storage).toEqual({ ironOre: 50 - gameData.buildings.smelter.storageCapacityPerResource });
   });
 
-  it('keeps a storehouse stop\'s own consumers\' share when supplying others', () => {
+  it("keeps a storehouse stop's own consumers' share when supplying others", () => {
     const { state, east, line } = twoStopLine();
     buildAt(state, 'smelter', 2, 4);
     buildAt(state, 'smelter', 20, 4);
@@ -152,12 +164,14 @@ describe('carrying consumer supplies', () => {
     setStorage(depot, { ironOre: 14 });
     runTrainsUntil(state, arrivesAt(line, east));
     runUntilDepartedFrom(state, line, east);
-    expect(line.train.cargo).toEqual([{ resource: 'ironOre', amount: 4, destinationStationId: line.stopStationIds[0] }]);
+    expect(line.train.cargo).toEqual([
+      { resource: 'ironOre', amount: 4, destinationStationId: line.stopStationIds[0] },
+    ]);
   });
 });
 
 describe('capacity limits', () => {
-  it('loads no more than the train\'s cargo capacity', () => {
+  it("loads no more than the train's cargo capacity", () => {
     const { state, west, line } = twoStopLine();
     buildAt(state, 'depot', 21, 3);
     setStorage(west, { wood: 30, stone: 30 });

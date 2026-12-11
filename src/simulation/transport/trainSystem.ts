@@ -2,8 +2,9 @@
 // shuttling from end to end and stopping at every stop for stopDurationSeconds.
 //
 // A train's call at a stop, in order:
-// - On arrival: passengers bound here get off, then cargo bound here is
-//   unloaded (see trainCargo and trainPassengers). At an end stop the train's
+// - On arrival: passengers bound here get off, cargo bound here is unloaded,
+//   and at a stop with storehouse access the platform's goods are carried into
+//   the storehouses (see trainCargo and trainPassengers). At an end stop the train's
 //   travelDirection turns round at once, so while it stands at a stop
 //   travelDirection is the way it will leave.
 // - Every tick it stands there: workers waiting here for this line, and
@@ -16,7 +17,7 @@ import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import type { GameState } from '../GameState';
 import { secondsPerTick } from '../SimulationSystem';
-import { loadCargoAt, unloadCargoAt } from './trainCargo';
+import { loadCargoAt, movePlatformGoodsIntoStorehouses, unloadCargoAt } from './trainCargo';
 import { boardWaitingPassengers, carryPassengersWithTrain, setDownPassengersAt } from './trainPassengers';
 import { placementAlongPath, stopDistancesAlongRoute, stopIndexOf, trainRouteTiles } from './trainRoute';
 import type { TrainLine } from './transportState';
@@ -99,5 +100,6 @@ function arriveAtStop(state: GameState, data: GameData, line: TrainLine, stopInd
   train.stoppedAt = { stationId: station.id, secondsUntilDeparture: data.vehicles.train.stopDurationSeconds };
   setDownPassengersAt(state, data, line, station);
   unloadCargoAt(state, data, train, station);
+  movePlatformGoodsIntoStorehouses(state, data, station);
   boardWaitingPassengers(state, data, line, station);
 }

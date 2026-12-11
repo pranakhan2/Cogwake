@@ -68,7 +68,11 @@ function harbourWithId(state: GameState, buildingId: string): Building | null {
   return building?.kind === 'harbour' ? building : null;
 }
 
-function findWaterPath(state: GameState, originHarbourId: string, destinationHarbourId: string): TileCoordinate[] | null {
+function findWaterPath(
+  state: GameState,
+  originHarbourId: string,
+  destinationHarbourId: string,
+): TileCoordinate[] | null {
   const origin = state.buildings[originHarbourId];
   const destination = state.buildings[destinationHarbourId];
   if (origin === undefined || destination === undefined) {

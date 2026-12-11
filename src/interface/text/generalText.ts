@@ -5,7 +5,8 @@ import type { BuildingKind } from '../../game-data';
 import type { QualityPreference } from '../../session';
 
 export const topBarText = {
-  workersLabel: 'Workers housed · employed',
+  workersLabel: 'Workers housed, and how many of them have a job',
+  employedSuffix: ' at work',
   pause: 'Pause',
   resume: 'Resume',
   speed: (multiplier: number) => `${multiplier}×`,

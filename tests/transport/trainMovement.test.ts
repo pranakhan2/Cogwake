@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
+import { loadGameFromJson, saveGameToJson } from '../../src/simulation/saving/saveGame';
 import { trainCarPlacements } from '../../src/simulation/transport/vehiclePlacement';
 import { buildAt, connect, createHandBuiltWorld, runTrainsFor, runTrainsUntil } from './handBuiltWorld';
 
@@ -66,6 +67,20 @@ describe('train movement', () => {
     expect(line.train.travelDirection).toBe('towardsLastStop');
     runTrainsUntil(state, () => line.train.stoppedAt?.stationId === farEast.id);
     expect(line.train.travelDirection).toBe('towardsFirstStop');
+  });
+});
+
+describe('train state', () => {
+  it('carries on exactly the same after saving and loading', () => {
+    const { state, line } = straightLineWorld();
+    runTrainsFor(state, stopSeconds + 0.5);
+    const loaded = loadGameFromJson(saveGameToJson(state));
+    if (!loaded.loaded) {
+      throw new Error('load failed');
+    }
+    runTrainsFor(state, 4);
+    runTrainsFor(loaded.state, 4);
+    expect(loaded.state.trainLines[line.id]).toEqual(line);
   });
 });
 

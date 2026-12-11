@@ -4,7 +4,10 @@
 //
 // Unloading, on arrival: every load bound for this stop goes into the stop's
 // receiving place as far as it has room. Whatever does not fit stays aboard
-// and is put down on a later call.
+// and is put down on a later call. Then, at a stop with storehouse access,
+// goods waiting on the platform are carried across into the storehouses as
+// far as they have room (local delivery leaves output on a platform when the
+// storehouses do not reach the producer, and leaves this step to trains).
 //
 // Loading, just before departure, only for stops the train will reach before
 // it turns back (stops ahead), nearest stop first, up to the train's capacity:
@@ -21,7 +24,8 @@
 import type { GameData, ResourceKind } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { storeInBuilding, takeFromBuilding } from '../economy/buildingStorage';
-import { amountOf } from '../economy/resourceAmounts';
+import { recordDeliveryToStorehouse } from '../economy/deliveryStatistics';
+import { amountOf, positiveEntriesOf } from '../economy/resourceAmounts';
 import type { BuildingId } from '../entityIds';
 import type { GameState } from '../GameState';
 import {
@@ -47,6 +51,16 @@ export function unloadCargoAt(state: GameState, data: GameData, train: Train, st
   train.cargo = train.cargo.filter((load) => load.amount > negligibleAmount);
 }
 
+export function movePlatformGoodsIntoStorehouses(state: GameState, data: GameData, station: Building): void {
+  if (!hasStorehouseAccess(state, data, station)) {
+    return;
+  }
+  for (const [resource, quantity] of positiveEntriesOf(station.storage)) {
+    const stored = putDownAtStop(state, data, station, resource, quantity);
+    takeFromBuilding(station, resource, stored);
+  }
+}
+
 /** Puts goods into the stop's receiving place and returns how much fitted. */
 function putDownAtStop(
   state: GameState,
@@ -59,9 +73,8 @@ function putDownAtStop(
   for (const place of receivingPlaceOf(state, data, station)) {
     const leftOver = amountOf(storeInBuilding(place, { [resource]: stillToPutDown }, data), resource);
     const stored = stillToPutDown - leftOver;
-    if (stored > 0 && data.buildings[place.kind].isStorehouse) {
-      const delivered = state.statistics.resourcesDeliveredToStorehouses;
-      delivered[resource] = amountOf(delivered, resource) + stored;
+    if (data.buildings[place.kind].isStorehouse) {
+      recordDeliveryToStorehouse(state, resource, stored);
     }
     stillToPutDown = leftOver;
   }

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Cogwake building picture: quarry (rock face, cut blocks and pick). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- rock face -->
+    <path d="M2 40 L6 16 L16 8 L28 12 L38 6 L46 18 L46 40 Z" fill="#8c8679"/>
+    <path d="M16 8 L20 24 L6 16 M28 12 L30 26 L46 18 M20 24 L30 26" fill="none" stroke="#5e5a52" stroke-width="1.5"/>
+    <!-- cut blocks -->
+    <path d="M6 45 L6 35 L20 35 L20 45 Z" fill="#c9c2b0"/>
+    <path d="M20 45 L20 35 L34 35 L34 45 Z" fill="#b2ab99"/>
+    <path d="M12 35 L12 27 L26 27 L26 35 Z" fill="#d8d1bf"/>
+    <!-- pick -->
+    <path d="M36 45 L42 26" fill="none" stroke-width="3.6"/>
+    <path d="M36 45 L42 26" fill="none" stroke="#8a5a34" stroke-width="1.8"/>
+    <path d="M33 24 Q42 20 48 28" fill="none" stroke-width="4.4"/>
+    <path d="M33 24 Q42 20 48 28" fill="none" stroke="#4a4f57" stroke-width="2.4"/>
+  </g>
+</svg>

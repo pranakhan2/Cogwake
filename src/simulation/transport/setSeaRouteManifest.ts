@@ -6,7 +6,11 @@ import type { GameData } from '../../game-data';
 import { type CommandResult, type SetSeaRouteManifestCommand, refused, succeeded } from '../commands/commandTypes';
 import type { GameState } from '../GameState';
 
-export function setSeaRouteManifest(state: GameState, _data: GameData, command: SetSeaRouteManifestCommand): CommandResult {
+export function setSeaRouteManifest(
+  state: GameState,
+  _data: GameData,
+  command: SetSeaRouteManifestCommand,
+): CommandResult {
   const seaRoute = state.seaRoutes[command.seaRouteId];
   if (seaRoute === undefined) {
     return refused('seaRouteNotFound');

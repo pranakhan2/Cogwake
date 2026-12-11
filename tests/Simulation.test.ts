@@ -100,10 +100,10 @@ describe('Simulation commands', () => {
     expect(JSON.stringify(simulation.state)).toBe(before);
   });
 
-  it('answers transport commands that are not built yet with notYetImplemented', () => {
+  it('passes transport commands on to the transport rules', () => {
     const simulation = newSimulation();
     const result = simulation.submit({ kind: 'removeSeaRoute', seaRouteId: 'seaRoute-1' });
-    expect(result).toEqual({ succeeded: false, refusal: { reason: 'notYetImplemented' } });
+    expect(result).toEqual({ succeeded: false, refusal: { reason: 'seaRouteNotFound' } });
   });
 });
 
