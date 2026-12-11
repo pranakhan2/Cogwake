@@ -141,12 +141,14 @@ step. The advice is always something the player can do now or a plain
 statement of what they are waiting for:
 
 - **Next up** — a concrete step ("Build a station near the depot"). A tap
-  flies the camera to the best site and starts placing; for track, a sea route
+  flies the camera to the best site and starts placing, with the building's
+  ghost already standing on that site; for track, a sea route
   or the ship's load, a tap does it at once.
 - **Hitch** — something blocks progress (a producer nobody collects from, a
   workplace nobody can reach, a cottage with no food in reach, the stores
-  too thin to build what is needed). A tap goes to the building and starts the
-  fix; with no other way out it offers to demolish for a full refund.
+  too thin to build what is needed). A brass gear with a "!" floats over the
+  building at fault. A tap goes to the building and starts the fix; with no
+  other way out it offers to demolish for a full refund.
 - **Meanwhile** — waiting on goods already on their way, with the count.
 
 The build menu shows locked buildings with a padlock and the goal that opens

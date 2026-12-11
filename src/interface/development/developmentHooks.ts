@@ -26,6 +26,8 @@ export interface DevelopmentHandle {
   showFirstRunHint(step: number): void;
   /** Moves the camera to the island's centre; the storage bar and build menu follow it. */
   lookAtIsland(islandRole: 'home' | 'iron'): void;
+  /** Moves the camera to the newest building of that kind. */
+  lookAtBuilding(buildingKind: BuildingKind): void;
   /** What the goal card says now, and the kind of its action. */
   goalAdvice(): { readonly id: string; readonly text: string; readonly tone: string; readonly action: string | null };
   /**
@@ -93,6 +95,12 @@ export function installDevelopmentHooks(
       }
       // The world view notices the new island within half a second; tell the interface at once.
       interaction.focusIsland(islandId);
+    },
+    lookAtBuilding: (buildingKind) => {
+      const building = Object.values(session.state.buildings).filter((candidate) => candidate.kind === buildingKind).pop();
+      if (building !== undefined) {
+        focusCameraOn(building.tile);
+      }
     },
     goalAdvice: () => {
       const advice = gameInterface.context.guide.advice;

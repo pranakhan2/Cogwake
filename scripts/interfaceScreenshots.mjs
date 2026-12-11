@@ -53,6 +53,7 @@ const scenes = [
       }
       // Trying spots one by one raises refusal toasts; clear them before looking.
       dev.closeEverything();
+      dev.lookAtBuilding('lumberCamp');
       dev.inspectBuilding('lumberCamp');
     },
   },
