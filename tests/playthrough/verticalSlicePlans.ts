@@ -40,7 +40,7 @@ import {
   buildStationBesideHomeHarbour,
   extendRailwayToHarbour,
   setManifest,
-} from './shipOreHomeSteps';
+} from './ironIslandSteps';
 
 /** The plan most players will follow: mine on the iron island, ship the ore home and smelt it by the harbour. */
 export function shipOreHomePlan(): PlayerStep[] {

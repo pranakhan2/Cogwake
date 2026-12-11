@@ -27,7 +27,7 @@ const groundLookOfTerrain: Readonly<Record<TerrainKind, GroundLook | null>> = {
 const patchEdgeWobbleTiles = 0.45;
 const patchEdgeFeatureSizeTiles = 1.6;
 /** Width of the soft band where two kinds of ground meet. */
-const patchEdgeSoftnessTiles = 0.28;
+const patchEdgeSoftnessTiles = 0.4;
 
 export type TerrainWeights = Readonly<Record<GroundLook, Float32Array>>;
 

@@ -10,13 +10,16 @@ import { layeredNoise, smoothStep } from './seededNoise';
 
 /** Nature is soft and a little desaturated so the machinery stands out (docs/ART_GUIDE.md). */
 const groundPalette = {
-  grass: new Color('#86a35c'),
-  lushGrass: new Color('#6c9450'),
-  drierGrass: new Color('#b3ad70'),
+  grass: new Color('#88a85f'),
+  lushGrass: new Color('#76a05e'),
+  drierGrass: new Color('#bdb57c'),
+  /** A slightly blue-green meadow tone for gentle variation across open grass. */
+  coolGrass: new Color('#7fa478'),
   forestFloor: new Color('#5a7a42'),
-  rock: new Color('#8c8679'),
-  paleRock: new Color('#a8a293'),
-  soil: new Color('#8f7550'),
+  rock: new Color('#958d7a'),
+  paleRock: new Color('#ada48e'),
+  /** Warm tilled earth, close in tone to ripe crops so fields read as one patch. */
+  soil: new Color('#a88c5c'),
   ore: new Color('#94583a'),
   sand: new Color('#e3cf9b'),
   wetSand: new Color('#b9a476'),
@@ -27,6 +30,8 @@ const groundPalette = {
 const sandInlandReachTiles = 0.75;
 /** Ground steeper than this rise per tile shows bare rock. */
 const bareRockSlope = 0.55;
+/** Most grass that rocky ground lets through, in its greenest hollows. */
+const rockMossCover = 0.45;
 
 /** Linear RGB triples, three per sample, ready for a vertex colour attribute. */
 export function computeGroundColours(field: GroundField, seed: number): Float32Array {
@@ -50,12 +55,15 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   const weights = field.terrainWeights;
   const dryness = smoothStep(-0.3, 0.7, layeredNoise(seed + 809, x, z, 5));
   const lushness = smoothStep(-0.2, 0.6, layeredNoise(seed + 853, x, z, 2.5));
-  colour.copy(groundPalette.grass).lerp(groundPalette.lushGrass, lushness * 0.6).lerp(groundPalette.drierGrass, dryness * 0.55);
+  const coolness = smoothStep(-0.4, 0.6, layeredNoise(seed + 877, x, z, 3.5));
+  colour.copy(groundPalette.grass).lerp(groundPalette.lushGrass, lushness * 0.6).lerp(groundPalette.coolGrass, coolness * 0.5).lerp(groundPalette.drierGrass, dryness * 0.4);
   colour.lerp(groundPalette.forestFloor, weights.forestFloor[index] ?? 0);
   colour.lerp(groundPalette.soil, weights.soil[index] ?? 0);
   const rockShade = smoothStep(-0.5, 0.5, layeredNoise(seed + 907, x, z, 1.2));
   const rockColour = groundPalette.rock.clone().lerp(groundPalette.paleRock, rockShade);
-  colour.lerp(rockColour, Math.max(weights.rock[index] ?? 0, steepness(field, x, z)));
+  // Grass creeps into hollows of the rocky ground so it reads as natural hillside.
+  const mossyHollow = smoothStep(0, 0.6, layeredNoise(seed + 953, x, z, 0.9)) * rockMossCover;
+  colour.lerp(rockColour, Math.max((weights.rock[index] ?? 0) * (1 - mossyHollow), steepness(field, x, z)));
   colour.lerp(groundPalette.ore, (weights.ore[index] ?? 0) * 0.85);
 
   const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
@@ -72,7 +80,7 @@ function seabedColour(seed: number, x: number, z: number, distanceOutToSea: numb
 
 /** Brightness varies a little at two scales: broad patches and fine mottling. */
 function applyColourVariation(colour: Color, seed: number, x: number, z: number): void {
-  const broad = layeredNoise(seed + 1103, x, z, 6, 2) * 0.07;
+  const broad = layeredNoise(seed + 1103, x, z, 6, 2) * 0.09;
   const fine = layeredNoise(seed + 1201, x, z, 0.7, 2) * 0.05;
   colour.multiplyScalar(1 + broad + fine);
 }

@@ -49,6 +49,9 @@ export class WorldLighting {
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
     this.sun.shadow.radius = 3;
+    // Shadows only dim the sunlight part way, so shaded sides keep their colour
+    // and the sky fill gives them a cool tint rather than black.
+    this.sun.shadow.intensity = atmosphere.shadowStrength;
     this.skyLight = new HemisphereLight(atmosphere.skyZenithColour, atmosphere.groundBounceColour, atmosphere.ambientSkyIntensity);
     scene.add(this.sun, this.sun.target, this.skyLight);
   }

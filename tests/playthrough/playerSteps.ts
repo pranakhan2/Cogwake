@@ -4,7 +4,7 @@
 
 import { gameData, type BuildingKind, type MilestoneId, type ResourceAmounts } from '../../src/game-data';
 import { type Building, type Island, isBuildingUnlocked, type TileCoordinate } from '../../src/simulation';
-import { describeAmounts, type PlaythroughGame } from './playthroughGame';
+import type { PlaythroughGame } from './playthroughGame';
 import { done, type PlayerStep, type StepOutcome, waitingOn } from './scriptedPlayer';
 
 export interface BuildingPlan {
@@ -142,6 +142,7 @@ export function milestoneTitle(milestoneId: MilestoneId): string {
   return gameData.milestones.find((milestone) => milestone.id === milestoneId)?.title ?? milestoneId;
 }
 
+/** The goods that are short, without amounts, so waits on the same goods add up. */
 function resourceNames(amounts: ResourceAmounts): string {
-  return describeAmounts(amounts).replace(/\d+ /g, '');
+  return Object.keys(amounts).join(', ');
 }

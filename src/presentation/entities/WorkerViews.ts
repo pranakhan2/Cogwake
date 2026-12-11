@@ -15,6 +15,8 @@ import { disposeAll, markSelectable, synchroniseViews, type EntityView } from '.
 const platformHuddleRadiusTiles = 0.3;
 /** Moves shorter than this per tick are standing still, so the figure keeps its heading. */
 const smallestTurningStepTiles = 0.002;
+/** Figures are drawn larger than true scale so they read among the buildings at the default zoom. */
+const workerScale = 1.5;
 
 interface WorkerView extends EntityView {
   readonly model: GameModel;
@@ -52,6 +54,7 @@ export class WorkerViews {
   private createView(worker: Worker): WorkerView {
     const model = createWorkerModel();
     model.object.name = `worker ${worker.id}`;
+    model.object.scale.setScalar(workerScale);
     markSelectable(model.object, { kind: 'worker', workerId: worker.id });
     const fullTurn = Math.PI * 2;
     const huddleAngle = hashToFraction(0, numberInId(worker.id)) * fullTurn;

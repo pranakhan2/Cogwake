@@ -4,8 +4,8 @@
 
 import { Color, Vector3 } from 'three';
 
-/** Degrees above the horizon: low enough for long, soft shadows. */
-const sunElevationDegrees = 38;
+/** Degrees above the horizon: warm and slanting, but high enough to keep shadows short. */
+const sunElevationDegrees = 50;
 /** Compass angle the sunlight comes from; from behind-left of the default view. */
 const sunAzimuthDegrees = -130;
 
@@ -20,14 +20,16 @@ export const atmosphere = {
   towardsSun: directionFromAngles(sunElevationDegrees, sunAzimuthDegrees),
   sunColour: new Color('#ffe0b0'),
   sunIntensity: 2.6,
-  skyZenithColour: new Color('#6f9fc8'),
+  skyZenithColour: new Color('#7aa8d0'),
   skyHorizonColour: new Color('#e9dcc4'),
   /** Light bounced up from sunlit ground, for the hemisphere light. */
   groundBounceColour: new Color('#8a7a5a'),
   /** Lowered from what the hemisphere alone would need, because the sky reflections add light too. */
-  ambientSkyIntensity: 0.85,
+  ambientSkyIntensity: 0.9,
   /** Strength of the sky environment map: enough for brass and copper to shine, little enough to keep the ground's mood. */
-  skyReflectionIntensity: 0.5,
+  skyReflectionIntensity: 0.45,
+  /** How much of the sunlight a shadow takes away: 1 would be full shadow. */
+  shadowStrength: 0.7,
   /** The distance haze uses the horizon colour so the sea melts into the sky. */
   hazeColour: new Color('#dcd6c6'),
   waterShallowColour: new Color('#45b3a8'),

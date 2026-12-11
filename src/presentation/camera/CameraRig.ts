@@ -9,7 +9,8 @@ import { MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from
 const fieldOfViewDegrees = 38;
 export const closestDistanceTiles = 4.5;
 export const farthestDistanceTiles = 55;
-export const startingDistanceTiles = 17;
+/** Close enough that buildings, trains and workers read clearly on a phone. */
+export const startingDistanceTiles = 13;
 /** Tilt below the horizon when zoomed fully in and fully out. */
 const closeUpPitchDegrees = 30;
 const farAwayPitchDegrees = 56;

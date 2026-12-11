@@ -1,6 +1,6 @@
-// Steps of the scripted player's plan once the sea route is open: a
-// foothold on the iron island, and the ore shipped home to be smelted
-// beside the home harbour.
+// Steps of the scripted player's plan once the sea route is open: the
+// railway that stocks the home harbour, the ship's manifests, a foothold on
+// the iron island, and a smelter beside the home harbour for ore shipped home.
 
 import type { ResourceKind } from '../../src/game-data';
 import type { SeaRouteDirection } from '../../src/simulation';

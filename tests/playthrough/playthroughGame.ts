@@ -1,12 +1,17 @@
 // The game as the scripted player sees it: a Simulation driven one second at
 // a time, the commands a player can submit, and the read-only questions a
-// player answers by looking at the screen (what stands where, what the
-// storehouses hold, which milestone is showing).
+// player answers by looking at the screen (what stands where, where a
+// building may go, which milestone is showing).
 //
 // Everything here goes through the simulation's public entry point, so the
 // playthrough can do no more than a human could through the interface.
 
-import { gameData, type BuildingKind, type MilestoneId, type ResourceAmounts, type ResourceKind } from '../../src/game-data';
+import {
+  gameData,
+  type BuildingKind,
+  type MilestoneId,
+  type TerrainKind,
+} from '../../src/game-data';
 import {
   type Building,
   type CommandResult,
@@ -16,7 +21,6 @@ import {
   type GameState,
   type Island,
   islandIdFor,
-  islandStorageTotals,
   loadGameFromJson,
   saveGameToJson,
   Simulation,
@@ -70,11 +74,6 @@ export class PlaythroughGame {
     return currentMilestone(this.state, gameData)?.id ?? null;
   }
 
-  milestoneProgressText(): string {
-    const progress = this.state.progression.currentMilestoneProgress;
-    return progress === null ? 'complete' : `${progress.achieved}/${progress.required}`;
-  }
-
   hasCompleted(milestoneId: MilestoneId): boolean {
     return this.state.progression.completedMilestoneIds.includes(milestoneId);
   }
@@ -83,10 +82,6 @@ export class PlaythroughGame {
 
   place(buildingKind: BuildingKind, tile: TileCoordinate): CommandResult {
     return this.simulation.submit({ kind: 'placeBuilding', buildingKind, tile });
-  }
-
-  demolish(building: Building): CommandResult {
-    return this.simulation.submit({ kind: 'demolishBuilding', buildingId: building.id });
   }
 
   // What the player can see
@@ -101,16 +96,8 @@ export class PlaythroughGame {
     return buildingId === null ? null : (this.state.buildings[buildingId] ?? null);
   }
 
-  storedOn(island: Island): ResourceAmounts {
-    return islandStorageTotals(this.state, gameData, island.id);
-  }
-
-  amountStoredOn(island: Island, resource: ResourceKind): number {
-    return this.storedOn(island)[resource] ?? 0;
-  }
-
   /** Every land tile of the island with this terrain. */
-  tilesOfTerrain(island: Island, terrain: string): TileCoordinate[] {
+  tilesOfTerrain(island: Island, terrain: TerrainKind): TileCoordinate[] {
     return this.tilesOfIsland(island).filter((tile) => tileAt(this.state.map, tile)?.terrain === terrain);
   }
 
@@ -145,10 +132,4 @@ export class PlaythroughGame {
     }
     return island;
   }
-}
-
-export function describeAmounts(amounts: ResourceAmounts): string {
-  return (Object.entries(amounts) as Array<[ResourceKind, number]>)
-    .map(([resource, amount]) => `${Math.ceil(amount)} ${resource}`)
-    .join(', ');
 }
