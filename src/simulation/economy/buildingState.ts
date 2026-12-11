@@ -1,0 +1,56 @@
+// GameState types for buildings: what they store, produce and who works or lives in them.
+
+import type { BuildingKind, ResourceAmounts } from '../../game-data';
+import type { BuildingId, IslandId, WorkerId } from '../entityIds';
+import type { TileCoordinate } from '../world/worldState';
+
+/** Why a producer is not making progress right now, for the inspection panel. */
+export type ProductionStall = 'noWorkersOnSite' | 'missingInputs' | 'outputStorageFull';
+
+export interface ProductionState {
+  /**
+   * Work done on the current cycle, in full-speed seconds. The cycle completes
+   * when this reaches the recipe's `cycleSeconds`. Each tick adds
+   * tickSeconds × (filled posts ÷ worker posts) × the hunger factor.
+   */
+  progressSeconds: number;
+  /** True once the current cycle's inputs have been taken out of storage. */
+  inputsTakenForCurrentCycle: boolean;
+  /** Total cycles finished since the building was placed. */
+  completedCycles: number;
+  /** Null while producing. */
+  stall: ProductionStall | null;
+}
+
+/** Cottages only. */
+export interface HousingState {
+  readonly residentWorkerIds: WorkerId[];
+  /**
+   * How much longer the food already eaten will last. When it reaches zero the
+   * cottage eats from its pantry (its storage); if the pantry is empty the
+   * residents go hungry until food arrives.
+   */
+  fedSecondsRemaining: number;
+  /** Fed residents work at full speed; hungry ones at the hungry work-speed factor. */
+  residentsAreFed: boolean;
+}
+
+export interface Building {
+  readonly id: BuildingId;
+  readonly kind: BuildingKind;
+  readonly tile: TileCoordinate;
+  readonly islandId: IslandId;
+  /**
+   * Goods held here, at most the kind's `storageCapacityPerResource` of each.
+   * Depot and harbour: the island store. Station: the platform, where goods
+   * wait for a train. Producer: inputs waiting and output not yet collected.
+   * Cottage: the pantry.
+   */
+  storage: ResourceAmounts;
+  /** Workers whose workplace this is, whether or not they are on site now. */
+  assignedWorkerIds: WorkerId[];
+  /** Present on buildings whose kind has a production recipe; otherwise null. */
+  production: ProductionState | null;
+  /** Present on cottages; otherwise null. */
+  housing: HousingState | null;
+}

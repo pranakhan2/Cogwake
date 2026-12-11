@@ -1,0 +1,37 @@
+// The kinds of ground a tile can be, and what may stand on them.
+
+export type TerrainKind =
+  | 'ocean'
+  | 'shore'
+  | 'grass'
+  | 'forest'
+  | 'rock'
+  | 'fertileSoil'
+  | 'ironOreDeposit';
+
+export interface TerrainDefinition {
+  readonly kind: TerrainKind;
+  readonly displayName: string;
+  /** Land can carry track and be walked on; ocean carries ships. */
+  readonly isLand: boolean;
+  /**
+   * Whether any building may stand here at all. Each building kind narrows
+   * this further with its own `allowedTerrain`.
+   */
+  readonly isBuildable: boolean;
+}
+
+export const terrainDefinitions: Readonly<Record<TerrainKind, TerrainDefinition>> = {
+  ocean: { kind: 'ocean', displayName: 'Ocean', isLand: false, isBuildable: false },
+  shore: { kind: 'shore', displayName: 'Shore', isLand: true, isBuildable: true },
+  grass: { kind: 'grass', displayName: 'Grass', isLand: true, isBuildable: true },
+  forest: { kind: 'forest', displayName: 'Forest', isLand: true, isBuildable: true },
+  rock: { kind: 'rock', displayName: 'Rock', isLand: true, isBuildable: true },
+  fertileSoil: { kind: 'fertileSoil', displayName: 'Fertile soil', isLand: true, isBuildable: true },
+  ironOreDeposit: {
+    kind: 'ironOreDeposit',
+    displayName: 'Iron ore deposit',
+    isLand: true,
+    isBuildable: true,
+  },
+};
