@@ -40,8 +40,11 @@ export function startJourney(commute: CommuteContext, worker: Worker, journey: J
 export function walkAlongLeg(commute: CommuteContext, worker: Worker, activity: WalkingActivity): void {
   const journey = activity.journey;
   const leg = currentLegOf(journey);
-  if (leg?.kind !== 'walk') {
-    // Handed back at a leg that is not a walk, or past the last leg: carry on from there.
+  // A leg that has not been started yet may have been handed back by a train, so check it like any leg start.
+  const isStartingLegNoLongerWanted =
+    activity.distanceAlongLegTiles === 0 && !isDestinationStillWanted(commute.state, worker, journey);
+  if (leg?.kind !== 'walk' || isStartingLegNoLongerWanted) {
+    // Handed back at a leg that is not a walk, past the last leg, or towards a destination gone meanwhile.
     beginCurrentLeg(commute, worker, journey);
     return;
   }

@@ -4,14 +4,11 @@
 // along the gentlest path (see gentlestPathSearch). It never runs over a
 // building other than the two stations it joins.
 //
-// Sharing and crossing rule: the track art has straights and curves but no
-// junctions, so new track may pass over a tile that already carries track
-// only by running straight through it, and only if every piece already on
-// that tile is a straight too. Running along the same straight shares the
-// rails; running across it at a right angle makes a level crossing. New track
-// never bends on, or bends onto, a tile that already has track, and never
-// enters a tile where existing track curves. Stations are exempt: any number
-// of lines may meet at a station tile.
+// Crossing rule: the track art has straights and curves but no junctions, so
+// lines never share rails. New track may cross existing track only at a right
+// angle, straight over a straight piece, making a level crossing; it may not
+// bend there, and a tile that already holds a curve or a crossing is closed
+// to it. Stations are exempt: any number of lines may meet at a station.
 
 import type { BuildingId } from '../entityIds';
 import type { GameState } from '../GameState';
@@ -19,8 +16,12 @@ import { isSameTile, tileAt } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
 import { findGentlestPath } from './gentlestPathSearch';
 
-/** How the existing track on a tile is shaped, looking at every segment that crosses it. */
-type ExistingTrackShape = 'straightOnly' | 'includesCurve';
+/**
+ * The track already on a tile between stations: a straight running east to
+ * west (along a row) or north to south (along a column), or a curve or
+ * crossing, which no further track may touch.
+ */
+type ExistingTrack = 'straightAlongRow' | 'straightAlongColumn' | 'closed';
 
 /** The tiles of a new track route from one station to the other inclusive, or null if none exists. */
 export function routeTrackBetween(
@@ -33,33 +34,42 @@ export function routeTrackBetween(
   if (fromStation === undefined || toStation === undefined) {
     return null;
   }
-  const existingTrack = shapesOfExistingTrack(state);
+  const existingTrack = existingTrackByTile(state);
   const isEndStation = (tile: TileCoordinate) => isSameTile(tile, fromStation.tile) || isSameTile(tile, toStation.tile);
   return findGentlestPath({
     map: state.map,
     startTiles: [fromStation.tile],
     isDestination: (tile) => isSameTile(tile, toStation.tile),
-    mayEnter: (tile) => isEndStation(tile) || mayLayTrackOver(state, tile, fromStation.islandId, existingTrack),
+    mayEnter: (tile, stepDirection) =>
+      isEndStation(tile) ||
+      (isFreeLandOfIsland(state, tile, fromStation.islandId) &&
+        mayCrossExistingTrack(existingTrack.get(tileKey(tile)), stepDirection)),
     mayBendOn: (tile) => isEndStation(tile) || !existingTrack.has(tileKey(tile)),
   });
 }
 
-function mayLayTrackOver(
-  state: GameState,
-  coordinate: TileCoordinate,
-  islandId: string,
-  existingTrack: ReadonlyMap<string, ExistingTrackShape>,
-): boolean {
+function isFreeLandOfIsland(state: GameState, coordinate: TileCoordinate, islandId: string): boolean {
   const tile = tileAt(state.map, coordinate);
-  if (tile === null || tile.islandId !== islandId || tile.buildingId !== null) {
-    return false;
-  }
-  return existingTrack.get(tileKey(coordinate)) !== 'includesCurve';
+  return tile !== null && tile.islandId === islandId && tile.buildingId === null;
 }
 
-/** Every tile between stations that already carries track, with the shape of the pieces on it. */
-function shapesOfExistingTrack(state: GameState): Map<string, ExistingTrackShape> {
-  const shapes = new Map<string, ExistingTrackShape>();
+/** New track may enter a tile with track on it only by stepping straight across that track. */
+function mayCrossExistingTrack(existing: ExistingTrack | undefined, stepDirection: TileCoordinate): boolean {
+  switch (existing) {
+    case undefined:
+      return true;
+    case 'straightAlongRow':
+      return stepDirection.column === 0;
+    case 'straightAlongColumn':
+      return stepDirection.row === 0;
+    case 'closed':
+      return false;
+  }
+}
+
+/** Every tile between stations that already carries track, with what lies on it. */
+function existingTrackByTile(state: GameState): Map<string, ExistingTrack> {
+  const existingTrack = new Map<string, ExistingTrack>();
   for (const segment of Object.values(state.trackSegments)) {
     for (let index = 1; index < segment.tiles.length - 1; index += 1) {
       const before = segment.tiles[index - 1];
@@ -69,15 +79,21 @@ function shapesOfExistingTrack(state: GameState): Map<string, ExistingTrackShape
         continue;
       }
       const key = tileKey(tile);
-      const isStraight = before.column === after.column || before.row === after.row;
-      if (!isStraight || shapes.get(key) === 'includesCurve') {
-        shapes.set(key, 'includesCurve');
-      } else {
-        shapes.set(key, 'straightOnly');
-      }
+      const piece = pieceShape(before, after);
+      existingTrack.set(key, existingTrack.has(key) ? 'closed' : piece);
     }
   }
-  return shapes;
+  return existingTrack;
+}
+
+function pieceShape(before: TileCoordinate, after: TileCoordinate): ExistingTrack {
+  if (before.row === after.row) {
+    return 'straightAlongRow';
+  }
+  if (before.column === after.column) {
+    return 'straightAlongColumn';
+  }
+  return 'closed';
 }
 
 function tileKey(tile: TileCoordinate): string {

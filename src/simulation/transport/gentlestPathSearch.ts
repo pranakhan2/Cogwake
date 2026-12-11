@@ -36,8 +36,8 @@ export interface GentlestPathRules {
   readonly startTiles: readonly TileCoordinate[];
   /** The path ends on the first tile reached that this accepts. */
   readonly isDestination: (tile: TileCoordinate) => boolean;
-  /** Whether the path may step onto this tile (destinations included). */
-  readonly mayEnter: (tile: TileCoordinate) => boolean;
+  /** Whether the path may step onto this tile (destinations included) by a step in `stepDirection`. */
+  readonly mayEnter: (tile: TileCoordinate, stepDirection: TileCoordinate) => boolean;
   /** Whether the path may change direction on this tile. Start tiles always may. */
   readonly mayBendOn: (tile: TileCoordinate) => boolean;
 }
@@ -79,7 +79,7 @@ function nextSteps(node: SearchNode, rules: GentlestPathRules): SearchNode[] {
   edgeStepDirections.forEach((direction, directionIndex) => {
     const tile = { column: node.tile.column + direction.column, row: node.tile.row + direction.row };
     const comesBack = node.previous !== null && isSameTile(tile, node.previous.tile);
-    if (comesBack || !isInsideMap(rules.map, tile) || !rules.mayEnter(tile)) {
+    if (comesBack || !isInsideMap(rules.map, tile) || !rules.mayEnter(tile, direction)) {
       return;
     }
     const bends = node.arrivalDirection !== noDirection && node.arrivalDirection !== directionIndex;

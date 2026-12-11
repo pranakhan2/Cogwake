@@ -1,10 +1,13 @@
 // One running game as the player experiences it: the world driver, the game
-// speed and pause, autosaving, and announcements of every command's outcome
-// so the interface can confirm successes and explain refusals.
+// speed and pause, autosaving, what the player is doing with the map, and
+// announcements of every command's outcome and every completed milestone, so
+// the world view and the interface can react without knowing about each other.
 
+import type { GameData, MilestoneDefinition, MilestoneId } from '../game-data';
 import type { Command, CommandResult, GameState, Refusal } from '../simulation';
-import type { GameData } from '../game-data';
-import { writeAutosave } from './autosave';
+import { deleteAutosave, writeAutosave } from './autosave';
+import { InteractionState } from './InteractionState';
+import { Preferences } from './preferences';
 import { Signal } from './Signal';
 import type { WorldDriver } from './WorldDriver';
 
@@ -27,17 +30,31 @@ const autosaveIntervalSeconds = 20;
 export class GameSession {
   readonly commandSucceeded = new Signal<CommandOutcome>();
   readonly commandRefused = new Signal<RefusedCommand>();
+  /** Emitted when the speed or the paused state changes. */
   readonly speedChanged = new Signal();
+  /** Emitted at the end of every `advanceFrame`, paused or not, with the real seconds elapsed. */
+  readonly frameAdvanced = new Signal<number>();
+  /** Emitted once for each milestone the world completes, in chain order. */
+  readonly milestoneCompleted = new Signal<MilestoneDefinition>();
+
+  /** The current mode, selection and focused island, shared by the world view and the interface. */
+  readonly interaction = new InteractionState();
+  /** Settings that outlive this game, such as graphics quality. */
+  readonly preferences = new Preferences();
 
   private currentSpeed: GameSpeedMultiplier = 1;
   private paused = false;
   private secondsSinceAutosave = 0;
+  private autosaveEnabled: boolean;
+  private announcedMilestoneCount: number;
 
   constructor(
     private readonly driver: WorldDriver,
-    /** False for the development showcase, which must never overwrite a real save. */
-    private readonly autosaveEnabled: boolean,
+    /** False for development scenarios, which must never overwrite a real save. */
+    autosaveEnabled: boolean,
   ) {
+    this.autosaveEnabled = autosaveEnabled;
+    this.announcedMilestoneCount = driver.state.progression.completedMilestoneIds.length;
     if (autosaveEnabled) {
       this.saveWhenThePageIsHidden();
     }
@@ -51,6 +68,7 @@ export class GameSession {
     return this.driver.gameData;
   }
 
+  /** How far the clock is between the latest tick and the next, from 0 to 1. */
   get tickProgress(): number {
     return this.driver.tickProgress;
   }
@@ -63,6 +81,7 @@ export class GameSession {
     return this.paused;
   }
 
+  /** Choosing a speed also resumes a paused game: that is what a player pressing "2×" expects. */
   setSpeed(speed: GameSpeedMultiplier): void {
     this.currentSpeed = speed;
     this.paused = false;
@@ -74,15 +93,20 @@ export class GameSession {
     this.speedChanged.emit();
   }
 
-  /** Called once per rendered frame with the real time since the previous frame. */
+  /**
+   * Called exactly once per rendered frame, by the world view's render loop,
+   * with the real time since the previous frame.
+   */
   advanceFrame(elapsedSeconds: number): void {
     if (!this.paused) {
       this.driver.advance(elapsedSeconds * this.currentSpeed);
+      this.announceNewlyCompletedMilestones();
     }
     this.secondsSinceAutosave += elapsedSeconds;
     if (this.secondsSinceAutosave >= autosaveIntervalSeconds) {
       this.saveNow();
     }
+    this.frameAdvanced.emit(elapsedSeconds);
   }
 
   submit(command: Command): CommandResult {
@@ -100,6 +124,30 @@ export class GameSession {
     if (this.autosaveEnabled) {
       writeAutosave(this.driver.state);
     }
+  }
+
+  /**
+   * Deletes the autosave and stops saving this game, so that the next page
+   * load starts a fresh world. Used by "New game" just before the page reloads.
+   */
+  abandonWithoutSaving(): void {
+    this.autosaveEnabled = false;
+    deleteAutosave();
+  }
+
+  private announceNewlyCompletedMilestones(): void {
+    const completedIds = this.driver.state.progression.completedMilestoneIds;
+    while (this.announcedMilestoneCount < completedIds.length) {
+      const milestone = this.milestoneWithId(completedIds[this.announcedMilestoneCount]);
+      this.announcedMilestoneCount += 1;
+      if (milestone !== null) {
+        this.milestoneCompleted.emit(milestone);
+      }
+    }
+  }
+
+  private milestoneWithId(id: MilestoneId | undefined): MilestoneDefinition | null {
+    return this.driver.gameData.milestones.find((milestone) => milestone.id === id) ?? null;
   }
 
   private saveWhenThePageIsHidden(): void {

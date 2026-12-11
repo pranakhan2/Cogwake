@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import { gameData } from '../../src/game-data';
+import { demolishBuilding } from '../../src/simulation/commands/demolishBuilding';
+import type { Building, GameState, Worker, WorkerActivity } from '../../src/simulation/GameState';
+import { advanceCommuting } from '../../src/simulation/population/commutingSystem';
+import { assignJobs } from '../../src/simulation/population/jobAssignmentSystem';
+import { boardWaitingWorkers, layLine, removeLineOnly, setDownPassengers } from '../helpers/fakeTrain';
+import { build, createSmallWorld, employ, residentsOf, runTicks, runUntil, ticksIn } from '../helpers/smallWorld';
+import { requireValue } from '../helpers/testWorld';
+
+const workers = gameData.workers;
+const commutingSystems = [assignJobs, advanceCommuting];
+
+function firstResident(state: GameState, cottage: Building): Worker {
+  return requireValue(residentsOf(state, cottage)[0], 'first resident');
+}
+
+function journeyPurposeOf(activity: WorkerActivity): string | null {
+  return 'journey' in activity ? activity.journey.purpose : null;
+}
+
+/** The activities a worker goes through, each listed once when it begins. */
+function recordDay(state: GameState, worker: Worker, seconds: number): string[] {
+  const activities: string[] = [];
+  for (let tick = 0; tick < ticksIn(seconds); tick += 1) {
+    runTicks(state, 1, commutingSystems);
+    const purpose = journeyPurposeOf(worker.activity);
+    const description = purpose === null ? worker.activity.kind : `${worker.activity.kind} ${purpose}`;
+    if (activities[activities.length - 1] !== description) {
+      activities.push(description);
+    }
+  }
+  return activities;
+}
+
+/** A cottage at (5, 5) whose first resident works at a lumber camp `distanceTiles` east of it, on foot. */
+function walkingCommute(distanceTiles = 4) {
+  const state = createSmallWorld();
+  const cottage = build(state, 'cottage', 5, 5);
+  const workplace = build(state, 'lumberCamp', 5 + distanceTiles, 5);
+  const worker = firstResident(state, cottage);
+  employ(worker, workplace);
+  return { state, cottage, workplace, worker };
+}
+
+/** A cottage whose resident must walk to a station, ride, and walk on to a far lumber camp. */
+function trainCommute() {
+  const state = createSmallWorld();
+  const cottage = build(state, 'cottage', 5, 5);
+  const boardingStation = build(state, 'station', 7, 5);
+  const alightingStation = build(state, 'station', 25, 5);
+  const line = layLine(state, [boardingStation, alightingStation]);
+  const workplace = build(state, 'lumberCamp', 27, 5);
+  const worker = firstResident(state, cottage);
+  employ(worker, workplace);
+  return { state, cottage, workplace, worker, line, boardingStation, alightingStation };
+}
+
+describe('commutingSystem', () => {
+  it("a worker's day: travel to work, work a shift, travel home, rest", () => {
+    const { state, worker } = walkingCommute();
+    const walkSeconds = 4 / workers.walkingSpeedTilesPerSecond;
+    const daySeconds = walkSeconds + workers.shiftLengthSeconds + walkSeconds + workers.restLengthSeconds;
+    expect(recordDay(state, worker, daySeconds + 1)).toEqual([
+      'walking toWork',
+      'atWork',
+      'walking toHome',
+      'atHome',
+      'walking toWork',
+    ]);
+  });
+
+  it('a shift lasts shiftLengthSeconds and a rest restLengthSeconds', () => {
+    const { state, worker } = walkingCommute();
+    runUntil(state, () => worker.activity.kind === 'atWork', commutingSystems);
+    const shiftTicks = runUntil(state, () => worker.activity.kind !== 'atWork', commutingSystems);
+    expect(shiftTicks).toBe(ticksIn(workers.shiftLengthSeconds));
+    runUntil(state, () => worker.activity.kind === 'atHome', commutingSystems);
+    const restTicks = runUntil(state, () => worker.activity.kind !== 'atHome', commutingSystems);
+    expect(restTicks).toBe(ticksIn(workers.restLengthSeconds));
+  });
+
+  it('workers walk at walkingSpeedTilesPerSecond', () => {
+    const { state, worker } = walkingCommute(6);
+    runTicks(state, 1, commutingSystems);
+    runTicks(state, ticksIn(2), commutingSystems);
+    expect(worker.position.column).toBeCloseTo(5 + 2 * workers.walkingSpeedTilesPerSecond);
+    expect(worker.position.row).toBe(5);
+  });
+
+  it('arrives on the workplace tile and goes home to the cottage tile', () => {
+    const { state, worker, workplace, cottage } = walkingCommute();
+    runUntil(state, () => worker.activity.kind === 'atWork', commutingSystems);
+    expect(worker.position).toEqual(workplace.tile);
+    runUntil(state, () => worker.activity.kind === 'atHome', commutingSystems);
+    expect(worker.position).toEqual(cottage.tile);
+  });
+
+  it('unemployed workers stay at home', () => {
+    const state = createSmallWorld();
+    const cottage = build(state, 'cottage', 5, 5);
+    runTicks(state, ticksIn(120), commutingSystems);
+    for (const worker of residentsOf(state, cottage)) {
+      expect(worker.activity.kind).toBe('atHome');
+      expect(worker.position).toEqual(cottage.tile);
+    }
+  });
+
+  it('beyond walking range: walk to the station, wait for the train, ride, walk from the alighting station', () => {
+    const { state, worker, workplace, line, boardingStation, alightingStation } = trainCommute();
+    runUntil(state, () => worker.activity.kind === 'waitingForTrain', commutingSystems);
+    expect(worker.position).toEqual(boardingStation.tile);
+    runTicks(state, ticksIn(30), commutingSystems);
+    expect(worker.activity.kind).toBe('waitingForTrain');
+
+    expect(boardWaitingWorkers(state, line, boardingStation)).toContain(worker);
+    runTicks(state, ticksIn(5), commutingSystems);
+    expect(worker.activity.kind).toBe('ridingTrain');
+
+    expect(setDownPassengers(state, line, alightingStation)).toContain(worker);
+    runTicks(state, 1, commutingSystems);
+    expect(worker.activity.kind).toBe('walking');
+    runUntil(state, () => worker.activity.kind === 'atWork', commutingSystems);
+    expect(worker.position).toEqual(workplace.tile);
+  });
+
+  it('after the shift, a train commuter rides home the same way', () => {
+    const { state, worker, cottage, line, boardingStation, alightingStation } = trainCommute();
+    runUntil(state, () => worker.activity.kind === 'waitingForTrain', commutingSystems);
+    boardWaitingWorkers(state, line, boardingStation);
+    setDownPassengers(state, line, alightingStation);
+    runUntil(state, () => worker.activity.kind === 'waitingForTrain', commutingSystems);
+    expect(journeyPurposeOf(worker.activity)).toBe('toHome');
+    expect(worker.position).toEqual(alightingStation.tile);
+    boardWaitingWorkers(state, line, alightingStation);
+    setDownPassengers(state, line, boardingStation);
+    runUntil(state, () => worker.activity.kind === 'atHome', commutingSystems);
+    expect(worker.position).toEqual(cottage.tile);
+  });
+
+  it('idle workers go home', () => {
+    const { state, worker, cottage } = walkingCommute();
+    worker.workplaceId = null;
+    worker.activity = { kind: 'idle' };
+    worker.position = { column: 9, row: 7 };
+    runTicks(state, 1, [advanceCommuting]);
+    expect(worker.activity.kind).toBe('walking');
+    runUntil(state, () => worker.activity.kind === 'atHome', [advanceCommuting]);
+    expect(worker.position).toEqual(cottage.tile);
+  });
+
+  it('a worker whose workplace is demolished on the way stops, turns idle and goes home', () => {
+    const { state, worker, workplace } = walkingCommute(6);
+    runTicks(state, ticksIn(1), commutingSystems);
+    demolishBuilding(state, gameData, { kind: 'demolishBuilding', buildingId: workplace.id });
+    expect(worker.activity.kind).toBe('idle');
+    runTicks(state, 1, [advanceCommuting]);
+    expect(journeyPurposeOf(worker.activity)).toBe('toHome');
+    runUntil(state, () => worker.activity.kind === 'atHome', [advanceCommuting]);
+    expect(worker.workplaceId).toBeNull();
+  });
+
+  it('a passenger whose workplace was demolished during the ride turns idle when set down', () => {
+    const { state, worker, workplace, line, boardingStation, alightingStation } = trainCommute();
+    runUntil(state, () => worker.activity.kind === 'waitingForTrain', commutingSystems);
+    boardWaitingWorkers(state, line, boardingStation);
+    demolishBuilding(state, gameData, { kind: 'demolishBuilding', buildingId: workplace.id });
+    expect(worker.activity.kind).toBe('ridingTrain');
+    setDownPassengers(state, line, alightingStation);
+    runTicks(state, 1, [advanceCommuting]);
+    expect(worker.activity.kind).toBe('idle');
+  });
+
+  it('a worker waiting for a line that is removed turns idle, goes home, and gives up the job it reached', () => {
+    const { state, worker, workplace, line } = trainCommute();
+    runUntil(state, () => worker.activity.kind === 'waitingForTrain', commutingSystems);
+    removeLineOnly(state, line);
+    runTicks(state, 1, [advanceCommuting]);
+    expect(worker.activity.kind).toBe('idle');
+    runUntil(state, () => worker.activity.kind === 'atHome', [advanceCommuting]);
+    runTicks(state, ticksIn(workers.restLengthSeconds), [advanceCommuting]);
+    expect(worker.workplaceId).toBeNull();
+    expect(workplace.assignedWorkerIds).not.toContain(worker.id);
+    expect(worker.activity.kind).toBe('atHome');
+  });
+
+  it('with no route left, a worker walks the whole way home', () => {
+    const { state, worker, cottage, line, boardingStation, alightingStation } = trainCommute();
+    runUntil(state, () => worker.activity.kind === 'waitingForTrain', commutingSystems);
+    boardWaitingWorkers(state, line, boardingStation);
+    setDownPassengers(state, line, alightingStation);
+    runUntil(state, () => worker.activity.kind === 'atWork', commutingSystems);
+    removeLineOnly(state, line);
+    runUntil(state, () => worker.activity.kind === 'walking', [advanceCommuting]);
+    const activity = worker.activity;
+    expect(activity.kind === 'walking' && activity.journey.legs.map((leg) => leg.kind)).toEqual(['walk']);
+    runUntil(state, () => worker.activity.kind === 'atHome', [advanceCommuting]);
+    expect(worker.position).toEqual(cottage.tile);
+  });
+
+  it('a train that hands a worker back past the last leg leaves them arrived', () => {
+    const { state, worker, workplace, line, boardingStation } = trainCommute();
+    runUntil(state, () => worker.activity.kind === 'waitingForTrain', commutingSystems);
+    boardWaitingWorkers(state, line, boardingStation);
+    const activity = worker.activity;
+    if (activity.kind !== 'ridingTrain') {
+      throw new Error('expected the worker to be riding');
+    }
+    activity.journey.currentLegIndex = activity.journey.legs.length;
+    worker.activity = { kind: 'walking', journey: activity.journey, distanceAlongLegTiles: 0 };
+    runTicks(state, 1, [advanceCommuting]);
+    expect(worker.activity.kind).toBe('atWork');
+    expect(worker.position).toEqual(workplace.tile);
+  });
+});
