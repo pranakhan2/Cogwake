@@ -20,6 +20,15 @@ const scenes = [
   { name: 'first-run-hint-3', world: 'fresh', act: (dev) => dev.showFirstRunHint(2) },
   { name: 'build-menu-start', world: 'fresh', act: (dev) => dev.openBuildMenu() },
   { name: 'placing-building', world: 'fresh', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'lumberCamp' }) },
+  // Moves the camera to the iron island, so it comes after the other fresh-world scenes.
+  {
+    name: 'build-menu-iron-island',
+    world: 'fresh',
+    act: (dev) => {
+      dev.lookAtIsland('iron');
+      dev.openBuildMenu();
+    },
+  },
   { name: 'overview', world: 'established', act: () => undefined },
   { name: 'inspect-producer', world: 'established', act: (dev) => dev.inspectBuilding('lumberCamp') },
   { name: 'inspect-quarry', world: 'established', act: (dev) => dev.inspectBuilding('quarry') },
@@ -29,6 +38,17 @@ const scenes = [
   { name: 'inspect-iron-mine', world: 'established', act: (dev) => dev.inspectBuilding('ironMine', 'iron') },
   { name: 'inspect-station', world: 'established', act: (dev) => dev.inspectBuilding('station') },
   { name: 'inspect-harbour', world: 'established', act: (dev) => dev.inspectBuilding('harbour') },
+  { name: 'inspect-remote-cottage', world: 'established', act: (dev) => dev.inspectBuilding('cottage', 'home', 'newest') },
+  { name: 'inspect-unreachable-farm', world: 'established', act: (dev) => dev.inspectBuilding('farm', 'home', 'newest') },
+  { name: 'inspect-station-without-line', world: 'established', act: (dev) => dev.inspectBuilding('station', 'home', 'newest') },
+  {
+    name: 'inspect-jobless-worker',
+    world: 'established',
+    act: (dev) => {
+      const worker = Object.values(dev.session.state.workers).find((candidate) => candidate.workplaceId === null);
+      dev.session.interaction.select(worker === undefined ? null : { kind: 'worker', workerId: worker.id });
+    },
+  },
   { name: 'inspect-train-line', world: 'established', act: (dev) => dev.select('train') },
   { name: 'inspect-sea-route', world: 'established', act: (dev) => dev.select('ship') },
   { name: 'inspect-worker', world: 'established', act: (dev) => dev.select('worker') },
@@ -70,6 +90,41 @@ const scenes = [
     },
   },
   { name: 'paused', world: 'established', act: (dev) => dev.session.togglePause() },
+  { name: 'placing-harbour', world: 'established', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'harbour' }) },
+  // The scenes from here on change the world, so they come last.
+  {
+    name: 'inspect-sea-route-empty-manifest',
+    world: 'established',
+    act: (dev) => {
+      const route = Object.values(dev.session.state.seaRoutes)[0];
+      dev.session.submit({ kind: 'setSeaRouteManifest', seaRouteId: route.id, direction: 'return', resources: [] });
+      dev.select('ship');
+    },
+  },
+  {
+    name: 'storage-full',
+    world: 'established',
+    act: (dev) => {
+      const { state, gameData } = dev.session;
+      for (const building of Object.values(state.buildings)) {
+        if (building.islandId === 'island-home' && gameData.buildings[building.kind].isStorehouse) {
+          building.storage.wood = gameData.buildings[building.kind].storageCapacityPerResource;
+        }
+        if (building.kind === 'lumberCamp' || building.kind === 'station') {
+          building.storage.wood = gameData.buildings[building.kind].storageCapacityPerResource;
+        }
+      }
+      dev.inspectBuilding('lumberCamp');
+    },
+  },
+  {
+    name: 'placing-on-iron-island',
+    world: 'established',
+    act: (dev) => {
+      dev.lookAtIsland('iron');
+      dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'cottage' });
+    },
+  },
   // Last, because it empties the depot for the rest of the run.
   {
     name: 'build-menu-unaffordable',

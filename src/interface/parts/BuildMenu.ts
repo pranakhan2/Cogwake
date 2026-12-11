@@ -5,7 +5,7 @@
 
 import type { BuildingKind } from '../../game-data';
 import { Signal } from '../../session';
-import { currentMilestone, unlockedBuildingKinds } from '../../simulation';
+import { currentMilestone, storehousesOnIsland, unlockedBuildingKinds } from '../../simulation';
 import { buildingPictureUrl, resourceIconUrl } from '../art';
 import { button, element, iconImage, replaceChildrenIfChanged, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
@@ -13,8 +13,8 @@ import { KeyedList, type KeyedRow } from '../dom/KeyedList';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import { describeAmounts, missingForConstruction, type MissingResource } from '../queries/affordability';
-import { viewedIslandId } from '../queries/islandOverview';
-import { buildingPurposes, buildMenuText, recommendedBuilding } from '../text';
+import { islandName, viewedIslandId } from '../queries/islandOverview';
+import { buildingPurposes, buildMenuText, placementText, recommendedBuilding } from '../text';
 
 interface BuildCardState {
   readonly kind: BuildingKind;
@@ -30,6 +30,8 @@ export class BuildMenu implements LivePart {
   private readonly tray = element('section', 'panel build-tray');
   private readonly cards: KeyedList<BuildCardState>;
   private readonly lockedNote = element('div', 'build-card build-card--locked');
+  /** On an island with no storehouse yet: build a harbour first and ship everything in. */
+  private readonly islandNote = element('div', 'build-card build-card--note');
   private trayOpen = false;
 
   constructor(private readonly context: InterfaceContext) {
@@ -46,7 +48,7 @@ export class BuildMenu implements LivePart {
     this.cards = new KeyedList(cardRow, (card) => card.kind, (card) => this.createCard(card.kind));
     const closeButton = button('round-button close-button build-tray__close', glyph('close'), () => this.close());
     closeButton.setAttribute('aria-label', buildMenuText.close);
-    this.tray.append(closeButton, element('div', 'build-tray__scroller', cardRow, this.lockedNote));
+    this.tray.append(closeButton, element('div', 'build-tray__scroller', this.islandNote, cardRow, this.lockedNote));
     this.tray.hidden = true;
     this.element.append(this.tray, this.openButton);
 
@@ -107,6 +109,7 @@ export class BuildMenu implements LivePart {
     const { state, gameData } = session;
     const islandId = viewedIslandId(session);
     const unlocked = new Set(unlockedBuildingKinds(state, gameData));
+    const hasStores = storehousesOnIsland(state, gameData, islandId).length > 0;
     const isFirstMilestone = currentMilestone(state, gameData)?.id === gameData.milestones[0]?.id;
     this.cards.update(
       gameData.buildingKinds
@@ -114,9 +117,11 @@ export class BuildMenu implements LivePart {
         .map((kind) => ({
           kind,
           missing: missingForConstruction(state, gameData, kind, islandId),
-          isRecommended: isFirstMilestone && kind === recommendedBuilding,
+          isRecommended: isFirstMilestone && hasStores && kind === recommendedBuilding,
         })),
     );
+    setVisible(this.islandNote, !hasStores);
+    setTextIfChanged(this.islandNote, hasStores ? '' : placementText.noStoresYet(islandName(state, islandId)));
     const lockedCount = gameData.buildingKinds.length - unlocked.size;
     setVisible(this.lockedNote, lockedCount > 0);
     setTextIfChanged(this.lockedNote, buildMenuText.lockedCount(lockedCount));

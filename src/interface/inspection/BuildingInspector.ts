@@ -9,14 +9,9 @@ import { element, iconImage } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName, buildingNameWithIsland } from '../queries/names';
 import { buildingPurposes, confirmationText, inspectionLabels } from '../text';
-import {
-  CatchmentSection,
-  ProductionSection,
-  ResidentsSection,
-  TransportLinksSection,
-  WorkforceSection,
-  type BuildingSection,
-} from './buildingSections';
+import { ProductionSection, TransportLinksSection, WorkforceSection, type BuildingSection } from './buildingSections';
+import { CatchmentSection, HarbourCargoSection, PlatformNote } from './reachSections';
+import { ResidentsSection } from './residentsSection';
 import { inspectorActions, inspectorSection, InspectorHeading, type Inspector, type InspectorAction } from './Inspector';
 import { StorageRows, type StorageRow } from './StorageRows';
 
@@ -26,6 +21,8 @@ export class BuildingInspector implements Inspector {
   private readonly heading: InspectorHeading;
   private readonly storage: StorageRows;
   private readonly sections: BuildingSection[];
+  /** Shown under a station's platform goods; null for other kinds. */
+  private readonly platformNote: PlatformNote | null;
 
   constructor(
     private readonly context: InterfaceContext,
@@ -36,12 +33,17 @@ export class BuildingInspector implements Inspector {
     this.heading = new InspectorHeading(iconImage(buildingPictureUrl(building.kind), 'inspector-heading__image'));
     this.storage = new StorageRows(data, inspectionLabels.emptyStorage);
     this.sections = this.sectionsFor(building, data);
+    this.platformNote = building.kind === 'station' ? new PlatformNote(data) : null;
     this.element = element(
       'div',
       'inspector building-inspector',
       this.heading.element,
       ...this.sections.map((section) => section.element),
-      inspectorSection(storageLabelFor(building.kind), this.storage.element),
+      inspectorSection(
+        storageLabelFor(building.kind),
+        this.storage.element,
+        ...(this.platformNote === null ? [] : [this.platformNote.element]),
+      ),
     );
     this.actions = inspectorActions(this.actionsFor(building.kind));
   }
@@ -57,6 +59,7 @@ export class BuildingInspector implements Inspector {
     for (const section of this.sections) {
       section.update(building, state);
     }
+    this.platformNote?.update(building, state);
     return true;
   }
 
@@ -70,7 +73,7 @@ export class BuildingInspector implements Inspector {
       sections.push(new WorkforceSection(data));
     }
     if (definition.housing !== null) {
-      sections.push(new ResidentsSection());
+      sections.push(new ResidentsSection(data));
     }
     if (definition.housing === null) {
       sections.push(new CatchmentSection(data));
@@ -79,7 +82,7 @@ export class BuildingInspector implements Inspector {
       sections.push(this.trainLinksSection());
     }
     if (building.kind === 'harbour') {
-      sections.push(this.seaRouteLinksSection());
+      sections.push(new HarbourCargoSection(data), this.seaRouteLinksSection());
     }
     return sections;
   }

@@ -13,7 +13,8 @@ export interface DevelopmentHandle {
   readonly worldViewKind: 'real' | 'standIn';
   buildingCount(): number;
   select(kind: Selection['kind'], buildingKind?: BuildingKind): boolean;
-  inspectBuilding(buildingKind: BuildingKind, islandRole?: 'home' | 'iron'): boolean;
+  /** Inspects the oldest (or newest) building of that kind on the island. */
+  inspectBuilding(buildingKind: BuildingKind, islandRole?: 'home' | 'iron', which?: 'oldest' | 'newest'): boolean;
   openBuildMenu(): void;
   openGameMenu(): void;
   askNewGame(): void;
@@ -22,6 +23,8 @@ export interface DevelopmentHandle {
   celebrateMilestone(index: number): void;
   showCompletionScreen(): void;
   showFirstRunHint(step: number): void;
+  /** Moves the camera to the island's centre; the storage bar and build menu follow it. */
+  lookAtIsland(islandRole: 'home' | 'iron'): void;
   closeEverything(): void;
 }
 
@@ -31,7 +34,11 @@ declare global {
   }
 }
 
-export function installDevelopmentHooks(gameInterface: GameInterface, worldViewKind: 'real' | 'standIn'): void {
+export function installDevelopmentHooks(
+  gameInterface: GameInterface,
+  worldViewKind: 'real' | 'standIn',
+  focusCameraOn: (tile: TileCoordinate) => void,
+): void {
   const session = gameInterface.session;
   const { state, gameData, interaction } = session;
   const firstOf = <Item>(items: Item[]) => items[0];
@@ -45,12 +52,11 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
       interaction.select(selection);
       return selection !== null;
     },
-    inspectBuilding(buildingKind, islandRole = 'home') {
-      const building = firstOf(
-        Object.values(state.buildings).filter(
-          (candidate) => candidate.kind === buildingKind && state.islands[candidate.islandId]?.role === islandRole,
-        ),
+    inspectBuilding(buildingKind, islandRole = 'home', which = 'oldest') {
+      const candidates = Object.values(state.buildings).filter(
+        (candidate) => candidate.kind === buildingKind && state.islands[candidate.islandId]?.role === islandRole,
       );
+      const building = which === 'oldest' ? firstOf(candidates) : candidates[candidates.length - 1];
       interaction.select(building === undefined ? null : { kind: 'building', buildingId: building.id });
       return building !== undefined;
     },
@@ -71,6 +77,15 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
     },
     showCompletionScreen: () => gameInterface.celebration.showCompletionScreen(),
     showFirstRunHint: (step) => gameInterface.firstRunHints.show(step),
+    lookAtIsland: (islandRole) => {
+      const islandId = islandIdFor(islandRole);
+      const centre = state.islands[islandId]?.centreTile;
+      if (centre !== undefined) {
+        focusCameraOn(centre);
+      }
+      // The world view notices the new island within half a second; tell the interface at once.
+      interaction.focusIsland(islandId);
+    },
     closeEverything: () => {
       gameInterface.context.modals.close();
       gameInterface.context.toasts.clear();

@@ -6,3 +6,4 @@ export * from './buildingText';
 export * from './generalText';
 export * from './inspectionText';
 export * from './refusalMessages';
+export * from './explanationText';

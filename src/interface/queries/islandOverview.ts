@@ -2,7 +2,14 @@
 // is, what its storehouses hold and how many of its workers have homes and jobs.
 
 import type { GameData, ResourceKind } from '../../game-data';
-import { islandIdFor, islandStorageTotals, unlockedBuildingKinds, type GameState, type IslandId } from '../../simulation';
+import {
+  islandIdFor,
+  islandStorageTotals,
+  storehousesOnIsland,
+  unlockedBuildingKinds,
+  type GameState,
+  type IslandId,
+} from '../../simulation';
 import type { GameSession } from '../../session';
 
 /** The island the camera is over; the home island until the world view says otherwise. */
@@ -33,6 +40,8 @@ export function workerCountsOn(state: GameState, islandId: IslandId): WorkerCoun
 export interface StoredResource {
   readonly resource: ResourceKind;
   readonly amount: number;
+  /** Every storehouse on the island is full of it, so producers of it stop. */
+  readonly isFull: boolean;
 }
 
 /**
@@ -42,10 +51,22 @@ export interface StoredResource {
  */
 export function storageBarContents(state: GameState, data: GameData, islandId: IslandId): StoredResource[] {
   const totals = islandStorageTotals(state, data, islandId);
+  const capacity = islandCapacityPerResource(state, data, islandId);
   const producibleResources = producibleResourceKinds(state, data);
   return data.resourceKinds
-    .map((resource) => ({ resource, amount: Math.floor(totals[resource] ?? 0) }))
+    .map((resource) => {
+      const amount = Math.floor(totals[resource] ?? 0);
+      return { resource, amount, isFull: capacity > 0 && amount >= capacity };
+    })
     .filter(({ resource, amount }) => amount > 0 || producibleResources.has(resource));
+}
+
+/** How much of each resource the island's storehouses can hold together. */
+function islandCapacityPerResource(state: GameState, data: GameData, islandId: IslandId): number {
+  return storehousesOnIsland(state, data, islandId).reduce(
+    (total, storehouse) => total + data.buildings[storehouse.kind].storageCapacityPerResource,
+    0,
+  );
 }
 
 function producibleResourceKinds(state: GameState, data: GameData): Set<ResourceKind> {

@@ -13,7 +13,7 @@ export { islandStorageTotals, storehousesOnIsland } from './economy/islandStorag
 export { currentMilestone, unlockedBuildingKinds, isBuildingUnlocked } from './progression/unlocks';
 export { trainLinesStoppingAt, seaRoutesUsingHarbour, isTileUnderTrack } from './transport/transportQueries';
 export { trainCarPlacements, shipPlacement } from './transport/vehiclePlacement';
-export { trainRouteTiles } from './transport/trainRoute';
+export { trainRouteTiles, stopDistancesAlongRoute } from './transport/trainRoute';
 export type { MapHeading, RoutePlacement } from './transport/trainRoute';
 
 // Read-only questions the interface asks so it can explain the rules in the

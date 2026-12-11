@@ -1,6 +1,7 @@
 // Reads how the page was asked to start from its address:
 //   ?seed=1234           start (or continue) the world generated from seed 1234
-//   ?scenario=showcase   open the development showcase instead of a real game
+//   ?scenario=showcase   development builds only: open the 3D showcase world
+//                        under the interface instead of a real game (see main.ts)
 
 export type StartScenario = 'game' | 'showcase';
 

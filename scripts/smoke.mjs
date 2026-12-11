@@ -1,7 +1,9 @@
 // Smoke test: boots the game in a headless browser at landscape phone size,
 // opens the build menu, chooses a cottage, checks that a tap on a panel does
 // not reach the map, taps the map until the cottage is built, then checks
-// the inspection panel opened. Fails on any console error or uncaught page error.
+// the inspection panel opened and explains where the cottage's food comes from,
+// and that the demolish dialog keeps keyboard focus inside it and gives it
+// back when closed. Fails on any console error or uncaught page error.
 // Run with `npm run smoke`.
 
 import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
@@ -47,6 +49,11 @@ async function runSmokeTest() {
     steps.push('cottage built by tapping the map');
     await page.getByTestId('inspection-panel').waitFor({ state: 'visible', timeout: 5000 });
     steps.push('inspection panel opened for the new building');
+    const foodLine = await page.getByTestId('inspection-panel').getByText(/Fetches food from|within . tiles’ walk|No food at/).first().textContent();
+    steps.push(`cottage panel explains its food: "${foodLine.trim()}"`);
+
+    await checkDialogFocus(page);
+    steps.push('demolish dialog takes focus, keeps Tab inside, and returns focus when closed');
 
     await page.getByTestId('menu-button').click();
     await page.getByRole('button', { name: 'Back to the game' }).click();
@@ -72,6 +79,24 @@ async function runSmokeTest() {
   if (failures.length > 0 || errors.length > 0) {
     process.exitCode = 1;
   }
+}
+
+/** Opens the demolish confirmation with the keyboard and checks focus moves in, stays in, and comes back. */
+async function checkDialogFocus(page) {
+  const demolishButton = page.getByTestId('demolish');
+  await demolishButton.focus();
+  await page.keyboard.press('Enter');
+  await page.locator('.modal-card').waitFor({ state: 'visible' });
+  const isFocusInside = () => page.evaluate(() => document.querySelector('.modal-layer').contains(document.activeElement));
+  assert(await isFocusInside(), 'opening the dialog did not move focus into it');
+  for (let press = 0; press < 4; press += 1) {
+    await page.keyboard.press('Tab');
+    assert(await isFocusInside(), 'Tab moved focus out of the open dialog');
+  }
+  await page.keyboard.press('Escape');
+  await page.locator('.modal-card').waitFor({ state: 'detached' });
+  const isFocusBack = await page.evaluate(() => document.activeElement?.dataset.testid === 'demolish');
+  assert(isFocusBack, 'closing the dialog did not return focus to the Demolish button');
 }
 
 /** Taps a grid of points around the middle of the screen, where the camera starts over the home depot. */

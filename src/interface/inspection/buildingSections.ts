@@ -1,14 +1,15 @@
 // The sections a building's inspector is assembled from. Each shows one
-// aspect of a building and appears only on the kinds it applies to.
+// aspect of a building and appears only on the kinds it applies to. This
+// file holds production, workforce and transport links; residents, reach
+// and harbour cargo live in their own files.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
-import { trainLinesStoppingAt, type Building, type GameState } from '../../simulation';
+import { workersOnSite, type Building, type GameState } from '../../simulation';
 import { element, setAttributeIfChanged, setFraction, setTextIfChanged } from '../dom/elements';
 import { amountsAsList } from '../queries/affordability';
-import { buildingsServing, buildingsWithinCatchmentOf } from '../queries/catchment';
-import { buildingName } from '../queries/names';
-import { inspectionLabels, stallExplanations, workersAwayExplanation } from '../text';
+import { inspectionLabels, staffingText, stallExplanations } from '../text';
 import { inspectorSection, StatusLine } from './Inspector';
+import { explainEmptyPosts, explainFullStore } from './problemExplanations';
 
 export interface BuildingSection {
   readonly element: HTMLElement;
@@ -31,7 +32,7 @@ export class ProductionSection implements BuildingSection {
     this.element = inspectorSection(inspectionLabels.production, this.status.element, this.cycleBar, recipeLine, this.cycles);
   }
 
-  update(building: Building): void {
+  update(building: Building, state: GameState): void {
     const production = building.production;
     const recipe = this.data.buildings[building.kind].production;
     if (production === null || recipe === null) {
@@ -40,7 +41,14 @@ export class ProductionSection implements BuildingSection {
     if (production.stall === null) {
       this.status.set(inspectionLabels.producing, 'good');
     } else if (production.stall === 'noWorkersOnSite' && building.assignedWorkerIds.length > 0) {
-      this.status.set(workersAwayExplanation, 'normal');
+      // Assigned workers resting or travelling is part of every shift, not a fault.
+      this.status.set(staffingText.workersAway, 'normal');
+    } else if (production.stall === 'noWorkersOnSite') {
+      // With nobody assigned, why the posts are empty is the whole story, so it goes first.
+      const explanation = explainEmptyPosts(state, this.data, building);
+      this.status.set(explanation?.text ?? stallExplanations.noWorkersOnSite, 'warning');
+    } else if (production.stall === 'outputStorageFull') {
+      this.status.set(explainFullStore(state, this.data, building), 'warning');
     } else {
       this.status.set(stallExplanations[production.stall], 'warning');
     }
@@ -57,23 +65,36 @@ export class ProductionSection implements BuildingSection {
   }
 }
 
-/** How many of the building's worker posts are filled by workers on site right now. */
+/**
+ * The building's worker posts: who is at work, who has the job but is
+ * resting or travelling, which posts are empty and, if some workers have
+ * the job but posts are still empty, why. (With nobody assigned, the
+ * production section already says why.)
+ */
 export class WorkforceSection implements BuildingSection {
   readonly element: HTMLElement;
   private readonly pips = element('div', 'worker-pips');
   private readonly summary = element('p', 'inspector-footnote');
+  private readonly vacancy = new StatusLine();
 
   constructor(private readonly data: GameData) {
-    this.element = inspectorSection(inspectionLabels.workers, this.pips, this.summary);
+    this.element = inspectorSection(inspectionLabels.workers, this.pips, this.summary, this.vacancy.element);
   }
 
   update(building: Building, state: GameState): void {
     const posts = this.data.buildings[building.kind].workerPosts;
-    const present = building.assignedWorkerIds.filter(
-      (workerId) => state.workers[workerId]?.activity.kind === 'atWork',
-    ).length;
+    const present = workersOnSite(state, building).length;
     const assigned = building.assignedWorkerIds.length;
-    setTextIfChanged(this.summary, inspectionLabels.workersOnSite(present, posts, assigned));
+    setTextIfChanged(this.summary, staffingText.pipsLegend(present, assigned - present, posts - assigned));
+    this.updatePips(posts, present, assigned);
+    const explanation = assigned > 0 ? explainEmptyPosts(state, this.data, building) : null;
+    this.vacancy.element.hidden = explanation === null;
+    if (explanation !== null) {
+      this.vacancy.set(explanation.text, explanation.tone);
+    }
+  }
+
+  private updatePips(posts: number, present: number, assigned: number): void {
     const pipStates = Array.from({ length: posts }, (_, post) =>
       post < present ? 'present' : post < assigned ? 'away' : 'vacant',
     );
@@ -81,63 +102,6 @@ export class WorkforceSection implements BuildingSection {
     if (this.pips.dataset.key !== key) {
       this.pips.dataset.key = key;
       this.pips.replaceChildren(...pipStates.map((pipState) => element('span', `worker-pip is-${pipState}`)));
-    }
-  }
-}
-
-/** A cottage's residents and whether they are fed. */
-export class ResidentsSection implements BuildingSection {
-  readonly element: HTMLElement;
-  private readonly count = element('p', 'inspector-text');
-  private readonly status = new StatusLine();
-  private readonly help = element('p', 'inspector-footnote', inspectionLabels.hungryHelp);
-
-  constructor() {
-    this.element = inspectorSection(inspectionLabels.residents, this.count, this.status.element, this.help);
-  }
-
-  update(building: Building): void {
-    const housing = building.housing;
-    if (housing === null) {
-      return;
-    }
-    setTextIfChanged(this.count, inspectionLabels.residentCount(housing.residentWorkerIds.length));
-    if (housing.residentsAreFed) {
-      this.status.set(inspectionLabels.fed, 'good');
-    } else {
-      this.status.set(inspectionLabels.hungry, 'warning');
-    }
-    this.help.hidden = housing.residentsAreFed;
-  }
-}
-
-/**
- * For stations, depots and harbours: how many buildings they reach. For
- * producers: which of those collect from them, since output waits until something does.
- */
-export class CatchmentSection implements BuildingSection {
-  readonly element: HTMLElement;
-  private readonly status = new StatusLine();
-
-  constructor(private readonly data: GameData) {
-    this.element = inspectorSection(inspectionLabels.catchment, this.status.element);
-  }
-
-  update(building: Building, state: GameState): void {
-    const radius = this.data.buildings[building.kind].catchmentRadiusTiles;
-    if (radius !== null) {
-      this.status.set(inspectionLabels.servesBuildings(radius, buildingsWithinCatchmentOf(state, this.data, building).length));
-      return;
-    }
-    const collectors = buildingsServing(state, this.data, building).filter(
-      (server) =>
-        this.data.buildings[server.kind].isStorehouse || trainLinesStoppingAt(state, server.id).length > 0,
-    );
-    if (collectors.length === 0) {
-      this.status.set(inspectionLabels.notServed, 'warning');
-    } else {
-      const names = collectors.map((server) => buildingName(state, this.data, server.id)).join(', ');
-      this.status.set(inspectionLabels.servedBy(names));
     }
   }
 }

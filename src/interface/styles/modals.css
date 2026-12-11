@@ -116,3 +116,8 @@
   color: var(--ink);
   box-shadow: var(--button-shadow);
 }
+
+/* The card takes focus only so keyboard users start inside it; it is not a control, so no ring. */
+.modal-card:focus {
+  outline: none;
+}

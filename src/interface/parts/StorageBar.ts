@@ -5,7 +5,7 @@
 import type { ResourceKind } from '../../game-data';
 import { resourceIconUrl, workerIconUrl } from '../art';
 import { AnimatedCount } from '../dom/AnimatedCount';
-import { element, iconImage, setAttributeIfChanged, setTextIfChanged } from '../dom/elements';
+import { element, iconImage, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import { KeyedList, type KeyedRow } from '../dom/KeyedList';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
@@ -16,7 +16,7 @@ import {
   workerCountsOn,
   type StoredResource,
 } from '../queries/islandOverview';
-import { topBarText } from '../text';
+import { storageBarText, topBarText } from '../text';
 
 export class StorageBar implements LivePart {
   readonly element = element('div', 'panel storage-bar');
@@ -48,9 +48,24 @@ export class StorageBar implements LivePart {
 
   private createResourceChip(resource: ResourceKind): KeyedRow<StoredResource> {
     const count = new AnimatedCount();
-    const chip = element('div', 'resource-chip', iconImage(resourceIconUrl(resource), 'resource-chip__icon'), count.element);
-    chip.title = this.context.session.gameData.resources[resource].displayName;
-    return { element: chip, update: (stored) => count.set(stored.amount) };
+    const fullBadge = element('span', 'resource-chip__full', storageBarText.fullBadge);
+    const chip = element(
+      'div',
+      'resource-chip',
+      iconImage(resourceIconUrl(resource), 'resource-chip__icon'),
+      count.element,
+      fullBadge,
+    );
+    const name = this.context.session.gameData.resources[resource].displayName;
+    return {
+      element: chip,
+      update: (stored) => {
+        count.set(stored.amount);
+        chip.classList.toggle('is-full', stored.isFull);
+        setVisible(fullBadge, stored.isFull);
+        setAttributeIfChanged(chip, 'title', stored.isFull ? storageBarText.full(name) : name);
+      },
+    };
   }
 
   private createWorkerChip(): HTMLElement {

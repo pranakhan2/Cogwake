@@ -2,13 +2,20 @@
 // train is heading), the cargo and passengers aboard, and removing the line.
 
 import type { GameData } from '../../game-data';
-import type { BuildingId, GameState, TrainLine, TrainLineId } from '../../simulation';
+import {
+  currentMilestone,
+  stopDistancesAlongRoute,
+  type BuildingId,
+  type GameState,
+  type TrainLine,
+  type TrainLineId,
+} from '../../simulation';
 import { element, setTextIfChanged } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import { KeyedList } from '../dom/KeyedList';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName } from '../queries/names';
-import { confirmationText, inspectionLabels } from '../text';
+import { confirmationText, inspectionLabels, railwayText } from '../text';
 import { inspectorActions, inspectorSection, InspectorHeading, type Inspector } from './Inspector';
 import { StorageRows, type StorageRow } from './StorageRows';
 
@@ -26,6 +33,7 @@ export class TrainLineInspector implements Inspector {
   private readonly cargo: StorageRows;
   private readonly cargoTotal = element('p', 'inspector-footnote');
   private readonly passengers = element('p', 'inspector-text');
+  private readonly milestoneNote = element('p', 'inspector-footnote');
 
   constructor(
     private readonly context: InterfaceContext,
@@ -38,7 +46,7 @@ export class TrainLineInspector implements Inspector {
       'div',
       'inspector train-line-inspector',
       this.heading.element,
-      inspectorSection(inspectionLabels.stops, this.stops.container),
+      inspectorSection(inspectionLabels.stops, this.stops.container, this.milestoneNote),
       inspectorSection(inspectionLabels.cargoAboard, this.cargo.element, this.cargoTotal),
       inspectorSection(inspectionLabels.passengers, this.passengers),
     );
@@ -82,7 +90,21 @@ export class TrainLineInspector implements Inspector {
       this.passengers,
       inspectionLabels.passengerCount(train.passengerWorkerIds.length, gameData.vehicles.train.passengerCapacity),
     );
+    this.updateMilestoneNote(state);
     return true;
+  }
+
+  /** While the railway milestone waits for its first delivery, say that is all it needs. */
+  private updateMilestoneNote(state: GameState): void {
+    const milestone = currentMilestone(state, this.context.session.gameData);
+    const isWaitingForCargo =
+      milestone !== null &&
+      milestone.condition.kind === 'cargoDeliveredByTrain' &&
+      state.statistics.cargoUnitsDeliveredByTrain < milestone.condition.cargoUnits;
+    this.milestoneNote.hidden = !isWaitingForCargo;
+    if (milestone !== null && isWaitingForCargo) {
+      setTextIfChanged(this.milestoneNote, railwayText.milestoneWaitsForCargo(milestone.title));
+    }
   }
 
   private createStopRow(stationId: BuildingId) {
@@ -141,7 +163,7 @@ function stopTrainIsHeadingTo(state: GameState, line: TrainLine): BuildingId {
   if (train.stoppedAt !== null) {
     return train.stoppedAt.stationId;
   }
-  const stopDistances = distancesOfStopsAlongRoute(state, line);
+  const stopDistances = stopDistancesAlongRoute(state, line);
   const stopsInTravelOrder = line.stopStationIds.map((stationId, index) => ({ stationId, distance: stopDistances[index] ?? 0 }));
   if (train.travelDirection === 'towardsFirstStop') {
     stopsInTravelOrder.reverse();
@@ -152,16 +174,4 @@ function stopTrainIsHeadingTo(state: GameState, line: TrainLine): BuildingId {
       : distance < train.distanceAlongRouteTiles;
   const next = stopsInTravelOrder.find((stop) => isAhead(stop.distance)) ?? stopsInTravelOrder[stopsInTravelOrder.length - 1];
   return next?.stationId ?? line.stopStationIds[0] ?? '';
-}
-
-/** Each stop's distance from the first stop along the line's track, in tiles. */
-function distancesOfStopsAlongRoute(state: GameState, line: TrainLine): number[] {
-  const distances = [0];
-  let distance = 0;
-  for (const segmentId of line.trackSegmentIds) {
-    // Track takes edge steps only, so consecutive tiles are one tile apart.
-    distance += Math.max(0, (state.trackSegments[segmentId]?.tiles.length ?? 1) - 1);
-    distances.push(distance);
-  }
-  return distances;
 }

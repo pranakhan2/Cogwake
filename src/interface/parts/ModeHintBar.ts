@@ -7,8 +7,11 @@ import { button, element, iconImage, replaceChildrenIfChanged, setTextIfChanged,
 import { glyph } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
+import type { BuildingKind } from '../../game-data';
+import { payingIslandFor } from '../queries/affordability';
+import { islandName, viewedIslandId } from '../queries/islandOverview';
 import { buildingName } from '../queries/names';
-import { buildingPlacementHints, modeHintText } from '../text';
+import { buildingPlacementHints, modeHintText, placementText, railwayText } from '../text';
 
 interface HintContent {
   /** Identifies the picture, so it is only rebuilt when the mode changes. */
@@ -58,14 +61,14 @@ export class ModeHintBar implements LivePart {
           pictureKey: mode.buildingKind,
           picture: () => iconImage(buildingPictureUrl(mode.buildingKind), 'mode-hint-bar__image'),
           title: modeHintText.placing(gameData.buildings[mode.buildingKind].displayName),
-          hint: buildingPlacementHints[mode.buildingKind],
+          hint: joinSentences(buildingPlacementHints[mode.buildingKind], this.paymentNote(mode.buildingKind)),
         };
       case 'layingTrack':
         return {
           pictureKey: 'track',
           picture: () => glyph('track'),
           title: `${modeHintText.layingTrack} · ${buildingName(state, gameData, mode.fromStationId)}`,
-          hint: modeHintText.layingTrackHint,
+          hint: joinSentences(modeHintText.layingTrackHint, this.hasAnyTrainLine() ? '' : railwayText.shortLineIsFine),
         };
       case 'chartingSeaRoute':
         return {
@@ -76,4 +79,26 @@ export class ModeHintBar implements LivePart {
         };
     }
   }
+
+  /** Who pays, where that is not simply "this island's stores". */
+  private paymentNote(kind: BuildingKind): string {
+    const { session } = this.context;
+    const islandId = viewedIslandId(session);
+    if (kind === 'harbour') {
+      const payingIslandId = payingIslandFor(session.state, session.gameData, kind, islandId);
+      return payingIslandId === null
+        ? placementText.harbourPaymentUnknown
+        : placementText.harbourPayment(islandName(session.state, payingIslandId));
+    }
+    const isHomeIsland = session.state.islands[islandId]?.role === 'home';
+    return isHomeIsland ? '' : placementText.remoteIsland(islandName(session.state, islandId));
+  }
+
+  private hasAnyTrainLine(): boolean {
+    return Object.keys(this.context.session.state.trainLines).length > 0;
+  }
+}
+
+function joinSentences(...sentences: string[]): string {
+  return sentences.filter((sentence) => sentence !== '').join(' ');
 }

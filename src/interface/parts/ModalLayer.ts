@@ -1,6 +1,8 @@
 // Shows one modal card at a time over a dimmed backdrop that blocks the map:
 // confirmations, the game menu and the completion screen. Escape or a tap
 // on the backdrop closes a modal that allows it (see GameInterface for Escape).
+// While a card is open, keyboard focus moves into it and Tab stays inside;
+// when it closes, focus returns to where it was.
 
 import { button, element, type Child } from '../dom/elements';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
@@ -21,9 +23,14 @@ export interface ModalContent {
   readonly onDismiss: (() => void) | null;
 }
 
+const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+let nextTitleNumber = 1;
+
 export class ModalLayer {
   readonly element = element('div', 'modal-layer');
   private currentDismiss: (() => void) | null = null;
+  private focusBeforeOpening: HTMLElement | null = null;
 
   constructor() {
     this.element.hidden = true;
@@ -31,6 +38,11 @@ export class ModalLayer {
     this.element.addEventListener('click', (event) => {
       if (event.target === this.element) {
         this.dismiss();
+      }
+    });
+    this.element.addEventListener('keydown', (event) => {
+      if (event.key === 'Tab') {
+        this.keepFocusInside(event);
       }
     });
   }
@@ -45,15 +57,23 @@ export class ModalLayer {
     const card = element('div', `modal-card ${content.className}`, ...content.children);
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
+    labelCardByItsTitle(card);
+    // The card itself takes focus, not its first button, so a quick Enter cannot confirm by accident.
+    card.tabIndex = -1;
+    if (this.element.hidden) {
+      this.focusBeforeOpening = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    }
     this.element.replaceChildren(card);
     this.currentDismiss = content.onDismiss;
     this.element.hidden = false;
+    card.focus({ preventScroll: true });
   }
 
   close(): void {
     this.element.hidden = true;
     this.element.replaceChildren();
     this.currentDismiss = null;
+    this.returnFocus();
   }
 
   /** Asks a yes-or-no question; resolves true if the player confirms. */
@@ -88,4 +108,44 @@ export class ModalLayer {
       dismiss();
     }
   }
+
+  /** Tab from the last control wraps to the first, and Shift+Tab from the first wraps to the last. */
+  private keepFocusInside(event: KeyboardEvent): void {
+    const focusable = [...this.element.querySelectorAll<HTMLElement>(focusableSelector)].filter(
+      (candidate) => !candidate.hidden && candidate.offsetParent !== null,
+    );
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (first === undefined || last === undefined) {
+      event.preventDefault();
+      return;
+    }
+    const active = document.activeElement;
+    const isOutsideControls = !focusable.some((candidate) => candidate === active);
+    if (event.shiftKey && (active === first || isOutsideControls)) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || isOutsideControls)) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  private returnFocus(): void {
+    const previous = this.focusBeforeOpening;
+    this.focusBeforeOpening = null;
+    if (previous !== null && previous.isConnected) {
+      previous.focus({ preventScroll: true });
+    }
+  }
+}
+
+/** Gives the dialog its heading as its accessible name. */
+function labelCardByItsTitle(card: HTMLElement): void {
+  const title = card.querySelector('h1, h2');
+  if (title === null) {
+    return;
+  }
+  title.id = title.id === '' ? `modal-title-${nextTitleNumber++}` : title.id;
+  card.setAttribute('aria-labelledby', title.id);
 }

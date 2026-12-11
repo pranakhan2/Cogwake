@@ -67,7 +67,7 @@ export const buildMenuText = {
 export const modeHintText = {
   placing: (buildingName: string) => `Placing a ${buildingName.toLowerCase()}`,
   layingTrack: 'Laying track',
-  layingTrackHint: 'Tap another station on this island to run a line to it.',
+  layingTrackHint: 'Tap another station on this island to run a line to it. Track goes around buildings, never over them.',
   chartingSeaRoute: 'Charting a sea route',
   chartingSeaRouteHint: 'Tap a harbour on another island to send a ship there.',
   cancel: 'Cancel',
@@ -76,7 +76,7 @@ export const modeHintText = {
 export const successText = {
   built: (buildingName: string) => `${buildingName} built`,
   trainLineLaid: 'Track laid. A train is on its way.',
-  seaRouteOpened: 'Sea route opened. Choose what the ship carries.',
+  seaRouteOpened: 'Sea route opened. Now choose what the ship carries, or it sails empty.',
   demolished: 'Demolished. Its materials went back into store.',
   trainLineRemoved: 'Train line removed.',
   seaRouteRemoved: 'Sea route removed.',
@@ -94,7 +94,7 @@ export interface FirstRunHint {
 export const firstRunHints: readonly FirstRunHint[] = [
   {
     title: 'Welcome to Cogwake',
-    body: 'Your goal is always shown here. First: bring 20 wood into the depot.',
+    body: 'Your current goal is always shown here, with how far along you are.',
     button: 'Next',
     pointsAt: 'milestone',
   },
@@ -106,7 +106,7 @@ export const firstRunHints: readonly FirstRunHint[] = [
   },
   {
     title: 'Start with timber',
-    body: 'Open Build and place a lumber camp beside the forest, close to the depot. A cottage nearby gives it workers.',
+    body: 'Open Build and place a lumber camp beside the forest, close enough to the depot that it collects the wood. A cottage within a short walk gives it workers.',
     button: 'Got it',
     pointsAt: 'buildButton',
   },

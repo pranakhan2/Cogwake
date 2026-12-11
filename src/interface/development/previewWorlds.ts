@@ -76,6 +76,7 @@ function buildEstablishedWorld(simulation: Simulation): void {
     placeNear(simulation, 'ironMine', ironId, ironCentre);
     placeNear(simulation, 'cottage', ironId, ironCentre);
   }
+  addThingsAPlayerMightGetWrong(simulation, homeId);
 
   const secondsPerTick = 1 / simulation.gameData.simulation.ticksPerSecond;
   for (let tick = 0; tick < ticksToSettleTheEstablishedWorld; tick += 1) {
@@ -83,27 +84,66 @@ function buildEstablishedWorld(simulation: Simulation): void {
   }
 }
 
+/**
+ * Situations the interface must explain: a cottage too far from any job or
+ * food, a farm nobody can reach whose goods nothing collects, and a station
+ * beside it that no train line calls at.
+ */
+function addThingsAPlayerMightGetWrong(simulation: Simulation, homeId: IslandId): void {
+  placeFarFromEverything(simulation, 'cottage', homeId);
+  const remoteFarm = placeFarFromEverything(simulation, 'farm', homeId);
+  const farmTile = remoteFarm === null ? null : simulation.state.buildings[remoteFarm]?.tile;
+  if (farmTile !== undefined && farmTile !== null) {
+    placeNear(simulation, 'station', homeId, farmTile);
+  }
+}
+
+/** Places the building on the valid tile farthest from every existing building on the island. */
+function placeFarFromEverything(simulation: Simulation, kind: BuildingKind, islandId: IslandId): string | null {
+  const { state, gameData } = simulation;
+  const others = Object.values(state.buildings).filter((building) => building.islandId === islandId);
+  const distanceToNearest = (tile: TileCoordinate) =>
+    Math.min(...others.map((other) => Math.max(Math.abs(other.tile.column - tile.column), Math.abs(other.tile.row - tile.row))));
+  let best: TileCoordinate | null = null;
+  let bestDistance = -1;
+  forEachTileOnIsland(state, islandId, (tile) => {
+    const distance = distanceToNearest(tile);
+    if (distance > bestDistance && findPlacementRefusal(state, gameData, kind, tile) === null) {
+      best = tile;
+      bestDistance = distance;
+    }
+  });
+  return best === null ? null : placeAt(simulation, kind, best);
+}
+
+function forEachTileOnIsland(state: GameState, islandId: IslandId, visit: (tile: TileCoordinate) => void): void {
+  for (let row = 0; row < state.map.heightTiles; row += 1) {
+    for (let column = 0; column < state.map.widthTiles; column += 1) {
+      if (state.map.tiles[row * state.map.widthTiles + column]?.islandId === islandId) {
+        visit({ column, row });
+      }
+    }
+  }
+}
+
+function placeAt(simulation: Simulation, kind: BuildingKind, tile: TileCoordinate): string | null {
+  const result = simulation.submit({ kind: 'placeBuilding', buildingKind: kind, tile });
+  return result.succeeded ? result.createdId : null;
+}
+
 /** Places the building on the valid tile nearest `near` and returns its id, or null if nowhere fits. */
 function placeNear(simulation: Simulation, kind: BuildingKind, islandId: IslandId, near: TileCoordinate): string | null {
   const { state, gameData } = simulation;
   let best: TileCoordinate | null = null;
   let bestDistance = Infinity;
-  for (let row = 0; row < state.map.heightTiles; row += 1) {
-    for (let column = 0; column < state.map.widthTiles; column += 1) {
-      const tile = { column, row };
-      const distance = Math.hypot(column - near.column, row - near.row);
-      const isOnIsland = state.map.tiles[row * state.map.widthTiles + column]?.islandId === islandId;
-      if (distance < bestDistance && isOnIsland && findPlacementRefusal(state, gameData, kind, tile) === null) {
-        best = tile;
-        bestDistance = distance;
-      }
+  forEachTileOnIsland(state, islandId, (tile) => {
+    const distance = Math.hypot(tile.column - near.column, tile.row - near.row);
+    if (distance < bestDistance && findPlacementRefusal(state, gameData, kind, tile) === null) {
+      best = tile;
+      bestDistance = distance;
     }
-  }
-  if (best === null) {
-    return null;
-  }
-  const result = simulation.submit({ kind: 'placeBuilding', buildingKind: kind, tile: best });
-  return result.succeeded ? result.createdId : null;
+  });
+  return best === null ? null : placeAt(simulation, kind, best);
 }
 
 function firstBuildingOfKind(state: GameState, kind: BuildingKind): Building {

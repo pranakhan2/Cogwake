@@ -4,13 +4,10 @@
 import type { ProductionStall } from '../../simulation';
 
 export const stallExplanations: Readonly<Record<ProductionStall, string>> = {
-  noWorkersOnSite: 'Waiting for workers. Build cottages nearby, or a station so workers can come by train.',
+  noWorkersOnSite: 'No workers have this job yet.',
   missingInputs: 'Waiting for materials to be delivered.',
-  outputStorageFull: 'Its store is full. Goods need collecting: put a depot or a served station within reach.',
+  outputStorageFull: 'Its store is full. Goods need collecting before work goes on.',
 };
-
-/** Shown instead of the noWorkersOnSite explanation when workers have the job but are resting or travelling. */
-export const workersAwayExplanation = 'Its workers are resting or on their way. Work resumes when they arrive.';
 
 export const workerActivityText = {
   restingAtHome: 'Resting at home',
@@ -32,22 +29,16 @@ export const inspectionLabels = {
   pantry: 'Pantry',
   emptyStorage: 'Nothing stored yet.',
   workers: 'Workers',
-  workersOnSite: (present: number, posts: number, assigned: number) =>
-    `${present} on site of ${posts} posts · ${assigned} assigned`,
   production: 'Production',
   producing: 'Working normally.',
   recipe: (inputs: string, outputs: string) => (inputs === '' ? `Makes ${outputs} a batch` : `${inputs} → ${outputs}`),
   cyclesCompleted: (cycles: number) => (cycles === 1 ? '1 batch made so far' : `${cycles} batches made so far`),
   residents: 'Residents',
   residentCount: (count: number) => (count === 1 ? '1 worker lives here' : `${count} workers live here`),
-  fed: 'Fed and working at full speed',
-  hungry: 'Hungry: working at half speed until food arrives',
-  hungryHelp: 'Cottages fetch food from a depot, harbour or station within walking distance.',
   catchment: 'Reach',
   servesBuildings: (radiusTiles: number, servedCount: number) =>
     `Serves ${servedCount === 1 ? '1 building' : `${servedCount} buildings`} within ${radiusTiles} tiles.`,
   servedBy: (names: string) => `Served by ${names}.`,
-  notServed: 'Nothing collects from here yet. Build a depot or station within reach.',
   trainLines: 'Train lines',
   trainLineName: (stopCount: number) => `Train line · ${stopCount} stops`,
   noTrainLine: 'No train stops here yet.',
@@ -72,7 +63,8 @@ export const inspectionLabels = {
   shipStatusDocked: (harbourName: string) => `Docked at ${harbourName}`,
   holdLoad: (units: number, capacity: number) => `${units} of ${capacity} in the hold`,
   manifest: 'What the ship carries',
-  manifestHelp: 'Tap a good to load it when the ship leaves that harbour.',
+  shipCargo: 'Ship cargo',
+  food: 'Food',
   manifestDirection: (fromName: string, toName: string) => `${fromName} → ${toName}`,
   home: 'Home',
   job: 'Job',

@@ -6,8 +6,9 @@ import { workerIconUrl } from '../art';
 import { element, iconImage, setTextIfChanged } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName } from '../queries/names';
+import { whyWorkerHasNoJob } from '../queries/staffing';
 import { describeWorkerActivity } from '../queries/workerActivity';
-import { inspectionLabels } from '../text';
+import { foodText, inspectionLabels, staffingText, workSpeedWords } from '../text';
 import { inspectorSection, InspectorHeading, StatusLine, type Inspector } from './Inspector';
 
 export class WorkerInspector implements Inspector {
@@ -17,6 +18,7 @@ export class WorkerInspector implements Inspector {
   private readonly homeLink: HTMLButtonElement;
   private readonly jobLink: HTMLButtonElement;
   private readonly unemployedNote = element('p', 'inspector-text', inspectionLabels.unemployed);
+  private readonly joblessReason = new StatusLine();
   private readonly hunger = new StatusLine();
   private homeId: BuildingId | null = null;
   private workplaceId: BuildingId | null = null;
@@ -32,7 +34,7 @@ export class WorkerInspector implements Inspector {
       'inspector worker-inspector',
       this.heading.element,
       inspectorSection(inspectionLabels.home, this.homeLink, this.hunger.element),
-      inspectorSection(inspectionLabels.job, this.jobLink, this.unemployedNote),
+      inspectorSection(inspectionLabels.job, this.jobLink, this.unemployedNote, this.joblessReason.element),
     );
   }
 
@@ -47,9 +49,23 @@ export class WorkerInspector implements Inspector {
     this.heading.set(inspectionLabels.workerTitle, describeWorkerActivity(worker));
     setTextIfChanged(this.homeLink, buildingName(state, gameData, worker.homeId));
     const isFed = state.buildings[worker.homeId]?.housing?.residentsAreFed ?? false;
-    this.hunger.set(isFed ? inspectionLabels.fed : inspectionLabels.hungry, isFed ? 'good' : 'warning');
+    if (isFed) {
+      this.hunger.set(foodText.fed, 'good');
+    } else {
+      this.hunger.set(foodText.hungry(workSpeedWords(gameData.workers.hungryWorkSpeedFactor)), 'warning');
+    }
     this.jobLink.hidden = worker.workplaceId === null;
     this.unemployedNote.hidden = worker.workplaceId !== null;
+    const joblessReason = whyWorkerHasNoJob(state, gameData, worker);
+    this.joblessReason.element.hidden = joblessReason === null;
+    if (joblessReason !== null) {
+      this.joblessReason.set(
+        joblessReason === 'noneWithinReach'
+          ? staffingText.workerNoReachableJob(gameData.workers.walkingRangeTiles)
+          : staffingText.workerNoFreePosts,
+        'warning',
+      );
+    }
     if (worker.workplaceId !== null) {
       setTextIfChanged(this.jobLink, buildingName(state, gameData, worker.workplaceId));
     }
