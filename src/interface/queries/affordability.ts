@@ -1,53 +1,53 @@
-// Whether the island being viewed can pay for a building, and what it lacks.
-//
-// Mirrors the simulation's construction payment rule (GAME_DESIGN section 13):
-// a building is paid from its own island's storehouses, except a harbour,
-// which any one island may pay for. The simulation's own check runs again
-// when the building is placed, so a mismatch here could only mislabel a card.
+// Whether a building can be paid for, and what is missing, using the
+// simulation's own payment rule (findConstructionPayer): a building is paid
+// from its own island's storehouses, except a harbour, which any one island
+// may pay for. The shortfall is the one the simulation would report.
 
 import type { BuildingKind, GameData, ResourceAmounts, ResourceKind } from '../../game-data';
-import { islandStorageTotals, type GameState, type IslandId } from '../../simulation';
+import { findConstructionPayer, type GameState, type IslandId } from '../../simulation';
+import { joinAsSentence } from './names';
 
 export interface MissingResource {
   readonly resource: ResourceKind;
   readonly amount: number;
 }
 
-/** Empty when the building is affordable; otherwise what the viewed island still needs. */
+/** Empty when the building is affordable for that island; otherwise what is still needed. */
 export function missingForConstruction(
   state: GameState,
   data: GameData,
   buildingKind: BuildingKind,
   islandId: IslandId,
 ): MissingResource[] {
-  const cost = data.buildings[buildingKind].constructionCost;
-  if (buildingKind === 'harbour' && Object.keys(state.islands).some((anyIsland) => canCover(state, data, anyIsland, cost))) {
-    return [];
-  }
-  return shortfall(islandStorageTotals(state, data, islandId), cost, data);
+  const payer = findConstructionPayer(state, data, buildingKind, islandId);
+  return payer.canPay ? [] : amountsAsList(payer.shortfall, data);
 }
 
-function canCover(state: GameState, data: GameData, islandId: IslandId, cost: ResourceAmounts): boolean {
-  return shortfall(islandStorageTotals(state, data, islandId), cost, data).length === 0;
-}
-
-function shortfall(available: ResourceAmounts, cost: ResourceAmounts, data: GameData): MissingResource[] {
-  return data.resourceKinds
-    .map((resource) => ({ resource, amount: Math.ceil((cost[resource] ?? 0) - (available[resource] ?? 0)) }))
-    .filter((missing) => missing.amount > 0);
+/** The island that would pay for the building, or null if none can yet. */
+export function payingIslandFor(
+  state: GameState,
+  data: GameData,
+  buildingKind: BuildingKind,
+  islandId: IslandId,
+): IslandId | null {
+  const payer = findConstructionPayer(state, data, buildingKind, islandId);
+  return payer.canPay ? payer.payingIslandId : null;
 }
 
 /** "12 wood and 5 stone", for refusal toasts and greyed-out build cards. */
 export function describeAmounts(amounts: readonly MissingResource[], data: GameData): string {
-  const parts = amounts.map(({ resource, amount }) => `${amount} ${data.resources[resource].displayName.toLowerCase()}`);
-  if (parts.length <= 1) {
-    return parts.join('');
-  }
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+  return joinAsSentence(
+    amounts.map(({ resource, amount }) => `${amount} ${data.resources[resource].displayName.toLowerCase()}`),
+  );
 }
 
 export function amountsAsList(amounts: ResourceAmounts, data: GameData): MissingResource[] {
   return data.resourceKinds
     .map((resource) => ({ resource, amount: Math.ceil(amounts[resource] ?? 0) }))
     .filter((entry) => entry.amount > 0);
+}
+
+/** "wood, food and stone", lower case, for sentences about goods. */
+export function describeResources(resources: readonly ResourceKind[], data: GameData): string {
+  return joinAsSentence(resources.map((resource) => data.resources[resource].displayName.toLowerCase()));
 }

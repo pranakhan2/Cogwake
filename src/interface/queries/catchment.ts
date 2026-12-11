@@ -1,31 +1,37 @@
-// Catchment as the inspection panel describes it: which buildings a station,
-// depot or harbour reaches, and which ones reach a given building. Uses the
-// same rule as the simulation: same island, Chebyshev distance within the
-// server's catchment radius.
+// Catchment as the inspection panel describes it, answered with the
+// simulation's own rules: which buildings a station, depot or harbour
+// reaches, and what collects a producer's goods.
 
 import type { GameData } from '../../game-data';
-import { chebyshevDistanceTiles, type Building, type GameState } from '../../simulation';
+import {
+  buildingsServing,
+  isStationWithTrainService,
+  type Building,
+  type GameState,
+} from '../../simulation';
 
+/** The buildings whose goods `server` (a station, depot or harbour) can collect or supply. */
 export function buildingsWithinCatchmentOf(state: GameState, data: GameData, server: Building): Building[] {
-  const radius = data.buildings[server.kind].catchmentRadiusTiles;
-  if (radius === null) {
+  if (data.buildings[server.kind].catchmentRadiusTiles === null) {
     return [];
   }
-  return Object.values(state.buildings).filter(
-    (other) =>
-      other.id !== server.id &&
-      other.islandId === server.islandId &&
-      chebyshevDistanceTiles(other.tile, server.tile) <= radius,
+  return Object.values(state.buildings).filter((other) =>
+    buildingsServing(state, data, other).some((serving) => serving.id === server.id),
   );
 }
 
-/** Stations, depots and harbours whose catchment covers `served`, nearest first. */
-export function buildingsServing(state: GameState, data: GameData, served: Building): Building[] {
-  const distanceTo = (server: Building) => chebyshevDistanceTiles(server.tile, served.tile);
-  return Object.values(state.buildings)
-    .filter((server) => {
-      const radius = data.buildings[server.kind].catchmentRadiusTiles;
-      return server.id !== served.id && radius !== null && server.islandId === served.islandId && distanceTo(server) <= radius;
-    })
-    .sort((first, second) => distanceTo(first) - distanceTo(second));
+/**
+ * What takes a producer's finished goods away, nearest first: storehouses in
+ * reach, and stations in reach that a train calls at. A station no line
+ * stops at collects nothing.
+ */
+export function collectorsOf(state: GameState, data: GameData, producer: Building): Building[] {
+  return buildingsServing(state, data, producer).filter(
+    (server) => data.buildings[server.kind].isStorehouse || isStationWithTrainService(state, server),
+  );
+}
+
+/** Stations whose catchment covers the building, nearest first. */
+export function stationsServing(state: GameState, data: GameData, building: Building): Building[] {
+  return buildingsServing(state, data, building).filter((server) => server.kind === 'station');
 }
