@@ -63,4 +63,9 @@ export interface Worker {
    * at the blend of the two by the Simulation's `tickProgress`.
    */
   previousPosition: WorldPosition;
+  /**
+   * True while a newly arrived settler walks from where they landed to their
+   * new home; absent once they have got there (and for every other worker).
+   */
+  isSettlingIn?: boolean;
 }

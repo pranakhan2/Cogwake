@@ -24,6 +24,6 @@ export interface ConstructionSettings {
 
 export const constructionSettings: ConstructionSettings = {
   mostBuildersPerSite: 3,
-  standingCrewWorkPerSecond: 0.5,
+  standingCrewWorkPerSecond: 1,
   pioneerCrewWorkPerSecond: 3,
 };

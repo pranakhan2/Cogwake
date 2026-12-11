@@ -2,23 +2,23 @@
 // The model's materials are shared with every finished building of its
 // kind, so a site draws with its own copies, cut away above a moving
 // clipping plane. Where the plane slices through a wall the inside of the
-// model would show as a hollow; the copies paint those inner faces a flat
-// fresh-timber colour instead, so every cut reads as a solid course of new
-// work. A site's windows and furnaces are not lit yet. When the building is
+// model would show as a hollow; the copies paint those inner faces the
+// colour of fresh timber (still lit and shaded like any surface), so every
+// cut reads as a solid course of new work. A site's windows and furnaces are not lit yet. When the building is
 // finished, the model gets its shared materials back.
 
 import { Color, DoubleSide, InstancedMesh, Mesh, MeshStandardMaterial, Plane, Vector3, type Material, type Object3D } from 'three';
 import { palette } from '../../models/materials';
 
 /** The colour of freshly cut work seen through the open top of a half-built wall. */
-const cutFaceColour = palette.timberLight.clone().multiplyScalar(0.62);
+const cutFaceColour = palette.timberLight.clone().multiplyScalar(0.85);
 /** Unlit windows read as dark glass. */
 const unlitGlassColour = new Color('#3d4650');
 
 const cutFaceFragmentCode = /* glsl */ `
-#include <opaque_fragment>
+#include <color_fragment>
 if (!gl_FrontFacing) {
-  gl_FragColor.rgb = cutFaceColour;
+  diffuseColor.rgb = cutFaceColour;
 }
 `;
 
@@ -86,7 +86,7 @@ function paintCutFaces(material: MeshStandardMaterial): void {
     shader.uniforms['cutFaceColour'] = { value: cutFaceColour };
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 cutFaceColour;')
-      .replace('#include <opaque_fragment>', cutFaceFragmentCode);
+      .replace('#include <color_fragment>', cutFaceFragmentCode);
   };
   // Every site's copies of every material compile to one shared program per kind of material.
   material.customProgramCacheKey = () => 'construction site cut faces';

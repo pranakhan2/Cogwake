@@ -105,6 +105,7 @@ describe('Simulation commands', () => {
 describe('Simulation system order', () => {
   it('runs every system once per tick in the documented order', () => {
     expect(simulationSystemsInOrder.map((system) => system.name)).toEqual([
+      'welcomeSettlers',
       'assignJobs',
       'advanceCommuting',
       'advanceConstruction',

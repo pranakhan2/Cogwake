@@ -104,7 +104,10 @@ function arrive(commute: CommuteContext, worker: Worker, journey: Journey): void
   if (journey.purpose === 'toWork') {
     worker.activity = { kind: 'atWork', shiftSecondsRemaining: commute.data.workers.shiftLengthSeconds };
   } else {
-    worker.activity = { kind: 'atHome', restSecondsRemaining: commute.data.workers.restLengthSeconds };
+    // A settler who has just arrived is fresh from the journey and ready to start work.
+    const restSeconds = worker.isSettlingIn === true ? 0 : commute.data.workers.restLengthSeconds;
+    delete worker.isSettlingIn;
+    worker.activity = { kind: 'atHome', restSecondsRemaining: restSeconds };
   }
 }
 

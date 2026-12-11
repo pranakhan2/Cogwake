@@ -10,10 +10,9 @@
 import { Group, type Object3D } from 'three';
 import type { BuildingKind } from '../../game-data';
 import type { Building, GameState, TileCoordinate, TileMap } from '../../simulation';
-import { edgeNeighboursOf, tileAt } from '../../simulation';
+import { constructionProgress, edgeNeighboursOf, tileAt } from '../../simulation';
 import { createBuildingModel, type GameModel } from '../models';
 import { ConstructionSite } from './construction/ConstructionSite';
-import { constructionFractionOf } from './construction/constructionTimeline';
 import { ProgressRings } from './construction/ProgressRings';
 import { yawFacing } from './MotionSmoother';
 import { DustPuffs } from './DustPuffs';
@@ -23,6 +22,8 @@ import { markSelectable, synchroniseViews, disposeAll, type EntityView } from '.
 
 /** The footprint corners sampled to sit a building on sloping ground. */
 const footprintHalfWidthTiles = 0.4;
+/** A construction site's earth is levelled to the highest ground under it, but never raised more than this. */
+const highestLevelledGroundTiles = 0.08;
 
 interface BuildingView extends EntityView {
   readonly model: GameModel;
@@ -72,7 +73,7 @@ export class BuildingViews {
       const building = state.buildings[buildingId];
       if (building !== undefined && view.site === null && building.construction !== null) {
         // Only the development preview starts building work again on a finished building.
-        view.site = new ConstructionSite(view.model, constructionFractionOf(building), true);
+        view.site = this.createSite(building, view.model, view.restingHeight, true);
       }
       if (building !== undefined && view.site !== null) {
         this.advanceSite(building, view, view.site, deltaSeconds);
@@ -91,6 +92,15 @@ export class BuildingViews {
   /** The model standing for a building, or null if there is none (yet). */
   modelObjectOf(buildingId: string): Object3D | null {
     return this.views.get(buildingId)?.object ?? null;
+  }
+
+  /**
+   * How high above a building's base anything floating over it must stay to
+   * clear its progress ring; 0 for a building that has none.
+   */
+  progressRingTopOf(buildingId: string): number {
+    const site = this.views.get(buildingId)?.site ?? null;
+    return site === null ? 0 : site.ringHeight + this.progressRings.diameterTiles;
   }
 
   /** The construction site of a building still being built, or null. */
@@ -112,7 +122,7 @@ export class BuildingViews {
     const { x, z } = model.object.position;
     const raiseDust = () => this.dust.burstAt(x, restingHeight, z);
     const isUnderConstruction = building.construction !== null;
-    const site = isUnderConstruction ? new ConstructionSite(model, constructionFractionOf(building), this.hasLoadedWorld) : null;
+    const site = isUnderConstruction ? this.createSite(building, model, restingHeight, this.hasLoadedWorld) : null;
     if (this.hasLoadedWorld && isUnderConstruction) {
       raiseDust();
     }
@@ -132,12 +142,21 @@ export class BuildingViews {
     return view;
   }
 
+  private createSite(building: Building, model: GameModel, restingHeight: number, isNewlyPlaced: boolean): ConstructionSite {
+    const { column, row } = building.tile;
+    const highestGround = Math.max(...this.groundHeightsUnderFootprint(column, row));
+    const levelHeight = Math.min(Math.max(highestGround - restingHeight, 0), highestLevelledGroundTiles);
+    // A harbour's front is its quay, out over the water; its builders work from the land behind.
+    const worksFromBehind = building.kind === 'harbour';
+    return new ConstructionSite(model, constructionProgress(building), levelHeight, isNewlyPlaced, worksFromBehind);
+  }
+
   /** Moves the site on; once the work is done, takes the scaffolding down and settles the finished building. */
   private advanceSite(building: Building, view: BuildingView, site: ConstructionSite, deltaSeconds: number): void {
     if (building.construction === null) {
       site.beginCompletion();
     }
-    site.update(constructionFractionOf(building), deltaSeconds);
+    site.update(constructionProgress(building), deltaSeconds);
     const { x, y, z } = view.model.object.position;
     this.progressRings.add(x, y + site.ringHeight, z, site.progress, site.ringOpacity);
     if (site.isFinished) {
@@ -161,11 +180,14 @@ export class BuildingViews {
 
   /** Buildings settle into a slope rather than float above its low side. */
   private lowestGroundUnderFootprint(column: number, row: number): number {
+    return Math.max(Math.min(...this.groundHeightsUnderFootprint(column, row)), 0);
+  }
+
+  private groundHeightsUnderFootprint(column: number, row: number): number[] {
     const reach = footprintHalfWidthTiles;
-    const heights = [[0, 0], [-reach, -reach], [reach, -reach], [-reach, reach], [reach, reach]].map(([offsetX, offsetZ]) =>
+    return [[0, 0], [-reach, -reach], [reach, -reach], [-reach, reach], [reach, reach]].map(([offsetX, offsetZ]) =>
       this.groundHeightAt(column + (offsetX ?? 0), row + (offsetZ ?? 0)),
     );
-    return Math.max(Math.min(...heights), 0);
   }
 }
 

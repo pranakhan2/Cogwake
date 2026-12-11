@@ -1,0 +1,176 @@
+// Settlement system: people come to an island over time. A finished cottage
+// starts empty; settlers arrive one at a time while the island has
+//
+// - a spare bed in a finished cottage,
+// - work waiting for hands: free posts and room on building crews beyond
+//   the island's jobless workers, and
+// - food within walking range of that bed (in a depot, harbour or station,
+//   or the cottage's own pantry).
+//
+// The time between settlers runs from secondsBetweenSettlers down to
+// secondsBetweenSettlersWhenWellFed as the share of residents who are fed
+// rises. While anything holds settlers back the island's progress towards
+// its next settler pauses (it is kept, not lost).
+//
+// A settler lands at the island's harbour if it has one, otherwise at a
+// storehouse, takes the bed (so no one else is promised it) and walks home.
+//
+// One exception keeps an island from being stuck: where nobody lives at all,
+// a finished farm with free posts counts as food in reach, for the first
+// farmhands bring their own rations. Every other way out of hunger needs
+// people (to farm) or a ship (to bring food), and both are there.
+
+import type { GameData } from '../../game-data';
+import type { Building } from '../economy/buildingState';
+import { isComplete } from '../economy/constructionSites';
+import { amountOf } from '../economy/resourceAmounts';
+import type { IslandId } from '../entityIds';
+import type { GameState } from '../GameState';
+import { secondsPerTick } from '../SimulationSystem';
+import { siteNeedsBuilders } from './buildingCrews';
+import { isFoodSource } from './foodSystem';
+import { spareBedsIn, takeInResident } from './housing';
+import { hasVacancy } from './jobAssignmentSystem';
+import { JourneyPlanner } from './journeyPlanner';
+import { walkingDistanceTo, walkingReachFrom } from './walkingPaths';
+
+/** Absorbs floating-point error so a settler every 9 seconds arrives after exactly 90 ticks. */
+const arrivalTolerance = 1e-9;
+
+/** What keeps settlers from coming to an island, checked in this order. */
+export type SettlerHoldUp = 'noSpareBeds' | 'noWorkWaiting' | 'noFoodInReach';
+
+export function welcomeSettlers(state: GameState, data: GameData): void {
+  for (const island of Object.values(state.islands)) {
+    if (whatHoldsSettlersBack(state, data, island.id) !== null) {
+      continue;
+    }
+    island.settlerArrivalProgress += secondsPerTick(data) / secondsBetweenSettlersOn(state, data, island.id);
+    if (island.settlerArrivalProgress + arrivalTolerance >= 1) {
+      island.settlerArrivalProgress = Math.max(0, island.settlerArrivalProgress - 1);
+      settleOne(state, data, island.id);
+    }
+  }
+}
+
+/** Null while settlers may come; otherwise the first thing in the way. */
+export function whatHoldsSettlersBack(state: GameState, data: GameData, islandId: IslandId): SettlerHoldUp | null {
+  if (spareBedsOn(state, data, islandId) === 0) {
+    return 'noSpareBeds';
+  }
+  if (workWaitingForHands(state, data, islandId) <= 0) {
+    return 'noWorkWaiting';
+  }
+  return cottageForNextSettler(state, data, islandId) === null ? 'noFoodInReach' : null;
+}
+
+/** Beds in the island's finished cottages that nobody has taken. */
+export function spareBedsOn(state: GameState, data: GameData, islandId: IslandId): number {
+  return cottagesOn(state, islandId).reduce((total, cottage) => total + spareBedsIn(cottage, residentCountOf(data, cottage)), 0);
+}
+
+/** Free posts plus room on building crews, less the jobless already there to take them. */
+export function workWaitingForHands(state: GameState, data: GameData, islandId: IslandId): number {
+  let places = 0;
+  for (const building of Object.values(state.buildings)) {
+    if (building.islandId !== islandId) {
+      continue;
+    }
+    if (hasVacancy(building, data)) {
+      places += data.buildings[building.kind].workerPosts - building.assignedWorkerIds.length;
+    } else if (siteNeedsBuilders(data, building)) {
+      places += data.construction.mostBuildersPerSite - (building.construction?.builderWorkerIds.length ?? 0);
+    }
+  }
+  const jobless = Object.values(state.workers).filter((worker) => worker.islandId === islandId && worker.workplaceId === null).length;
+  return places - jobless;
+}
+
+/** From secondsBetweenSettlers with nobody fed to secondsBetweenSettlersWhenWellFed with everyone fed. */
+export function secondsBetweenSettlersOn(state: GameState, data: GameData, islandId: IslandId): number {
+  let residents = 0;
+  let fed = 0;
+  for (const cottage of cottagesOn(state, islandId)) {
+    const count = cottage.housing?.residentWorkerIds.length ?? 0;
+    residents += count;
+    fed += cottage.housing?.residentsAreFed === true ? count : 0;
+  }
+  const shareFed = residents === 0 ? 0 : fed / residents;
+  const { secondsBetweenSettlers, secondsBetweenSettlersWhenWellFed } = data.settlement;
+  return secondsBetweenSettlers - (secondsBetweenSettlers - secondsBetweenSettlersWhenWellFed) * shareFed;
+}
+
+/** Where settlers come ashore: the island's first finished harbour, else its first storehouse. */
+export function landingPlaceOn(state: GameState, data: GameData, islandId: IslandId): Building | null {
+  const storehouses = Object.values(state.buildings).filter(
+    (building) => building.islandId === islandId && isComplete(building) && data.buildings[building.kind].isStorehouse,
+  );
+  return storehouses.find((storehouse) => storehouse.kind === 'harbour') ?? storehouses[0] ?? null;
+}
+
+/** The cottage with a spare bed and food in reach nearest the landing place; null if there is none. */
+export function cottageForNextSettler(state: GameState, data: GameData, islandId: IslandId): Building | null {
+  const landing = landingPlaceOn(state, data, islandId);
+  const firstFarmhandsMayCome = nobodyLivesOn(state, islandId) && hasFarmWithFreePosts(state, data, islandId);
+  const candidates = cottagesOn(state, islandId).filter(
+    (cottage) =>
+      spareBedsIn(cottage, residentCountOf(data, cottage)) > 0 &&
+      (firstFarmhandsMayCome || hasFoodInReach(state, data, cottage)),
+  );
+  if (landing === null) {
+    return candidates[0] ?? null;
+  }
+  const distance = (cottage: Building) =>
+    Math.hypot(cottage.tile.column - landing.tile.column, cottage.tile.row - landing.tile.row);
+  return [...candidates].sort((first, second) => distance(first) - distance(second))[0] ?? null;
+}
+
+/** Food in the cottage's pantry, or in a depot, harbour or station its residents can walk to. */
+export function hasFoodInReach(state: GameState, data: GameData, cottage: Building): boolean {
+  if (amountOf(cottage.storage, 'food') > 0) {
+    return true;
+  }
+  const sources = Object.values(state.buildings).filter(
+    (building) => building.islandId === cottage.islandId && isFoodSource(data, building) && amountOf(building.storage, 'food') > 0,
+  );
+  if (sources.length === 0) {
+    return false;
+  }
+  const reach = walkingReachFrom(state, cottage.islandId, cottage.tile, data.workers.walkingRangeTiles);
+  return sources.some((source) => walkingDistanceTo(reach, source.tile) !== null);
+}
+
+/** A settler takes a bed and walks to it from where they came ashore. */
+function settleOne(state: GameState, data: GameData, islandId: IslandId): void {
+  const cottage = cottageForNextSettler(state, data, islandId);
+  if (cottage === null) {
+    return;
+  }
+  const landingTile = landingPlaceOn(state, data, islandId)?.tile ?? cottage.tile;
+  const settler = takeInResident(state, cottage, landingTile);
+  const walk = new JourneyPlanner(state, data).planLongWalk(islandId, landingTile, 'toHome', cottage);
+  if (walk !== null) {
+    settler.isSettlingIn = true;
+    settler.activity = { kind: 'walking', journey: walk.journey, distanceAlongLegTiles: 0 };
+  }
+}
+
+function cottagesOn(state: GameState, islandId: IslandId): Building[] {
+  return Object.values(state.buildings).filter(
+    (building) => building.islandId === islandId && building.housing !== null && isComplete(building),
+  );
+}
+
+function residentCountOf(data: GameData, cottage: Building): number {
+  return data.buildings[cottage.kind].housing?.residentCount ?? 0;
+}
+
+function nobodyLivesOn(state: GameState, islandId: IslandId): boolean {
+  return !Object.values(state.workers).some((worker) => worker.islandId === islandId);
+}
+
+function hasFarmWithFreePosts(state: GameState, data: GameData, islandId: IslandId): boolean {
+  return Object.values(state.buildings).some(
+    (building) => building.islandId === islandId && building.kind === 'farm' && hasVacancy(building, data),
+  );
+}

@@ -77,6 +77,7 @@ export const guidanceText = {
     `${cottageName} is too far from any food. Tap to knock it down for a full refund, then build it nearer the depot.`,
   storesOutOfFood: 'The pantry shelves are bare. Build a farm the depot can reach.',
   shipFoodOverseas: "The iron island's pantry is bare. Tap to put food on the ship's load.",
+  noFoodToShip: 'The ship has no food to carry: the home harbour holds none. Build a farm beside it.',
   foodOnTheShip: 'The iron island is out of food until the ship docks. A busy farm at home keeps it coming.',
 
   // Construction
@@ -86,6 +87,10 @@ export const guidanceText = {
     `The company's pioneers are raising ${theBuilding}: about ${secondsToGo} seconds to go.`,
   constructionByCompanyCrewAlone: (theBuilding: string, secondsToGo: number) =>
     `Nobody is free to build ${theBuilding}, so the company crew plods on alone: about ${secondsToGo} seconds. Free hands would hurry it along.`,
+  waitForSettlers: (cottageName: string, secondsPerSettler: number) =>
+    `Settlers are on their way to ${cottageName}: a newcomer about every ${secondsPerSettler} seconds. They will take up the work.`,
+  settlersNeedWork: (producerName: string) =>
+    `Settlers only come where there is work. Build ${withArticle(producerName)} by the stores and newcomers will follow.`,
   staffWhileItRises: (workplaceName: string) =>
     `${workplaceName} is going up, but nobody will be free to work it. Build a cottage a short walk away while the crew finishes.`,
 

@@ -7,8 +7,9 @@
 // Address options: ?scenario=game|showcase &seed=N &quality=automatic|low|medium|high
 //                  &focus=column,row,distance &panel=0 (hide this panel, for screenshots)
 //                  &attention=farm,smelter (float attention markers over every building of those kinds)
-//                  &construction=0.5|run (showcase only: every building but the depot is a construction
-//                  site, held at that share of the work or run from 0 to 100% again and again)
+//                  &construction=0.5|stages|run (showcase only: every building but the depot is a
+//                  construction site, held at that share of the work, at 0, 25, 50, 75 and 100% in turn,
+//                  or run from 0 to 100% again and again)
 //                  &sites=N (only the first N buildings after the depot become sites)
 
 import { buildingKinds, gameData, type BuildingKind } from '../../game-data';
@@ -28,6 +29,7 @@ const seed = Number(parameters.get('seed') ?? defaultSeed);
 
 /** Seconds a construction run takes from nothing to finished. */
 const constructionRunSeconds = 24;
+const constructionStages = [0, 0.25, 0.5, 0.75, 1];
 
 const showcaseDriver = scenario === 'showcase' ? new ShowcaseDriver(createShowcase(seed, gameData), gameData) : null;
 const driver: WorldDriver = showcaseDriver ?? new Simulation(createNewGame(seed, gameData), gameData);
@@ -54,6 +56,8 @@ function startShowcaseConstruction(): ShowcaseConstruction | null {
   showcaseDriver.onTick = (tickSeconds) => sites.tick(tickSeconds);
   if (asked === 'run') {
     sites.run(constructionRunSeconds);
+  } else if (asked === 'stages') {
+    sites.holdStaggered(constructionStages);
   } else {
     sites.hold(Number(asked));
   }
@@ -128,7 +132,10 @@ function constructionControls(): HTMLElement[] {
   }
   const slider = element('input', { type: 'range', min: '0', max: '100', value: '50' }) as HTMLInputElement;
   slider.oninput = () => construction.hold(Number(slider.value) / 100);
-  return [row(element('span', {}, 'Construction'), slider, button('Run 0→100%', () => construction.run(constructionRunSeconds)))];
+  return [
+    row(element('span', {}, 'Construction'), slider),
+    row(button('Stages side by side', () => construction.holdStaggered(constructionStages)), button('Run 0→100%', () => construction.run(constructionRunSeconds))),
+  ];
 }
 
 const markedForAttention = new Set<string>();

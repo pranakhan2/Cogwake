@@ -6,11 +6,15 @@
 // drawing towards the latest figure, so the building grows smoothly. When
 // the work is done, the scaffolding comes down from the top and the ground
 // clears, ready for the building to settle with a puff of dust.
+//
+// The work goes on in front of the building, where the camera sees it,
+// unless its front faces the sea (a harbour's quay): then the whole site is
+// laid out from behind, so the piles and builders stand on dry land.
 
 import { Group, MathUtils, Mesh, Plane, Vector3, type Material } from 'three';
 import type { GameModel } from '../../models';
 import { createScaffoldGeometry } from '../../models/construction/scaffoldGeometry';
-import { measureScaffoldFrame, type ScaffoldFrame } from '../../models/construction/scaffoldFrame';
+import { halfTurnedFrame, measureScaffoldFrame, type ScaffoldFrame } from '../../models/construction/scaffoldFrame';
 import { createSiteGroundGeometry, type SiteGroundGeometry } from '../../models/construction/siteGroundGeometry';
 import { matteMaterial } from '../../models/materials';
 import { materialsLeftAt, revealedHeightAt, scaffoldHeightAt } from './constructionTimeline';
@@ -26,7 +30,10 @@ const dismantleSeconds = 0.7;
 const ringGapAboveScaffoldTiles = 0.1;
 
 export class ConstructionSite {
+  /** The scaffold's frame in the site's own space, whose front is where the work goes on. */
   readonly frame: ScaffoldFrame;
+  /** How far the site's own space is turned from the building's: a half turn when laid out from behind. */
+  private readonly layoutTurn: number;
   private readonly parts = new Group();
   private readonly ground: Mesh;
   private readonly groundLayout: SiteGroundGeometry;
@@ -39,10 +46,16 @@ export class ConstructionSite {
   private secondsSinceAppearing: number;
   private secondsSinceCompletion: number | null = null;
 
-  /** `isNewlyPlaced` springs the site out of the ground; a site loaded with the world is simply there. */
-  constructor(private readonly model: GameModel, startingProgress: number, isNewlyPlaced: boolean) {
-    this.frame = measureScaffoldFrame(model.object);
-    this.groundLayout = createSiteGroundGeometry(this.frame);
+  /**
+   * `levelHeight` is the highest ground under the site above the model's base, where the levelled earth lies.
+   * `isNewlyPlaced` springs the site out of the ground; a site loaded with the world is simply there.
+   * `worksFromBehind` lays the site out behind the building, for one whose front faces the water.
+   */
+  constructor(private readonly model: GameModel, startingProgress: number, levelHeight: number, isNewlyPlaced: boolean, worksFromBehind: boolean) {
+    const buildingFrame = measureScaffoldFrame(model.object);
+    this.frame = worksFromBehind ? halfTurnedFrame(buildingFrame) : buildingFrame;
+    this.layoutTurn = worksFromBehind ? Math.PI : 0;
+    this.groundLayout = createSiteGroundGeometry(this.frame, levelHeight);
     this.ground = new Mesh(this.groundLayout.geometry, matteMaterial);
     this.ground.name = 'construction site ground';
     this.scaffoldMaterial = matteMaterial.clone();
@@ -54,10 +67,12 @@ export class ConstructionSite {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
     }
+    // The building's own materials are swapped before the site's parts join it, which keep theirs.
+    this.revealMaterials = new SiteRevealMaterials(model.object);
     this.parts.name = 'construction site';
+    this.parts.rotation.y = this.layoutTurn;
     this.parts.add(this.ground, this.scaffold);
     model.object.add(this.parts);
-    this.revealMaterials = new SiteRevealMaterials(model.object);
     this.shownProgress = startingProgress;
     this.secondsSinceAppearing = isNewlyPlaced ? 0 : appearSeconds;
   }
@@ -94,14 +109,14 @@ export class ConstructionSite {
   /** Turns a point in the site's own space (see ScaffoldFrame) into the world, into `out`. */
   siteToWorld(x: number, y: number, z: number, out: Vector3): Vector3 {
     const { position, rotation } = this.model.object;
-    const cosine = Math.cos(rotation.y);
-    const sine = Math.sin(rotation.y);
+    const cosine = Math.cos(rotation.y + this.layoutTurn);
+    const sine = Math.sin(rotation.y + this.layoutTurn);
     return out.set(position.x + x * cosine + z * sine, position.y + y, position.z - x * sine + z * cosine);
   }
 
   /** The world yaw (see yawFacing) of a direction in the site's own space. */
   worldYawOf(directionX: number, directionZ: number): number {
-    return Math.atan2(directionX, directionZ) + this.model.object.rotation.y;
+    return Math.atan2(directionX, directionZ) + this.model.object.rotation.y + this.layoutTurn;
   }
 
   /** The work is done: the scaffolding comes down. */

@@ -24,7 +24,7 @@ export interface ProductionRecipe {
 }
 
 export interface HousingDefinition {
-  /** Workers who move in as soon as the cottage is built. */
+  /** Beds: how many settlers the finished cottage takes in (it starts empty; see settlement). */
   readonly residentCount: number;
   /** Food the whole cottage eats per minute; food is a pooled need per cottage. */
   readonly foodEatenPerMinute: number;
@@ -75,7 +75,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'depot',
     displayName: 'Depot',
     constructionCost: { wood: 20, stone: 10 },
-    constructionWorkSeconds: 90,
+    constructionWorkSeconds: 120,
     allowedTerrain: ordinaryLand,
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,
@@ -90,7 +90,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'harbour',
     displayName: 'Harbour',
     constructionCost: { wood: 30, stone: 15 },
-    constructionWorkSeconds: 90,
+    constructionWorkSeconds: 150,
     allowedTerrain: ['shore'],
     mustBeOnOrNextTo: null,
     mustTouchOcean: true,
@@ -105,7 +105,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'station',
     displayName: 'Station',
     constructionCost: { wood: 10, stone: 5 },
-    constructionWorkSeconds: 30,
+    constructionWorkSeconds: 45,
     allowedTerrain: ['grass', 'forest', 'rock', 'fertileSoil', 'ironOreDeposit', 'shore'],
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,
@@ -121,7 +121,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'cottage',
     displayName: 'Cottage',
     constructionCost: { wood: 10 },
-    constructionWorkSeconds: 40,
+    constructionWorkSeconds: 60,
     allowedTerrain: ordinaryLand,
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,
@@ -137,7 +137,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'lumberCamp',
     displayName: 'Lumber camp',
     constructionCost: { wood: 8 },
-    constructionWorkSeconds: 40,
+    constructionWorkSeconds: 60,
     allowedTerrain: ['grass', 'forest'],
     mustBeOnOrNextTo: 'forest',
     mustTouchOcean: false,
@@ -152,7 +152,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'quarry',
     displayName: 'Quarry',
     constructionCost: { wood: 12 },
-    constructionWorkSeconds: 50,
+    constructionWorkSeconds: 75,
     allowedTerrain: ['grass', 'rock'],
     mustBeOnOrNextTo: 'rock',
     mustTouchOcean: false,
@@ -167,7 +167,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'farm',
     displayName: 'Farm',
     constructionCost: { wood: 10 },
-    constructionWorkSeconds: 45,
+    constructionWorkSeconds: 70,
     allowedTerrain: ['fertileSoil'],
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,
@@ -182,7 +182,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'ironMine',
     displayName: 'Iron mine',
     constructionCost: { wood: 20, stone: 10 },
-    constructionWorkSeconds: 90,
+    constructionWorkSeconds: 150,
     allowedTerrain: ['ironOreDeposit'],
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,
@@ -197,7 +197,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'smelter',
     displayName: 'Smelter',
     constructionCost: { wood: 20, stone: 20 },
-    constructionWorkSeconds: 120,
+    constructionWorkSeconds: 150,
     allowedTerrain: ['grass', 'rock'],
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,

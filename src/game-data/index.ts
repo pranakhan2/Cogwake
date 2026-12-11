@@ -2,6 +2,7 @@
 
 export * from './buildings';
 export * from './construction';
+export * from './settlement';
 export * from './GameData';
 export * from './islands';
 export * from './milestones';

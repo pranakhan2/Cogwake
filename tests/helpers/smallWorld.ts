@@ -1,10 +1,12 @@
 // A small hand-made world for testing the economy, population and
 // progression systems: a rectangle of grass that is all home island, with an
 // optional strip of ocean and an iron island to its east. Buildings are put
-// up directly, without placement rules or payment, at exact tiles.
+// up directly, finished, without placement rules or payment, at exact tiles;
+// a cottage comes with its residents already in.
 
 import { gameData, type BuildingKind, type GameData, type ResourceAmounts } from '../../src/game-data';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
+import { moveResidentsIn } from '../../src/simulation/population/housing';
 import type { Building, GameState, Island, Tile, Worker } from '../../src/simulation/GameState';
 import type { SimulationSystem } from '../../src/simulation/SimulationSystem';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
@@ -33,7 +35,7 @@ export function createSmallWorld(options: SmallWorldOptions = {}): GameState {
     }
   }
   const islands: Record<string, Island> = {
-    [homeIslandId]: { id: homeIslandId, role: 'home', name: 'Home island', centreTile: { column: 1, row: 1 } },
+    [homeIslandId]: { id: homeIslandId, role: 'home', name: 'Home island', centreTile: { column: 1, row: 1 }, settlerArrivalProgress: 0 },
   };
   if (options.oceanColumn !== undefined) {
     islands[ironIslandId] = {
@@ -41,6 +43,7 @@ export function createSmallWorld(options: SmallWorldOptions = {}): GameState {
       role: 'iron',
       name: 'Iron island',
       centreTile: { column: options.oceanColumn + 1, row: 1 },
+      settlerArrivalProgress: 0,
     };
   }
   return {
@@ -82,6 +85,7 @@ export function build(
 ): Building {
   const building = constructBuilding(state, gameData, kind, { column, row });
   building.storage = { ...storage };
+  moveResidentsIn(state, building, gameData.buildings[kind].housing?.residentCount ?? 0);
   return building;
 }
 

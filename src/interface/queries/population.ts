@@ -1,7 +1,8 @@
 // The population of an island as figures the player can read at a glance:
 // how many people live there, how many work, build or have nothing to do
 // (and why), how many are fed, how long they travel to work, how many posts
-// stand empty, and the homes and posts still being built. Every figure is
+// stand empty, the homes and posts still being built, and how the island is
+// growing: spare beds, settlers on their way and what holds more back. Every figure is
 // worked out afresh from the GameState with the simulation's own rules;
 // nothing here is stored.
 
@@ -9,7 +10,11 @@ import type { GameData } from '../../game-data';
 import {
   isBuilder,
   isUnderConstruction,
+  secondsBetweenSettlersOn,
+  spareBedsOn,
   typicalCommuteSeconds,
+  whatHoldsSettlersBack,
+  type SettlerHoldUp,
   type Building,
   type GameState,
   type IslandId,
@@ -40,6 +45,14 @@ export interface PopulationFigures {
   /** Residents who will move into cottages still under construction. */
   readonly housingToCome: number;
   readonly sitesUnderConstruction: number;
+  /** Beds in finished cottages nobody has taken: room for settlers. */
+  readonly spareBeds: number;
+  /** Settlers who have come ashore and are walking to their new home. */
+  readonly settlersOnTheirWay: number;
+  /** What keeps more settlers from coming; null while they are coming. */
+  readonly settlerHoldUp: SettlerHoldUp | null;
+  /** Seconds between settlers at the island's present rate of welcome. */
+  readonly secondsPerSettler: number;
 }
 
 /** Figures that need only a count of the workers and buildings, cheap enough for the top bar. */
@@ -59,12 +72,12 @@ export function joblessCount(figures: PopulationFigures): number {
 
 /**
  * Posts still waiting for someone, finished or not, beyond the hands that
- * are free or on their way (jobless, builders, residents of cottages being
- * built). Positive: more posts than people. Negative: more people than posts.
+ * are free or on their way (jobless, builders, settlers to come for spare
+ * beds and for cottages being built). Positive: more posts than people. Negative: more people than posts.
  */
 export function postsBeyondHands(figures: PopulationFigures): number {
   const postsWaiting = figures.emptyPosts + figures.postsToCome;
-  const handsComing = joblessCount(figures) + figures.building + figures.housingToCome;
+  const handsComing = joblessCount(figures) + figures.building + figures.spareBeds + figures.housingToCome;
   return postsWaiting - handsComing;
 }
 
@@ -124,5 +137,9 @@ function countsWithoutCommute(state: GameState, data: GameData, islandId: Island
     postsToCome: sites.reduce((total, site) => total + data.buildings[site.kind].workerPosts, 0),
     housingToCome: sites.reduce((total, site) => total + (data.buildings[site.kind].housing?.residentCount ?? 0), 0),
     sitesUnderConstruction: sites.length,
+    spareBeds: spareBedsOn(state, data, islandId),
+    settlersOnTheirWay: workers.filter((worker) => worker.isSettlingIn === true).length,
+    settlerHoldUp: whatHoldsSettlersBack(state, data, islandId),
+    secondsPerSettler: secondsBetweenSettlersOn(state, data, islandId),
   };
 }

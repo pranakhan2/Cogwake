@@ -191,19 +191,6 @@ describe('placeBuilding', () => {
     expect(Object.keys(state.workers)).toHaveLength(0);
   });
 
-  it('moves a cottage\'s residents in as soon as it is built, unemployed and at home', () => {
-    const state = createGameWithEverythingUnlocked();
-    const cottage = placeFinished(state, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
-    const residents = (cottage.housing?.residentWorkerIds ?? []).map((id) => requireValue(state.workers[id], id));
-    expect(residents).toHaveLength(gameData.buildings.cottage.housing?.residentCount ?? -1);
-    for (const resident of residents) {
-      expect(resident.homeId).toBe(cottage.id);
-      expect(resident.workplaceId).toBeNull();
-      expect(resident.activity.kind).toBe('atHome');
-      expect(resident.position).toEqual(cottage.tile);
-    }
-  });
-
   it('gives producers a production state and other buildings none', () => {
     const state = createGameWithEverythingUnlocked();
     const soil = findFreeTileOfTerrain(state, homeIsland(state), 'fertileSoil');

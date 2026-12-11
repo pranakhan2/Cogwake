@@ -24,6 +24,8 @@ export class EntityLayer {
   private readonly attentionMarkers = new AttentionMarkers();
   private readonly cameraPosition = new Vector3();
   private cameraDistanceTiles = 0;
+  private readonly modelOfBuilding = (buildingId: BuildingId) => this.buildings.modelObjectOf(buildingId);
+  private readonly progressRingTopOf = (buildingId: BuildingId) => this.buildings.progressRingTopOf(buildingId);
 
   constructor(groundHeightAt: (x: number, z: number) => number) {
     this.object.name = 'entities';
@@ -62,8 +64,7 @@ export class EntityLayer {
     this.trains.update(state, tickProgress, deltaSeconds);
     this.ships.update(state, tickProgress, deltaSeconds);
     this.workers.update(state, tickProgress, deltaSeconds);
-    const modelOfBuilding = (buildingId: BuildingId) => this.buildings.modelObjectOf(buildingId);
-    this.attentionMarkers.update(state, modelOfBuilding, this.cameraPosition, this.cameraDistanceTiles, deltaSeconds);
+    this.attentionMarkers.update(state, this.modelOfBuilding, this.progressRingTopOf, this.cameraPosition, this.cameraDistanceTiles, deltaSeconds);
   }
 
   /** The model showing a selected thing, or null if it is gone or out of sight (a worker indoors). */

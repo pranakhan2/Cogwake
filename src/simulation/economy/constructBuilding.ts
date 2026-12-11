@@ -4,12 +4,12 @@
 // A placed building starts as a construction site (`openConstructionSite`)
 // and becomes a working building when its work is done (see
 // economy/constructionSystem). `constructBuilding` puts up a complete
-// building at once, for the starting depot of a new game.
+// building at once, for the starting depot of a new game. Either way a
+// cottage starts empty: settlers come to it over time.
 
 import type { BuildingKind, GameData } from '../../game-data';
 import { issueEntityId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { moveResidentsIn } from '../population/housing';
 import { tileAt } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
 import type { Building, ConstructionState, HousingState, ProductionState } from './buildingState';
@@ -21,9 +21,7 @@ export function constructBuilding(
   kind: BuildingKind,
   coordinate: TileCoordinate,
 ): Building {
-  const building = putOnMap(state, data, kind, coordinate, null);
-  bringIntoUse(state, data, building);
-  return building;
+  return putOnMap(state, data, kind, coordinate, null);
 }
 
 /** A construction site for the building: paid for, standing, but providing nothing until built. */
@@ -34,14 +32,6 @@ export function openConstructionSite(
   coordinate: TileCoordinate,
 ): Building {
   return putOnMap(state, data, kind, coordinate, newConstruction(data, kind));
-}
-
-/** What a finished building does the moment it is complete: a cottage's residents move in. */
-export function bringIntoUse(state: GameState, data: GameData, building: Building): void {
-  const housing = data.buildings[building.kind].housing;
-  if (housing !== null) {
-    moveResidentsIn(state, building, housing.residentCount);
-  }
 }
 
 function putOnMap(

@@ -1,7 +1,8 @@
 // Floating brass emblems over the buildings that need the player's help
 // (the interface chooses which). Each pops up over its building's roof,
 // bobs gently, always turns its face to the camera and grows a little as the
-// camera pulls back, so it can still be spotted from far out. When a
+// camera pulls back, so it can still be spotted from far out. Over a
+// construction site it floats above the site's progress ring. When a
 // building no longer needs help its emblem shrinks away.
 
 import { Box3, Group, Mesh, type Object3D, type Vector3 } from 'three';
@@ -10,6 +11,8 @@ import { attentionMarkerPointDepth, createAttentionMarkerObject } from '../model
 
 /** Gap between a building's roof and the tip of its emblem's point. */
 const gapAboveRoofTiles = 0.12;
+/** Gap between whatever else floats over a building (a progress ring) and the tip of its emblem's point. */
+const gapAboveClearanceTiles = 0.03;
 /** Tall chimneys and stacks rise past this; the emblem stays down by the roof beside them. */
 const highestRoofTiles = 0.95;
 const bobHeightTiles = 0.045;
@@ -48,6 +51,8 @@ export class AttentionMarkers {
   update(
     state: GameState,
     modelOfBuilding: (buildingId: BuildingId) => Object3D | null,
+    /** How high above a building's base its emblem's point must stay, to clear what else floats there. */
+    clearanceOf: (buildingId: BuildingId) => number,
     cameraPosition: Vector3,
     cameraDistanceTiles: number,
     deltaSeconds: number,
@@ -69,7 +74,7 @@ export class AttentionMarkers {
         this.removeMarker(buildingId, marker);
         continue;
       }
-      this.placeMarker(marker, model, cameraPosition, distanceGrowth);
+      this.placeMarker(marker, model, clearanceOf(buildingId), cameraPosition, distanceGrowth);
     }
   }
 
@@ -92,12 +97,13 @@ export class AttentionMarkers {
     };
   }
 
-  private placeMarker(marker: Marker, model: Object3D, cameraPosition: Vector3, distanceGrowth: number): void {
+  private placeMarker(marker: Marker, model: Object3D, clearance: number, cameraPosition: Vector3, distanceGrowth: number): void {
     const bob = Math.sin((this.elapsedSeconds * bobsPerSecond + marker.bobPhase) * Math.PI * 2) * bobHeightTiles;
     const size = popInScale(marker.shown) * distanceGrowth;
     const { x, y, z } = model.position;
+    const heightAboveBase = Math.max(marker.heightAboveBase, clearance + gapAboveClearanceTiles + attentionMarkerPointDepth);
     // Grown emblems float a little higher, so the point still clears the roof.
-    marker.object.position.set(x, y + marker.heightAboveBase + (distanceGrowth - 1) * attentionMarkerPointDepth + bob, z);
+    marker.object.position.set(x, y + heightAboveBase + (distanceGrowth - 1) * attentionMarkerPointDepth + bob, z);
     marker.object.rotation.y = Math.atan2(cameraPosition.x - x, cameraPosition.z - z);
     marker.object.scale.setScalar(size);
   }

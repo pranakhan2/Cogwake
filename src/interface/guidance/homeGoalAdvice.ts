@@ -2,23 +2,27 @@
 // (produce something), A roof and a meal (house and feed workers) and Iron
 // horse (connect by rail). Each looks at the island and returns the one
 // thing most worth doing next: fix what is stuck first, then the next step,
-// and otherwise say what the player is waiting for.
+// and otherwise say what the player is waiting for. A building still going
+// up is waited for only once there is no step the player could take meanwhile;
+// while only waiting, a hitch in the balance of people and posts comes first.
 
 import type { GameData } from '../../game-data';
 import { isBuildingUnlocked, type Building, type GameState } from '../../simulation';
 import { collectorsOf } from '../queries/catchment';
 import { buildingName } from '../queries/names';
+import { populationFiguresOf } from '../queries/population';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
+import { firstStepBeforeWaiting } from './constructionAdvice';
 import {
   buildingsOfKind,
   hasWorkersAssigned,
   homeIslandId,
   isCollected,
   mainStorehouseOf,
-  workersHousedOn,
 } from './islandFacts';
+import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer, adviceOnFood, adviceToLinkByRail } from './producerAdvice';
 
 export interface GoalProgress {
@@ -34,17 +38,23 @@ export function adviseOnFirstTimber(state: GameState, data: GameData, progress: 
     const reach = data.buildings[depot.kind].catchmentRadiusTiles ?? 0;
     return buildOrSaveUp(state, data, step('buildLumberCamp', guidanceText.buildLumberCamp(reach), collectedByDepot('lumberCamp', depot)));
   }
-  const fix =
-    adviceForFirstStuck(state, data, camps) ??
-    adviceOnFood(state, data, homeIslandId) ??
-    adviceForFirstStuck(state, data, buildingsOfKind(state, homeIslandId, 'farm'));
-  if (fix !== null) {
-    return fix;
+  const fixes = firstStepBeforeWaiting([
+    adviceForFirstStuck(state, data, camps),
+    adviceOnFood(state, data, homeIslandId),
+    adviceForFirstStuck(state, data, buildingsOfKind(state, homeIslandId, 'farm')),
+  ]);
+  if (fixes.step !== null) {
+    return fixes.step;
   }
   if (depot !== null && buildingsOfKind(state, homeIslandId, 'farm').length === 0) {
     return buildOrSaveUp(state, data, step('buildFarm', guidanceText.farmWhileYouWait, collectedByDepot('farm', depot)));
   }
-  return waiting('waitForWood', guidanceText.waitForWood(progress.required - progress.achieved));
+  return fixes.wait ?? adviceWhileWaiting(state, data, waiting('waitForWood', guidanceText.waitForWood(progress.required - progress.achieved)));
+}
+
+/** While the goal only needs time: a hitch in the balance of people and posts first, if there is one. */
+function adviceWhileWaiting(state: GameState, data: GameData, wait: Advice): Advice {
+  return adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, homeIslandId)) ?? wait;
 }
 
 /**
@@ -64,11 +74,13 @@ export function adviseOnARoofAndAMeal(state: GameState, data: GameData, progress
   if (depot !== null && farms.length === 0) {
     return buildOrSaveUp(state, data, step('buildFarm', guidanceText.buildFarm, collectedByDepot('farm', depot)));
   }
-  const farmFix = adviceForFirstStuck(state, data, farms);
-  if (farmFix !== null) {
-    return farmFix;
+  const farmFix = firstStepBeforeWaiting([adviceForFirstStuck(state, data, farms)]);
+  if (farmFix.step !== null) {
+    return farmFix.step;
   }
-  const housed = workersHousedOn(state, homeIslandId);
+  // Spare beds and cottages still going up count: settlers will fill them, and more cottages would only overshoot.
+  const figures = populationFiguresOf(state, data, homeIslandId);
+  const housed = figures.housed + figures.spareBeds + figures.housingToCome;
   if (depot !== null && housed < workersHousedForBriskMeals) {
     const action: BuildAction = {
       kind: 'build',
@@ -78,7 +90,7 @@ export function adviseOnARoofAndAMeal(state: GameState, data: GameData, progress
     };
     return buildOrSaveUp(state, data, step('buildCottageForMoreWorkers', guidanceText.buildCottage(housed, workersHousedForBriskMeals), action));
   }
-  return waiting('waitForFood', guidanceText.waitForMeals(progress.achieved, progress.required));
+  return farmFix.wait ?? adviceWhileWaiting(state, data, waiting('waitForFood', guidanceText.waitForMeals(progress.achieved, progress.required)));
 }
 
 /** Connect by rail: a producer beyond the depot's reach, a station at each end, track between, workers. */
@@ -108,7 +120,10 @@ export function adviseOnIronHorse(state: GameState, data: GameData, progress: Go
   if (alreadyWorking !== undefined && hasVacantPosts(data, alreadyWorking)) {
     return adviceToFillPosts(state, data, alreadyWorking);
   }
-  return adviceOnFood(state, data, homeIslandId) ?? waiting('waitForCargo', guidanceText.waitForCargo(progress.achieved, progress.required));
+  return (
+    adviceOnFood(state, data, homeIslandId) ??
+    adviceWhileWaiting(state, data, waiting('waitForCargo', guidanceText.waitForCargo(progress.achieved, progress.required)))
+  );
 }
 
 function hasVacantPosts(data: GameData, producer: Building): boolean {

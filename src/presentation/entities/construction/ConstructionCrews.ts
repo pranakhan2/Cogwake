@@ -19,13 +19,10 @@ import { chooseBuilderStation, createBuilderStation, type BuilderStation } from 
 import type { ConstructionSite } from './ConstructionSite';
 import { WorkSparks } from './WorkSparks';
 
-/** A builder this close to their site's tile centre is on site rather than arriving. */
-const onSiteReachTiles = 0.9;
 /** Only every so many hammer blows throws sparks, so the site twinkles rather than fizzes. */
 const blowsPerSpark = 3;
 const hammerLengthTiles = 0.04;
 const toolCapacity = 64;
-const travellingActivities: ReadonlySet<string> = new Set(['walking', 'waitingForTrain', 'ridingTrain', 'atHome']);
 const upwards = new Vector3(0, 1, 0);
 const sideways = new Vector3(1, 0, 0);
 
@@ -75,7 +72,7 @@ export class ConstructionCrews {
     this.placeOf.clear();
     for (const buildingId in state.buildings) {
       const building = state.buildings[buildingId];
-      if (building?.construction != null && this.siteOf(buildingId) !== null) {
+      if (building !== undefined && building.construction !== null && this.siteOf(buildingId) !== null) {
         this.gatherCrew(state, building, building.construction.builderWorkerIds);
       }
     }
@@ -184,12 +181,9 @@ export class ConstructionCrews {
   }
 }
 
-/** On site: at their site's tile and not on the way anywhere. */
+/** On site: the simulation counts a builder's work only while they are at work at the site. */
 function isOnSite(worker: Worker, site: Building): boolean {
-  if (travellingActivities.has(worker.activity.kind)) {
-    return false;
-  }
-  return Math.hypot(worker.position.column - site.tile.column, worker.position.row - site.tile.row) <= onSiteReachTiles;
+  return worker.workplaceId === site.id && worker.activity.kind === 'atWork';
 }
 
 /**

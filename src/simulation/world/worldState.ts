@@ -43,4 +43,9 @@ export interface Island {
   readonly name: string;
   /** The tile nearest the island's middle; the home depot is placed close to it. */
   readonly centreTile: TileCoordinate;
+  /**
+   * How far the island is towards its next settler, from 0 to 1 (see
+   * population/settlementSystem). Grows only while settlers may come.
+   */
+  settlerArrivalProgress: number;
 }

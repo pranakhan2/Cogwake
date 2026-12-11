@@ -14,8 +14,12 @@ import {
 } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { guidanceText, resourceListWords } from '../text';
+import { isUnderConstruction } from '../../simulation';
+import { populationFiguresOf } from '../queries/population';
 import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
+import { adviceWhileUnderConstruction } from './constructionAdvice';
+import { adviceOnPopulationBalance } from './populationAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId, stationOnLineServing } from './islandFacts';
 import { adviceForProducer, adviceOnFood, adviceToLinkByRail, adviceToStaff } from './producerAdvice';
@@ -45,6 +49,11 @@ export function adviseOnSetSail(state: GameState, data: GameData): Advice {
       purpose: { kind: 'nearTile', tile: homeHarbour.tile },
     };
     return buildOrSaveUp(state, data, step('buildHarbourOverseas', guidanceText.buildHarbourOverseas, action));
+  }
+  // A ship can only be sent once both harbours stand.
+  const risingHarbour = [homeHarbour, ironHarbour].find((harbour) => isUnderConstruction(harbour));
+  if (risingHarbour !== undefined) {
+    return adviceWhileUnderConstruction(state, data, risingHarbour);
   }
   return step(
     'chartSeaRoute',
@@ -76,7 +85,11 @@ export function adviseOnFoothold(state: GameState, data: GameData): Advice {
   if (!hasWorkersAssigned(mine)) {
     return adviceToStaff(state, data, mine);
   }
-  return adviceOnFood(state, data, ironIslandId) ?? waiting('waitForOre', guidanceText.waitForOre, mine.id);
+  return (
+    adviceOnFood(state, data, ironIslandId) ??
+    adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, ironIslandId)) ??
+    waiting('waitForOre', guidanceText.waitForOre, mine.id)
+  );
 }
 
 export function adviseOnFirstPour(state: GameState, data: GameData, progress: GoalProgress): Advice {
@@ -106,7 +119,11 @@ export function adviseOnFirstPour(state: GameState, data: GameData, progress: Go
     return buildOrSaveUp(state, data, step('buildSmelter', guidanceText.buildSmelter, action));
   }
   const fix = adviceForIronMaking(state, data, smelters);
-  return fix ?? waiting('waitForIron', guidanceText.waitForIron(progress.achieved, progress.required));
+  return (
+    fix ??
+    adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, homeIslandId)) ??
+    waiting('waitForIron', guidanceText.waitForIron(progress.achieved, progress.required))
+  );
 }
 
 /** The mine and the smelter each need hands, and the smelter its ore and wood. */

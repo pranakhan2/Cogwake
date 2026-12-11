@@ -1,0 +1,121 @@
+// Balance numbers for the hand-drawn railway (docs/RAILWAY_AND_ROADS.md):
+// what track, bridges, stations and trains cost, how steep and how long
+// track may be, and how fast trains run. Rules live in src/simulation/railway.
+
+import type { ResourceAmounts } from './resources';
+
+/** The kinds of wagon a player can hitch behind a locomotive. */
+export type WagonKind = 'goodsWagon' | 'passengerCarriage';
+
+export interface WagonDefinition {
+  readonly kind: WagonKind;
+  readonly displayName: string;
+  readonly cost: ResourceAmounts;
+  readonly emptyWeightTonnes: number;
+  /** Units of goods, across all resources. */
+  readonly cargoCapacityUnits: number;
+  readonly passengerCapacity: number;
+}
+
+export interface TrainSettings {
+  readonly locomotiveCost: ResourceAmounts;
+  readonly locomotiveWeightTonnes: number;
+  /** Most wagons one locomotive may pull. */
+  readonly maximumWagons: number;
+  /** Full speed: on the flat, downhill, and the speed every other speed is a share of. */
+  readonly flatSpeedTilesPerSecond: number;
+  /**
+   * Uphill a train runs at full speed × (this ÷ its weight), so heavier trains
+   * climb more slowly; never faster than the uphill ceiling below.
+   */
+  readonly climbingPullTonnes: number;
+  /** Even the lightest train slows uphill to at most this share of full speed. */
+  readonly uphillSpeedCeilingFraction: number;
+  /** Even the heaviest train keeps at least this share of full speed uphill. */
+  readonly uphillSpeedFloorFraction: number;
+  /** Share of full speed on a bridge ("a little slower on bridges"). */
+  readonly bridgeSpeedFraction: number;
+  /** Weight of one unit of goods aboard. */
+  readonly cargoWeightTonnesPerUnit: number;
+  /** How long a train stands at each station it calls at. */
+  readonly stationDwellSeconds: number;
+  /** Distance between the centres of neighbouring cars, along the rails; one car's length. */
+  readonly carSpacingTiles: number;
+  /** Clear track a train keeps ahead of it, between its nose and the tile of the train in front. */
+  readonly minimumGapTiles: number;
+  /** The weight route previews quote lap times for: a locomotive and two empty goods wagons. */
+  readonly referenceWagonCount: number;
+}
+
+export interface RailwaySettings {
+  readonly trackCostPerTile: ResourceAmounts;
+  /** Each tile of bridge over water costs this instead of ordinary track. */
+  readonly bridgeCostPerTile: ResourceAmounts;
+  readonly stationCost: ResourceAmounts;
+  /** Share of track cost given back when a stretch is removed ("most of its cost"). */
+  readonly trackRefundFraction: number;
+  /** Stations and trains, like buildings, give back their whole cost. */
+  readonly stationRefundFraction: number;
+  readonly trainRefundFraction: number;
+  /** Neighbouring track tiles may differ by at most this many levels; a step of one is a slope. */
+  readonly largestClimbBetweenTrackTilesLevels: number;
+  /** Most water tiles one straight, level bridge may span. */
+  readonly longestBridgeSpanTiles: number;
+  /** A loop shorter than this is refused: it would not hold a train with room to move. */
+  readonly shortestLoopTiles: number;
+  /** A drag that comes back to a tile it left at most this many tiles earlier is a wiggle, and is smoothed out. */
+  readonly longestWiggleTiles: number;
+  /** When laying is a building job, builders take about this long per tile. */
+  readonly buildSecondsPerTile: number;
+  readonly buildSecondsPerBridgeTile: number;
+  readonly trains: TrainSettings;
+  readonly wagons: Readonly<Record<WagonKind, WagonDefinition>>;
+}
+
+export const railwaySettings: RailwaySettings = {
+  trackCostPerTile: { wood: 2, stone: 1 },
+  bridgeCostPerTile: { wood: 8, stone: 6 },
+  stationCost: { wood: 10, stone: 5 },
+  trackRefundFraction: 0.75,
+  stationRefundFraction: 1,
+  trainRefundFraction: 1,
+  largestClimbBetweenTrackTilesLevels: 1,
+  longestBridgeSpanTiles: 4,
+  shortestLoopTiles: 8,
+  longestWiggleTiles: 4,
+  buildSecondsPerTile: 2,
+  buildSecondsPerBridgeTile: 5,
+  trains: {
+    locomotiveCost: { wood: 20, stone: 10 },
+    locomotiveWeightTonnes: 12,
+    maximumWagons: 6,
+    flatSpeedTilesPerSecond: 4,
+    climbingPullTonnes: 18,
+    uphillSpeedCeilingFraction: 0.75,
+    uphillSpeedFloorFraction: 0.2,
+    bridgeSpeedFraction: 0.85,
+    cargoWeightTonnesPerUnit: 0.5,
+    stationDwellSeconds: 3,
+    carSpacingTiles: 0.86,
+    minimumGapTiles: 1,
+    referenceWagonCount: 2,
+  },
+  wagons: {
+    goodsWagon: {
+      kind: 'goodsWagon',
+      displayName: 'Goods wagon',
+      cost: { wood: 8, stone: 2 },
+      emptyWeightTonnes: 6,
+      cargoCapacityUnits: 10,
+      passengerCapacity: 0,
+    },
+    passengerCarriage: {
+      kind: 'passengerCarriage',
+      displayName: 'Passenger carriage',
+      cost: { wood: 10 },
+      emptyWeightTonnes: 5,
+      cargoCapacityUnits: 0,
+      passengerCapacity: 8,
+    },
+  },
+};

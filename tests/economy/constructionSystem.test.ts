@@ -167,18 +167,17 @@ describe('construction sites', () => {
     expect(workDone(ironSite)).toBeCloseTo(10 * pioneerCrew);
   });
 
-  it('the first cottage of a new game is finished within a quarter of a minute', () => {
+  it('the first cottage of a new game is finished by the pioneer crew within twenty seconds', () => {
     const state = createNewGame(testSeed);
     state.progression.completedMilestoneIds = [];
     const simulation = new Simulation(state);
     const result = simulation.submit({ kind: 'placeBuilding', buildingKind: 'cottage', tile: findFreeTileOfTerrain(state, homeIsland(state), 'grass') });
     const cottage = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, 'cottage');
     simulation.advance(1);
-    for (let second = 1; second < 15 && cottage.construction !== null; second += 1) {
+    for (let second = 1; second < 21 && cottage.construction !== null; second += 1) {
       simulation.advance(1);
     }
     expect(cottage.construction).toBeNull();
-    expect(cottage.housing?.residentWorkerIds).toHaveLength(gameData.buildings.cottage.housing?.residentCount ?? -1);
   });
 
   it('when a site is finished its builders stay on as its workers as far as it has posts, and the rest are let go', () => {
@@ -198,7 +197,7 @@ describe('construction sites', () => {
     expect(third?.activity).toEqual({ kind: 'idle' });
   });
 
-  it('a finished cottage\'s residents move in, and their pantry starts filling', () => {
+  it('a finished cottage starts empty, and its pantry starts filling', () => {
     const state = createSmallWorld();
     build(state, 'depot', 2, 2, { food: 20 });
     const cottageSite = site(state, 'cottage', 4, 4);
@@ -207,7 +206,7 @@ describe('construction sites', () => {
     requireValue(cottageSite.construction, 'construction').workDoneSeconds = gameData.buildings.cottage.constructionWorkSeconds;
     advanceConstruction(state, gameData);
     feedCottages(state, gameData);
-    expect(cottageSite.housing?.residentWorkerIds).toHaveLength(gameData.buildings.cottage.housing?.residentCount ?? -1);
+    expect(cottageSite.housing?.residentWorkerIds).toEqual([]);
     expect(cottageSite.storage.food).toBeGreaterThan(0);
   });
 

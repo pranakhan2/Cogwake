@@ -2,6 +2,7 @@
 // simulation systems receive, so tests can pass in altered data.
 
 import { constructionSettings, type ConstructionSettings } from './construction';
+import { settlementSettings, type SettlementSettings } from './settlement';
 import { buildingDefinitions, buildingKinds, type BuildingDefinition, type BuildingKind } from './buildings';
 import { islandDefinitions, type IslandDefinition, type IslandRole } from './islands';
 import {
@@ -27,6 +28,7 @@ export interface GameData {
   readonly vehicles: VehicleDefinitions;
   readonly workers: WorkerSettings;
   readonly construction: ConstructionSettings;
+  readonly settlement: SettlementSettings;
   /** In chain order; the first one not yet completed is the current milestone. */
   readonly milestones: readonly MilestoneDefinition[];
   readonly initiallyUnlockedBuildings: readonly BuildingKind[];
@@ -45,6 +47,7 @@ export const gameData: GameData = {
   vehicles: vehicleDefinitions,
   workers: workerSettings,
   construction: constructionSettings,
+  settlement: settlementSettings,
   milestones: milestoneDefinitions,
   initiallyUnlockedBuildings,
   homeDepotStartingStock,

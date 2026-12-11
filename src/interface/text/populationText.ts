@@ -24,6 +24,10 @@ export const populationText = {
   allWell: 'All well: everyone housed, fed and busy.',
   hitchesHeading: 'Worth a look',
   showMe: 'Show me',
+  growth: 'Newcomers',
+  spareBeds: (count: number) => (count === 1 ? '1 spare bed' : `${count} spare beds`),
+  settlersOnTheirWay: (count: number) => (count === 1 ? '1 settler walking in' : `${count} settlers walking in`),
+  settlersComing: (secondsPerSettler: number) => `A newcomer about every ${secondsPerSettler} s`,
   summaryAtWork: ' at work',
   summaryBuilding: (count: number) => `${count} building`,
 
@@ -34,6 +38,9 @@ export const populationText = {
   emptyPostsLabel: (count: number) => (count === 1 ? '1 post empty' : `${count} posts empty`),
   longCommuteLabel: (seconds: number) => `Long trips to work: ${seconds} s`,
   siteWithoutBuildersLabel: (count: number) => (count === 1 ? '1 site with no builders' : `${count} sites with no builders`),
+  noSpareBedsLabel: 'No newcomers: no spare beds',
+  noFoodInReachLabel: 'No newcomers: no food by the spare beds',
+  noWorkWaitingLabel: 'No newcomers: no work for them',
 
   // One line each: what is wrong, then what to do.
   pantriesRefilling: (count: number) =>
@@ -44,5 +51,11 @@ export const populationText = {
     `${count} can't reach the free posts at ${workplaceName}. A cottage beside it fills them; a railway between would bring these over.`,
   longCommute: (seconds: number, workplaceName: string) =>
     `Workers spend about ${seconds} seconds getting to work. A cottage a short walk from ${workplaceName} leaves more of the day for work.`,
+  noSpareBeds: (workplaceName: string) =>
+    `Settlers would come for the work, but every bed is taken. Build a cottage a short walk from ${workplaceName}.`,
+  noSpareBedsAnywhere: 'Settlers would come for the work, but every bed is taken. Build a cottage near the stores.',
+  noFoodByTheBeds: (cottageName: string) =>
+    `Nobody settles where there is nothing to eat: ${cottageName} has no food within a short walk. Knock it down for a full refund and rebuild it nearer the stores.`,
+  noFoodForNewcomers: 'Newcomers wait until there is food within a short walk of a spare bed.',
   emptyPostsCovered: (count: number) => `${count} posts empty, but enough hands are on their way to fill them. Nothing to do.`,
 } as const;

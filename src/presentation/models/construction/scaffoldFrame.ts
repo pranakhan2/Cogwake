@@ -28,7 +28,7 @@ const headroomAboveRoofTiles = 0.04;
 const tallestScaffoldTiles = 1.0;
 const lowestScaffoldTiles = 0.22;
 /** About how far apart the decks are; a worker is 0.15 tall. */
-const deckSpacingTiles = 0.17;
+const deckSpacingTiles = 0.22;
 
 const relativeMatrix = new Matrix4();
 const inverseRootMatrix = new Matrix4();
@@ -78,4 +78,9 @@ function boundsInModelSpace(model: Object3D): Box3 {
     }
   });
   return bounds;
+}
+
+/** The same frame seen from the other side, for a site laid out from behind the building. */
+export function halfTurnedFrame(frame: ScaffoldFrame): ScaffoldFrame {
+  return { ...frame, left: -frame.right, right: -frame.left, back: -frame.front, front: -frame.back };
 }

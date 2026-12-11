@@ -172,6 +172,7 @@ function toGeneratedWorld(
       role: island.settings.role,
       name: data.islands[island.settings.role].displayName,
       centreTile: island.centre,
+      settlerArrivalProgress: 0,
     };
   }
   return { map: { widthTiles: grid.widthTiles, heightTiles: grid.heightTiles, tiles }, islands };

@@ -7,6 +7,7 @@ import { allCoordinatesOf, allNeighboursOf, edgeNeighboursOf, tileAt } from '../
 import { createNewGame } from '../../src/simulation/world/createNewGame';
 import { completeConstruction } from '../../src/simulation/economy/constructionSystem';
 import { placeBuilding } from '../../src/simulation/commands/placeBuilding';
+import { moveResidentsIn } from '../../src/simulation/population/housing';
 import type { BuildingKind } from '../../src/game-data';
 
 export const testSeed = 1234;
@@ -79,9 +80,15 @@ export function finishConstruction(state: GameState, building: Building, data: G
   return building;
 }
 
-/** Places the building through the placeBuilding command (paying for it) and finishes it at once. */
+/**
+ * Places the building through the placeBuilding command (paying for it),
+ * finishes it at once and, for a cottage, fills its beds, skipping the wait
+ * for builders and settlers.
+ */
 export function placeFinished(state: GameState, buildingKind: BuildingKind, tile: TileCoordinate, data: GameData = gameData): Building {
   const result = placeBuilding(state, data, { kind: 'placeBuilding', buildingKind, tile });
   const site = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, buildingKind);
-  return finishConstruction(state, site, data);
+  finishConstruction(state, site, data);
+  moveResidentsIn(state, site, data.buildings[buildingKind].housing?.residentCount ?? 0);
+  return site;
 }

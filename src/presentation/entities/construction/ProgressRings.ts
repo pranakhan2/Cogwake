@@ -107,16 +107,26 @@ export class ProgressRings {
     this.distanceGrowth = Math.min(Math.max(distanceTiles / startingCameraDistanceTiles, smallestDistanceGrowth), largestDistanceGrowth);
   }
 
+  /** How wide a ring is drawn now, in tiles, for the camera's distance. */
+  get diameterTiles(): number {
+    return ringDiameterTiles * this.distanceGrowth;
+  }
+
   clear(): void {
     this.shown = 0;
   }
 
-  /** Shows a ring standing on this point (its lower edge), `progress` (0 to 1) of it filled. */
+  /**
+   * Shows a ring standing on this point (its lower edge), `progress` (0 to 1)
+   * of it filled. A finished site's ring fades out (`opacity` falling to 0)
+   * and swells a little as it goes, a small farewell flourish.
+   */
   add(x: number, y: number, z: number, progress: number, opacity: number): void {
     if (this.shown >= this.mesh.instanceMatrix.count) {
       return;
     }
-    const diameter = ringDiameterTiles * this.distanceGrowth;
+    const farewellSwell = 1 + (1 - opacity) * 0.45;
+    const diameter = this.diameterTiles * farewellSwell;
     // The ring's lower edge stays the same height above the scaffolding, whatever its size.
     this.position.set(x, y + diameter * 0.5, z);
     this.matrix.compose(this.position, this.noTurn, this.size.setScalar(diameter));

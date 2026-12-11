@@ -7,8 +7,10 @@
 
 import type { GameData } from '../../game-data';
 import {
+  hasFoodInReach,
   isUnderConstruction,
   trainLinesStoppingAt,
+  whatHoldsSettlersBack,
   walkingDistanceTo,
   walkingReachFrom,
   type Building,
@@ -16,11 +18,12 @@ import {
 } from '../../simulation';
 import { stationsCovering } from '../queries/catchment';
 import { buildingName } from '../queries/names';
+import { roundedUpToFiveSeconds } from '../queries/construction';
 import { populationFiguresOf, postsBeyondHands } from '../queries/population';
 import { whyPostsAreEmpty } from '../queries/staffing';
-import { guidanceText, resourceWords } from '../text';
-import { buildOrSaveUp, problem, step, type AdviceWith, type BuildAction } from './adviceBuilders';
-import { adviceToShipIn } from './shippingAdvice';
+import { guidanceText, populationText, resourceWords } from '../text';
+import { buildOrSaveUp, problem, step, waiting, type AdviceWith, type BuildAction } from './adviceBuilders';
+import { adviceToShipFoodTo } from './foodShippingAdvice';
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import {
@@ -138,6 +141,11 @@ export function adviceToStaff(state: GameState, data: GameData, workplace: Build
     }
   } else if (risingCottage !== null) {
     return adviceWhileUnderConstruction(state, data, risingCottage);
+  } else {
+    const settlers = adviceOnSettlersFor(state, data, workplace);
+    if (settlers !== null) {
+      return settlers;
+    }
   }
   const name = buildingName(state, data, workplace.id);
   const text = isUnderConstruction(workplace) ? guidanceText.staffWhileItRises(name) : staffingProblemText(state, data, workplace, name);
@@ -177,10 +185,7 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
   }
   if (islandId !== homeIslandId) {
     // Overseas there is no farmland to speak of: food comes by ship.
-    return adviceToShipIn(state, data, islandId, 'food', {
-      toLoad: guidanceText.shipFoodOverseas,
-      onItsWay: guidanceText.foodOnTheShip,
-    });
+    return adviceToShipFoodTo(state, data, islandId);
   }
   const farm = buildingsOfKind(state, islandId, 'farm')[0];
   if (farm !== undefined) {
@@ -196,6 +201,84 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
     islandId,
     purpose: { kind: 'collectedBy', serverIds: [storehouse.id] },
   };
+  return buildOrSaveUp(state, data, problem('storesOutOfFood', guidanceText.storesOutOfFood, action, null));
+}
+
+/**
+ * A finished cottage with spare beds within a walk of the workplace: wait
+ * for the settlers coming to it, or, if nothing is in reach for them to eat,
+ * the fix for that. Null if no such cottage stands, or settlers are held
+ * back for want of beds or work (a cottage or workplace is then the step).
+ */
+function adviceOnSettlersFor(state: GameState, data: GameData, workplace: Building): Advice | null {
+  const reach = walkingReachFrom(state, workplace.islandId, workplace.tile, data.workers.walkingRangeTiles);
+  const residentCount = data.buildings.cottage.housing?.residentCount ?? 0;
+  const cottageWithSpareBeds = buildingsOfKind(state, workplace.islandId, 'cottage').find(
+    (cottage) =>
+      !isUnderConstruction(cottage) &&
+      (cottage.housing?.residentWorkerIds.length ?? residentCount) < residentCount &&
+      walkingDistanceTo(reach, cottage.tile) !== null,
+  );
+  if (cottageWithSpareBeds === undefined) {
+    return null;
+  }
+  const holdUp = whatHoldsSettlersBack(state, data, workplace.islandId);
+  if (holdUp === 'noFoodInReach') {
+    return adviceWhenSettlersCannotEat(state, data, workplace.islandId);
+  }
+  if (holdUp !== null) {
+    return null;
+  }
+  const secondsPerSettler = roundedUpToFiveSeconds(populationFiguresOf(state, data, workplace.islandId).secondsPerSettler);
+  const text = guidanceText.waitForSettlers(buildingName(state, data, cottageWithSpareBeds.id), secondsPerSettler);
+  return waiting('waitForSettlers', text, cottageWithSpareBeds.id);
+}
+
+/**
+ * Settlers are held back because no spare bed has food in reach: the food
+ * fix for the island if its stores are bare, otherwise rebuild the cottage
+ * nearer the stores (a full refund).
+ */
+export function adviceWhenSettlersCannotEat(state: GameState, data: GameData, islandId: string): Advice {
+  const foodFix = adviceOnFood(state, data, islandId) ?? adviceOnBareStores(state, data, islandId);
+  if (foodFix !== null) {
+    return foodFix;
+  }
+  const residentCount = data.buildings.cottage.housing?.residentCount ?? 0;
+  const strandedCottage = buildingsOfKind(state, islandId, 'cottage').find(
+    (cottage) =>
+      !isUnderConstruction(cottage) &&
+      (cottage.housing?.residentWorkerIds.length ?? residentCount) < residentCount &&
+      !hasFoodInReach(state, data, cottage),
+  );
+  if (strandedCottage === undefined) {
+    return waiting('settlersHeldBack', populationText.noFoodForNewcomers, null);
+  }
+  return problem(
+    'settlersHeldBack',
+    populationText.noFoodByTheBeds(buildingName(state, data, strandedCottage.id)),
+    { kind: 'demolish', buildingId: strandedCottage.id },
+    strandedCottage.id,
+  );
+}
+
+/** The stores hold no food at all: a farm at home, food on the ship overseas. */
+function adviceOnBareStores(state: GameState, data: GameData, islandId: string): Advice | null {
+  if (storedOnIsland(state, data, islandId, 'food') >= 1) {
+    return null;
+  }
+  if (islandId !== homeIslandId) {
+    return adviceToShipFoodTo(state, data, islandId);
+  }
+  const farm = buildingsOfKind(state, islandId, 'farm').find((candidate) => adviceForProducer(state, data, candidate) !== null);
+  if (farm !== undefined) {
+    return adviceForProducer(state, data, farm);
+  }
+  const storehouse = storehousesOf(state, data, islandId)[0];
+  if (storehouse === undefined || workingProducers(state, data, islandId, 'farm').length > 0) {
+    return null;
+  }
+  const action: BuildAction = { kind: 'build', buildingKind: 'farm', islandId, purpose: { kind: 'collectedBy', serverIds: [storehouse.id] } };
   return buildOrSaveUp(state, data, problem('storesOutOfFood', guidanceText.storesOutOfFood, action, null));
 }
 

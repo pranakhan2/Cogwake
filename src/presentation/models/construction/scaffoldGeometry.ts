@@ -1,29 +1,31 @@
-// Timber scaffolding around a building going up: poles on stone pads,
-// ledgers at every deck, plank decks along the front and sides for the
-// builders to stand on, cross braces, a ladder, and a little brass-wheeled
-// hoist at the top corner. Built once for its frame and merged into a single
+// Timber scaffolding around a building going up: weathered poles on stone
+// pads, a ledger at every deck, pale plank decks along the front and sides
+// for the builders to stand on, braces up the sides, a guard rail round the
+// top, a ladder, and a little brass-wheeled hoist at the top corner. It is
+// kept light so the building can be watched growing inside it. Built once for its frame and merged into a single
 // geometry; the site reveals it from the ground up as it "rises".
 
 import type { BufferGeometry } from 'three';
-import { ModelAssembly, shadeOf } from '../assembly/ModelAssembly';
+import { ModelAssembly, mixOf, shadeOf } from '../assembly/ModelAssembly';
 import { placed, quarterTurn, type Vec3 } from '../assembly/placement';
 import { palette } from '../materials';
 import { createRingGeometry, createRodGeometry } from '../parts/basicSolids';
 import { createBevelledBoxGeometry } from '../parts/bevelledBox';
 import type { ScaffoldFrame } from './scaffoldFrame';
 
-const poleRadius = 0.0085;
-const ledgerRadius = 0.0055;
-const braceRadius = 0.0045;
+const poleRadius = 0.0075;
+const ledgerRadius = 0.0045;
+const braceRadius = 0.004;
 /** Poles stand no further apart than this along a side. */
 const widestBayTiles = 0.3;
 const deckWidthTiles = 0.055;
 const deckThicknessTiles = 0.009;
 const guardRailAboveDeckTiles = 0.04;
 const footingPadSizeTiles = 0.04;
-const poleColour = palette.timber;
-const ledgerColour = palette.timberDark;
-const plankColour = palette.timberLight;
+/** Grey, weathered timber, so the scaffold stands apart from the buildings' warm roofs and walls. */
+const poleColour = mixOf(palette.timber, palette.stoneDark, 0.45);
+const ledgerColour = mixOf(palette.timberDark, palette.stoneDark, 0.35);
+const plankColour = mixOf(palette.timberLight, palette.sand, 0.3);
 
 export function createScaffoldGeometry(frame: ScaffoldFrame): BufferGeometry {
   const scaffold = new ModelAssembly({ seed: 61, facetShadeVariation: 0.06 });
@@ -34,9 +36,10 @@ export function createScaffoldGeometry(frame: ScaffoldFrame): BufferGeometry {
   }
   for (const deckHeight of frame.deckHeights) {
     addLedgersAround(scaffold, frame, deckHeight);
-    addLedgersAround(scaffold, frame, deckHeight + guardRailAboveDeckTiles);
     addDecks(scaffold, frame, deckHeight);
   }
+  const topDeck = frame.deckHeights[frame.deckHeights.length - 1] ?? frame.height;
+  addLedgersAround(scaffold, frame, topDeck + guardRailAboveDeckTiles);
   addBraces(scaffold, frame);
   addLadder(scaffold, frame);
   addHoist(scaffold, frame);
@@ -86,7 +89,7 @@ function addDecks(scaffold: ModelAssembly, frame: ScaffoldFrame, height: number)
   plank({ width: deckWidthTiles, depth }, [frame.right, height - deckThicknessTiles, (frame.back + frame.front) / 2], 0.96);
 }
 
-/** A zigzag of braces up each side and the back, so the frame reads as sturdy. */
+/** A zigzag of braces up each side, so the frame reads as sturdy; front and back stay open to see the work. */
 function addBraces(scaffold: ModelAssembly, frame: ScaffoldFrame): void {
   const levels = [0, ...frame.deckHeights];
   for (let level = 1; level < levels.length; level += 1) {
@@ -96,8 +99,6 @@ function addBraces(scaffold: ModelAssembly, frame: ScaffoldFrame): void {
     const [fromZ, toZ] = leansForward ? [frame.back, frame.front] : [frame.front, frame.back];
     scaffold.add(createRodGeometry([frame.left, low, fromZ], [frame.left, high, toZ], braceRadius, 4), ledgerColour);
     scaffold.add(createRodGeometry([frame.right, low, toZ], [frame.right, high, fromZ], braceRadius, 4), ledgerColour);
-    const [fromX, toX] = leansForward ? [frame.left, frame.right] : [frame.right, frame.left];
-    scaffold.add(createRodGeometry([fromX, low, frame.back], [toX, high, frame.back], braceRadius, 4), ledgerColour);
   }
 }
 

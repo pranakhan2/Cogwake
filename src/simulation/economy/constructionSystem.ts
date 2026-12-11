@@ -9,8 +9,9 @@
 // with nobody free to build; free hands make it go much faster.
 //
 // When the work is done the site becomes the building: construction is
-// cleared, its builders stay on as its workers as far as it has posts (see
-// buildingCrews), and a cottage's residents move in.
+// cleared and its builders stay on as its workers as far as it has posts
+// (see buildingCrews). A finished cottage starts empty; settlers come to it
+// (see population/settlementSystem).
 
 import type { GameData } from '../../game-data';
 import type { IslandId } from '../entityIds';
@@ -18,7 +19,6 @@ import type { GameState } from '../GameState';
 import { buildersOnSite, handOverBuildersOfFinishedSite } from '../population/buildingCrews';
 import { secondsPerTick } from '../SimulationSystem';
 import type { Building, ConstructionState } from './buildingState';
-import { bringIntoUse } from './constructBuilding';
 import { workSpeedOf } from './productionSystem';
 
 /** Absorbs floating-point error so 40 work-seconds at one per second take exactly 400 ticks. */
@@ -58,5 +58,4 @@ export function completeConstruction(state: GameState, data: GameData, building:
   }
   building.construction = null;
   handOverBuildersOfFinishedSite(state, data, building, construction.builderWorkerIds);
-  bringIntoUse(state, data, building);
 }

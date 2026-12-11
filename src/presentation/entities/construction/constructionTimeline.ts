@@ -6,7 +6,6 @@
 // visibly moving while the builders work.
 
 import { MathUtils } from 'three';
-import type { Building } from '../../../simulation';
 
 /** The building's plinth (its foundations) rises over this stretch of the work. */
 const foundationsStart = 0.04;
@@ -21,22 +20,6 @@ const scaffoldEnd = 0.58;
 /** The walls and roof are revealed over this stretch, always a little behind the scaffolding. */
 const wallsStart = 0.36;
 const wallsEnd = 0.97;
-
-/** How much of the work is done on a building, from 0 to 1; a finished building is 1. */
-export function constructionFractionOf(building: Building): number {
-  const construction = building.construction;
-  if (construction === null) {
-    return 1;
-  }
-  if (construction.workRequiredSeconds <= 0) {
-    return 1;
-  }
-  return MathUtils.clamp(construction.workDoneSeconds / construction.workRequiredSeconds, 0, 1);
-}
-
-export function isUnderConstruction(building: Building): boolean {
-  return building.construction !== null;
-}
 
 /**
  * How high above its base the building is revealed, in tiles, for a building

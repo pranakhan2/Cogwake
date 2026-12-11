@@ -12,6 +12,7 @@ import type { GameState } from './GameState';
 import { advanceCommuting } from './population/commutingSystem';
 import { feedCottages } from './population/foodSystem';
 import { assignJobs } from './population/jobAssignmentSystem';
+import { welcomeSettlers } from './population/settlementSystem';
 import { checkMilestones } from './progression/milestoneSystem';
 import type { SimulationSystem } from './SimulationSystem';
 import { advanceShips } from './transport/shipSystem';
@@ -20,23 +21,25 @@ import { advanceTrains } from './transport/trainSystem';
 /**
  * The systems run once per tick, in this order:
  *
- * 1. Job assignment — unemployed workers find a reachable vacancy, or else
+ * 1. Settlement — settlers come to islands with spare beds, food and work.
+ * 2. Job assignment — unemployed workers find a reachable vacancy, or else
  *    a construction site to build.
- * 2. Commuting — workers rest, work shifts, walk and wait for trains.
- * 3. Construction — sites rise; finished ones become working buildings.
- * 4. Production — producers with workers on site make progress.
- * 5. Local delivery — goods move between buildings and the storehouses and
+ * 3. Commuting — workers rest, work shifts, walk and wait for trains.
+ * 4. Construction — sites rise; finished ones become working buildings.
+ * 5. Production — producers with workers on site make progress.
+ * 6. Local delivery — goods move between buildings and the storehouses and
  *    stations whose catchment they lie in.
- * 6. Food — cottages refill their pantries and eat.
- * 7. Trains — trains move, load and unload cargo and passengers.
- * 8. Ships — ships sail, load and unload cargo.
- * 9. Milestones — check the current milestone against the tick's results.
+ * 7. Food — cottages refill their pantries and eat.
+ * 8. Trains — trains move, load and unload cargo and passengers.
+ * 9. Ships — ships sail, load and unload cargo.
+ * 10. Milestones — check the current milestone against the tick's results.
  *
  * Workers settle where they are before anything is built or produced; goods produced
  * this tick are collected and carried in the same tick; milestones see the
  * finished tick.
  */
 export const simulationSystemsInOrder: readonly SimulationSystem[] = [
+  welcomeSettlers,
   assignJobs,
   advanceCommuting,
   advanceConstruction,

@@ -7,6 +7,7 @@
 
 import { gameData, type BuildingKind, type TerrainKind } from '../../src/game-data';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
+import { moveResidentsIn } from '../../src/simulation/population/housing';
 import type { Building, GameState, Island, Tile, TileCoordinate, TrainLine } from '../../src/simulation/GameState';
 import { connectStations } from '../../src/simulation/transport/connectStations';
 import { advanceTrains } from '../../src/simulation/transport/trainSystem';
@@ -41,7 +42,7 @@ export function createHandBuiltWorld(rows: readonly string[]): GameState {
     const firstIndex = islandIds.indexOf(islandIdFor(role));
     if (firstIndex >= 0) {
       const centreTile = { column: firstIndex % widthTiles, row: Math.floor(firstIndex / widthTiles) };
-      islands[islandIdFor(role)] = { id: islandIdFor(role), role, name: role, centreTile };
+      islands[islandIdFor(role)] = { id: islandIdFor(role), role, name: role, centreTile, settlerArrivalProgress: 0 };
     }
   });
   return {
@@ -65,9 +66,11 @@ export function createHandBuiltWorld(rows: readonly string[]): GameState {
   };
 }
 
-/** Puts a building on the tile without checking placement rules or paying for it. */
+/** Puts a finished building on the tile without checking placement rules or paying for it; a cottage comes full. */
 export function buildAt(state: GameState, kind: BuildingKind, column: number, row: number): Building {
-  return constructBuilding(state, gameData, kind, { column, row });
+  const building = constructBuilding(state, gameData, kind, { column, row });
+  moveResidentsIn(state, building, gameData.buildings[kind].housing?.residentCount ?? 0);
+  return building;
 }
 
 export function isLandTile(state: GameState, coordinate: TileCoordinate): boolean {

@@ -26,6 +26,17 @@ export { isUnderConstruction, isComplete, constructionProgress } from './economy
 export { constructionWorkRate, companyCrewWorkPerSecond } from './economy/constructionSystem';
 export { buildersOnSite, isBuilder, siteNeedsBuilders } from './population/buildingCrews';
 export { commuteSecondsOfWorkersOn, typicalCommuteSeconds } from './population/commuteEstimates';
+export {
+  whatHoldsSettlersBack,
+  spareBedsOn,
+  workWaitingForHands,
+  secondsBetweenSettlersOn,
+  cottageForNextSettler,
+  landingPlaceOn,
+  hasFoodInReach,
+} from './population/settlementSystem';
+export type { SettlerHoldUp } from './population/settlementSystem';
+export { moveResidentsIn } from './population/housing';
 export { hasVacancy } from './population/jobAssignmentSystem';
 export { isFoodSource } from './population/foodSystem';
 export { walkingReachFrom, walkingDistanceTo } from './population/walkingPaths';

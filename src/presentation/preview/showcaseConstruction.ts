@@ -1,7 +1,8 @@
 // Development only. Turns the showcase's buildings (all but the home depot)
 // into construction sites, so every kind can be seen going up: held at a
-// chosen share of the work, or run from nothing to finished over and over,
-// tick by tick as the simulation would. Sites get different numbers of
+// chosen share of the work, staggered through every stage side by side, or
+// run from nothing to finished over and over, tick by tick as the
+// simulation would. Sites get different numbers of
 // builders standing on them, from three down to none, so a quiet site can be
 // seen beside busy ones.
 
@@ -31,14 +32,20 @@ export class ShowcaseConstruction {
   /** Stops any run and holds every site at this share of its work done; at 1 they are finished. */
   hold(shareDone: number): void {
     this.runSeconds = null;
-    this.setShareDone(shareDone);
+    this.setShareDone(() => shareDone);
+  }
+
+  /** Stops any run and holds the sites at these shares of their work done in turn, so the stages stand side by side. */
+  holdStaggered(sharesDone: readonly number[]): void {
+    this.runSeconds = null;
+    this.setShareDone((siteNumber) => sharesDone[siteNumber % sharesDone.length] ?? 0);
   }
 
   /** Runs every site from nothing to finished in `seconds`, then pauses and starts again. */
   run(seconds: number): void {
     this.runSeconds = seconds;
     this.secondsIntoRun = 0;
-    this.setShareDone(0);
+    this.setShareDone(() => 0);
   }
 
   /** Moves a run on by one simulation tick. */
@@ -50,12 +57,16 @@ export class ShowcaseConstruction {
     if (this.secondsIntoRun >= this.runSeconds + finishedPauseSeconds) {
       this.secondsIntoRun = 0;
     }
-    this.setShareDone(Math.min(this.secondsIntoRun / this.runSeconds, 1));
+    const shareDone = Math.min(this.secondsIntoRun / this.runSeconds, 1);
+    this.setShareDone(() => shareDone);
   }
 
-  private setShareDone(shareDone: number): void {
+  private setShareDone(shareDoneAtSite: (siteNumber: number) => number): void {
+    let siteNumber = 0;
     for (const [buildingId, crew] of this.crewOf) {
       const building = this.state.buildings[buildingId];
+      const shareDone = shareDoneAtSite(siteNumber);
+      siteNumber += 1;
       if (building === undefined) {
         continue;
       }
