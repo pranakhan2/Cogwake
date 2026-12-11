@@ -112,7 +112,12 @@ function takeInputs(building: Building, recipe: ProductionRecipe): void {
   }
 }
 
-function completeCycle(data: GameData, building: Building, production: ProductionState, recipe: ProductionRecipe): void {
+function completeCycle(
+  data: GameData,
+  building: Building,
+  production: ProductionState,
+  recipe: ProductionRecipe,
+): void {
   storeInBuilding(building, recipe.outputs, data);
   production.progressSeconds = 0;
   production.inputsTakenForCurrentCycle = false;

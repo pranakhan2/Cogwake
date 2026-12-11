@@ -13,7 +13,8 @@ export function buildingsServing(state: GameState, data: GameData, served: Build
   return Object.values(state.buildings)
     .filter((server) => {
       const radius = data.buildings[server.kind].catchmentRadiusTiles;
-      return server.id !== served.id && radius !== null && server.islandId === served.islandId && distanceTo(server) <= radius;
+      const isOtherBuildingOnSameIsland = server.id !== served.id && server.islandId === served.islandId;
+      return isOtherBuildingOnSameIsland && radius !== null && distanceTo(server) <= radius;
     })
     .sort((first, second) => distanceTo(first) - distanceTo(second));
 }

@@ -50,7 +50,12 @@ export class JourneyPlanner {
   }
 
   /** The quickest ordinary route from `from` to `destination`, or null if there is none. */
-  plan(islandId: IslandId, from: TileCoordinate, purpose: JourneyPurpose, destination: Building): PlannedJourney | null {
+  plan(
+    islandId: IslandId,
+    from: TileCoordinate,
+    purpose: JourneyPurpose,
+    destination: Building,
+  ): PlannedJourney | null {
     return (
       this.planOnFoot(islandId, from, purpose, destination, this.data.workers.walkingRangeTiles) ??
       this.planByTrain(islandId, from, purpose, destination)
@@ -61,7 +66,12 @@ export class JourneyPlanner {
    * A walk of any length. Only for getting a worker home when no ordinary
    * route is left, for example because the line they came by was removed.
    */
-  planLongWalk(islandId: IslandId, from: TileCoordinate, purpose: JourneyPurpose, destination: Building): PlannedJourney | null {
+  planLongWalk(
+    islandId: IslandId,
+    from: TileCoordinate,
+    purpose: JourneyPurpose,
+    destination: Building,
+  ): PlannedJourney | null {
     return this.planOnFoot(islandId, from, purpose, destination, Number.POSITIVE_INFINITY);
   }
 
@@ -76,10 +86,13 @@ export class JourneyPlanner {
     if (path === null) {
       return null;
     }
-    return {
-      journey: { purpose, destinationBuildingId: destination.id, legs: [{ kind: 'walk', path: path.tiles }], currentLegIndex: 0 },
-      estimatedSeconds: this.walkingSeconds(path),
+    const journey: Journey = {
+      purpose,
+      destinationBuildingId: destination.id,
+      legs: [{ kind: 'walk', path: path.tiles }],
+      currentLegIndex: 0,
     };
+    return { journey, estimatedSeconds: this.walkingSeconds(path) };
   }
 
   private planByTrain(
@@ -98,7 +111,11 @@ export class JourneyPlanner {
     return quickest;
   }
 
-  /** Every station within walking range of `from`, every line from it, every stop within walking range of the destination. */
+  /**
+   * Every combination of a station within walking range of `from`, a line
+   * stopping there, and another stop of that line within walking range of
+   * the destination.
+   */
   private trainRoutes(islandId: IslandId, from: TileCoordinate, destination: Building): TrainRoute[] {
     const walkingRangeTiles = this.data.workers.walkingRangeTiles;
     const reachFromStart = this.reachFrom(islandId, from, walkingRangeTiles);
@@ -132,7 +149,9 @@ export class JourneyPlanner {
 
   private estimatedSecondsByTrain(route: TrainRoute): number {
     const ridingSeconds = route.rideDistanceTiles / this.data.vehicles.train.speedTilesPerSecond;
-    return this.walkingSeconds(route.pathToBoardingStation) + ridingSeconds + this.walkingSeconds(route.pathFromAlightingStation);
+    const walkingSeconds =
+      this.walkingSeconds(route.pathToBoardingStation) + this.walkingSeconds(route.pathFromAlightingStation);
+    return walkingSeconds + ridingSeconds;
   }
 
   /** Along the track where it is known; as the crow flies otherwise. */

@@ -1,0 +1,8 @@
+// Every word the interface shows the player, in one catalogue. Building,
+// resource, island and milestone names come from game data; everything else
+// is written here so it can be read, reviewed and later translated in one place.
+
+export * from './buildingText';
+export * from './generalText';
+export * from './inspectionText';
+export * from './refusalMessages';

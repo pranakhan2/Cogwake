@@ -17,7 +17,11 @@ export function seaRoutesUsingHarbour(state: GameState, harbourId: BuildingId): 
 }
 
 /** True if the line stops at both stations (in either order). */
-export function trainLineStopsAtBoth(line: TrainLine, firstStationId: BuildingId, secondStationId: BuildingId): boolean {
+export function trainLineStopsAtBoth(
+  line: TrainLine,
+  firstStationId: BuildingId,
+  secondStationId: BuildingId,
+): boolean {
   return line.stopStationIds.includes(firstStationId) && line.stopStationIds.includes(secondStationId);
 }
 

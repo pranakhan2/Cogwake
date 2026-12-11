@@ -57,7 +57,12 @@ function collectOutputs(
   }
 }
 
-function supplyInputs(data: GameData, consumer: Building, recipe: ProductionRecipe, servers: readonly Building[]): void {
+function supplyInputs(
+  data: GameData,
+  consumer: Building,
+  recipe: ProductionRecipe,
+  servers: readonly Building[],
+): void {
   const suppliers = [
     ...servers.filter((server) => isStorehouse(data, server)),
     ...servers.filter((server) => server.kind === 'station'),
