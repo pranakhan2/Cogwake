@@ -1,4 +1,4 @@
-// How a drawn route fits onto the island's railway (docs/RAILWAY_AND_ROADS.md,
+// How a drawn route fits onto the island's railway (docs/GAME_DESIGN.md section 8,
 // "One railway per island"):
 // - the first track on an island may go anywhere, and may be drawn round
 //   into a loop straight away;

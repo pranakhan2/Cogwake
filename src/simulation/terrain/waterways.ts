@@ -1,6 +1,7 @@
-// A proposal, not yet called by world generation: each island gets one
-// waterway that a loop of track must bridge or go around (docs/RAILWAY_AND_ROADS.md,
-// "The land").
+// Each island gets one waterway that a loop of track must bridge or go
+// around (GAME_DESIGN.md section 4, "The land"). World generation carves it
+// into the finished map, then drops any scraps of land it cut off (see
+// world/landPieces) and generates heights on the result.
 //
 // - A river cuts right across the island from sea to sea, splitting its land
 //   in two, so a loop that reaches both parts must bridge it.
@@ -13,8 +14,6 @@
 // clear of the island centre, where the first depot and its forest and soil
 // stand. Grass on their banks becomes shore. Heights should be generated
 // after carving, so the banks are level 0 and bridges across are level.
-// Integration should carve before growing terrain patches (see the report),
-// but carving a finished map works too, which is what the tests do.
 
 import type { TerrainKind } from '../../game-data';
 import { terrainHeightSettings, type TerrainHeightSettings, type WaterwaySettings } from '../../game-data/terrainHeights';

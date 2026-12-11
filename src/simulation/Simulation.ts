@@ -5,8 +5,8 @@
 import { gameData as defaultGameData, type GameData } from '../game-data';
 import type { Command, CommandResult } from './commands/commandTypes';
 import { executeCommand } from './commands/executeCommand';
+import { advanceCartSystem } from './economy/cartSystem';
 import { advanceConstruction } from './economy/constructionSystem';
-import { deliverWithinCatchments } from './economy/localDeliverySystem';
 import { advanceProduction } from './economy/productionSystem';
 import type { GameState } from './GameState';
 import { advanceCommuting } from './population/commutingSystem';
@@ -15,27 +15,30 @@ import { assignJobs } from './population/jobAssignmentSystem';
 import { welcomeSettlers } from './population/settlementSystem';
 import { checkMilestones } from './progression/milestoneSystem';
 import type { SimulationSystem } from './SimulationSystem';
-import { advanceShips } from './transport/shipSystem';
-import { advanceTrains } from './transport/trainSystem';
+import { advanceShips } from './shipping/shipSystem';
+import { advanceRailways } from './trains/railwaySystem';
+import { advanceWorks } from './works/worksSystem';
 
 /**
  * The systems run once per tick, in this order:
  *
  * 1. Settlement — settlers come to islands with spare beds, food and work.
  * 2. Job assignment — unemployed workers find a reachable vacancy, or else
- *    a construction site to build.
+ *    a construction site or works to build.
  * 3. Commuting — workers rest, work shifts, walk and wait for trains.
  * 4. Construction — sites rise; finished ones become working buildings.
- * 5. Production — producers with workers on site make progress.
- * 6. Local delivery — goods move between buildings and the storehouses and
- *    stations whose catchment they lie in.
- * 7. Food — cottages refill their pantries and eat.
- * 8. Trains — trains move, load and unload cargo and passengers.
- * 9. Ships — ships sail, load and unload cargo.
- * 10. Milestones — check the current milestone against the tick's results.
+ * 5. Works — track, roads and stations are built step by step; each
+ *    finished step goes into the world at once.
+ * 6. Production — producers with workers on site make progress.
+ * 7. Carts — hand carts fetch output and deliver supplies between buildings,
+ *    storehouses and station platforms.
+ * 8. Food — cottages refill their pantries from what they can walk to, and eat.
+ * 9. Railways — trains move, load and unload cargo and passengers.
+ * 10. Ships — ships sail, load and unload cargo.
+ * 11. Milestones — check the current milestone against the tick's results.
  *
- * Workers settle where they are before anything is built or produced; goods produced
- * this tick are collected and carried in the same tick; milestones see the
+ * Workers settle where they are before anything is built or produced; goods
+ * produced this tick can be collected in the same tick; milestones see the
  * finished tick.
  */
 export const simulationSystemsInOrder: readonly SimulationSystem[] = [
@@ -43,10 +46,11 @@ export const simulationSystemsInOrder: readonly SimulationSystem[] = [
   assignJobs,
   advanceCommuting,
   advanceConstruction,
+  advanceWorks,
   advanceProduction,
-  deliverWithinCatchments,
+  advanceCartSystem,
   feedCottages,
-  advanceTrains,
+  advanceRailways,
   advanceShips,
   checkMilestones,
 ];
@@ -114,13 +118,14 @@ export class Simulation {
   }
 }
 
-/** Lets the presentation blend each moving thing from where it was a tick ago. */
+/**
+ * Lets the presentation blend workers and ships from where they were a tick
+ * ago. Trains blend by their odometer and carts by their seconds along their
+ * leg (see trainCarPlacements and cartPlacements), so they need nothing here.
+ */
 function rememberPreviousPositions(state: GameState): void {
   for (const worker of Object.values(state.workers)) {
     worker.previousPosition = worker.position;
-  }
-  for (const trainLine of Object.values(state.trainLines)) {
-    trainLine.train.previousPosition = trainLine.train.position;
   }
   for (const seaRoute of Object.values(state.seaRoutes)) {
     seaRoute.ship.previousPosition = seaRoute.ship.position;

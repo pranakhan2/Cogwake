@@ -1,9 +1,11 @@
 // Turns raw pointer events on the map into the player's intent. One finger or
 // the left button drags to pan (the ground stays under the finger), two
-// fingers pinch to zoom and twist to turn, the right button drags to turn and
-// the wheel zooms towards the cursor. A press that barely moves and lifts
-// soon is a tap. The current interaction mode may claim a drag instead of
-// panning, for dragging a line from one station to another.
+// fingers pinch to zoom and twist to turn, the right button drags to turn,
+// the middle button (or Shift with the right button) always pans and the
+// wheel zooms towards the cursor. A press that barely moves and lifts soon is
+// a tap. The current interaction mode or tool may claim a one-finger or
+// left-button drag instead of panning: drawing track or roads claims every
+// one, so the map is then panned with two fingers or the middle button.
 
 import { Vector2 } from 'three';
 import type { CameraRig } from './CameraRig';
@@ -46,6 +48,7 @@ export class MapGestures {
   private gestureStartTime = 0;
   private gestureUsedTwoFingers = false;
   private isTurnButton = false;
+  private isPanButton = false;
   private lastMoveTime = 0;
   private readonly panVelocity = new Vector2();
   private readonly element: HTMLElement;
@@ -82,7 +85,8 @@ export class MapGestures {
       this.gesture = 'pending';
       this.gestureStartTime = performance.now();
       this.gestureUsedTwoFingers = false;
-      this.isTurnButton = event.button === 2 || (event.pointerType === 'mouse' && event.ctrlKey);
+      this.isPanButton = event.button === 1 || (event.button === 2 && event.shiftKey);
+      this.isTurnButton = !this.isPanButton && (event.button === 2 || (event.pointerType === 'mouse' && event.ctrlKey));
     } else if (this.pointers.size === 2) {
       if (this.gesture === 'claimedDrag') {
         this.listener.dragEnd(this.toScreenPoint(client), true);
@@ -155,6 +159,9 @@ export class MapGestures {
     this.panVelocity.set(0, 0);
     if (this.isTurnButton) {
       this.gesture = 'turn';
+    } else if (this.isPanButton) {
+      this.gesture = 'pan';
+      this.panBetween(pointer.startClient, previousClient);
     } else if (this.listener.claimDrag(this.toScreenPoint(pointer.startClient))) {
       this.gesture = 'claimedDrag';
     } else {

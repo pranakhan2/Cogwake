@@ -8,11 +8,18 @@ import type { GameState } from './GameState';
 export type IslandId = string;
 export type BuildingId = string;
 export type WorkerId = string;
-export type TrackSegmentId = string;
-export type TrainLineId = string;
 export type SeaRouteId = string;
+/** A building job for track, a road or a station (see works). */
+export type WorksId = string;
+/** Where a worker works: a building, or the works they are building as one of its crew. */
+export type WorkplaceId = BuildingId | WorksId;
 
-export type EntityCategory = 'island' | 'building' | 'worker' | 'trackSegment' | 'trainLine' | 'seaRoute';
+/**
+ * Kinds of entity ids are issued for. The railway's own ('branch',
+ * 'railwayStation', 'train') come from the same counter, so every id in a
+ * game is unique.
+ */
+export type EntityCategory = 'island' | 'building' | 'worker' | 'seaRoute' | 'works' | 'branch' | 'railwayStation' | 'train';
 
 /** Returns a new id never used before in this game, and records that it is used. */
 export function issueEntityId(state: GameState, category: EntityCategory): string {

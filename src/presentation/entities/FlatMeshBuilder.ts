@@ -1,12 +1,18 @@
 // Collects coloured triangles into one geometry. Triangles are not shared,
-// so each face gets its own flat normal: the crisp low-poly look of the
-// track's ballast, sleepers and rails, in a single draw call.
+// so each face gets its own flat normal: the crisp low-poly look of track,
+// bridges, platforms and road bridges, each kind in a single draw call.
 
 import { BufferGeometry, Color, Float32BufferAttribute, Vector3 } from 'three';
+
+const upwards = new Vector3(0, 1, 0);
 
 export class FlatMeshBuilder {
   private readonly positions: number[] = [];
   private readonly colours: number[] = [];
+
+  get isEmpty(): boolean {
+    return this.positions.length === 0;
+  }
 
   /** Corners in counter-clockwise order seen from the side the face shows. */
   addQuad(first: Vector3, second: Vector3, third: Vector3, fourth: Vector3, colour: Color): void {
@@ -32,8 +38,41 @@ export class FlatMeshBuilder {
     const up = new Vector3(0, height / 2, 0);
     const corner = (alongSign: number, acrossSign: number, upSign: number) =>
       centre.clone().addScaledVector(along, alongSign).addScaledVector(across, acrossSign).addScaledVector(up, upSign);
-    const top = [corner(-1, -1, 1), corner(-1, 1, 1), corner(1, 1, 1), corner(1, -1, 1)] as const;
-    const bottom = [corner(-1, -1, -1), corner(-1, 1, -1), corner(1, 1, -1), corner(1, -1, -1)] as const;
+    this.addCuboid(
+      [corner(-1, -1, -1), corner(-1, 1, -1), corner(1, 1, -1), corner(1, -1, -1)],
+      [corner(-1, -1, 1), corner(-1, 1, 1), corner(1, 1, 1), corner(1, -1, 1)],
+      colour,
+    );
+  }
+
+  /** A beam of square section `thickness` from one point to another, at any slope: girders, posts, braces. */
+  addBeam(from: Vector3, to: Vector3, thickness: number, colour: Color): void {
+    const along = to.clone().sub(from);
+    if (along.lengthSq() < 1e-10) {
+      return;
+    }
+    const direction = along.clone().normalize();
+    const sideways = Math.abs(direction.y) > 0.95 ? new Vector3(1, 0, 0) : new Vector3().crossVectors(direction, upwards).normalize();
+    const lifted = new Vector3().crossVectors(sideways, direction).normalize();
+    const half = thickness / 2;
+    const ring = (end: Vector3) => [
+      end.clone().addScaledVector(sideways, -half).addScaledVector(lifted, -half),
+      end.clone().addScaledVector(sideways, half).addScaledVector(lifted, -half),
+      end.clone().addScaledVector(sideways, half).addScaledVector(lifted, half),
+      end.clone().addScaledVector(sideways, -half).addScaledVector(lifted, half),
+    ] as const;
+    const start = ring(from);
+    const end = ring(to);
+    for (let side = 0; side < 4; side += 1) {
+      const next = (side + 1) % 4;
+      this.addQuad(start[side] ?? from, start[next] ?? from, end[next] ?? to, end[side] ?? to, colour);
+    }
+    this.addQuad(end[0], end[1], end[2], end[3], colour);
+    this.addQuad(start[3], start[2], start[1], start[0], colour);
+  }
+
+  /** A closed six-sided solid from its four bottom and four top corners, each in the same winding. */
+  addCuboid(bottom: readonly [Vector3, Vector3, Vector3, Vector3], top: readonly [Vector3, Vector3, Vector3, Vector3], colour: Color): void {
     this.addQuad(top[0], top[1], top[2], top[3], colour);
     for (let side = 0; side < 4; side += 1) {
       const next = (side + 1) % 4;

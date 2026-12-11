@@ -1,122 +1,96 @@
-// The scripted player's plans for the vertical slice, as lists of small
-// named steps a human might follow. The player places what it can see is
-// sensible (producers inside a storehouse's reach, cottages a short walk
-// from work and food) and lays a railway or a sea route where goods have to
-// travel. Both plans play the home island the same way; they differ in
-// where the iron is smelted.
+// The scripted player's plan for the vertical slice, as a list of small
+// named steps a human might follow, in the order the goals teach: producers
+// and cottages round the depot; the first stretch of a planned loop with two
+// stations; a train; a road bringing a far producer within the carts' reach;
+// the rest of the loop; a branch towards the shore; the harbour, a sea route
+// and a foothold on the iron island; and a smelter for the ore shipped home.
 
 import {
-  buildAnotherLumberCampInDepotReach,
-  buildCottageBetween,
-  buildCottageForDistantProducer,
-  buildFarmOnNearestFertileSoilToDepot,
-  buildHomeHarbourFacingIronIsland,
-  buildIronHarbourNearOre,
-  buildLumberCampBesideNearestForestToDepot,
-  buildQuarryBesideNearestRockToDepot,
-  buildSecondFarmNearDepot,
-  buildSecondLumberCampBeyondDepotIfQuarryIsInReach,
-  buildStationBesideDepot,
-  buildStationServingDistantProducer,
-  layRailwayFromDistantStationToDepot,
-  openSeaRouteToIronIsland,
+  buildCottageNear,
+  buildDistantProducer,
+  buildInDepotReach,
+  buildProducerForARoad,
+  buildQuarryInDepotReachIfAny,
+  buyTheFirstTrain,
+  depotTile,
+  layClosingStretch,
+  layFirstStretch,
+  layRoadToRoadProducer,
+  placePlannedStation,
+  surveyTheLoop,
+  waitForTrackWorks,
 } from './homeIslandSteps';
 import { PlayerNotes, whenStillShortOfWorkers } from './playerNotes';
 import { waitForMilestone } from './playerSteps';
 import type { PlayerStep } from './scriptedPlayer';
 import {
-  buildCottageBesideIronDepot,
-  buildIronDepotBesideOre,
-  buildIronMineBesideIronDepot,
-  buildIronStationServing,
-  buildSmelterBesideIronDepot,
-  layIronIslandRailway,
-} from './smeltOnIronIslandSteps';
-import {
-  buildCottageForSmelterWorkers,
+  buildCottageForSmelter,
   buildCottageOnIronIsland,
+  buildHomeHarbour,
+  buildIronHarbourNearOre,
   buildIronMineNearIronHarbour,
   buildSmelterBesideHomeHarbour,
-  buildStationBesideHomeHarbour,
-  extendRailwayToHarbour,
+  chooseHarbourSite,
+  layBranchTowardsHarbour,
+  openSeaRouteToIronIsland,
   setManifest,
-} from './ironIslandSteps';
+} from './seaSteps';
 
-/** The plan most players will follow: mine on the iron island, ship the ore home and smelt it by the harbour. */
+/** Mine on the iron island, ship the ore home and smelt it by the harbour. */
 export function shipOreHomePlan(): PlayerStep[] {
   const notes = new PlayerNotes();
+  const distantStationTile = (game: Parameters<PlayerStep['attempt']>[0]) => notes.station(game, 'distantStation')?.tile ?? depotTile(game);
   return [
-    ...homeIslandOpening(notes),
-    // Foothold
-    buildStationBesideHomeHarbour(notes),
-    extendRailwayToHarbour(notes),
+    surveyTheLoop(notes),
+    buildInDepotReach(notes, 'lumberCamp', 'lumberCamp'),
+    buildCottageNear(notes, 'firstCottage', 'lumberCamp', depotTile),
+    buildInDepotReach(notes, 'farm', 'farm'),
+    buildCottageNear(notes, 'secondCottage', 'farm', depotTile),
+    // First line
+    layFirstStretch(notes),
+    buildQuarryInDepotReachIfAny(notes),
+    waitForTrackWorks(notes, 'wait for the builders to lay the first stretch'),
+    placePlannedStation(notes, 'depotStation'),
+    placePlannedStation(notes, 'distantStation'),
+    waitForTrackWorks(notes, 'wait for the builders to put up the stations'),
+    waitForMilestone('firstLine'),
+    // Iron horse
+    buyTheFirstTrain(notes),
+    buildDistantProducer(notes),
+    whenStillShortOfWorkers(notes, 'distantProducer', buildCottageNear(notes, 'workersCottage', 'distantProducer', distantStationTile)),
+    waitForMilestone('ironHorse'),
+    // Road inland
+    buildProducerForARoad(notes),
+    layRoadToRoadProducer(notes),
+    whenStillShortOfWorkers(notes, 'roadProducer', buildCottageNear(notes, 'roadCottage', 'roadProducer', depotTile)),
+    waitForMilestone('roadInland'),
+    // Close the loop
+    layClosingStretch(notes),
+    waitForTrackWorks(notes, 'wait for the builders to close the loop'),
+    waitForMilestone('closeTheLoop'),
+    // Reach farther
+    chooseHarbourSite(notes),
+    layBranchTowardsHarbour(notes),
+    waitForTrackWorks(notes, 'wait for the builders to lay the branch'),
+    waitForMilestone('reachFarther'),
+    // Harbour built
+    buildHomeHarbour(notes),
+    placePlannedStation(notes, 'harbourStation'),
+    waitForMilestone('harbourBuilt'),
+    // Set sail
+    buildIronHarbourNearOre(notes),
+    openSeaRouteToIronIsland(notes),
     setManifest(notes, 'outbound', ['food', 'wood', 'stone'], 'ship food, wood and stone out to the iron island'),
-    setManifest(notes, 'return', ['ironOre'], 'ship iron ore back home'),
+    waitForMilestone('setSail'),
+    // Foothold
     buildCottageOnIronIsland(notes),
     buildIronMineNearIronHarbour(notes),
     waitForMilestone('foothold'),
     // First pour
-    setManifest(notes, 'outbound', ['food'], 'ship only food out now the foothold is built'),
+    setManifest(notes, 'return', ['ironOre'], 'ship iron ore back home'),
+    setManifest(notes, 'outbound', ['food', 'wood'], 'ship only food and wood out now the foothold is built'),
     buildSmelterBesideHomeHarbour(notes),
-    whenStillShortOfWorkers(notes, 'smelter', buildCottageForSmelterWorkers(notes)),
+    whenStillShortOfWorkers(notes, 'smelter', buildCottageForSmelter(notes, 'smelterCottage')),
     waitForMilestone('firstPour'),
-  ];
-}
-
-/**
- * The other way round: keep the ore on the iron island, collect it in a depot
- * beside the mine and smelt it there, with a short railway from the harbour
- * bringing the food and wood the ship carries.
- */
-export function smeltOnIronIslandPlan(): PlayerStep[] {
-  const notes = new PlayerNotes();
-  return [
-    ...homeIslandOpening(notes),
-    // Foothold
-    buildStationBesideHomeHarbour(notes),
-    extendRailwayToHarbour(notes),
-    setManifest(notes, 'outbound', ['food', 'wood', 'stone'], 'ship food, wood and stone out to the iron island'),
-    buildCottageOnIronIsland(notes),
-    buildIronDepotBesideOre(notes),
-    buildIronMineBesideIronDepot(notes),
-    buildCottageBesideIronDepot(notes, 'ironDepotCottage'),
-    waitForMilestone('foothold'),
-    // First pour
-    buildIronStationServing(notes, 'ironHarbour', 'ironHarbourStation'),
-    buildIronStationServing(notes, 'ironDepot', 'ironDepotStation'),
-    layIronIslandRailway(notes),
-    buildSmelterBesideIronDepot(notes),
-    whenStillShortOfWorkers(notes, 'smelter', buildCottageBesideIronDepot(notes, 'smelterCottage')),
-    waitForMilestone('firstPour'),
-  ];
-}
-
-/** First timber to Set sail: the same in every plan. */
-function homeIslandOpening(notes: PlayerNotes): PlayerStep[] {
-  return [
-    // First timber
-    buildLumberCampBesideNearestForestToDepot(notes),
-    buildCottageBetween(notes, 'firstCottage', 'lumberCamp'),
-    buildFarmOnNearestFertileSoilToDepot(notes),
-    buildCottageBetween(notes, 'secondCottage', 'farm'),
-    waitForMilestone('firstTimber'),
-    // A roof and a meal
-    buildQuarryBesideNearestRockToDepot(notes),
-    buildCottageBetween(notes, 'thirdCottage', 'quarry'),
-    buildAnotherLumberCampInDepotReach(notes),
-    waitForMilestone('aRoofAndAMeal'),
-    // Iron horse
-    buildSecondLumberCampBeyondDepotIfQuarryIsInReach(notes),
-    buildStationServingDistantProducer(notes),
-    buildStationBesideDepot(notes),
-    layRailwayFromDistantStationToDepot(notes),
-    whenStillShortOfWorkers(notes, 'distantProducer', buildCottageForDistantProducer(notes)),
-    waitForMilestone('ironHorse'),
-    // Set sail
-    buildSecondFarmNearDepot(notes),
-    buildHomeHarbourFacingIronIsland(notes),
-    buildIronHarbourNearOre(notes),
-    openSeaRouteToIronIsland(notes),
-    waitForMilestone('setSail'),
   ];
 }

@@ -10,6 +10,8 @@ import {
   milestoneDefinitions,
   type MilestoneDefinition,
 } from './milestones';
+import { railwaySettings, type RailwaySettings } from './railway';
+import { roadSettings, type RoadSettings } from './roads';
 import { resourceDefinitions, resourceKinds, type ResourceAmounts, type ResourceDefinition, type ResourceKind } from './resources';
 import { simulationConstants, type SimulationConstants } from './simulationConstants';
 import { homeDepotStartingStock } from './startingStock';
@@ -26,6 +28,8 @@ export interface GameData {
   readonly buildingKinds: readonly BuildingKind[];
   readonly islands: Readonly<Record<IslandRole, IslandDefinition>>;
   readonly vehicles: VehicleDefinitions;
+  readonly railway: RailwaySettings;
+  readonly roads: RoadSettings;
   readonly workers: WorkerSettings;
   readonly construction: ConstructionSettings;
   readonly settlement: SettlementSettings;
@@ -45,6 +49,8 @@ export const gameData: GameData = {
   buildingKinds,
   islands: islandDefinitions,
   vehicles: vehicleDefinitions,
+  railway: railwaySettings,
+  roads: roadSettings,
   workers: workerSettings,
   construction: constructionSettings,
   settlement: settlementSettings,

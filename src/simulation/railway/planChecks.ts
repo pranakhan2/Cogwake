@@ -1,4 +1,4 @@
-// The tile-by-tile rules a drawn route must meet (docs/RAILWAY_AND_ROADS.md,
+// The tile-by-tile rules a drawn route must meet (docs/GAME_DESIGN.md section 8,
 // "Laying track"), and the track tiles it would lay:
 // - new track stays on the island's land, off buildings and off existing
 //   track, and away from tiles promised to building jobs;

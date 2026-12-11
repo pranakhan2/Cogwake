@@ -1,20 +1,19 @@
 // The goods wagon: an open timber wagon with iron strapping and brass
 // corner plates, loaded with crates, sacks and a barrel under a cream
-// tarpaulin. Its wheels turn while the train moves.
+// tarpaulin while the train carries goods. Its wheels turn as fast as it rolls.
 // Origin: on the rail top, at the middle of the wagon. Front: +z.
 
 import { Group } from 'three';
-import { vehicleDefinitions } from '../../../game-data/vehicles';
 import { ModelAssembly } from '../assembly/ModelAssembly';
 import { createGameModel } from '../assembly/createGameModel';
 import { placed } from '../assembly/placement';
 import { RollingWheels } from '../animation/RollingWheels';
-import type { GameModel } from '../GameModel';
 import { palette } from '../materials';
 import { createBevelledBoxGeometry } from '../parts/bevelledBox';
 import { createDiscGeometry, createRingGeometry } from '../parts/basicSolids';
 import { addBarrel, addCrate, addSack } from '../parts/cargo';
 import { createLumpyBallGeometry } from '../parts/lumpyBall';
+import { displaySpeedTilesPerSecond, type RailwayCarModel } from './railwayCar';
 import { addRailwayWheelPair } from './railwayWheels';
 
 const wheelRadius = 0.055;
@@ -24,11 +23,12 @@ const bodyLength = 0.72;
 const bodyWidth = 0.3;
 const sideHeight = 0.1;
 
-export function createWagonModel(): GameModel {
+export function createWagonModel(): RailwayCarModel {
   const wagon = new ModelAssembly({ seed: 67 });
   addChassis(wagon);
   addPlankBody(wagon);
-  addLoad(wagon);
+  const load = new ModelAssembly({ seed: 69 });
+  addLoad(load);
 
   const wheelSets = axleZs.map((axleZ) => {
     const wheels = new ModelAssembly();
@@ -40,12 +40,15 @@ export function createWagonModel(): GameModel {
 
   const object = new Group();
   object.name = 'wagon';
-  object.add(wagon.buildGroup('wagon body'), ...wheelSets);
-  return createGameModel({
-    object,
-    animators: [new RollingWheels(wheelSets.map((part) => ({ part, radius: wheelRadius })), vehicleDefinitions.train.speedTilesPerSecond)],
-    spinUpRate: 2.5,
-  });
+  const loadGroup = load.buildGroup('wagon load');
+  object.add(wagon.buildGroup('wagon body'), loadGroup, ...wheelSets);
+  const wheels = new RollingWheels(wheelSets.map((part) => ({ part, radius: wheelRadius })), displaySpeedTilesPerSecond);
+  const model = createGameModel({ object, animators: [wheels], spinUpRate: 2.5 });
+  return {
+    ...model,
+    setSpeed: (tilesPerSecond) => (wheels.speedTilesPerSecond = tilesPerSecond),
+    setLoaded: (isLoaded) => (loadGroup.visible = isLoaded),
+  };
 }
 
 function addChassis(wagon: ModelAssembly): void {

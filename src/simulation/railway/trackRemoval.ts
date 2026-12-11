@@ -1,5 +1,5 @@
 // Removing track stretch by stretch, with most of its cost refunded
-// (docs/RAILWAY_AND_ROADS.md, "Laying track"). The player drags along the
+// (docs/GAME_DESIGN.md section 8, "Laying track"). The player drags along the
 // track to remove. The railway must stay one connected piece, so a stretch
 // may be:
 // - the far part of a branch, out to its end, or the whole branch;

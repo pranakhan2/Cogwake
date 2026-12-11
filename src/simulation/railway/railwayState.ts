@@ -1,13 +1,13 @@
-// GameState types for the hand-drawn railway (docs/RAILWAY_AND_ROADS.md).
+// GameState types for the hand-drawn railway (GAME_DESIGN.md section 8).
 //
 // Each island has at most one railway: one main line, open or closed into a
 // loop, with dead-end branches leaving it at junctions, stations on straight
 // track, and any number of trains. Track is stored as ordered lists of tiles;
 // the piece on each tile (straight, curve, junction, buffer stop) follows from
 // its neighbours in those lists (see trackPieces). Everything is plain data
-// keyed by id, ready to sit in the GameState as `railways: Record<IslandId, Railway>`.
+// keyed by id, and sits in the GameState as `railways: Record<IslandId, Railway>`.
 
-import type { ResourceKind } from '../../game-data';
+import type { ResourceAmounts, ResourceKind } from '../../game-data';
 import type { WagonKind } from '../../game-data/railway';
 import type { IslandId, WorkerId } from '../entityIds';
 import type { TileCoordinate } from '../world/worldState';
@@ -19,7 +19,7 @@ export type TrainId = string;
 /** Kinds of entity the railway issues ids for, as in entityIds ("train-12"). */
 export type RailwayEntityCategory = 'branch' | 'railwayStation' | 'train';
 
-/** Hands out a new, never used id; at integration, `(category) => issueEntityId(state, category)`. */
+/** Hands out a new, never used id: in the game, `(category) => issueEntityId(state, category)`. */
 export type IssueRailwayId = (category: RailwayEntityCategory) => string;
 
 export interface TrackTile {
@@ -47,10 +47,15 @@ export interface Branch {
   tiles: TrackTile[];
 }
 
-/** A platform on one straight tile of track. */
+/**
+ * A platform on one straight tile of track: the game's only kind of station.
+ * Its storage is the platform, where goods wait for a train or a cart.
+ */
 export interface RailwayStation {
   readonly id: RailwayStationId;
   readonly tile: TileCoordinate;
+  /** Goods on the platform, at most stationPlatformCapacityPerResource of each. */
+  storage: ResourceAmounts;
 }
 
 /**
@@ -104,7 +109,7 @@ export interface TrainOverrides {
   stationCargoOrders: Record<RailwayStationId, StationCargoOrders>;
 }
 
-/** Goods aboard a train, bound for one station of its railway. Loading itself is decided at integration. */
+/** Goods aboard a train, bound for one station of its railway (see railwayCargo for loading). */
 export interface RailwayCargoLoad {
   readonly resource: ResourceKind;
   amount: number;
@@ -140,7 +145,7 @@ export interface Train {
   timeSpent: TrainTimeSpent;
 }
 
-/** Throughput counted for the railway panel; integration adds deliveries via railwayTally. */
+/** Throughput counted for the railway panel; unloading and setting down passengers add to it. */
 export interface RailwayTally {
   secondsRunning: number;
   /** Goods and passengers moved during the current minute, and during the last full minute. */

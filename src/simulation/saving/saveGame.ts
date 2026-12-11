@@ -1,25 +1,36 @@
 // Saving a GameState to JSON text and loading it back. The GameState is
 // plain data, so a save is the state itself wrapped with a format version.
 // When the GameState shape changes incompatibly, raise the version and add
-// an upgrade step here for older saves.
+// an upgrade step here for older saves. Loading needs the game data, since
+// converting a version 3 save refunds old track and stations and checks the
+// land against the generation rules (see fromVersionThree).
 
+import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
 import { copyOfStatistics, emptyStatistics } from '../statistics';
+import { convertFromVersionThree } from './fromVersionThree';
 
 /**
  * Version 2 added progression.countsWhenMilestoneBegan, from which counted
  * milestones measure, and statistics.mealsEatenInCottages.
  * Version 3 added building.construction (buildings take time to build) and
  * island.settlerArrivalProgress (cottages fill with settlers over time).
+ * Version 4 replaced station buildings, track segments and train lines with
+ * hand-drawn railways, and added heights, waterways, roads, carts and works.
  */
-export const currentSaveFormatVersion = 3;
+export const currentSaveFormatVersion = 4;
 
 interface SaveFile {
   readonly saveFormatVersion: number;
   readonly state: GameState;
 }
 
-export type LoadProblem = 'notJson' | 'notASaveFile' | 'unsupportedVersion';
+/**
+ * Why a save did not load. 'tooOldToConvert': a save from before the
+ * hand-drawn railway whose buildings stand where the new land rules would
+ * put a river, or leave no room for a loop of track.
+ */
+export type LoadProblem = 'notJson' | 'notASaveFile' | 'unsupportedVersion' | 'tooOldToConvert';
 
 export type LoadResult =
   | { readonly loaded: true; readonly state: GameState }
@@ -30,7 +41,7 @@ export function saveGameToJson(state: GameState): string {
   return JSON.stringify(saveFile);
 }
 
-export function loadGameFromJson(json: string): LoadResult {
+export function loadGameFromJson(json: string, data: GameData): LoadResult {
   let parsed: unknown;
   try {
     parsed = JSON.parse(json);
@@ -46,7 +57,14 @@ export function loadGameFromJson(json: string): LoadResult {
   }
   const fromVersionTwo = version === 1 ? upgradeFromVersionOne(parsed.state) : parsed.state;
   const fromVersionThree = version <= 2 ? upgradeFromVersionTwo(fromVersionTwo) : fromVersionTwo;
-  return { loaded: true, state: fromVersionThree };
+  const fromVersionFour = version <= 3 ? convertFromVersionThree(fromVersionThree, data) : fromVersionThree;
+  if (fromVersionFour === null) {
+    return { loaded: false, problem: 'tooOldToConvert' };
+  }
+  if (!hasVersionFourFields(fromVersionFour)) {
+    return { loaded: false, problem: 'notASaveFile' };
+  }
+  return { loaded: true, state: fromVersionFour };
 }
 
 /**
@@ -80,7 +98,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** A shallow check of the top-level fields; a save written by this game always passes. */
+/** A shallow check of the top-level fields every version has; a save written by this game always passes. */
 function looksLikeGameState(value: unknown): value is GameState {
   if (!isRecord(value)) {
     return false;
@@ -91,8 +109,6 @@ function looksLikeGameState(value: unknown): value is GameState {
     'islands',
     'buildings',
     'workers',
-    'trackSegments',
-    'trainLines',
     'seaRoutes',
     'progression',
     'statistics',
@@ -102,5 +118,14 @@ function looksLikeGameState(value: unknown): value is GameState {
     recordFields.every((field) => isRecord(value[field])) &&
     isRecord(value.map) &&
     Array.isArray(value.map.tiles)
+  );
+}
+
+/** The fields version 4 added, present once a save is upgraded. */
+function hasVersionFourFields(state: GameState): boolean {
+  const fields: Record<string, unknown> = { ...state };
+  return (
+    ['railways', 'roads', 'carts', 'works', 'heights'].every((field) => isRecord(fields[field])) &&
+    Array.isArray(fields.waterways)
   );
 }

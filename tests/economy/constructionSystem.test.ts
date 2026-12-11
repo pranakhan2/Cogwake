@@ -9,13 +9,13 @@ import type { Building, GameState } from '../../src/simulation/GameState';
 import { openConstructionSite } from '../../src/simulation/economy/constructBuilding';
 import { advanceConstruction } from '../../src/simulation/economy/constructionSystem';
 import { islandStorageTotals } from '../../src/simulation/economy/islandStorage';
-import { deliverWithinCatchments } from '../../src/simulation/economy/localDeliverySystem';
+import { advanceCartSystem } from '../../src/simulation/economy/cartSystem';
 import { advanceProduction } from '../../src/simulation/economy/productionSystem';
 import { advanceCommuting } from '../../src/simulation/population/commutingSystem';
 import { feedCottages } from '../../src/simulation/population/foodSystem';
 import { assignJobs, hasVacancy } from '../../src/simulation/population/jobAssignmentSystem';
 import { Simulation } from '../../src/simulation/Simulation';
-import { connectStations } from '../../src/simulation/transport/connectStations';
+import { createSeaRoute } from '../../src/simulation/shipping/createSeaRoute';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
 import { build, createSmallWorld, employ, homeIslandId, putAtWork, residentsOf, runTicks, runUntil, ticksIn } from '../helpers/smallWorld';
 import { findFreeTileOfTerrain, homeIsland, requireValue, testSeed } from '../helpers/testWorld';
@@ -61,17 +61,17 @@ describe('construction sites', () => {
     expect(cottageSite.housing?.residentWorkerIds).toEqual([]);
     expect(hasVacancy(campSite, gameData)).toBe(false);
     campSite.storage = { wood: 5 };
-    deliverWithinCatchments(state, gameData);
+    runTicks(state, ticksIn(30), [advanceCartSystem]);
     expect(depot.storage).toEqual({ wood: 50 });
     advanceProduction(state, gameData);
     expect(campSite.production?.completedCycles).toBe(0);
   });
 
-  it('a station or harbour under construction cannot be linked yet', () => {
-    const state = createSmallWorld();
-    const finished = build(state, 'station', 3, 3);
-    const rising = site(state, 'station', 12, 3);
-    const result = connectStations(state, gameData, { kind: 'connectStations', fromStationId: finished.id, toStationId: rising.id });
+  it('a harbour under construction cannot be linked yet', () => {
+    const state = createSmallWorld({ oceanColumn: 20 });
+    const finished = build(state, 'harbour', 19, 3);
+    const rising = site(state, 'harbour', 21, 3);
+    const result = createSeaRoute(state, gameData, { kind: 'createSeaRoute', originHarbourId: finished.id, destinationHarbourId: rising.id });
     expect(result).toEqual({ succeeded: false, refusal: { reason: 'stillUnderConstruction' } });
   });
 
@@ -93,7 +93,7 @@ describe('construction sites', () => {
     const state = createSmallWorld();
     const cottage = build(state, 'cottage', 5, 5);
     const camp = build(state, 'lumberCamp', 12, 5);
-    site(state, 'cottage', 6, 5);
+    site(state, 'cottage', 5, 6);
     assignJobs(state, gameData);
     expect(residentsOf(state, cottage).slice(0, 2).map((worker) => worker.workplaceId)).toEqual([camp.id, camp.id]);
   });
@@ -212,7 +212,6 @@ describe('construction sites', () => {
 
   it('bigger buildings take longer to build', () => {
     const work = (kind: BuildingKind) => gameData.buildings[kind].constructionWorkSeconds;
-    expect(work('station')).toBeLessThan(work('cottage'));
     expect(work('cottage')).toBeLessThan(work('depot'));
     expect(work('depot')).toBeLessThan(work('smelter'));
   });

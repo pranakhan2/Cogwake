@@ -1,4 +1,4 @@
-// Stations: platforms on a straight piece of laid track (docs/RAILWAY_AND_ROADS.md,
+// Stations: platforms on a straight piece of laid track (docs/GAME_DESIGN.md section 8,
 // "One railway per island"). Not on a curve, a junction, a bridge or a level
 // crossing; a buffer stop counts as straight, so a branch may end at a
 // station. Removing a station sends any train standing there on its way and
@@ -46,12 +46,12 @@ export function placeStation(railway: Railway, tile: TileCoordinate, settings: R
   if (refusal !== null) {
     return { placed: false, refusal };
   }
-  const station: RailwayStation = { id: issueId('railwayStation'), tile: copyTile(tile) };
+  const station: RailwayStation = { id: issueId('railwayStation'), tile: copyTile(tile), storage: {} };
   railway.stations[station.id] = station;
   return { placed: true, station, cost: { ...settings.stationCost } };
 }
 
-/** Removes the station; returns its refund, or null if there is no such station. */
+/** Removes the station; returns its refund, or null if there is no such station. The caller deals with goods on its platform. */
 export function removeStation(railway: Railway, stationId: RailwayStationId, settings: RailwaySettings): ResourceAmounts | null {
   if (railway.stations[stationId] === undefined) {
     return null;

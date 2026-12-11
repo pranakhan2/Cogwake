@@ -1,5 +1,5 @@
 // How long and heavy a train is, and how fast it runs over each step of
-// track (docs/RAILWAY_AND_ROADS.md, "Hills"): full speed on the flat and
+// track (docs/GAME_DESIGN.md section 8, "Hills"): full speed on the flat and
 // downhill, a little slower on bridges, and uphill slower the heavier it is.
 
 import type { RailwaySettings, TrainSettings, WagonKind } from '../../game-data/railway';

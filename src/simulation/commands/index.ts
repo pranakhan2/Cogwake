@@ -1,5 +1,8 @@
-// Public entry point for commands.
+// Public entry point for commands: the commands themselves, the function
+// that carries them out, and the pure previews the interface shows before
+// the player commits.
 
 export * from './commandTypes';
 export { executeCommand } from './executeCommand';
 export { findPlacementRefusal } from './placementRules';
+export * from './railwayPreviews';

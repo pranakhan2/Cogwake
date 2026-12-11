@@ -5,6 +5,7 @@ import { findPlacementRefusal } from '../../src/simulation/commands/placementRul
 import { islandStorageTotals } from '../../src/simulation/economy/islandStorage';
 import type { GameState, TileCoordinate } from '../../src/simulation/GameState';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
+import { createEmptyRailway } from '../../src/simulation/railway/railwayState';
 import { allCoordinatesOf } from '../../src/simulation/world/tileMap';
 import {
   createGameWithEverythingUnlocked,
@@ -60,7 +61,7 @@ describe('placeBuilding', () => {
 
   it('refuses a building whose milestone has not been reached', () => {
     const state = createNewGame(testSeed);
-    const result = place(state, 'quarry', findFreeTileOfTerrain(state, homeIsland(state), 'rock'));
+    const result = place(state, 'harbour', harbourSiteOn(state, homeIsland(state)));
     expect(refusalReasonOf(result)).toBe('buildingLocked');
   });
 
@@ -91,14 +92,30 @@ describe('placeBuilding', () => {
   it('does not build across track', () => {
     const state = createGameWithEverythingUnlocked();
     const tile = findFreeTileOfTerrain(state, homeIsland(state), 'grass');
-    state.trackSegments['trackSegment-test'] = {
-      id: 'trackSegment-test',
-      trainLineId: 'trainLine-test',
-      fromStationId: 'building-a',
-      toStationId: 'building-b',
-      tiles: [tile],
-    };
+    const railway = createEmptyRailway(homeIsland(state).id);
+    railway.mainLine.tiles.push({ tile, railLevel: 0, isBridge: false, hasLevelCrossing: false });
+    state.railways[railway.islandId] = railway;
     expect(refusalReasonOf(place(state, 'cottage', tile))).toBe('tileHasTrack');
+  });
+
+  it('does not build on a road, or on tiles promised to works under way', () => {
+    const state = createGameWithEverythingUnlocked();
+    const grassTiles = allCoordinatesOf(state.map).filter((tile) => terrainAt(state, tile) === 'grass' && findPlacementRefusal(state, gameData, 'cottage', tile) === null);
+    const roadTile = requireValue(grassTiles[0], 'a grass tile');
+    const reservedTile = requireValue(grassTiles[1], 'another grass tile');
+    state.roads.tilesByKey[`${roadTile.column},${roadTile.row}`] = { tile: roadTile, islandId: homeIsland(state).id, level: 0, isBridge: false };
+    expect(refusalReasonOf(place(state, 'cottage', roadTile))).toBe('tileHasRoad');
+    state.works['works-test'] = {
+      id: 'works-test',
+      kind: 'road',
+      islandId: homeIsland(state).id,
+      paidByIslandId: homeIsland(state).id,
+      remainingSteps: [{ tiles: [reservedTile], routeTiles: [reservedTile], workRequiredSeconds: 1, cost: {}, branchOrBridgeTiles: 0 }],
+      stepsFinished: 0,
+      workDoneOnStepSeconds: 0,
+      builderWorkerIds: [],
+    };
+    expect(refusalReasonOf(place(state, 'cottage', reservedTile))).toBe('tileReserved');
   });
 
   it('builds a lumber camp only on or next to forest', () => {

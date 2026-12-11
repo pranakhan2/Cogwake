@@ -1,13 +1,15 @@
 // The colour of the ground at every sample: grass, forest floor, rock, soil
 // and ore blended by their weights, sand along the coast, darker wet sand at
 // the waterline, bare rock on steep slopes, and a little noise so no two
-// patches of grass are quite the same green. Hollows are shaded a touch
+// patches of grass are quite the same green. Steep banks too steep for track
+// show layered rock, so a cliff reads as a cliff. Hollows are shaded a touch
 // darker and crests a touch lighter, which makes gentle relief read even
-// from far out where the sun alone barely shows it.
+// from far out where the sun alone barely shows it. When the ground is
+// graded under new track or roads, only the samples that changed are recoloured.
 
 import { Color } from 'three';
 import type { GroundField } from './GroundField';
-import { forEachSample } from './groundSampleGrid';
+import { forEachSample, sampleX, sampleZ } from './groundSampleGrid';
 import { layeredNoise, smoothStep } from './seededNoise';
 
 /** Nature is soft and a little desaturated so the machinery stands out (docs/ART_GUIDE.md). */
@@ -20,6 +22,8 @@ const groundPalette = {
   forestFloor: new Color('#5a7a42'),
   rock: new Color('#958d7a'),
   paleRock: new Color('#ada48e'),
+  /** The darker bands of rock strata on a cliff face. */
+  cliffShadow: new Color('#6f6658'),
   /** Warm tilled earth, close in tone to ripe crops so fields read as one patch. */
   soil: new Color('#b49c62'),
   ore: new Color('#94583a'),
@@ -35,23 +39,55 @@ const bareRockSlope = 0.55;
 /** Most grass that rocky ground lets through, in its greenest hollows. */
 const rockMossCover = 0.45;
 
+/** Ground steeper than this is a cliff face and shows its rock in layers. */
+const cliffSlope = 1.2;
+/** Height of one band of rock strata on a cliff face. */
+const strataBandHeight = 0.07;
+
 /** Linear RGB triples, three per sample, ready for a vertex colour attribute. */
 export function computeGroundColours(field: GroundField, seed: number): Float32Array {
   const colours = new Float32Array(field.heights.length * 3);
-  const colour = new Color();
-  forEachSample(field.grid, (index, x, z) => {
-    const coastDistance = field.signedCoastDistance[index] ?? 0;
-    if (coastDistance >= 0) {
-      landColour(field, seed, index, x, z, coastDistance, colour);
-    } else {
-      seabedColour(seed, x, z, -coastDistance, colour);
-    }
-    colour.multiplyScalar(reliefShade(field, x, z));
-    colours[index * 3] = colour.r;
-    colours[index * 3 + 1] = colour.g;
-    colours[index * 3 + 2] = colour.b;
-  });
+  forEachSample(field.grid, (index, x, z) => writeSampleColour(field, seed, index, x, z, colours));
   return colours;
+}
+
+/** Recolours just these samples (and their close neighbours, whose slope and shading they change). */
+export function recolourSamples(field: GroundField, seed: number, changedIndices: readonly number[], colours: Float32Array): void {
+  const { grid } = field;
+  const reachSamples = 3;
+  const toRecolour = new Set<number>();
+  for (const index of changedIndices) {
+    const column = index % grid.columnCount;
+    const row = Math.floor(index / grid.columnCount);
+    for (let rowOffset = -reachSamples; rowOffset <= reachSamples; rowOffset += 1) {
+      for (let columnOffset = -reachSamples; columnOffset <= reachSamples; columnOffset += 1) {
+        const neighbourColumn = column + columnOffset;
+        const neighbourRow = row + rowOffset;
+        if (neighbourColumn >= 0 && neighbourRow >= 0 && neighbourColumn < grid.columnCount && neighbourRow < grid.rowCount) {
+          toRecolour.add(neighbourRow * grid.columnCount + neighbourColumn);
+        }
+      }
+    }
+  }
+  for (const index of toRecolour) {
+    writeSampleColour(field, seed, index, sampleX(grid, index % grid.columnCount), sampleZ(grid, Math.floor(index / grid.columnCount)), colours);
+  }
+}
+
+const sampleColour = new Color();
+
+function writeSampleColour(field: GroundField, seed: number, index: number, x: number, z: number, colours: Float32Array): void {
+  const colour = sampleColour;
+  const coastDistance = field.signedCoastDistance[index] ?? 0;
+  if (coastDistance >= 0) {
+    landColour(field, seed, index, x, z, coastDistance, colour);
+  } else {
+    seabedColour(seed, x, z, -coastDistance, colour);
+  }
+  colour.multiplyScalar(reliefShade(field, x, z));
+  colours[index * 3] = colour.r;
+  colours[index * 3 + 1] = colour.g;
+  colours[index * 3 + 2] = colour.b;
 }
 
 function landColour(field: GroundField, seed: number, index: number, x: number, z: number, coastDistance: number, colour: Color): void {
@@ -66,7 +102,8 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   const rockColour = groundPalette.rock.clone().lerp(groundPalette.paleRock, rockShade);
   // Grass creeps into hollows of the rocky ground so it reads as natural hillside.
   const mossyHollow = smoothStep(0, 0.6, layeredNoise(seed + 953, x, z, 0.9)) * rockMossCover;
-  colour.lerp(rockColour, Math.max((weights.rock[index] ?? 0) * (1 - mossyHollow), steepness(field, x, z)));
+  colour.lerp(rockColour, Math.max((weights.rock[index] ?? 0) * (1 - mossyHollow), steepness(field, x, z, bareRockSlope)));
+  colour.lerp(cliffStrataColour(field, seed, x, z), steepness(field, x, z, cliffSlope) * 0.6);
   colour.lerp(groundPalette.ore, (weights.ore[index] ?? 0) * 0.85);
 
   const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
@@ -109,10 +146,19 @@ function reliefShade(field: GroundField, x: number, z: number): number {
   return Math.min(Math.max(shade, darkestHollowShade), brightestCrestShade);
 }
 
-/** 0 on gentle ground, rising to 1 where the slope is steep enough to bare the rock. */
-function steepness(field: GroundField, x: number, z: number): number {
+/** 0 on gentle ground, rising to 1 where the slope reaches `slope` (rise per tile). */
+function steepness(field: GroundField, x: number, z: number, slope: number): number {
   const step = 1 / field.grid.samplesPerTile;
   const slopeX = (field.groundHeightAt(x + step, z) - field.groundHeightAt(x - step, z)) / (2 * step);
   const slopeZ = (field.groundHeightAt(x, z + step) - field.groundHeightAt(x, z - step)) / (2 * step);
-  return smoothStep(bareRockSlope * 0.7, bareRockSlope * 1.3, Math.hypot(slopeX, slopeZ));
+  return smoothStep(slope * 0.7, slope * 1.3, Math.hypot(slopeX, slopeZ));
 }
+
+/** Pale and dark bands of rock, level like real strata, wavering a little along the face. */
+function cliffStrataColour(field: GroundField, seed: number, x: number, z: number): Color {
+  const waver = layeredNoise(seed + 1301, x, z, 1.1) * strataBandHeight * 0.6;
+  const band = 0.5 + 0.5 * Math.sin(((field.groundHeightAt(x, z) + waver) / strataBandHeight) * Math.PI);
+  return strataColour.copy(groundPalette.cliffShadow).lerp(groundPalette.paleRock, band);
+}
+
+const strataColour = new Color();

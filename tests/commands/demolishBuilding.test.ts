@@ -88,26 +88,6 @@ describe('demolishBuilding', () => {
     expect(secondDepot.storage).toEqual({ stone: 12 + 10, wood: 20 });
   });
 
-  it('refuses a station that is a stop of a train line', () => {
-    const state = createGameWithEverythingUnlocked();
-    const station = build(state, 'station', grassTile(state));
-    state.trainLines['trainLine-test'] = {
-      id: 'trainLine-test',
-      stopStationIds: [station.id, 'building-elsewhere'],
-      trackSegmentIds: [],
-      train: {
-        distanceAlongRouteTiles: 0,
-        travelDirection: 'towardsLastStop',
-        stoppedAt: null,
-        cargo: [],
-        passengerWorkerIds: [],
-        position: station.tile,
-        previousPosition: station.tile,
-      },
-    };
-    expect(demolish(state, station.id)).toEqual({ succeeded: false, refusal: { reason: 'stationServesTrainLine' } });
-  });
-
   it('refuses a harbour at either end of a sea route', () => {
     const state = createGameWithEverythingUnlocked();
     const site = findFreeTile(

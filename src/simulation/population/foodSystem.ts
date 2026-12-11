@@ -1,72 +1,94 @@
 // Food system: food is a pooled need per cottage. Each cottage refills its
-// pantry (its storage) from a depot, harbour or station within walking range,
-// and eats foodEatenPerMinute from the pantry, tracked by
+// pantry (its storage) from a depot, harbour or station platform its
+// residents can walk to within the walking range (walkingRangeSeconds), and
+// eats foodEatenPerMinute from the pantry, tracked by
 // housing.fedSecondsRemaining. Sets housing.residentsAreFed: fed workers work
 // at full speed, hungry ones at hungryWorkSpeedFactor. Nobody starves or leaves.
-// Each unit eaten is counted as a meal, which "A roof and a meal" measures.
+// Each unit eaten is counted as a meal.
 //
-// "Within walking range" is measured on foot, like a worker's walk, so food
-// is not fetched across water. The pantry is refilled from the nearest source
-// first. Food is eaten one whole unit at a time; a unit lasts
-// 60 ÷ foodEatenPerMinute seconds.
+// "Within walking range" is measured in time on foot, like a worker's walk:
+// a road brings food nearer, a hill pushes it away, and food is never
+// fetched across water except over a road bridge. The pantry is refilled
+// from the quickest source first. Food is eaten one whole unit at a time; a
+// unit lasts 60 ÷ foodEatenPerMinute seconds. Carts do not serve cottages.
 
-import type { GameData, HousingDefinition } from '../../game-data';
+import type { GameData, HousingDefinition, ResourceAmounts } from '../../game-data';
 import type { Building, HousingState } from '../economy/buildingState';
 import { freeSpaceFor, storeInBuilding, takeFromBuilding } from '../economy/buildingStorage';
 import { isComplete } from '../economy/constructionSites';
 import { amountOf } from '../economy/resourceAmounts';
 import type { GameState } from '../GameState';
+import { secondsTo } from '../roads/travelSearch';
 import { secondsPerTick } from '../SimulationSystem';
-import { walkingDistanceTo, walkingReachFrom } from './walkingPaths';
+import { walkingReachOf } from '../travel/stationDemand';
+import { travelGridOf } from '../travel/travelNetwork';
+import { transportPlacesOf } from '../travel/transportPlaces';
+import type { TileCoordinate } from '../world/worldState';
 
 const secondsPerMinute = 60;
 
+/** Somewhere a cottage may fetch food from: a finished storehouse, or a station's platform. */
+export interface FoodSource {
+  readonly id: string;
+  readonly tile: TileCoordinate;
+  readonly storage: ResourceAmounts;
+}
+
 export function feedCottages(state: GameState, data: GameData): void {
+  const places = transportPlacesOf(state, data);
   for (const building of Object.values(state.buildings)) {
     const housingDefinition = data.buildings[building.kind].housing;
     if (building.housing !== null && housingDefinition !== null && isComplete(building)) {
-      refillPantry(state, data, building);
+      refillPantry(state, data, building, places);
       eat(state, data, building, building.housing, housingDefinition);
     }
   }
 }
 
-function refillPantry(state: GameState, data: GameData, cottage: Building): void {
+function refillPantry(state: GameState, data: GameData, cottage: Building, places: ReturnType<typeof transportPlacesOf>): void {
   if (freeSpaceFor(cottage, 'food', data) === 0) {
     return;
   }
-  for (const source of foodSourcesWithinWalkingRange(state, data, cottage)) {
+  for (const source of foodSourcesInReach(state, data, cottage, places)) {
     const wanted = freeSpaceFor(cottage, 'food', data);
     if (wanted === 0) {
       return;
     }
-    const taken = takeFromBuilding(source, 'food', wanted);
+    const taken = Math.min(wanted, amountOf(source.storage, 'food'));
+    source.storage.food = amountOf(source.storage, 'food') - taken;
     storeInBuilding(cottage, { food: taken }, data);
   }
 }
 
-/** Depots, harbours and stations holding food that residents can walk to, nearest first. */
-function foodSourcesWithinWalkingRange(state: GameState, data: GameData, cottage: Building): Building[] {
-  const candidates = Object.values(state.buildings).filter(
-    (building) =>
-      building.islandId === cottage.islandId &&
-      isFoodSource(data, building) &&
-      amountOf(building.storage, 'food') > 0,
-  );
+/** Storehouses and platforms holding food that the cottage's residents can walk to, quickest first. */
+export function foodSourcesInReach(
+  state: GameState,
+  data: GameData,
+  cottage: Building,
+  places: ReturnType<typeof transportPlacesOf> = transportPlacesOf(state, data),
+): FoodSource[] {
+  const candidates = foodSourcesOn(state, data, cottage.islandId).filter((source) => amountOf(source.storage, 'food') > 0);
   if (candidates.length === 0) {
     return [];
   }
-  const reach = walkingReachFrom(state, cottage.islandId, cottage.tile, data.workers.walkingRangeTiles);
+  const reach = walkingReachOf(travelGridOf(state, data, cottage.islandId, places), data, cottage);
   return candidates
-    .map((source) => ({ source, distanceTiles: walkingDistanceTo(reach, source.tile) }))
-    .filter((candidate): candidate is { source: Building; distanceTiles: number } => candidate.distanceTiles !== null)
-    .sort((first, second) => first.distanceTiles - second.distanceTiles)
+    .map((source) => ({ source, seconds: secondsTo(reach, source.tile) }))
+    .filter((candidate): candidate is { source: FoodSource; seconds: number } => candidate.seconds !== null)
+    .sort((first, second) => first.seconds - second.seconds)
     .map((candidate) => candidate.source);
 }
 
-/** Where a cottage may fetch food from: any complete storehouse, or a complete station's platform. */
+/** The island's finished storehouses and station platforms, in a fixed order. */
+export function foodSourcesOn(state: GameState, data: GameData, islandId: string): FoodSource[] {
+  const storehouses = Object.values(state.buildings).filter((building) => building.islandId === islandId && isFoodSource(data, building));
+  const platforms = Object.values(state.railways[islandId]?.stations ?? {});
+  return [...storehouses, ...platforms];
+}
+
+/** Where a cottage may fetch food from, among buildings: any finished storehouse. */
 export function isFoodSource(data: GameData, building: Building): boolean {
-  return isComplete(building) && (data.buildings[building.kind].isStorehouse || building.kind === 'station');
+  return isComplete(building) && data.buildings[building.kind].isStorehouse;
 }
 
 function eat(state: GameState, data: GameData, cottage: Building, housing: HousingState, definition: HousingDefinition): void {

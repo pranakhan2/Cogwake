@@ -1,6 +1,6 @@
-// Public entry point of the hand-drawn railway rules (docs/RAILWAY_AND_ROADS.md).
-// Not yet wired into the running game; see the report of the railway phase
-// for how integration adds it to the GameState and the systems.
+// Public entry point of the hand-drawn railway rules (docs/GAME_DESIGN.md,
+// section 8). The GameState keeps one Railway per island in `railways`;
+// commands change them (see commands/) and trains/railwaySystem runs them.
 
 export * from './railwayState';
 export * from './railwayEvents';
@@ -11,6 +11,7 @@ export { layTrack, trackBuildSteps, type LayTrackResult, type TrackBuildStep } f
 export * from './trackRemoval';
 export * from './stations';
 export * from './trainPurchase';
+export * from './trainRefit';
 export { advanceRailway } from './trainMovement';
 export * from './loopCirculation';
 export { lapSeconds, sectionTimes, stationsAhead, referenceTrainForTiming, timingForTrain, type TrainForTiming, type SectionTime, type StationCall } from './railwayQueries';

@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
-import type { Worker } from '../../src/simulation/GameState';
+import type { GameState, Worker } from '../../src/simulation/GameState';
 import { assignJobs } from '../../src/simulation/population/jobAssignmentSystem';
 import { JourneyPlanner } from '../../src/simulation/population/journeyPlanner';
-import { layLine } from '../helpers/fakeTrain';
+import { addStation, addTrain, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
 import { build, createSmallWorld, residentsOf } from '../helpers/smallWorld';
 import { requireValue } from '../helpers/testWorld';
 
-const walkingRangeTiles = gameData.workers.walkingRangeTiles;
+/** How far a worker walks off-road on flat ground within the walking range. */
+const walkingRangeTiles = Math.floor(gameData.roads.walkingRangeSeconds * gameData.roads.walkingPace.offRoadTilesPerSecond);
+
+/** Track along row 8 with a station a few tiles from (5, 5) and one at `farColumn`; a passenger train if asked. */
+function railwayWithStations(state: GameState, farColumn: number, withTrain: boolean) {
+  const railway = layFinishedTrack(state, straightRun({ column: 2, row: 8 }, { column: 38, row: 8 }));
+  const boardingStation = addStation(state, { column: 6, row: 8 });
+  const alightingStation = addStation(state, { column: farColumn, row: 8 });
+  if (withTrain) {
+    addTrain(state, railway, ['passengerCarriage']);
+  }
+  return { railway, boardingStation, alightingStation };
+}
 
 function workplacesOf(workers: readonly Worker[]): Array<string | null> {
   return workers.map((worker) => worker.workplaceId);
@@ -53,12 +65,11 @@ describe('jobAssignmentSystem', () => {
     expect(workplacesOf(residentsOf(state, cottage))).toEqual([null, null, null, null]);
   });
 
-  it('a station on no line does not make a far workplace reachable', () => {
+  it('stations with no train do not make a far workplace reachable', () => {
     const state = createSmallWorld();
     const cottage = build(state, 'cottage', 5, 5);
-    build(state, 'station', 7, 5);
-    build(state, 'station', 25, 5);
-    build(state, 'lumberCamp', 27, 5);
+    railwayWithStations(state, 26, false);
+    build(state, 'lumberCamp', 27, 6);
     assignJobs(state, gameData);
     expect(residentsOf(state, cottage)[0]?.workplaceId).toBeNull();
   });
@@ -66,28 +77,27 @@ describe('jobAssignmentSystem', () => {
   it('beyond walking range, workers walk to a station, ride the train and walk from the destination station', () => {
     const state = createSmallWorld();
     const cottage = build(state, 'cottage', 5, 5);
-    const boardingStation = build(state, 'station', 7, 5);
-    const alightingStation = build(state, 'station', 25, 5);
-    const line = layLine(state, [boardingStation, alightingStation]);
-    const lumberCamp = build(state, 'lumberCamp', 27, 5);
+    const { railway, boardingStation, alightingStation } = railwayWithStations(state, 26, true);
+    const lumberCamp = build(state, 'lumberCamp', 27, 6);
     assignJobs(state, gameData);
     expect(residentsOf(state, cottage)[0]?.workplaceId).toBe(lumberCamp.id);
 
     const trip = new JourneyPlanner(state, gameData).plan(cottage.islandId, cottage.tile, 'toWork', lumberCamp);
     const journey = requireValue(trip, 'trip').journey;
-    expect(journey.legs).toEqual([
-      { kind: 'walk', path: [{ column: 5, row: 5 }, { column: 6, row: 5 }, { column: 7, row: 5 }] },
-      { kind: 'ride', trainLineId: line.id, boardingStationId: boardingStation.id, alightingStationId: alightingStation.id },
-      { kind: 'walk', path: [{ column: 25, row: 5 }, { column: 26, row: 5 }, { column: 27, row: 5 }] },
-    ]);
+    expect(journey.legs.map((leg) => leg.kind)).toEqual(['walk', 'ride', 'walk']);
+    expect(journey.legs[1]).toEqual({ kind: 'ride', islandId: railway.islandId, boardingStationId: boardingStation.id, alightingStationId: alightingStation.id });
+    const firstWalk = journey.legs[0];
+    const lastWalk = journey.legs[2];
+    expect(firstWalk?.kind === 'walk' && firstWalk.path.tiles[firstWalk.path.tiles.length - 1]).toEqual(boardingStation.tile);
+    expect(lastWalk?.kind === 'walk' && lastWalk.path.tiles[lastWalk.path.tiles.length - 1]).toEqual(lumberCamp.tile);
   });
 
   it('a nearby workplace on foot is preferred to a slower one by train', () => {
     const state = createSmallWorld();
     const cottage = build(state, 'cottage', 5, 5);
-    layLine(state, [build(state, 'station', 7, 5), build(state, 'station', 35, 5)]);
-    build(state, 'lumberCamp', 36, 5);
-    const nearCamp = build(state, 'lumberCamp', 5, 7);
+    railwayWithStations(state, 36, true);
+    build(state, 'lumberCamp', 36, 6);
+    const nearCamp = build(state, 'lumberCamp', 5, 3);
     assignJobs(state, gameData);
     expect(residentsOf(state, cottage)[0]?.workplaceId).toBe(nearCamp.id);
   });
@@ -100,15 +110,14 @@ describe('jobAssignmentSystem', () => {
     expect(residentsOf(state, cottage)[0]?.workplaceId).toBeNull();
   });
 
-  it('a new train line lets waiting unemployed workers take a far job at once', () => {
+  it('a new train lets waiting unemployed workers take a far job at once', () => {
     const state = createSmallWorld();
     const cottage = build(state, 'cottage', 5, 5);
-    const boardingStation = build(state, 'station', 7, 5);
-    const alightingStation = build(state, 'station', 25, 5);
-    const lumberCamp = build(state, 'lumberCamp', 27, 5);
+    const { railway } = railwayWithStations(state, 26, false);
+    const lumberCamp = build(state, 'lumberCamp', 27, 6);
     assignJobs(state, gameData);
     expect(residentsOf(state, cottage)[0]?.workplaceId).toBeNull();
-    layLine(state, [boardingStation, alightingStation]);
+    addTrain(state, railway, ['passengerCarriage']);
     assignJobs(state, gameData);
     expect(residentsOf(state, cottage)[0]?.workplaceId).toBe(lumberCamp.id);
   });

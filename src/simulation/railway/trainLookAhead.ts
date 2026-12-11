@@ -55,8 +55,16 @@ export function planMove(context: LookAheadContext, train: Train, lookAheadTiles
   const gap = context.settings.trains.minimumGapTiles;
   const reachesBufferStop = routeTiles.length <= lookAheadTiles;
   if (reachesBufferStop) {
-    const onMainLine = context.layout.placeByKey.get(tileKey(routeTiles[routeTiles.length - 1] ?? trail.tiles[0] ?? { column: 0, row: 0 }))?.line === 'main';
-    limitTo(routeTiles.length - progress, onMainLine ? 'endOfLine' : 'bufferStop');
+    const endTile = routeTiles[routeTiles.length - 1] ?? trail.tiles[0] ?? { column: 0, row: 0 };
+    const onMainLine = context.layout.placeByKey.get(tileKey(endTile))?.line === 'main';
+    const endStation = context.layout.stationByKey.get(tileKey(endTile));
+    const endTiles = routeTiles.length - progress;
+    const callsAtBranchEnd =
+      !onMainLine && endTiles > positionTolerance && endStation !== undefined && !train.overrides.skippedStationIds.includes(endStation.id);
+    // A station on a branch's end tile is called at (the station limit below), not merely stopped at.
+    if (!callsAtBranchEnd) {
+      limitTo(endTiles, onMainLine ? 'endOfLine' : 'bufferStop');
+    }
   }
   routeTiles.forEach((tile, index) => {
     const station = context.layout.stationByKey.get(tileKey(tile));

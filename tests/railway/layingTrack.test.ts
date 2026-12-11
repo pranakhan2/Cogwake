@@ -1,4 +1,4 @@
-// Rules from docs/RAILWAY_AND_ROADS.md, "Laying track" and "One railway per
+// Rules from docs/GAME_DESIGN.md section 8, "Laying track" and "One railway per
 // island": planning a drawn stretch, its figures, and why it may be refused.
 
 import { describe, expect, it } from 'vitest';

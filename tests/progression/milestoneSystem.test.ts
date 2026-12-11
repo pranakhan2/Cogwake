@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { gameData, type MilestoneId } from '../../src/game-data';
-import type { Building, GameState } from '../../src/simulation/GameState';
+import type { GameState } from '../../src/simulation/GameState';
 import { checkMilestones } from '../../src/simulation/progression/milestoneSystem';
 import { isBuildingUnlocked } from '../../src/simulation/progression/unlocks';
-import { build, createSmallWorld } from '../helpers/smallWorld';
+import { build, createSmallWorld, homeIslandId, ironIslandId } from '../helpers/smallWorld';
 import { requireValue } from '../helpers/testWorld';
+import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
 
 /** A world with an iron island east of column 20, and the chain completed up to `milestoneId`. */
 function worldAtMilestone(milestoneId: MilestoneId): GameState {
@@ -22,100 +23,125 @@ function isCompleted(state: GameState, milestoneId: MilestoneId): boolean {
   return state.progression.completedMilestoneIds.includes(milestoneId);
 }
 
-function linkBySea(state: GameState, from: Building, to: Building): void {
-  state.seaRoutes['seaRoute-1'] = {
-    id: 'seaRoute-1',
-    originHarbourId: from.id,
-    destinationHarbourId: to.id,
-    waterPath: [],
-    manifests: { outbound: [], return: [] },
-    ship: {
-      distanceAlongPathTiles: 0,
-      travelDirection: 'outbound',
-      dockedAt: null,
-      cargo: {},
-      position: from.tile,
-      previousPosition: from.tile,
-    },
-  };
-}
 
 describe('milestoneSystem', () => {
-  it('First timber counts wood delivered to storehouses, not the starting stock', () => {
-    const state = worldAtMilestone('firstTimber');
-    build(state, 'depot', 5, 5, { wood: 60 });
-    check(state);
-    expect(isCompleted(state, 'firstTimber')).toBe(false);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 20 });
-    state.statistics.resourcesDeliveredToStorehouses = { wood: 20 };
-    check(state);
-    expect(isCompleted(state, 'firstTimber')).toBe(true);
+  it('the chain teaches in order: track, a train, a road, the loop, a branch or bridge, then the sea', () => {
+    expect(gameData.milestones.map((milestone) => milestone.id)).toEqual([
+      'firstLine',
+      'ironHorse',
+      'roadInland',
+      'closeTheLoop',
+      'reachFarther',
+      'harbourBuilt',
+      'setSail',
+      'foothold',
+      'firstPour',
+    ]);
+    expect(gameData.milestones.filter((milestone) => milestone.isCelebrated).map((milestone) => milestone.id)).toEqual(['closeTheLoop', 'firstPour']);
   });
 
-  it('completing a milestone unlocks its buildings', () => {
-    const state = worldAtMilestone('firstTimber');
-    expect(isBuildingUnlocked(state, gameData, 'quarry')).toBe(false);
-    state.statistics.resourcesDeliveredToStorehouses = { wood: 20 };
-    check(state);
-    expect(isBuildingUnlocked(state, gameData, 'quarry')).toBe(true);
+  it('no goal is complete in a new world', () => {
+    for (const milestone of gameData.milestones) {
+      const state = worldAtMilestone(milestone.id);
+      build(state, 'depot', 5, 5, { wood: 60, stone: 30, food: 20 });
+      check(state);
+      expect(isCompleted(state, milestone.id)).toBe(false);
+    }
   });
 
-  it('A roof and a meal: cottages eat 24 meals while it is the goal', () => {
-    const state = worldAtMilestone('aRoofAndAMeal');
-    state.statistics.mealsEatenInCottages = 10;
-    state.progression.countsWhenMilestoneBegan.mealsEatenInCottages = 10;
+  it('First line: two finished stations on the home railway', () => {
+    const state = worldAtMilestone('firstLine');
+    layFinishedTrack(state, straightRun({ column: 2, row: 8 }, { column: 14, row: 8 }));
+    addStation(state, { column: 4, row: 8 });
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 24 });
-    state.statistics.mealsEatenInCottages = 33;
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 1, required: 2 });
+    addStation(state, { column: 12, row: 8 });
     check(state);
-    expect(isCompleted(state, 'aRoofAndAMeal')).toBe(false);
-    state.statistics.mealsEatenInCottages = 34;
-    check(state);
-    expect(isCompleted(state, 'aRoofAndAMeal')).toBe(true);
+    expect(isCompleted(state, 'firstLine')).toBe(true);
   });
 
-  it('Iron horse: trains deliver 20 units of cargo', () => {
+  it('Iron horse: trains deliver 15 goods or passengers while it is the goal', () => {
     const state = worldAtMilestone('ironHorse');
+    state.statistics.cargoUnitsDeliveredByTrain = 10;
+    state.progression.countsWhenMilestoneBegan.cargoUnitsDeliveredByTrain = 10;
     check(state);
-    expect(isCompleted(state, 'ironHorse')).toBe(false);
-    state.statistics.cargoUnitsDeliveredByTrain = 19;
-    check(state);
-    expect(isCompleted(state, 'ironHorse')).toBe(false);
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 15 });
     state.statistics.cargoUnitsDeliveredByTrain = 20;
+    state.statistics.passengersCarriedByTrain = 4;
+    check(state);
+    expect(isCompleted(state, 'ironHorse')).toBe(false);
+    state.statistics.passengersCarriedByTrain = 5;
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(true);
   });
 
-  it('counted milestones count only what happens while they are current', () => {
-    const state = worldAtMilestone('firstTimber');
-    state.statistics.resourcesDeliveredToStorehouses = { wood: 20 };
-    state.statistics.cargoUnitsDeliveredByTrain = 30;
+  it('Road inland: carts bring in 10 goods that only a road puts within reach', () => {
+    const state = worldAtMilestone('roadInland');
+    state.statistics.resourcesDeliveredToStorehouses = { wood: 50 };
     check(state);
-    expect(isCompleted(state, 'firstTimber')).toBe(true);
-    state.progression.completedMilestoneIds.push('aRoofAndAMeal');
+    expect(isCompleted(state, 'roadInland')).toBe(false);
+    state.statistics.goodsBroughtInByRoad = 10;
     check(state);
-    // The 30 units carried while earlier milestones were showing do not count towards Iron horse.
-    expect(isCompleted(state, 'ironHorse')).toBe(false);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 20 });
-    state.statistics.cargoUnitsDeliveredByTrain = 37;
-    check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 7, required: 20 });
+    expect(isCompleted(state, 'roadInland')).toBe(true);
   });
 
-  it('the station is available from the very start, so track can be laid at once', () => {
-    const state = worldAtMilestone('firstTimber');
-    expect(isBuildingUnlocked(state, gameData, 'station')).toBe(true);
+  it('Close the loop: 10 deliveries on a railway whose main line is a loop', () => {
+    const state = worldAtMilestone('closeTheLoop');
+    state.statistics.cargoUnitsDeliveredByTrain = 40;
+    check(state);
+    expect(isCompleted(state, 'closeTheLoop')).toBe(false);
+    state.statistics.trainDeliveriesAroundLoops = 10;
+    check(state);
+    expect(isCompleted(state, 'closeTheLoop')).toBe(true);
   });
 
-  it('Set sail: a sea route links the home island with the iron island', () => {
+  it('Reach farther: 3 tiles of branch or bridge track, which unlocks the harbour', () => {
+    const state = worldAtMilestone('reachFarther');
+    expect(isBuildingUnlocked(state, gameData, 'harbour')).toBe(false);
+    state.statistics.branchAndBridgeTrackTilesBuilt = 3;
+    check(state);
+    expect(isCompleted(state, 'reachFarther')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'harbour')).toBe(true);
+  });
+
+  it('Harbour built: a finished harbour on the home island', () => {
+    const state = worldAtMilestone('harbourBuilt');
+    build(state, 'harbour', 25, 5);
+    check(state);
+    expect(isCompleted(state, 'harbourBuilt')).toBe(false);
+    build(state, 'harbour', 19, 5);
+    check(state);
+    expect(isCompleted(state, 'harbourBuilt')).toBe(true);
+  });
+
+  it('Set sail: ships land 20 goods on the iron island, which unlocks the iron mine', () => {
     const state = worldAtMilestone('setSail');
-    const homeHarbour = build(state, 'harbour', 19, 5);
-    const ironHarbour = build(state, 'harbour', 21, 5);
+    state.statistics.goodsLandedByShipsByIslandId = { [homeIslandId]: 30, [ironIslandId]: 19 };
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 1 });
-    linkBySea(state, ironHarbour, homeHarbour);
+    expect(isCompleted(state, 'setSail')).toBe(false);
+    state.statistics.goodsLandedByShipsByIslandId[ironIslandId] = 20;
     check(state);
     expect(isCompleted(state, 'setSail')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'ironMine')).toBe(true);
+  });
+
+  it('counted milestones count only what happens while they are current', () => {
+    const state = worldAtMilestone('roadInland');
+    state.statistics.goodsBroughtInByRoad = 10;
+    state.statistics.trainDeliveriesAroundLoops = 30;
+    check(state);
+    expect(isCompleted(state, 'roadInland')).toBe(true);
+    // The 30 loop deliveries made while Road inland was showing do not count towards Close the loop.
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 10 });
+    state.statistics.trainDeliveriesAroundLoops = 37;
+    check(state);
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 7, required: 10 });
+  });
+
+  it('the railway and roads need no unlocking; the quarry is open from the start for their stone', () => {
+    const state = worldAtMilestone('firstLine');
+    expect(isBuildingUnlocked(state, gameData, 'quarry')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'harbour')).toBe(false);
   });
 
   it('Foothold: an iron mine on the iron island completes a production cycle', () => {
@@ -142,16 +168,15 @@ describe('milestoneSystem', () => {
   });
 
   it('one milestone completes per tick at most, and progress moves on to the next at once', () => {
-    const state = worldAtMilestone('firstTimber');
-    state.statistics.resourcesDeliveredToStorehouses = { wood: 50 };
+    const state = worldAtMilestone('ironHorse');
+    state.statistics.cargoUnitsDeliveredByTrain = 20;
+    state.statistics.goodsBroughtInByRoad = 12;
     check(state);
-    expect(state.progression.completedMilestoneIds).toEqual(['firstTimber']);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 24 });
-    state.statistics.mealsEatenInCottages = 30;
-    state.statistics.cargoUnitsDeliveredByTrain = 25;
+    expect(state.progression.completedMilestoneIds).toEqual(['firstLine', 'ironHorse']);
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 10 });
+    state.statistics.goodsBroughtInByRoad = 22;
     check(state);
-    expect(state.progression.completedMilestoneIds).toEqual(['firstTimber', 'aRoofAndAMeal']);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 20 });
+    expect(state.progression.completedMilestoneIds).toEqual(['firstLine', 'ironHorse', 'roadInland']);
   });
 
   it('shows progress capped at the amount required', () => {

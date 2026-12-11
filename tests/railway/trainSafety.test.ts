@@ -1,4 +1,4 @@
-// Pillar 4 of docs/RAILWAY_AND_ROADS.md: "No signals, no deadlocks. Trains
+// Pillar 4 of docs/GAME_DESIGN.md section 8: "No signals, no deadlocks. Trains
 // look after themselves." Random railways with many trains are run for a long
 // time, checking after every tick that no two trains touch, every train is on
 // track, at most one train uses each branch, and every train keeps moving.

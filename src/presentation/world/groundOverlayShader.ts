@@ -1,6 +1,10 @@
 // GLSL for the ground overlay (see GroundOverlay). Injected into the ground's
 // standard material just after its emissive colour is known, so markings can
-// both tint the ground and glow softly regardless of the light.
+// both tint the ground and glow softly regardless of the light. Roads are
+// painted by roadPaintShader; the height guide shown while drawing track or
+// roads is drawn here.
+
+import { roadPaintChunk, roadPaintDeclarations } from './roadPaintShader';
 
 export const groundOverlayFragmentDeclarations = /* glsl */ `
 varying vec3 groundWorldPosition;
@@ -9,7 +13,9 @@ uniform vec2 overlayMapSize;
 uniform float overlayStrength;
 uniform float overlayTime;
 uniform vec4 overlayHover;
-uniform vec4 overlayCatchment;
+uniform float heightGuideStrength;
+uniform float landBaseHeight;
+uniform float levelHeight;
 
 float overlayHash(vec2 point) {
   return fract(sin(dot(point, vec2(127.1, 311.7))) * 43758.5453);
@@ -36,6 +42,8 @@ vec4 overlayMaskAt(vec2 tile) {
   }
   return texelFetch(overlayTileMask, ivec2(tile), 0);
 }
+
+${roadPaintDeclarations}
 `;
 
 export const groundOverlayFragmentChunk = /* glsl */ `
@@ -51,10 +59,11 @@ export const groundOverlayFragmentChunk = /* glsl */ `
   vec2 tile = floor(groundPoint + 0.5);
   vec2 pointInTile = groundPoint - tile;
   float pixelWidth = max(fwidth(groundPoint.x), fwidth(groundPoint.y));
-  vec4 mask = overlayMaskAt(tile) * overlayStrength;
 
+  ${roadPaintChunk}
+
+  vec4 mask = overlayMaskAt(tile) * overlayStrength;
   const vec3 highlightColour = vec3(1.0, 0.82, 0.45);
-  const vec3 patinaColour = vec3(0.08, 0.38, 0.33);
   float tileShape = roundedSquareDistance(pointInTile, 0.44, 0.14);
   float tileFill = 1.0 - smoothstep(-pixelWidth, pixelWidth, tileShape);
   float tileRim = tileFill * smoothstep(-0.06, -0.015, tileShape);
@@ -75,12 +84,21 @@ export const groundOverlayFragmentChunk = /* glsl */ `
     totalEmissiveRadiance += hoverColour * (tileFill * 0.12 + hoverRim * 0.4);
   }
 
-  if (overlayCatchment.w > 0.5) {
-    float edgeDistance = roundedSquareDistance(groundPoint - overlayCatchment.xy, overlayCatchment.z + 0.5, 0.4);
-    float edgeLine = 1.0 - smoothstep(0.035, 0.035 + pixelWidth * 1.5, abs(edgeDistance));
-    float inside = 1.0 - smoothstep(-pixelWidth, pixelWidth, edgeDistance);
-    diffuseColor.rgb = mix(diffuseColor.rgb, patinaColour, inside * 0.12 + edgeLine * 0.5);
-    totalEmissiveRadiance += vec3(0.3, 0.85, 0.75) * edgeLine * 0.45;
+  // The height guide: a contour line halfway between each level, where the
+  // slopes are, land tinted lighter the higher it stands, and faces too steep
+  // for track hatched in red.
+  if (heightGuideStrength > 0.001 && groundWorldPosition.y > 0.02) {
+    float levelCoordinate = (groundWorldPosition.y - landBaseHeight) / levelHeight;
+    float lineWidth = fwidth(levelCoordinate);
+    float contour = 1.0 - smoothstep(0.0, lineWidth * 1.4 + 0.02, abs(fract(levelCoordinate) - 0.5));
+    float level = max(floor(levelCoordinate + 0.5), 0.0);
+    diffuseColor.rgb *= mix(1.0, 0.9 + 0.07 * level, heightGuideStrength);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.16, 0.09), contour * 0.55 * heightGuideStrength);
+    vec3 surfaceNormal = normalize(cross(dFdx(groundWorldPosition), dFdy(groundWorldPosition)));
+    float slope = sqrt(max(1.0 - surfaceNormal.y * surfaceNormal.y, 0.0)) / max(abs(surfaceNormal.y), 0.05);
+    float tooSteep = smoothstep(0.85, 1.2, slope);
+    float hatching = step(0.55, fract((groundPoint.x + groundPoint.y) * 7.0));
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.25, 0.15), tooSteep * hatching * 0.45 * heightGuideStrength);
   }
 }
 `;

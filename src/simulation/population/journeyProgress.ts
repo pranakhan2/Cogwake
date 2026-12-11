@@ -1,21 +1,24 @@
 // Moving a worker through the legs of a journey: starting each leg, walking
-// along it, waiting at the boarding station, and arriving.
+// along it (by the time each tile is reached), waiting at the boarding
+// station, and arriving.
 //
-// Riding is the train system's part. When the line's train stands at the
-// boarding station it takes waiting workers aboard ('ridingTrain'); at the
-// alighting station it sets them down on the station tile, advances
+// Riding is the trains' part (see trains/trainPassengers). A train standing
+// at the boarding station takes waiting workers aboard ('ridingTrain'); at
+// the alighting station it sets them down on the platform, advances
 // journey.currentLegIndex past the ride leg and makes them 'walking' with
-// distanceAlongLegTiles 0. From there this file carries on as usual.
+// secondsAlongLeg 0. From there this file carries on as usual.
 //
-// A journey whose destination has gone (the workplace was demolished, or the
-// worker was let go meanwhile) ends at the end of the current leg: the worker
-// turns idle and the commuting system sends them home.
+// A journey whose destination has gone (the workplace was demolished, the
+// works finished, or the worker was let go meanwhile) ends at the end of the
+// current leg: the worker turns idle and the commuting system sends them home.
 
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
-import { trainLineStopsAtBoth } from '../transport/transportQueries';
+import { pointAtSeconds, totalSeconds } from '../roads/timedPath';
+import { passengerTrainsBetween } from '../trains/trainService';
+import type { TileCoordinate, WorldPosition } from '../world/worldState';
 import type { JourneyPlanner } from './journeyPlanner';
-import { pathLengthTiles, positionAlongPath } from './walkingPaths';
+import { workplaceExists, workSiteOf } from './workplaces';
 import type { Journey, JourneyLeg, Worker, WorkerActivity } from './workerState';
 
 /** What every step of the commute needs to know about the tick being run. */
@@ -30,7 +33,7 @@ type WalkingActivity = Extract<WorkerActivity, { kind: 'walking' }>;
 type WaitingActivity = Extract<WorkerActivity, { kind: 'waitingForTrain' }>;
 type RideLeg = Extract<JourneyLeg, { kind: 'ride' }>;
 
-/** Absorbs floating-point error when the distance walked exactly equals the leg's length. */
+/** Absorbs floating-point error when the time walked exactly equals the leg's length. */
 const arrivalTolerance = 1e-9;
 
 export function startJourney(commute: CommuteContext, worker: Worker, journey: Journey): void {
@@ -41,28 +44,29 @@ export function walkAlongLeg(commute: CommuteContext, worker: Worker, activity: 
   const journey = activity.journey;
   const leg = currentLegOf(journey);
   // A leg that has not been started yet may have been handed back by a train, so check it like any leg start.
-  const isStartingLegNoLongerWanted =
-    activity.distanceAlongLegTiles === 0 && !isDestinationStillWanted(commute.state, worker, journey);
+  const isStartingLegNoLongerWanted = activity.secondsAlongLeg === 0 && !isDestinationStillWanted(commute.state, worker, journey);
   if (leg?.kind !== 'walk' || isStartingLegNoLongerWanted) {
     // Handed back at a leg that is not a walk, past the last leg, or towards a destination gone meanwhile.
     beginCurrentLeg(commute, worker, journey);
     return;
   }
-  activity.distanceAlongLegTiles += commute.data.workers.walkingSpeedTilesPerSecond * commute.tickSeconds;
-  worker.position = positionAlongPath(leg.path, activity.distanceAlongLegTiles);
-  if (activity.distanceAlongLegTiles + arrivalTolerance >= pathLengthTiles(leg.path)) {
+  activity.secondsAlongLeg += commute.tickSeconds;
+  worker.position = pointAtSeconds(leg.path, activity.secondsAlongLeg).position;
+  if (activity.secondsAlongLeg + arrivalTolerance >= totalSeconds(leg.path)) {
+    const lastTile = leg.path.tiles[leg.path.tiles.length - 1];
+    if (lastTile !== undefined) {
+      // Exactly on the tile, so the next leg starts from it and stations see the worker there.
+      worker.position = { column: lastTile.column, row: lastTile.row };
+    }
     journey.currentLegIndex += 1;
     beginCurrentLeg(commute, worker, journey);
   }
 }
 
-/** Waiting workers stay put until the train takes them, unless their ride or destination has gone. */
+/** Waiting workers stay put until a train takes them, unless their ride or destination has gone. */
 export function waitForTrain(commute: CommuteContext, worker: Worker, activity: WaitingActivity): void {
   const leg = currentLegOf(activity.journey);
-  const rideIsUseful =
-    leg?.kind === 'ride' &&
-    isDestinationStillWanted(commute.state, worker, activity.journey) &&
-    isRideStillPossible(commute.state, leg);
+  const rideIsUseful = leg?.kind === 'ride' && isDestinationStillWanted(commute.state, worker, activity.journey) && isRideStillPossible(commute, leg);
   if (!rideIsUseful) {
     becomeIdle(worker);
   }
@@ -72,6 +76,11 @@ export function becomeIdle(worker: Worker): void {
   worker.activity = { kind: 'idle' };
 }
 
+/** The tile a worker stands on (or is crossing into), for planning a journey from where they are. */
+export function tileUnder(position: WorldPosition): TileCoordinate {
+  return { column: Math.round(position.column), row: Math.round(position.row) };
+}
+
 function beginCurrentLeg(commute: CommuteContext, worker: Worker, journey: Journey): void {
   if (!isDestinationStillWanted(commute.state, worker, journey)) {
     becomeIdle(worker);
@@ -79,49 +88,52 @@ function beginCurrentLeg(commute: CommuteContext, worker: Worker, journey: Journ
   }
   const leg = currentLegOf(journey);
   if (leg === undefined) {
-    arrive(commute, worker, journey);
+    arrive(commute.state, commute.data, worker, journey);
     return;
   }
   if (leg.kind === 'walk') {
-    worker.activity = { kind: 'walking', journey, distanceAlongLegTiles: 0 };
-    worker.position = positionAlongPath(leg.path, 0);
+    worker.activity = { kind: 'walking', journey, secondsAlongLeg: 0 };
+    worker.position = pointAtSeconds(leg.path, 0).position;
     return;
   }
-  if (isRideStillPossible(commute.state, leg)) {
+  if (isRideStillPossible(commute, leg)) {
     worker.activity = { kind: 'waitingForTrain', journey };
   } else {
     becomeIdle(worker);
   }
 }
 
-function arrive(commute: CommuteContext, worker: Worker, journey: Journey): void {
-  const destination = commute.state.buildings[journey.destinationBuildingId];
-  if (destination === undefined) {
+/** The worker arrives at the end of the journey: at work for a shift, or at home to rest. */
+export function arrive(state: GameState, data: GameData, worker: Worker, journey: Journey): void {
+  const destination = workSiteOf(state, journey.destinationId);
+  if (destination === null || !isDestinationStillWanted(state, worker, journey)) {
     becomeIdle(worker);
     return;
   }
-  worker.position = { column: destination.tile.column, row: destination.tile.row };
+  if (state.buildings[journey.destinationId] !== undefined) {
+    worker.position = { column: destination.tile.column, row: destination.tile.row };
+  }
   if (journey.purpose === 'toWork') {
-    worker.activity = { kind: 'atWork', shiftSecondsRemaining: commute.data.workers.shiftLengthSeconds };
+    worker.activity = { kind: 'atWork', shiftSecondsRemaining: data.workers.shiftLengthSeconds };
   } else {
     // A settler who has just arrived is fresh from the journey and ready to start work.
-    const restSeconds = worker.isSettlingIn === true ? 0 : commute.data.workers.restLengthSeconds;
+    const restSeconds = worker.isSettlingIn === true ? 0 : data.workers.restLengthSeconds;
     delete worker.isSettlingIn;
     worker.activity = { kind: 'atHome', restSecondsRemaining: restSeconds };
   }
 }
 
-/** Home is always wanted; a workplace only while the worker still works there. */
-function isDestinationStillWanted(state: GameState, worker: Worker, journey: Journey): boolean {
-  if (state.buildings[journey.destinationBuildingId] === undefined) {
+/** Home is always wanted; a workplace or works only while the worker still works there. */
+export function isDestinationStillWanted(state: GameState, worker: Worker, journey: Journey): boolean {
+  if (!workplaceExists(state, journey.destinationId)) {
     return false;
   }
-  return journey.purpose === 'toHome' || worker.workplaceId === journey.destinationBuildingId;
+  return journey.purpose === 'toHome' || worker.workplaceId === journey.destinationId;
 }
 
-function isRideStillPossible(state: GameState, leg: RideLeg): boolean {
-  const trainLine = state.trainLines[leg.trainLineId];
-  return trainLine !== undefined && trainLineStopsAtBoth(trainLine, leg.boardingStationId, leg.alightingStationId);
+function isRideStillPossible(commute: CommuteContext, leg: RideLeg): boolean {
+  const railway = commute.state.railways[leg.islandId];
+  return railway !== undefined && passengerTrainsBetween(railway, leg.boardingStationId, leg.alightingStationId, commute.data.railway).length > 0;
 }
 
 function currentLegOf(journey: Journey): JourneyLeg | undefined {

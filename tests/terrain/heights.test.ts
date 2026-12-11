@@ -1,4 +1,4 @@
-// "The land" in docs/RAILWAY_AND_ROADS.md: islands rise from level 0 at the
+// "The land" in docs/GAME_DESIGN.md section 8: islands rise from level 0 at the
 // shore to gentle plains with a few hills reaching the top level, rock stands
 // higher, and neighbouring tiles never jump more than the largest step. The
 // heights are seeded and deterministic.

@@ -2,7 +2,7 @@
 // keeps a few carts. Carts fetch output from producers and deliver supplies
 // to consumers, travelling along roads where they exist and across open
 // ground (slowly) where they do not. A building is served only if a cart can
-// reach it within the carts' range." (docs/RAILWAY_AND_ROADS.md)
+// reach it within the carts' range." (docs/GAME_DESIGN.md section 8)
 
 import { describe, expect, it } from 'vitest';
 import type { CartPlace } from '../../src/simulation/roads/cartPlaces';

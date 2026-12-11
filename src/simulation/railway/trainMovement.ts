@@ -1,5 +1,5 @@
 // The railway's tick: every train stands at its station or moves, and on an
-// open line the convoy turns round once it has gathered (docs/RAILWAY_AND_ROADS.md,
+// open line the convoy turns round once it has gathered (docs/GAME_DESIGN.md section 8,
 // "Trains").
 //
 // Trains move one after another. Each moves only into track that no other

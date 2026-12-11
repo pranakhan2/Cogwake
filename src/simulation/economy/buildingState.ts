@@ -36,8 +36,8 @@ export interface HousingState {
 }
 
 /**
- * A building still being raised. It provides nothing (no storage, catchment,
- * housing, production, station service or harbour) until the work is done.
+ * A building still being raised. It provides nothing (no storage, carts,
+ * housing, production or harbour) until the work is done.
  */
 export interface ConstructionState {
   /** Building work done so far, in builder-seconds of full-speed work. */
@@ -55,9 +55,9 @@ export interface Building {
   readonly islandId: IslandId;
   /**
    * Goods held here, at most the kind's `storageCapacityPerResource` of each.
-   * Depot and harbour: the island store. Station: the platform, where goods
-   * wait for a train. Producer: inputs waiting and output not yet collected.
-   * Cottage: the pantry.
+   * Depot and harbour: the island store. Producer: inputs waiting and output
+   * not yet collected by cart. Cottage: the pantry. (A station's platform is
+   * its RailwayStation's storage.)
    */
   storage: ResourceAmounts;
   /** Workers whose workplace this is, whether or not they are on site now. */

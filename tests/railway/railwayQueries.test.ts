@@ -1,4 +1,4 @@
-// The figures the game reads from a railway (docs/RAILWAY_AND_ROADS.md,
+// The figures the game reads from a railway (docs/GAME_DESIGN.md section 8,
 // "Trains" and the railway panel): lap time per train weight, section times,
 // the stations a train calls at next, travel time between stations, where to
 // draw each car, and the live panel figures. No score or rating is computed.

@@ -7,11 +7,14 @@
 import { gameData, type BuildingKind, type GameData, type ResourceAmounts } from '../../src/game-data';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
 import { moveResidentsIn } from '../../src/simulation/population/housing';
-import type { Building, GameState, Island, Tile, Worker } from '../../src/simulation/GameState';
+import type { Building, GameState, Island, Tile, TileMap, Worker } from '../../src/simulation/GameState';
 import type { SimulationSystem } from '../../src/simulation/SimulationSystem';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { requireValue } from './testWorld';
 import { emptyStatistics } from '../../src/simulation/statistics';
+import { createLevelHeightField } from '../../src/simulation/terrain/heightField';
+import { createEmptyRoadNetwork } from '../../src/simulation/roads/roadState';
+import { createEmptyCartFleet } from '../../src/simulation/roads/cartState';
 
 export interface SmallWorldOptions {
   readonly widthTiles?: number;
@@ -46,17 +49,26 @@ export function createSmallWorld(options: SmallWorldOptions = {}): GameState {
       settlerArrivalProgress: 0,
     };
   }
+  return stateWithMap({ widthTiles, heightTiles, tiles }, islands);
+}
+
+/** A game state on this map with no buildings, workers, transport or progress. */
+export function stateWithMap(map: TileMap, islands: Record<string, Island>): GameState {
   return {
     seed: 1,
     tick: 0,
     nextEntityNumber: 1,
     randomState: 1,
-    map: { widthTiles, heightTiles, tiles },
+    map,
+    heights: createLevelHeightField(map),
+    waterways: [],
     islands,
     buildings: {},
     workers: {},
-    trackSegments: {},
-    trainLines: {},
+    railways: {},
+    roads: createEmptyRoadNetwork(),
+    carts: createEmptyCartFleet(),
+    works: {},
     seaRoutes: {},
     progression: {
       completedMilestoneIds: [],

@@ -2,9 +2,12 @@
 
 import type { ResourceAmounts } from './resources';
 
-/** Enough for a lumber camp, two cottages and a farm, with some to spare. */
+/**
+ * Enough for a lumber camp, a quarry, two cottages and a farm, and a first
+ * short stretch of track with its two stations, with a little to spare.
+ */
 export const homeDepotStartingStock: ResourceAmounts = {
-  wood: 60,
-  stone: 20,
-  food: 20,
+  wood: 130,
+  stone: 50,
+  food: 30,
 };

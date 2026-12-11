@@ -17,6 +17,7 @@ import type { GameData } from '../../game-data';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { buildersOnSite, handOverBuildersOfFinishedSite } from '../population/buildingCrews';
+import type { Worker } from '../population/workerState';
 import { secondsPerTick } from '../SimulationSystem';
 import type { Building, ConstructionState } from './buildingState';
 import { workSpeedOf } from './productionSystem';
@@ -39,9 +40,14 @@ export function advanceConstruction(state: GameState, data: GameData): void {
 
 /** Work-seconds the site gains per second right now, from the company crew and the builders on site. */
 export function constructionWorkRate(state: GameState, data: GameData, site: Building): number {
-  const builders = buildersOnSite(state, site).slice(0, data.construction.mostBuildersPerSite);
+  return constructionWorkRateFor(state, data, site.islandId, buildersOnSite(state, site));
+}
+
+/** The company crew's work plus that of the builders at work, counting at most mostBuildersPerSite of them. */
+export function constructionWorkRateFor(state: GameState, data: GameData, islandId: IslandId, buildersAtWork: readonly Worker[]): number {
+  const builders = buildersAtWork.slice(0, data.construction.mostBuildersPerSite);
   const buildersWork = builders.reduce((total, builder) => total + workSpeedOf(state, data, builder), 0);
-  return companyCrewWorkPerSecond(state, data, site.islandId) + buildersWork;
+  return companyCrewWorkPerSecond(state, data, islandId) + buildersWork;
 }
 
 /** The pioneer crew works where nobody lives yet; once people live on the island, only the slower standing crew. */

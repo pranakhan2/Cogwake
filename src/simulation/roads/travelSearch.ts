@@ -5,7 +5,7 @@
 // gives the time and path to it from everywhere it reaches.
 
 import type { TravelPace } from '../../game-data/roads';
-import { MinimumPriorityQueue } from '../transport/minimumPriorityQueue';
+import { MinimumPriorityQueue } from '../world/minimumPriorityQueue';
 import type { TileCoordinate } from '../world/worldState';
 import type { TimedPath } from './timedPath';
 import { indexOfTile, neighbourIndices, stepSeconds, tileOfIndex, type TravelGrid } from './travelGrid';

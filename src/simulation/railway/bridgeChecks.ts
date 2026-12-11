@@ -1,4 +1,4 @@
-// The bridge rules of docs/RAILWAY_AND_ROADS.md, "Laying track": track over
+// The bridge rules of docs/GAME_DESIGN.md section 8, "Laying track": track over
 // water is a bridge, straight, level from bank to bank, no longer than the
 // longest span, with land of the same island at both ends. A bridge's deck
 // takes the level of the bank it starts from.

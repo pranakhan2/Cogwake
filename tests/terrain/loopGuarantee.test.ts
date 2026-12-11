@@ -1,4 +1,4 @@
-// The loop guarantee (docs/RAILWAY_AND_ROADS.md, "The land"): on every
+// The loop guarantee (docs/GAME_DESIGN.md section 8, "The land"): on every
 // generated world, a loop of track of a reasonable length can be built on the
 // home island passing near the depot, forest, rock and fertile soil, and on
 // the iron island passing near the ore, rock, forest and a harbour site facing

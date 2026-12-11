@@ -1,4 +1,4 @@
-// Buying and removing trains (docs/RAILWAY_AND_ROADS.md, "Trains"). The
+// Buying and removing trains (docs/GAME_DESIGN.md section 8, "Trains"). The
 // player chooses each train's wagons; a new train is set down on the main
 // line, near the tile the player asks for if there is room there, facing the
 // way trains run, ready to depart. Removing a train hands back what it

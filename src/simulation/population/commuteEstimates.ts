@@ -1,12 +1,13 @@
 // How long workers spend getting to work, as the job assignment system
 // judges it: the quickest planned trip from home to their workplace (or the
-// site they are building), not counting any wait for a train. A read-only
+// site or works they are building), not counting any wait for a train. A read-only
 // measure for the population overview; nothing is stored.
 
 import type { GameData } from '../../game-data';
 import type { IslandId, WorkerId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { JourneyPlanner } from './journeyPlanner';
+import { workSiteOf } from './workplaces';
 
 /** Each working worker (and builder) on the island, with their trip time to work in seconds. */
 export function commuteSecondsOfWorkersOn(state: GameState, data: GameData, islandId: IslandId): Map<WorkerId, number> {
@@ -14,8 +15,8 @@ export function commuteSecondsOfWorkersOn(state: GameState, data: GameData, isla
   const commutes = new Map<WorkerId, number>();
   for (const worker of Object.values(state.workers)) {
     const home = state.buildings[worker.homeId];
-    const workplace = worker.workplaceId === null ? undefined : state.buildings[worker.workplaceId];
-    if (worker.islandId !== islandId || home === undefined || workplace === undefined) {
+    const workplace = worker.workplaceId === null ? null : workSiteOf(state, worker.workplaceId);
+    if (worker.islandId !== islandId || home === undefined || workplace === null) {
       continue;
     }
     const trip = planner.plan(islandId, home.tile, 'toWork', workplace);

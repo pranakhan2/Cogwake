@@ -1,0 +1,45 @@
+// GameState types for works: building jobs for track, roads and stations
+// (GAME_DESIGN.md section 8, "Built over time").
+//
+// Confirming a stretch of track, a road or a station pays its whole cost and
+// opens works. The works hold the job cut into steps, from the end nearest
+// existing work outwards (one tile, or a bridge with its far bank, or one
+// station), and are raised like a construction site: the island's company
+// crew works on them, and jobless workers join their crew as builders. Each
+// step goes into the world the moment it is finished, so trains and carts use
+// a stretch only once it is built. Every tile of a step not yet finished is
+// reserved: nothing else may be built there meanwhile.
+
+import type { ResourceAmounts } from '../../game-data';
+import type { IslandId, WorkerId, WorksId } from '../entityIds';
+import type { TileCoordinate } from '../world/worldState';
+
+export type WorksKind = 'track' | 'road' | 'station';
+
+export interface WorksStep {
+  /** The tiles this step builds (for a station, its one tile). Reserved until the step is finished. */
+  readonly tiles: readonly TileCoordinate[];
+  /** What to hand to layTrack or layRoad when the step is finished: the step's tiles joined to work already built. */
+  readonly routeTiles: readonly TileCoordinate[];
+  /** Building work the step needs, in builder-seconds. */
+  readonly workRequiredSeconds: number;
+  /** What the step cost; given back if the works are cancelled before it is built. */
+  readonly cost: ResourceAmounts;
+  /** Tiles of this step that are branch track or bridge track, for the "reach farther" milestone. */
+  readonly branchOrBridgeTiles: number;
+}
+
+export interface Works {
+  readonly id: WorksId;
+  readonly kind: WorksKind;
+  readonly islandId: IslandId;
+  /** The island whose storehouses paid, and receive any refund. */
+  readonly paidByIslandId: IslandId;
+  /** Steps not yet finished, in building order; the first is under way. */
+  remainingSteps: WorksStep[];
+  stepsFinished: number;
+  /** Work done on the first remaining step, in builder-seconds. */
+  workDoneOnStepSeconds: number;
+  /** Workers whose temporary workplace these works are, whether or not they are on site now. */
+  builderWorkerIds: WorkerId[];
+}

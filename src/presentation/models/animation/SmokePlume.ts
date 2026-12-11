@@ -54,6 +54,8 @@ export class SmokePlume implements Animator {
   private readonly puffSize: Float32Array;
   private elapsedSeconds = 0;
   private trailFraction = 0;
+  /** How briskly puffs come and rise: a locomotive working hard puffs faster than one idling along. */
+  pace = 1;
 
   constructor(options: SmokePlumeOptions) {
     this.options = options;
@@ -76,7 +78,7 @@ export class SmokePlume implements Animator {
   }
 
   advance(deltaSeconds: number, activity: number, isActive: boolean): void {
-    this.elapsedSeconds += deltaSeconds;
+    this.elapsedSeconds += deltaSeconds * this.pace;
     this.trailFraction = activity;
     this.findWindInModelSpace();
 

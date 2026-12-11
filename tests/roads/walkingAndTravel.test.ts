@@ -1,6 +1,6 @@
 // "Workers walk faster on roads and slower uphill off-road. Walking range is
 // measured in time, so roads extend how far people can live from work,
-// stations and food." (docs/RAILWAY_AND_ROADS.md) Also the travel rules
+// stations and food." (docs/GAME_DESIGN.md section 8) Also the travel rules
 // carts share: water, steep faces, buildings and stations.
 
 import { describe, expect, it } from 'vitest';

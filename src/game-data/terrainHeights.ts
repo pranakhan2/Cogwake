@@ -1,4 +1,4 @@
-// Tunable numbers for the height of the land (see docs/RAILWAY_AND_ROADS.md,
+// Tunable numbers for the height of the land (see GAME_DESIGN.md section 4,
 // "The land") and for the river or inlet each island is given. Generation
 // code lives in src/simulation/terrain; these are its settings.
 

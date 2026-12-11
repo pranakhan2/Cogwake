@@ -6,7 +6,7 @@ import { Simulation } from '../src/simulation/Simulation';
 import { build, createSmallWorld, residentsOf } from './helpers/smallWorld';
 
 describe('Simulation rules working together', () => {
-  it('the first wood reaches the depot before there is a railway, and completes First timber', () => {
+  it('the first wood reaches the depot by cart before there is a railway, which completes no goal', () => {
     const state = createSmallWorld();
     const depot = build(state, 'depot', 10, 10, { wood: 60, food: 20 });
     const cottage = build(state, 'cottage', 12, 10);
@@ -17,12 +17,12 @@ describe('Simulation rules working together', () => {
     expect(residentsOf(state, cottage).map((worker) => worker.workplaceId)).toContain(lumberCamp.id);
     expect(cottage.housing?.residentsAreFed).toBe(true);
 
-    for (let second = 0; second < 300 && !state.progression.completedMilestoneIds.includes('firstTimber'); second += 1) {
+    for (let second = 0; second < 300 && (state.statistics.resourcesDeliveredToStorehouses.wood ?? 0) < 20; second += 1) {
       simulation.advance(1);
     }
     expect(state.statistics.resourcesDeliveredToStorehouses.wood).toBeGreaterThanOrEqual(20);
     expect(depot.storage.wood).toBeGreaterThanOrEqual(60 + 20 - 2);
-    expect(state.progression.completedMilestoneIds).toEqual(['firstTimber']);
+    expect(state.progression.completedMilestoneIds).toEqual([]);
   });
 
   it('is deterministic: the same start gives the same world', () => {

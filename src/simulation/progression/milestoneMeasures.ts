@@ -1,47 +1,59 @@
 // How far the world has come towards each kind of milestone condition, as
-// an amount achieved out of an amount required. Yes-or-no conditions (a sea
-// route exists, a building has produced) measure 0 or 1 out of 1. Counted
-// conditions measure from progression.countsWhenMilestoneBegan.
+// an amount achieved out of an amount required. Yes-or-no conditions (a
+// harbour stands, a building has produced) measure 0 or 1 out of 1. Counted
+// conditions measure the growth of a running total (see statistics) since
+// progression.countsWhenMilestoneBegan, so only what happens while the goal
+// is on screen counts.
 
 import type { BuildingKind, GameData, IslandRole, MilestoneCondition, ResourceKind } from '../../game-data';
+import { isComplete } from '../economy/constructionSites';
 import { islandStorageTotals } from '../economy/islandStorage';
 import { amountOf } from '../economy/resourceAmounts';
-import type { BuildingId } from '../entityIds';
+import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
+import type { Statistics } from '../statistics';
 import type { MilestoneProgress } from './progressionState';
 
-export function measureMilestoneCondition(
-  state: GameState,
-  data: GameData,
-  condition: MilestoneCondition,
-): MilestoneProgress {
+export function measureMilestoneCondition(state: GameState, data: GameData, condition: MilestoneCondition): MilestoneProgress {
   switch (condition.kind) {
-    case 'resourceDeliveredToStorehouses':
-      return { achieved: deliveredSinceMilestoneBegan(state, condition.resource), required: condition.amount };
-    case 'resourceStoredOnOneIsland':
-      return { achieved: largestIslandStock(state, data, condition.resource), required: condition.amount };
-    case 'mealsEatenInCottages':
-      return { achieved: mealsSinceMilestoneBegan(state), required: condition.meals };
-    case 'cargoDeliveredByTrain':
-      return { achieved: cargoCarriedSinceMilestoneBegan(state), required: condition.cargoUnits };
-    case 'seaRouteToIsland':
-      return yesOrNo(hasSeaRouteFromHomeTo(state, condition.island));
+    case 'stationsOnRailway':
+      return { achieved: stationsOnIsland(state, condition.island), required: condition.stations };
+    case 'trainDeliveries':
+      return { achieved: sinceBegan(state, (totals) => totals.cargoUnitsDeliveredByTrain + totals.passengersCarriedByTrain), required: condition.deliveries };
+    case 'goodsBroughtInByRoad':
+      return { achieved: sinceBegan(state, (totals) => totals.goodsBroughtInByRoad), required: condition.amount };
+    case 'deliveriesAroundLoop':
+      return { achieved: sinceBegan(state, (totals) => totals.trainDeliveriesAroundLoops), required: condition.deliveries };
+    case 'branchOrBridgeTrack':
+      return { achieved: sinceBegan(state, (totals) => totals.branchAndBridgeTrackTilesBuilt), required: condition.tiles };
+    case 'finishedBuildingOnIsland':
+      return yesOrNo(hasFinishedBuildingOn(state, condition.building, condition.island));
+    case 'goodsLandedOnIsland':
+      return { achieved: landedSinceBegan(state, islandIdsWithRole(state, condition.island)), required: condition.amount };
     case 'buildingProducedOnIsland':
       return yesOrNo(hasProducedOnIsland(state, condition.building, condition.island));
+    case 'resourceStoredOnOneIsland':
+      return { achieved: largestIslandStock(state, data, condition.resource), required: condition.amount };
   }
 }
 
-function deliveredSinceMilestoneBegan(state: GameState, resource: ResourceKind): number {
-  const deliveredBefore = amountOf(state.progression.countsWhenMilestoneBegan.resourcesDeliveredToStorehouses, resource);
-  return amountOf(state.statistics.resourcesDeliveredToStorehouses, resource) - deliveredBefore;
+function sinceBegan(state: GameState, total: (statistics: Statistics) => number): number {
+  return total(state.statistics) - total(state.progression.countsWhenMilestoneBegan);
 }
 
-function cargoCarriedSinceMilestoneBegan(state: GameState): number {
-  return state.statistics.cargoUnitsDeliveredByTrain - state.progression.countsWhenMilestoneBegan.cargoUnitsDeliveredByTrain;
+function landedSinceBegan(state: GameState, islandIds: readonly IslandId[]): number {
+  const landed = (statistics: Statistics) => islandIds.reduce((sum, islandId) => sum + (statistics.goodsLandedByShipsByIslandId[islandId] ?? 0), 0);
+  return sinceBegan(state, landed);
 }
 
-function mealsSinceMilestoneBegan(state: GameState): number {
-  return state.statistics.mealsEatenInCottages - state.progression.countsWhenMilestoneBegan.mealsEatenInCottages;
+function islandIdsWithRole(state: GameState, role: IslandRole): IslandId[] {
+  return Object.values(state.islands)
+    .filter((island) => island.role === role)
+    .map((island) => island.id);
+}
+
+function stationsOnIsland(state: GameState, role: IslandRole): number {
+  return islandIdsWithRole(state, role).reduce((total, islandId) => total + Object.keys(state.railways[islandId]?.stations ?? {}).length, 0);
 }
 
 function yesOrNo(isMet: boolean): MilestoneProgress {
@@ -49,29 +61,18 @@ function yesOrNo(isMet: boolean): MilestoneProgress {
 }
 
 function largestIslandStock(state: GameState, data: GameData, resource: ResourceKind): number {
-  return Math.max(
-    0,
-    ...Object.keys(state.islands).map((islandId) => amountOf(islandStorageTotals(state, data, islandId), resource)),
-  );
+  return Math.max(0, ...Object.keys(state.islands).map((islandId) => amountOf(islandStorageTotals(state, data, islandId), resource)));
 }
 
-/** A sea route with a harbour on the home island at one end and one on `island` at the other. */
-function hasSeaRouteFromHomeTo(state: GameState, island: IslandRole): boolean {
-  const roleOfHarbour = (harbourId: BuildingId): IslandRole | null => {
-    const harbour = state.buildings[harbourId];
-    return harbour === undefined ? null : (state.islands[harbour.islandId]?.role ?? null);
-  };
-  return Object.values(state.seaRoutes).some((route) => {
-    const endRoles = [roleOfHarbour(route.originHarbourId), roleOfHarbour(route.destinationHarbourId)];
-    return endRoles.includes('home') && endRoles.includes(island);
-  });
+function hasFinishedBuildingOn(state: GameState, buildingKind: BuildingKind, island: IslandRole): boolean {
+  return Object.values(state.buildings).some(
+    (building) => building.kind === buildingKind && isComplete(building) && state.islands[building.islandId]?.role === island,
+  );
 }
 
 function hasProducedOnIsland(state: GameState, buildingKind: BuildingKind, island: IslandRole): boolean {
   return Object.values(state.buildings).some(
     (building) =>
-      building.kind === buildingKind &&
-      state.islands[building.islandId]?.role === island &&
-      (building.production?.completedCycles ?? 0) > 0,
+      building.kind === buildingKind && state.islands[building.islandId]?.role === island && (building.production?.completedCycles ?? 0) > 0,
   );
 }

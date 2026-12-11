@@ -1,25 +1,26 @@
 // Commuting system: runs each worker's day. At home, rest for restLengthSeconds,
-// then plan a Journey to work; at work, count down shiftLengthSeconds, then
-// plan a Journey home. Moves walking workers along their leg at
-// walkingSpeedTilesPerSecond and updates worker.position; when a walking leg
-// ends at a boarding station, switches to 'waitingForTrain'. Boarding and
-// alighting are done by the train system, which hands the worker back by
-// advancing journey.currentLegIndex and setting 'walking'. Sends idle workers
-// home, and idles workers whose journey destination no longer exists.
+// then plan a Journey to work (a workplace, or works they build); at work,
+// count down shiftLengthSeconds, then plan a Journey home. Moves walking
+// workers along their leg by the time each tile is reached (roads quicker,
+// slopes slower) and updates worker.position; when a walking leg ends at a
+// boarding station, switches to 'waitingForTrain'. Boarding and alighting
+// are done by the trains, which hand the worker back by advancing
+// journey.currentLegIndex and setting 'walking'. Sends idle workers home, and
+// idles workers whose journey destination no longer exists.
 //
-// Every trip is planned at departure, so changes to the railway take effect
-// from the next trip. A worker who finds no route to work any more gives the
-// job up and job assignment looks for another. Getting home always succeeds:
-// with no ordinary route left, the worker walks the whole way.
+// Every trip is planned at departure, so changes to the railway and roads
+// take effect from the next trip. A worker who finds no route to work any
+// more gives the job up and job assignment looks for another. Getting home
+// always succeeds: with no ordinary route left, the worker walks the whole way.
 
 import type { GameData } from '../../game-data';
-import type { BuildingId } from '../entityIds';
+import type { WorkplaceId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { secondsPerTick } from '../SimulationSystem';
 import { JourneyPlanner } from './journeyPlanner';
-import { becomeIdle, type CommuteContext, startJourney, waitForTrain, walkAlongLeg } from './journeyProgress';
+import { becomeIdle, type CommuteContext, startJourney, tileUnder, waitForTrain, walkAlongLeg } from './journeyProgress';
 import { leaveJob } from './leaveJob';
-import { tileUnder } from './walkingPaths';
+import { workplaceExists, workSiteOf } from './workplaces';
 import type { Worker, WorkerActivity } from './workerState';
 
 type AtHomeActivity = Extract<WorkerActivity, { kind: 'atHome' }>;
@@ -59,7 +60,7 @@ function advanceWorkersDay(commute: CommuteContext, worker: Worker): void {
       waitForTrain(commute, worker, activity);
       return;
     case 'ridingTrain':
-      // The train carries its passengers and sets them down; see journeyProgress.
+      // The train carries its passengers and sets them down; see trains/trainPassengers.
       return;
     case 'idle':
       setOffHome(commute, worker);
@@ -76,7 +77,7 @@ function restAtHome(commute: CommuteContext, worker: Worker, activity: AtHomeAct
 }
 
 function workShift(commute: CommuteContext, worker: Worker, activity: AtWorkActivity): void {
-  const stillEmployedHere = worker.workplaceId !== null && commute.state.buildings[worker.workplaceId] !== undefined;
+  const stillEmployedHere = worker.workplaceId !== null && workplaceExists(commute.state, worker.workplaceId);
   activity.shiftSecondsRemaining = countDown(activity.shiftSecondsRemaining, commute.tickSeconds);
   if (activity.shiftSecondsRemaining === 0 || !stillEmployedHere) {
     setOffHome(commute, worker);
@@ -89,12 +90,9 @@ function countDown(secondsRemaining: number, tickSeconds: number): number {
   return remaining <= timeRoundingTolerance ? 0 : remaining;
 }
 
-function setOffToWork(commute: CommuteContext, worker: Worker, workplaceId: BuildingId): void {
-  const workplace = commute.state.buildings[workplaceId];
-  const trip =
-    workplace === undefined
-      ? null
-      : commute.planner.plan(worker.islandId, tileUnder(worker.position), 'toWork', workplace);
+function setOffToWork(commute: CommuteContext, worker: Worker, workplaceId: WorkplaceId): void {
+  const workplace = workSiteOf(commute.state, workplaceId);
+  const trip = workplace === null ? null : commute.planner.plan(worker.islandId, tileUnder(worker.position), 'toWork', workplace);
   if (trip === null) {
     leaveJob(commute.state, worker);
     return;

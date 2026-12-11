@@ -1,4 +1,4 @@
-// Rules from docs/RAILWAY_AND_ROADS.md: removing track stretch by stretch
+// Rules from docs/GAME_DESIGN.md section 8: removing track stretch by stretch
 // with most of its cost refunded, stations on straight track, and track
 // "built over time" piece by piece from the end nearest existing work.
 

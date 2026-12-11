@@ -1,4 +1,4 @@
-// The tile-by-tile rules a drawn road must meet (docs/RAILWAY_AND_ROADS.md,
+// The tile-by-tile rules a drawn road must meet (docs/GAME_DESIGN.md section 8,
 // "Roads, carts and walking"):
 // - new road stays on one island's land, off buildings and off tiles
 //   promised to building jobs;

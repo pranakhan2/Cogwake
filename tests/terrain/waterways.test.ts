@@ -1,4 +1,4 @@
-// "The land" in docs/RAILWAY_AND_ROADS.md: the home island is cut by a river
+// "The land" in docs/GAME_DESIGN.md section 8: the home island is cut by a river
 // from sea to sea, the iron island has a narrow inlet; both are narrow enough
 // to bridge, keep clear of the island centre and leave the terrain the first
 // buildings need.

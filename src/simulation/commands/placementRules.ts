@@ -5,7 +5,10 @@ import type { BuildingDefinition, BuildingKind, GameData } from '../../game-data
 import { findConstructionPayer } from '../economy/constructionPayment';
 import type { GameState } from '../GameState';
 import { isBuildingUnlocked } from '../progression/unlocks';
-import { isTileUnderTrack } from '../transport/transportQueries';
+import { allTrackTiles } from '../railway/railwayLayout';
+import { tileKey } from '../railway/tileSteps';
+import { hasRoad } from '../roads/roadState';
+import { reservedTileKeysExcept } from '../works/worksGround';
 import { touchesOceanAlongAnEdge } from '../world/harbourSites';
 import { allNeighboursOf, tileAt } from '../world/tileMap';
 import type { Tile, TileCoordinate } from '../world/worldState';
@@ -32,8 +35,9 @@ export function findPlacementRefusal(
   if (tile.buildingId !== null) {
     return { reason: 'tileOccupied' };
   }
-  if (isTileUnderTrack(state, coordinate)) {
-    return { reason: 'tileHasTrack' };
+  const blockage = transportOn(state, coordinate);
+  if (blockage !== null) {
+    return { reason: blockage };
   }
   if (!hasRequiredTerrainNearby(state, definition, coordinate)) {
     return { reason: 'requiredTerrainNotNearby' };
@@ -70,4 +74,17 @@ function hasRequiredTerrainNearby(
 
 function terrainLookup(state: GameState) {
   return (coordinate: TileCoordinate) => tileAt(state.map, coordinate)?.terrain ?? 'ocean';
+}
+
+/** Track, road or works in progress on the tile, which keep buildings off it. */
+function transportOn(state: GameState, coordinate: TileCoordinate): 'tileHasTrack' | 'tileHasRoad' | 'tileReserved' | null {
+  const key = tileKey(coordinate);
+  const hasTrack = Object.values(state.railways).some((railway) => allTrackTiles(railway).some((trackTile) => tileKey(trackTile.tile) === key));
+  if (hasTrack) {
+    return 'tileHasTrack';
+  }
+  if (hasRoad(state.roads, coordinate)) {
+    return 'tileHasRoad';
+  }
+  return reservedTileKeysExcept(state, null).has(key) ? 'tileReserved' : null;
 }

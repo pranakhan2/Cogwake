@@ -1,16 +1,14 @@
-// Laying a train line from a station, or charting a sea route from a
-// harbour. The stations (or harbours) it could connect to pulse on the
-// ground; a dashed band stretches from the starting point to the pointer and
-// snaps to a candidate when it comes near. Tapping a candidate, or dragging
-// from the start and letting go over one, submits the command. On success the
-// new train or ship is selected and the map returns to browsing.
+// Charting a sea route from a harbour. The harbours on other islands it
+// could connect to pulse on the ground; a dashed band stretches from the
+// starting harbour to the pointer and snaps to a candidate when it comes
+// near. Tapping a candidate, or dragging from the start and letting go over
+// one, submits the command. On success the new ship is selected and the map
+// returns to browsing. (Railways are drawn with the transport tools.)
 
 import { Vector3, type Vector2 } from 'three';
-import type { Building, BuildingId, Command, GameState } from '../../simulation';
+import type { Building, BuildingId, GameState } from '../../simulation';
 import type { InteractionContext, InteractionModeHandler } from './interactionContext';
 import { RubberBand } from './RubberBand';
-
-export type ConnectionKind = 'trainLine' | 'seaRoute';
 
 /** A pointer this close to a candidate's tile centre counts as over it. */
 const snapReachTiles = 0.85;
@@ -21,11 +19,10 @@ export class ConnectionMode implements InteractionModeHandler {
 
   constructor(
     private readonly context: InteractionContext,
-    private readonly connectionKind: ConnectionKind,
     private readonly originId: BuildingId,
   ) {
     this.band = new RubberBand(context.markerParent, context.groundHeightAt);
-    const candidates = findCandidates(context.session.state, connectionKind, originId);
+    const candidates = findCandidates(context.session.state, originId);
     this.candidateIds = new Set(candidates.map((candidate) => candidate.id));
     context.overlay.showTiles([], candidates.map((candidate) => candidate.tile));
   }
@@ -106,25 +103,18 @@ export class ConnectionMode implements InteractionModeHandler {
   }
 
   private connectTo(target: Building): void {
-    const command: Command = this.connectionKind === 'trainLine'
-      ? { kind: 'connectStations', fromStationId: this.originId, toStationId: target.id }
-      : { kind: 'createSeaRoute', originHarbourId: this.originId, destinationHarbourId: target.id };
-    const result = this.context.session.submit(command);
+    const result = this.context.session.submit({ kind: 'createSeaRoute', originHarbourId: this.originId, destinationHarbourId: target.id });
     if (!result.succeeded || result.createdId === null) {
       return;
     }
     const { interaction } = this.context;
     interaction.returnToBrowsing();
-    interaction.select(
-      this.connectionKind === 'trainLine'
-        ? { kind: 'train', trainLineId: result.createdId }
-        : { kind: 'ship', seaRouteId: result.createdId },
-    );
+    interaction.select({ kind: 'ship', seaRouteId: result.createdId });
   }
 }
 
-/** Stations on the same island for a train line; harbours on other islands for a sea route. */
-function findCandidates(state: GameState, connectionKind: ConnectionKind, originId: BuildingId): Building[] {
+/** Harbours on other islands. */
+function findCandidates(state: GameState, originId: BuildingId): Building[] {
   const origin = state.buildings[originId];
   if (origin === undefined) {
     return [];
@@ -133,9 +123,7 @@ function findCandidates(state: GameState, connectionKind: ConnectionKind, origin
     if (building.id === originId) {
       return false;
     }
-    return connectionKind === 'trainLine'
-      ? building.kind === 'station' && building.islandId === origin.islandId
-      : building.kind === 'harbour' && building.islandId !== origin.islandId;
+    return building.kind === 'harbour' && building.islandId !== origin.islandId;
   });
 }
 

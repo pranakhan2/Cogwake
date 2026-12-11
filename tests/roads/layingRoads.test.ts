@@ -1,6 +1,6 @@
 // "Roads are cheap paths drawn the same way as track. They may climb slopes,
 // cross water on small bridges, and cross track at right angles."
-// (docs/RAILWAY_AND_ROADS.md, "Roads, carts and walking")
+// (docs/GAME_DESIGN.md section 8, "Roads, carts and walking")
 
 import { describe, expect, it } from 'vitest';
 import { planTrack } from '../../src/simulation/railway/trackPlanning';

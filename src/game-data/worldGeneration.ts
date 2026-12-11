@@ -1,7 +1,6 @@
 // Shape and contents of the generated vertical-slice world. Generation code
 // lives in src/simulation/world; these are its tunable numbers.
 
-import { buildingDefinitions } from './buildings';
 import type { IslandRole } from './islands';
 import type { TerrainKind } from './terrain';
 
@@ -43,21 +42,30 @@ export interface WorldGenerationSettings {
   readonly mapHeightTiles: number;
   /** Ocean tiles that must separate the two islands at their closest point. */
   readonly minimumOceanGapTiles: number;
+  /**
+   * A river can cut small pieces off an island. A piece of land with fewer
+   * tiles than this is returned to the sea, so no island has scraps that
+   * nothing can reach.
+   */
+  readonly smallestLandPieceTiles: number;
   /** Generation retries with a derived seed when a guarantee is not met. */
   readonly maximumGenerationAttempts: number;
   readonly islands: readonly IslandGenerationSettings[];
 }
 
 /**
- * The home depot's reach. The first wood and food reach the depot before
- * there is any railway only if a forest and fertile soil lie this close.
+ * Forest and fertile soil start this close to the home depot, well inside
+ * its carts' reach, so the first wood and food come in before there is any
+ * railway. Generation also checks that the depot's carts really reach a
+ * site for a lumber camp and a farm over the finished land.
  */
-const homeDepotReachTiles = buildingDefinitions.depot.catchmentRadiusTiles;
+const nearHomeDepotTiles = 4;
 
 export const worldGenerationSettings: WorldGenerationSettings = {
   mapWidthTiles: 64,
   mapHeightTiles: 48,
   minimumOceanGapTiles: 4,
+  smallestLandPieceTiles: 40,
   maximumGenerationAttempts: 20,
   islands: [
     {
@@ -70,9 +78,9 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
       terrainPatches: [
-        { terrain: 'forest', minimumTiles: 45, patchCount: 4, firstPatchWithinTilesOfCentre: homeDepotReachTiles },
+        { terrain: 'forest', minimumTiles: 45, patchCount: 4, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
         { terrain: 'rock', minimumTiles: 25, patchCount: 3, firstPatchWithinTilesOfCentre: null },
-        { terrain: 'fertileSoil', minimumTiles: 30, patchCount: 3, firstPatchWithinTilesOfCentre: homeDepotReachTiles },
+        { terrain: 'fertileSoil', minimumTiles: 30, patchCount: 3, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
       ],
     },
     {

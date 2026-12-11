@@ -121,8 +121,8 @@ describe('productionSystem', () => {
     feed(cottage, true);
     const worker = requireValue(residents[0], 'worker');
     employ(worker, producer);
-    const journey = { purpose: 'toWork', destinationBuildingId: producer.id, legs: [], currentLegIndex: 0 } as const;
-    worker.activity = { kind: 'walking', journey: { ...journey }, distanceAlongLegTiles: 0 };
+    const journey = { purpose: 'toWork', destinationId: producer.id, legs: [], currentLegIndex: 0 } as const;
+    worker.activity = { kind: 'walking', journey: { ...journey }, secondsAlongLeg: 0 };
     produceFor(state, 5);
     expect(production(producer).stall).toBe('noWorkersOnSite');
   });

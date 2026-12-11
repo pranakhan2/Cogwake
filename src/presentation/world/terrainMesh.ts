@@ -1,17 +1,21 @@
 // The ground as one smooth mesh, built from the ground field's samples with
 // their blended colours. Its material adds fine colour mottling per pixel and
-// draws the building overlays (valid tiles, catchment rings) straight onto
-// the ground, so overlays follow every bump and can never flicker against it.
+// paints roads, tile markings and the height guide straight onto the ground
+// (see GroundOverlay), so they follow every bump and can never flicker
+// against it. When the ground is graded under new track, roads or buildings,
+// the mesh is brought up to date in place.
 
 import { BufferAttribute, BufferGeometry, Mesh, MeshStandardMaterial } from 'three';
 import type { GroundField } from './GroundField';
 import { forEachSample } from './groundSampleGrid';
 import { GroundOverlay } from './GroundOverlay';
-import { computeGroundColours } from './terrainColours';
+import { computeGroundColours, recolourSamples } from './terrainColours';
 
 export interface Terrain {
   readonly mesh: Mesh;
   readonly overlay: GroundOverlay;
+  /** Re-reads the heights of these samples from the field, and recolours around them. */
+  refreshSamples(changedIndices: readonly number[]): void;
   dispose(): void;
 }
 
@@ -26,6 +30,7 @@ export function createTerrain(field: GroundField, seed: number, mapWidthTiles: n
   return {
     mesh,
     overlay,
+    refreshSamples: (changedIndices) => refreshSamples(field, seed, geometry, changedIndices),
     dispose: () => {
       geometry.dispose();
       material.dispose();
@@ -49,6 +54,21 @@ function buildTerrainGeometry(field: GroundField, seed: number): BufferGeometry 
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+function refreshSamples(field: GroundField, seed: number, geometry: BufferGeometry, changedIndices: readonly number[]): void {
+  if (changedIndices.length === 0) {
+    return;
+  }
+  const positions = geometry.getAttribute('position');
+  const colours = geometry.getAttribute('color');
+  for (const index of changedIndices) {
+    positions.setY(index, field.heights[index] ?? 0);
+  }
+  recolourSamples(field, seed, changedIndices, colours.array as Float32Array);
+  positions.needsUpdate = true;
+  colours.needsUpdate = true;
+  geometry.computeVertexNormals();
 }
 
 /**

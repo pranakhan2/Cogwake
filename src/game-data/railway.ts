@@ -1,4 +1,4 @@
-// Balance numbers for the hand-drawn railway (docs/RAILWAY_AND_ROADS.md):
+// Balance numbers for the hand-drawn railway (GAME_DESIGN.md section 8):
 // what track, bridges, stations and trains cost, how steep and how long
 // track may be, and how fast trains run. Rules live in src/simulation/railway.
 
@@ -63,6 +63,8 @@ export interface RailwaySettings {
   /** Each tile of bridge over water costs this instead of ordinary track. */
   readonly bridgeCostPerTile: ResourceAmounts;
   readonly stationCost: ResourceAmounts;
+  /** The most of each single resource a station's platform holds while it waits for trains or carts. */
+  readonly stationPlatformCapacityPerResource: number;
   /** Share of track cost given back when a stretch is removed ("most of its cost"). */
   readonly trackRefundFraction: number;
   /** Stations and trains, like buildings, give back their whole cost. */
@@ -76,9 +78,11 @@ export interface RailwaySettings {
   readonly shortestLoopTiles: number;
   /** A drag that comes back to a tile it left at most this many tiles earlier is a wiggle, and is smoothed out. */
   readonly longestWiggleTiles: number;
-  /** When laying is a building job, builders take about this long per tile. */
+  /** Laying is a building job: builders take about this long per tile, in builder-seconds. */
   readonly buildSecondsPerTile: number;
   readonly buildSecondsPerBridgeTile: number;
+  /** Builders take about this long to put up a station's platform. */
+  readonly buildSecondsPerStation: number;
   readonly trains: TrainSettings;
   readonly loopGuarantee: LoopGuaranteeSettings;
   readonly wagons: Readonly<Record<WagonKind, WagonDefinition>>;
@@ -88,6 +92,7 @@ export const railwaySettings: RailwaySettings = {
   trackCostPerTile: { wood: 2, stone: 1 },
   bridgeCostPerTile: { wood: 8, stone: 6 },
   stationCost: { wood: 10, stone: 5 },
+  stationPlatformCapacityPerResource: 30,
   trackRefundFraction: 0.75,
   stationRefundFraction: 1,
   trainRefundFraction: 1,
@@ -97,6 +102,7 @@ export const railwaySettings: RailwaySettings = {
   longestWiggleTiles: 4,
   buildSecondsPerTile: 2,
   buildSecondsPerBridgeTile: 5,
+  buildSecondsPerStation: 8,
   loopGuarantee: { siteReachTiles: 4, shortestLoopTiles: 16, longestLoopTiles: 110 },
   trains: {
     locomotiveCost: { wood: 20, stone: 10 },

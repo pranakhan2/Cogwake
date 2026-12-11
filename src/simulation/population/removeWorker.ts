@@ -2,7 +2,7 @@
 
 import type { WorkerId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { removeFromWorkforce } from './leaveJob';
+import { takeOffWorkplace } from './leaveJob';
 
 export function removeWorker(state: GameState, workerId: WorkerId): void {
   const worker = state.workers[workerId];
@@ -14,13 +14,12 @@ export function removeWorker(state: GameState, workerId: WorkerId): void {
     home.housing.residentWorkerIds = home.housing.residentWorkerIds.filter((id) => id !== workerId);
   }
   if (worker.workplaceId !== null) {
-    const workplace = state.buildings[worker.workplaceId];
-    if (workplace) {
-      removeFromWorkforce(workplace, workerId);
-    }
+    takeOffWorkplace(state, worker.workplaceId, workerId);
   }
-  for (const trainLine of Object.values(state.trainLines)) {
-    trainLine.train.passengerWorkerIds = trainLine.train.passengerWorkerIds.filter((id) => id !== workerId);
+  for (const railway of Object.values(state.railways)) {
+    for (const train of Object.values(railway.trains)) {
+      train.passengerWorkerIds = train.passengerWorkerIds.filter((id) => id !== workerId);
+    }
   }
   delete state.workers[workerId];
 }

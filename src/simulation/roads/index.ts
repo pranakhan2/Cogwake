@@ -1,24 +1,9 @@
-// Public entry point of roads, walking and hand carts (docs/RAILWAY_AND_ROADS.md,
-// "Roads, carts and walking"). Not yet wired into the running game.
-//
-// Design note: how this plugs in
-// ------------------------------
-// - GameState gains `roads: RoadNetwork` and `carts: CartFleet`; the
-//   Simulation keeps one CartReachCache beside the state (not saved).
-// - Each tick a cart system builds CartPlaces from the buildings (complete
-//   depots and harbours as 'storehouse', each railway station as 'station',
-//   complete producers as 'workplace', everything else as 'other'), calls
-//   advanceCarts(cache.view(world, places), state.carts, tickSeconds), counts
-//   each fetch delivery into a storehouse in resourcesDeliveredToStorehouses,
-//   and puts stranded loads into the island's nearest storehouse. This
-//   replaces economy/localDeliverySystem and economy/catchment.
-// - Walking uses the same grid at walking pace (walking.ts) with a range in
-//   seconds, replacing population/walkingPaths' tile counts.
-// - Food: residents walk to fetch it, as now, from a storehouse or station
-//   platform within walkingRangeSeconds; carts do not serve cottages.
-// - Train cargo: "what a station serves" is placesServedBy(view, station);
-//   its storehouse access is a storehouse among them; the platform goods
-//   trains want are the station place's `wants`.
+// Public entry point of roads, walking and hand carts (docs/GAME_DESIGN.md,
+// section 8, "Roads, carts and walking"). The GameState keeps the roads in
+// `roads` and the carts in `carts`; economy/cartSystem runs the carts each
+// tick over the places travel/transportPlaces builds from the buildings and
+// stations, and the travel searches are kept beside the state (see
+// travel/travelNetwork).
 
 export * from './roadState';
 export * from './roadPlan';

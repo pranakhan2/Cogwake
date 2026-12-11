@@ -1,12 +1,20 @@
-// The shape of the ground, derived once from the tile map and the game seed:
-// a smooth height field with the sea floor below sea level (y = 0), beaches
-// rising out of the water, gentle rolling land inland and higher, craggier
-// ground on rock. `groundHeightAt` is the one function everything drawn on
-// land uses to stand on the ground (see docs/ARCHITECTURE.md, "3D convention").
+// The shape of the ground, derived from the tile map, the height levels the
+// rules use and the game seed: the land stands on its levels (levelledGround)
+// with a little natural relief rolled over them, beaches rise out of the sea
+// and riverbanks out of the rivers, and the sea floor shelves away below sea
+// level (y = 0). Under track, roads and buildings the ground is graded to
+// exactly the height they need (groundFormations), and graded again whenever
+// they change. `groundHeightAt` is the one function everything drawn on land
+// uses to stand on the ground (see docs/ARCHITECTURE.md, "3D convention").
 
 import type { TileMap } from '../../simulation';
+import { tileAt } from '../../simulation';
+import type { HeightField } from '../../simulation/terrain';
 import { computeSignedCoastDistance } from './coastDistance';
+import { gradeGround, noFormations, type GroundFormations } from './groundFormations';
 import { createGroundSampleGrid, forEachSample, sampleBilinear, sampleCount, type GroundSampleGrid } from './groundSampleGrid';
+import { landBaseHeight } from './levelHeights';
+import { levelledHeightAt } from './levelledGround';
 import { layeredNoise, ridgedNoise, smoothStep } from './seededNoise';
 import { computeTerrainWeights, type TerrainWeights } from './terrainWeights';
 
@@ -14,86 +22,97 @@ import { computeTerrainWeights, type TerrainWeights } from './terrainWeights';
 const seaMarginTiles = 7;
 const samplesPerTile = 3;
 
-/** Beaches: how high the ground climbs within the first tile from the water's edge. */
-const beachTopHeight = 0.1;
-/** Inland: the broad rise towards an island's middle, reached this far from the coast. */
-const inlandRiseHeight = 0.5;
-const inlandRiseDistanceTiles = 7;
-/** Broad, low hills a few tiles across, so an island has a shape even seen from far out. */
-const broadHillHeight = 0.3;
-const broadHillSizeTiles = 9;
-/** Rolling relief on ordinary land; kept low so buildings and track sit well. */
-const gentleReliefHeight = 0.22;
-const forestExtraReliefHeight = 0.12;
-/** Rock stands proud of the land around it, with craggy crests. */
-const rockBaseHeight = 0.28;
-const rockCragHeight = 0.6;
-const oreMoundHeight = 0.12;
+/** The shore climbs to the base height of level-0 land within about this far of the water's edge. */
+const shoreRiseTiles = 0.35;
+/** Rolling relief over the levels: kept low, so the levels the rules use stay plain to see. */
+const gentleReliefHeight = 0.05;
+const forestExtraReliefHeight = 0.04;
+/** Rock is craggy on top of the level it stands at. */
+const rockCragHeight = 0.12;
+const oreMoundHeight = 0.05;
 /** The sea floor drops this much per tile near the coast, and steepens farther out. */
-const seaFloorShelfSlope = 0.32;
+const seaFloorShelfSlope = 0.55;
 const seaFloorDeepeningRate = 0.22;
 /** Where the sea floor levels out, well below where the water turns opaque. */
 export const deepestSeaFloorHeight = -3.5;
 
-export interface GroundField {
+export interface GroundShapeSources {
+  readonly map: TileMap;
+  readonly heights: HeightField;
+  readonly seed: number;
+}
+
+export class GroundField {
   readonly grid: GroundSampleGrid;
+  /** The ground as it is now, graded under whatever is built. */
   readonly heights: Float32Array;
+  /** The ground as nature made it, before any grading. */
+  readonly naturalHeights: Float32Array;
   /** Tiles from the coast: positive inland, negative at sea. */
   readonly signedCoastDistance: Float32Array;
   readonly terrainWeights: TerrainWeights;
+  private readonly map: TileMap;
+
+  constructor(sources: GroundShapeSources) {
+    const { map, heights, seed } = sources;
+    this.map = map;
+    this.grid = createGroundSampleGrid(map, seaMarginTiles, samplesPerTile);
+    this.signedCoastDistance = computeSignedCoastDistance(map, this.grid, seed);
+    this.terrainWeights = computeTerrainWeights(map, this.grid, seed);
+    this.naturalHeights = new Float32Array(sampleCount(this.grid));
+    forEachSample(this.grid, (index, x, z) => {
+      const coastDistance = this.signedCoastDistance[index] ?? 0;
+      this.naturalHeights[index] = coastDistance >= 0
+        ? this.naturalLandHeight(heights, seed, index, x, z, coastDistance)
+        : seaFloorHeight(seed, x, z, -coastDistance);
+    });
+    this.heights = Float32Array.from(this.naturalHeights);
+  }
+
   /** Height of the ground (or sea floor) at any world point. Off the grid it is the deep sea floor. */
-  groundHeightAt(x: number, z: number): number;
-  coastDistanceAt(x: number, z: number): number;
-}
+  readonly groundHeightAt = (x: number, z: number): number => sampleBilinear(this.grid, this.heights, x, z, deepestSeaFloorHeight);
 
-export function buildGroundField(map: TileMap, seed: number): GroundField {
-  const grid = createGroundSampleGrid(map, seaMarginTiles, samplesPerTile);
-  const signedCoastDistance = computeSignedCoastDistance(map, grid, seed);
-  const terrainWeights = computeTerrainWeights(map, grid, seed);
-  const heights = new Float32Array(sampleCount(grid));
-  forEachSample(grid, (index, x, z) => {
-    const coastDistance = signedCoastDistance[index] ?? 0;
-    heights[index] = coastDistance >= 0
-      ? landHeight(seed, x, z, coastDistance, weightsAt(terrainWeights, index))
-      : seaFloorHeight(seed, x, z, -coastDistance);
-  });
-  return {
-    grid,
-    heights,
-    signedCoastDistance,
-    terrainWeights,
-    groundHeightAt: (x, z) => sampleBilinear(grid, heights, x, z, deepestSeaFloorHeight),
-    coastDistanceAt: (x, z) => sampleBilinear(grid, signedCoastDistance, x, z, -seaMarginTiles),
-  };
-}
+  coastDistanceAt(x: number, z: number): number {
+    return sampleBilinear(this.grid, this.signedCoastDistance, x, z, -seaMarginTiles);
+  }
 
-interface WeightsAtSample {
-  readonly forestFloor: number;
-  readonly rock: number;
-  readonly ore: number;
-}
+  /**
+   * Grades the ground to the formations (replacing any earlier grading) and
+   * returns the indices of the samples whose height changed, so the mesh and
+   * its colours can be brought up to date there alone.
+   */
+  applyFormations(formations: GroundFormations = noFormations): number[] {
+    const graded = gradeGround(this.grid, formations, (x, z) => this.isWaterAt(x, z));
+    const changed: number[] = [];
+    for (let index = 0; index < this.heights.length; index += 1) {
+      const natural = this.naturalHeights[index] ?? 0;
+      const hold = graded.hold[index] ?? 0;
+      const height = natural + ((graded.height[index] ?? natural) - natural) * hold;
+      if (Math.abs(height - (this.heights[index] ?? 0)) > 1e-5) {
+        this.heights[index] = height;
+        changed.push(index);
+      }
+    }
+    return changed;
+  }
 
-function weightsAt(weights: TerrainWeights, index: number): WeightsAtSample {
-  return {
-    forestFloor: weights.forestFloor[index] ?? 0,
-    rock: weights.rock[index] ?? 0,
-    ore: weights.ore[index] ?? 0,
-  };
-}
+  private isWaterAt(x: number, z: number): boolean {
+    const tile = tileAt(this.map, { column: Math.round(x), row: Math.round(z) });
+    return tile === null || tile.terrain === 'ocean';
+  }
 
-function landHeight(seed: number, x: number, z: number, coastDistance: number, weights: WeightsAtSample): number {
-  // The slope at the waterline matches the sea floor's, so the coast has no crease.
-  const beach = beachTopHeight * (1 - Math.exp(-coastDistance * (seaFloorShelfSlope / beachTopHeight)));
-  const inland = inlandRiseHeight * smoothStep(0.8, inlandRiseDistanceTiles, coastDistance);
-  // Relief fades out towards the beach so the waterline stays smooth.
-  const awayFromBeach = smoothStep(0.4, 2.5, coastDistance);
-  // Relief only ever lifts the land, so no hollow inland can dip below the sea.
-  const reliefFraction = 0.5 + 0.5 * layeredNoise(seed + 401, x, z, 5);
-  const relief = reliefFraction * (gentleReliefHeight + forestExtraReliefHeight * weights.forestFloor);
-  const broadHills = broadHillHeight * Math.max(layeredNoise(seed + 409, x, z, broadHillSizeTiles, 2), 0);
-  const crag = weights.rock * (rockBaseHeight + rockCragHeight * ridgedNoise(seed + 503, x, z, 2.2));
-  const oreMound = weights.ore * oreMoundHeight * (0.5 + 0.5 * layeredNoise(seed + 601, x, z, 1.5));
-  return beach + inland + (relief + broadHills + crag + oreMound) * awayFromBeach;
+  private naturalLandHeight(heights: HeightField, seed: number, index: number, x: number, z: number, coastDistance: number): number {
+    const weights = this.terrainWeights;
+    const shore = landBaseHeight * (1 - Math.exp(-coastDistance / shoreRiseTiles * 2.2));
+    // Relief fades out towards the water so shores and riverbanks stay smooth.
+    const awayFromWater = smoothStep(0.25, 1.4, coastDistance);
+    // Relief only ever lifts the land, so no hollow inland can dip below the sea.
+    const reliefFraction = 0.5 + 0.5 * layeredNoise(seed + 401, x, z, 3);
+    const relief = reliefFraction * (gentleReliefHeight + forestExtraReliefHeight * (weights.forestFloor[index] ?? 0));
+    const crag = (weights.rock[index] ?? 0) * rockCragHeight * ridgedNoise(seed + 503, x, z, 1.6);
+    const oreMound = (weights.ore[index] ?? 0) * oreMoundHeight * (0.5 + 0.5 * layeredNoise(seed + 601, x, z, 1.5));
+    return shore + levelledHeightAt(heights, x, z) + (relief + crag + oreMound) * awayFromWater;
+  }
 }
 
 function seaFloorHeight(seed: number, x: number, z: number, distanceOutToSea: number): number {

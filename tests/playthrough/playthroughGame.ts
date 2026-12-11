@@ -1,17 +1,12 @@
 // The game as the scripted player sees it: a Simulation driven one second at
 // a time, the commands a player can submit, and the read-only questions a
 // player answers by looking at the screen (what stands where, where a
-// building may go, which milestone is showing).
+// building may go, how far carts and walkers get, which milestone is showing).
 //
 // Everything here goes through the simulation's public entry point, so the
 // playthrough can do no more than a human could through the interface.
 
-import {
-  gameData,
-  type BuildingKind,
-  type MilestoneId,
-  type TerrainKind,
-} from '../../src/game-data';
+import { gameData, type BuildingKind, type MilestoneId, type TerrainKind, type TravelPace, type WagonKind } from '../../src/game-data';
 import {
   type Building,
   type CommandResult,
@@ -23,13 +18,19 @@ import {
   islandIdFor,
   loadGameFromJson,
   saveGameToJson,
+  secondsTo,
   Simulation,
   tileAt,
   type TileCoordinate,
+  travelGridOf,
+  travelReachFrom,
+  type TravelReach,
 } from '../../src/simulation';
 
 export class PlaythroughGame {
   private running: Simulation;
+  private readonly reaches = new Map<string, TravelReach>();
+  private reachesTick = -1;
 
   constructor(seed: number) {
     this.running = new Simulation(createNewGame(seed));
@@ -41,7 +42,7 @@ export class PlaythroughGame {
 
   /** The player closes the game and opens it again: the world goes through a save file. */
   saveAndReload(): void {
-    const loaded = loadGameFromJson(saveGameToJson(this.state));
+    const loaded = loadGameFromJson(saveGameToJson(this.state), gameData);
     if (!loaded.loaded) {
       throw new Error(`The game could not load its own save: ${loaded.problem}`);
     }
@@ -69,6 +70,14 @@ export class PlaythroughGame {
     return this.islandWithRole('iron');
   }
 
+  islandWithId(islandId: string): Island {
+    const island = this.state.islands[islandId];
+    if (island === undefined) {
+      throw new Error(`The world has no island ${islandId}`);
+    }
+    return island;
+  }
+
   /** The milestone the banner shows, or null once the slice is complete. */
   currentMilestoneId(): MilestoneId | null {
     return currentMilestone(this.state, gameData)?.id ?? null;
@@ -84,12 +93,26 @@ export class PlaythroughGame {
     return this.simulation.submit({ kind: 'placeBuilding', buildingKind, tile });
   }
 
+  layTrack(drawnTiles: readonly TileCoordinate[]): CommandResult {
+    return this.simulation.submit({ kind: 'layTrack', drawnTiles });
+  }
+
+  placeStation(tile: TileCoordinate): CommandResult {
+    return this.simulation.submit({ kind: 'placeStation', tile });
+  }
+
+  buyTrain(island: Island, wagons: readonly WagonKind[], nearTile: TileCoordinate | null): CommandResult {
+    return this.simulation.submit({ kind: 'buyTrain', islandId: island.id, wagons, nearTile });
+  }
+
+  layRoad(drawnTiles: readonly TileCoordinate[]): CommandResult {
+    return this.simulation.submit({ kind: 'layRoad', drawnTiles });
+  }
+
   // What the player can see
 
   buildingsOf(kind: BuildingKind, island: Island): Building[] {
-    return Object.values(this.state.buildings).filter(
-      (building) => building.kind === kind && building.islandId === island.id,
-    );
+    return Object.values(this.state.buildings).filter((building) => building.kind === kind && building.islandId === island.id);
   }
 
   building(buildingId: string | null): Building | null {
@@ -123,6 +146,32 @@ export class PlaythroughGame {
       const refusal = findPlacementRefusal(this.state, gameData, buildingKind, tile);
       return refusal === null || refusal.reason === 'cannotAfford';
     });
+  }
+
+  /** Seconds a cart from `hubTile` takes to reach `tile` within the cart range, as the reach overlay shows; null beyond it. */
+  cartSeconds(hubTile: TileCoordinate, tile: TileCoordinate, extraSeconds = 0): number | null {
+    const range = gameData.roads.carts.rangeSeconds + extraSeconds;
+    return this.secondsWithin(`cart${range}`, gameData.roads.carts.pace, range, hubTile, tile);
+  }
+
+  /** Seconds a worker takes to walk from `from` to `to` within the walking range; null beyond it. */
+  walkingSeconds(from: TileCoordinate, to: TileCoordinate): number | null {
+    return this.secondsWithin('walk', gameData.roads.walkingPace, gameData.roads.walkingRangeSeconds, from, to);
+  }
+
+  private secondsWithin(kind: string, pace: TravelPace, rangeSeconds: number, from: TileCoordinate, to: TileCoordinate): number | null {
+    const islandId = tileAt(this.state.map, from)?.islandId ?? null;
+    if (islandId === null || tileAt(this.state.map, to)?.islandId !== islandId) {
+      return null;
+    }
+    if (this.reachesTick !== this.state.tick) {
+      this.reaches.clear();
+      this.reachesTick = this.state.tick;
+    }
+    const key = `${kind}/${from.column},${from.row}`;
+    const reach = this.reaches.get(key) ?? travelReachFrom(travelGridOf(this.state, gameData, islandId), from, pace, rangeSeconds);
+    this.reaches.set(key, reach);
+    return secondsTo(reach, to);
   }
 
   private islandWithRole(role: 'home' | 'iron'): Island {

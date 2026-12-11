@@ -3,6 +3,7 @@
 // unemployed, and those on their way to it or working there stop where they
 // are (idle) so the commuting system can send them home. Workers already on a
 // train ride on; the commuting system idles them when they reach the station.
+// Works let their crew go the same way (see buildingCrews).
 
 import type { Building } from '../economy/buildingState';
 import type { WorkerId } from '../entityIds';

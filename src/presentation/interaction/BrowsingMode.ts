@@ -1,6 +1,5 @@
 // The ordinary mode: a tap selects whatever is under it (a building, train,
-// ship, worker, or else the tile), and a selected depot, harbour or station
-// shows its catchment on the ground.
+// ship, worker, or else the tile).
 
 import type { Vector2 } from 'three';
 import type { InteractionContext, InteractionModeHandler } from './interactionContext';
@@ -22,15 +21,7 @@ export class BrowsingMode implements InteractionModeHandler {
 
   dragEnd(): void {}
 
-  advance(): void {
-    const { session, interaction, overlay } = this.context;
-    const selection = interaction.selection;
-    const building = selection?.kind === 'building' ? session.state.buildings[selection.buildingId] : undefined;
-    const radius = building === undefined ? null : session.gameData.buildings[building.kind].catchmentRadiusTiles;
-    overlay.showCatchment(building !== undefined && radius !== null ? building.tile : null, radius ?? 0);
-  }
+  advance(): void {}
 
-  dispose(): void {
-    this.context.overlay.showCatchment(null, 0);
-  }
+  dispose(): void {}
 }

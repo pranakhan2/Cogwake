@@ -1,255 +1,188 @@
-// Steps of the scripted player's plan on the home island, from the first
-// lumber camp to the sea route that opens the way to the iron island.
+// Steps of the scripted player's plan on the home island before the sea:
+// producers and cottages round the depot, the first stretch of the loop with
+// a station at each end, a train, a road that brings a far producer within
+// the carts' reach, and the rest of the loop. Buildings never go on the
+// tiles the player keeps clear for track.
 
 import type { TileCoordinate } from '../../src/simulation';
-import { homeDepot, isServedByAnyStorehouse, type PlaceRole, type PlayerNotes } from './playerNotes';
-import { buildStep, commandStep, stepIf } from './playerSteps';
+import { homeDepot, type PlaceRole, type PlayerNotes, type StationRole } from './playerNotes';
+import { buildStep, commandStep } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
+import { loopTile, surveyHomeLoop } from './railwayPlanning';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
-import {
-  isInsideReachOf,
-  isOnOrNextToAny,
-  isShortWalk,
-  nearestFirst,
-  straightDistanceTiles,
-  wouldServe,
-} from './siteFinding';
+import { cottageSitesFor, isBeyondCartReach, isInCartReach, isOnOrNextToAny, nearestFirst, straightDistanceTiles } from './siteFinding';
+import { layTrackStep, placeStationStep, roadToNearestHubStep, waitForWorksOn } from './transportSteps';
 
-// First timber
-
-export function buildLumberCampBesideNearestForestToDepot(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a lumber camp beside the nearest forest to the depot', {
-    kind: 'lumberCamp',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const depot = homeDepot(game);
-      return nearestFirst(
-        sites.filter((site) => isInsideReachOf(depot, site)),
-        depot,
-      );
-    },
-    remember: notes.remember('lumberCamp'),
-  });
+/** Sites the player would build on: not on tiles kept clear for track. */
+export function clearOf(notes: PlayerNotes, sites: readonly TileCoordinate[]): TileCoordinate[] {
+  return sites.filter((site) => !notes.isKeptClear(site));
 }
 
-export function buildFarmOnNearestFertileSoilToDepot(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a farm on the nearest fertile soil to the depot', {
-    kind: 'farm',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const depot = homeDepot(game);
-      return nearestFirst(
-        sites.filter((site) => isInsideReachOf(depot, site)),
-        depot,
-      );
-    },
-    remember: notes.remember('farm'),
+export function surveyTheLoop(notes: PlayerNotes): PlayerStep {
+  return commandStep('survey a loop round the home island past the depot and each kind of land', (game) => {
+    const plan = surveyHomeLoop(game);
+    if (plan === null) {
+      return waitingOn('a loop to be found');
+    }
+    notes.loop = plan;
+    notes.keepClear(plan.tiles);
+    notes.rememberStation('depotStation', loopTile(plan, plan.depotStationIndex));
+    notes.rememberStation('distantStation', loopTile(plan, plan.distantStationIndex));
+    return done;
   });
 }
 
 /**
- * A cottage a short walk from the depot (for food), as near the workplace it
- * is meant for as that allows, but not hard against the depot, where the
- * railway will want room.
+ * A quarry in the depot's cart reach if the land has a site there; where it
+ * has none the survey chose a distant station for a quarry instead, and this
+ * step is passed over.
  */
-export function buildCottageBetween(notes: PlayerNotes, role: PlaceRole, workplaceRole: PlaceRole): PlayerStep {
-  return buildStep(`build a cottage a short walk from the depot, towards the ${workplaceRole}`, {
-    kind: 'cottage',
+export function buildQuarryInDepotReachIfAny(notes: PlayerNotes): PlayerStep {
+  const build = buildInDepotReach(notes, 'quarry', 'quarry');
+  return {
+    description: build.description,
+    attempt: (game) => (notes.loop !== null && !notes.loop.distantProducerKinds.includes('lumberCamp') ? done : build.attempt(game)),
+  };
+}
+
+/** A producer in the depot's cart reach, nearest the depot. */
+export function buildInDepotReach(notes: PlayerNotes, kind: 'lumberCamp' | 'farm' | 'quarry', role: PlaceRole): PlayerStep {
+  return buildStep(`build a ${kind} in the depot's cart reach`, {
+    kind,
     island: (game) => game.homeIsland(),
     sitesBestFirst: (game, sites) => {
       const depot = homeDepot(game);
       return nearestFirst(
-        sites.filter((site) => isShortWalk(site, depot) && !isOnOrNextToAny(site, [depot.tile])),
-        notes.get(game, workplaceRole),
+        clearOf(notes, sites).filter((site) => isInCartReach(game, depot, site)),
+        depot,
       );
     },
     remember: notes.remember(role),
   });
 }
 
-// A roof and a meal
-
-/** Wood pays for nearly everything, so a second camp soon pays for itself. */
-export function buildAnotherLumberCampInDepotReach(notes: PlayerNotes): PlayerStep {
-  return buildStep('build another lumber camp beside a forest in the depot\'s reach', {
-    kind: 'lumberCamp',
-    island: (game) => game.homeIsland(),
+/** A cottage a short walk from food (the depot, say) and from the workplace it is for (see cottageSitesFor). */
+export function buildCottageNear(notes: PlayerNotes, role: PlaceRole, workplaceRole: PlaceRole, foodFrom: (game: PlaythroughGame) => TileCoordinate): PlayerStep {
+  return buildStep(`build a cottage a short walk from the ${workplaceRole} and from food`, {
+    kind: 'cottage',
+    island: (game) => game.islandWithId(notes.get(game, workplaceRole).islandId),
     sitesBestFirst: (game, sites) => {
-      const depot = homeDepot(game);
-      const firstCamp = notes.get(game, 'lumberCamp');
-      return nearestFirst(
-        sites.filter((site) => isInsideReachOf(depot, site) && !isOnOrNextToAny(site, [firstCamp.tile])),
-        firstCamp,
-      );
+      const workplace = notes.get(game, workplaceRole);
+      const food = foodFrom(game);
+      return cottageSitesFor(game, clearOf(notes, sites), workplace, food);
     },
-    remember: notes.remember('secondLumberCamp'),
+    remember: notes.remember(role),
   });
 }
 
-export function buildQuarryBesideNearestRockToDepot(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a quarry beside the nearest rock to the depot', {
-    kind: 'quarry',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => nearestFirst(sites, homeDepot(game)),
-    remember: notes.remember('quarry'),
-  });
+export function depotTile(game: PlaythroughGame): TileCoordinate {
+  return homeDepot(game).tile;
+}
+
+// First line
+
+export function layFirstStretch(notes: PlayerNotes): PlayerStep {
+  return layTrackStep('lay the first stretch of the loop, from beside the depot to a station some way round', () => notes.requireLoop().firstStretch, notes);
+}
+
+export function placePlannedStation(notes: PlayerNotes, role: StationRole): PlayerStep {
+  return placeStationStep(`put a station on the planned ${role} tile`, notes, role);
 }
 
 // Iron horse
 
-/** The quarry is the natural far end of the first railway unless the depot already reaches it. */
-export function buildSecondLumberCampBeyondDepotIfQuarryIsInReach(notes: PlayerNotes): PlayerStep {
-  const buildSecondLumberCamp = buildStep('build a second lumber camp beside the nearest forest beyond the depot', {
-    kind: 'lumberCamp',
+/** Beyond the depot's reach but in the distant station's, so the train has goods to carry. */
+export function buildDistantProducer(notes: PlayerNotes): PlayerStep {
+  const kindFor = (game: PlaythroughGame) => {
+    const station = notes.station(game, 'distantStation');
+    if (station === null) {
+      return 'lumberCamp' as const;
+    }
+    const kinds = notes.loop?.distantProducerKinds ?? ['lumberCamp'];
+    const nearSites = (kind: 'lumberCamp' | 'quarry') =>
+      kinds.includes(kind) ? game.sitesFor(kind, game.homeIsland()).filter((site) => isInCartReach(game, station.tile, site)).length : -1;
+    return nearSites('lumberCamp') >= nearSites('quarry') ? ('lumberCamp' as const) : ('quarry' as const);
+  };
+  const steps = {
+    lumberCamp: distantProducerOfKind(notes, 'lumberCamp'),
+    quarry: distantProducerOfKind(notes, 'quarry'),
+  };
+  return {
+    description: 'build a lumber camp or quarry beside the distant station, beyond the depot\'s reach',
+    attempt: (game) => steps[kindFor(game)].attempt(game),
+  };
+}
+
+function distantProducerOfKind(notes: PlayerNotes, kind: 'lumberCamp' | 'quarry'): PlayerStep {
+  return buildStep(`build a ${kind} beside the distant station`, {
+    kind,
     island: (game) => game.homeIsland(),
     sitesBestFirst: (game, sites) => {
+      const station = notes.station(game, 'distantStation');
       const depot = homeDepot(game);
+      if (station === null) {
+        return [];
+      }
       return nearestFirst(
-        sites.filter((site) => !isInsideReachOf(depot, site) && straightDistanceTiles(site, depot) >= 8),
-        depot,
+        clearOf(notes, sites).filter((site) => isInCartReach(game, station.tile, site) && isBeyondCartReach(game, depot, site)),
+        station.tile,
       );
     },
     remember: notes.remember('distantProducer'),
   });
-  return stepIf(
-    'choose a producer beyond the depot to lay the first railway to',
-    (game) => {
-      const quarry = notes.get(game, 'quarry');
-      if (!isServedByAnyStorehouse(game, quarry)) {
-        notes.remember('distantProducer')(quarry);
-        return false;
-      }
-      return true;
-    },
-    buildSecondLumberCamp,
-  );
 }
 
-export function buildStationServingDistantProducer(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a station beside the distant producer', {
-    kind: 'station',
+export function buyTheFirstTrain(notes: PlayerNotes): PlayerStep {
+  return commandStep('buy a train with a goods wagon and a passenger carriage', (game) => {
+    const station = notes.station(game, 'depotStation');
+    const result = game.buyTrain(game.homeIsland(), ['goodsWagon', 'passengerCarriage'], station?.tile ?? null);
+    if (result.succeeded) {
+      return done;
+    }
+    return result.refusal.reason === 'cannotAfford'
+      ? waitingOn(`${Object.keys(result.refusal.missingResources).join(', ')} to buy a train`)
+      : waitingOn(`a train to be accepted (refused: ${result.refusal.reason})`);
+  });
+}
+
+// Road inland
+
+/**
+ * A producer the carts cannot reach yet, a little beyond every hub's reach
+ * but near enough for a road to bring it in.
+ */
+export function buildProducerForARoad(notes: PlayerNotes): PlayerStep {
+  return buildStep('build a lumber camp beyond the carts\' reach, where a road could bring it in', {
+    kind: 'lumberCamp',
     island: (game) => game.homeIsland(),
     sitesBestFirst: (game, sites) => {
-      const producer = notes.get(game, 'distantProducer');
       const depot = homeDepot(game);
+      const hubs = [depot.tile, ...stationTiles(game)];
       return nearestFirst(
-        sites.filter((site) => wouldServe('station', site, producer.tile) && !isInsideReachOf(depot, site)),
+        clearOf(notes, sites).filter(
+          (site) => hubs.every((hub) => isBeyondCartReach(game, hub, site)) && straightDistanceTiles(site, depot) <= 14 && !isOnOrNextToAny(site, [...notes.keptClearTiles()]),
+        ),
         depot,
       );
     },
-    remember: notes.remember('distantStation'),
+    remember: notes.remember('roadProducer'),
   });
 }
 
-export function buildStationBesideDepot(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a station beside the depot, on the side facing the distant station', {
-    kind: 'station',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const depot = homeDepot(game);
-      return nearestFirst(
-        sites.filter((site) => isInsideReachOf(depot, site)),
-        notes.get(game, 'distantStation'),
-      );
-    },
-    remember: notes.remember('depotStation'),
-  });
+export function layRoadToRoadProducer(notes: PlayerNotes): PlayerStep {
+  return roadToNearestHubStep('lay the road the game suggests from the far lumber camp to the nearest hub', notes, 'roadProducer');
 }
 
-export function layRailwayFromDistantStationToDepot(notes: PlayerNotes): PlayerStep {
-  return commandStep('lay a railway from the distant station to the depot station', (game) => {
-    const result = game.simulation.submit({
-      kind: 'connectStations',
-      fromStationId: notes.get(game, 'distantStation').id,
-      toStationId: notes.get(game, 'depotStation').id,
-    });
-    if (!result.succeeded) {
-      return waitingOn(`a railway to be accepted (refused: ${result.refusal.reason})`);
-    }
-    notes.trainLineId = result.createdId;
-    return done;
-  });
+// Close the loop
+
+export function layClosingStretch(notes: PlayerNotes): PlayerStep {
+  return layTrackStep('lay the rest of the loop, closing it', () => notes.requireLoop().closingStretch, notes);
 }
 
-/** The train keeps the distant station stocked with food for cottages a short walk away. */
-export function buildCottageForDistantProducer(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a cottage a short walk from the distant producer and its station', {
-    kind: 'cottage',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const producer = notes.get(game, 'distantProducer');
-      const station = notes.get(game, 'distantStation');
-      return nearestFirst(
-        sites.filter((site) => isShortWalk(site, producer) && isShortWalk(site, station)),
-        station,
-      );
-    },
-    remember: notes.remember('workersCottage'),
-  });
+export function waitForTrackWorks(notes: PlayerNotes, description: string): PlayerStep {
+  return waitForWorksOn(description, notes);
 }
 
-// Set sail
-
-/**
- * More cottages, and soon a second island, eat more than the first farm
- * grows. The farm must stand where a depot or a station collects its food;
- * if no fertile soil is left there, the player makes do with one farm.
- */
-export function buildSecondFarmNearDepot(notes: PlayerNotes): PlayerStep {
-  const farmSitesThatAreCollected = (game: PlaythroughGame, sites: readonly TileCoordinate[]) => {
-    const collectors = [homeDepot(game), ...game.buildingsOf('station', game.homeIsland())];
-    return nearestFirst(
-      sites.filter((site) => collectors.some((collector) => isInsideReachOf(collector, site))),
-      homeDepot(game),
-    );
-  };
-  return stepIf(
-    'build a second farm if there is fertile soil where its food would be collected',
-    (game) => farmSitesThatAreCollected(game, game.sitesFor('farm', game.homeIsland())).length > 0,
-    buildStep('build a second farm on fertile soil near the depot', {
-      kind: 'farm',
-      island: (game) => game.homeIsland(),
-      sitesBestFirst: farmSitesThatAreCollected,
-      remember: notes.remember('secondFarm'),
-    }),
-  );
-}
-
-export function buildHomeHarbourFacingIronIsland(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a harbour on the home shore facing the iron island', {
-    kind: 'harbour',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => nearestFirst(sites, game.ironIsland().centreTile),
-    remember: notes.remember('homeHarbour'),
-  });
-}
-
-/** Paid for from home: harbours are shipped in. Beside ore, so the mine can stand in its reach. */
-export function buildIronHarbourNearOre(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a harbour on the iron island beside the ore', {
-    kind: 'harbour',
-    island: (game) => game.ironIsland(),
-    sitesBestFirst: (game, sites) => {
-      const oreTiles = game.tilesOfTerrain(game.ironIsland(), 'ironOreDeposit');
-      const homeHarbour = notes.get(game, 'homeHarbour');
-      const nearOre = sites.filter((site) => oreTiles.some((ore) => wouldServe('harbour', site, ore)));
-      return nearestFirst(nearOre.length > 0 ? nearOre : sites, homeHarbour);
-    },
-    remember: notes.remember('ironHarbour'),
-  });
-}
-
-export function openSeaRouteToIronIsland(notes: PlayerNotes): PlayerStep {
-  return commandStep('open a sea route from the home harbour to the iron harbour', (game) => {
-    const result = game.simulation.submit({
-      kind: 'createSeaRoute',
-      originHarbourId: notes.get(game, 'homeHarbour').id,
-      destinationHarbourId: notes.get(game, 'ironHarbour').id,
-    });
-    if (!result.succeeded) {
-      return waitingOn(`a sea route to be accepted (refused: ${result.refusal.reason})`);
-    }
-    notes.seaRouteId = result.createdId;
-    return done;
-  });
+function stationTiles(game: PlaythroughGame): TileCoordinate[] {
+  return Object.values(game.state.railways[game.homeIsland().id]?.stations ?? {}).map((station) => station.tile);
 }

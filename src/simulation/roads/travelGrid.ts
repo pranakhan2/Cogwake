@@ -1,5 +1,5 @@
 // The land of one island as walkers and carts see it, and how long each step
-// takes (docs/RAILWAY_AND_ROADS.md, "Roads, carts and walking").
+// takes (docs/GAME_DESIGN.md section 8, "Roads, carts and walking").
 //
 // Every tile is one of:
 // - blocked: water without a road bridge, land of another island, off the map;

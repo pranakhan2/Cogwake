@@ -2,7 +2,7 @@
 // its own price to enter. Rivers and inlets are carved along such paths so
 // they wander through open grass rather than through forest or rock.
 
-import { MinimumPriorityQueue } from '../transport/minimumPriorityQueue';
+import { MinimumPriorityQueue } from '../world/minimumPriorityQueue';
 import { edgeNeighboursOf, isSameTile } from '../world/tileMap';
 import type { MapDimensions, TileCoordinate } from '../world/worldState';
 

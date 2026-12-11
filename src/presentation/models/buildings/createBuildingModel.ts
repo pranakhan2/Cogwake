@@ -10,12 +10,10 @@ import { createIronMineModel } from './ironMine';
 import { createLumberCampModel } from './lumberCamp';
 import { createQuarryModel } from './quarry';
 import { createSmelterModel } from './smelter';
-import { createStationModel } from './station';
 
 const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
   depot: createDepotModel,
   harbour: createHarbourModel,
-  station: createStationModel,
   cottage: createCottageModel,
   lumberCamp: createLumberCampModel,
   quarry: createQuarryModel,

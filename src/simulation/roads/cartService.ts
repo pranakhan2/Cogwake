@@ -63,12 +63,13 @@ export function roomFor(fleet: CartFleet, place: CartPlace, resource: ResourceKi
   return Math.max(0, freeSpaceAt(place, resource) - comingTo(fleet, place.id, resource));
 }
 
-/** Goods a hub can give carts: a station keeps what trains want waiting; a harbour keeps its ship goods. */
+/**
+ * Goods a hub can give carts beyond what it keeps: a station keeps what
+ * trains want waiting; a harbour keeps a hold load of each good its ships
+ * load. Anything more is spare, like any storehouse's stock.
+ */
 export function spareAt(fleet: CartFleet, hub: CartPlace, resource: ResourceKind): number {
-  if (hub.role === 'storehouse' && wantOf(hub, resource) > 0) {
-    return 0;
-  }
-  const kept = hub.role === 'station' ? wantOf(hub, resource) : 0;
+  const kept = wantOf(hub, resource);
   return Math.max(0, stockOf(hub, resource) - kept - promisedFrom(fleet, hub.id, resource));
 }
 

@@ -1,7 +1,8 @@
-// Everything in the GameState that the world draws as models: buildings,
-// railway track, trains, ships with their sea routes, and workers. Each frame
-// it moves the models to the state blended between ticks; when buildings,
-// track, lines or routes are added or removed it adds and removes models.
+// Everything the world draws as models: buildings, ships with their sea
+// routes and workers from the GameState, and railways, roads, trains and
+// hand carts from the TransportWorld. Each frame it moves the models to the
+// state blended between ticks; when buildings or routes are added or removed
+// it adds and removes models.
 
 import { Group, Vector3, type Object3D } from 'three';
 import type { BuildingId, GameState } from '../../simulation';
@@ -9,16 +10,14 @@ import type { Selection } from '../../session/InteractionState';
 import { AttentionMarkers } from './AttentionMarkers';
 import { BuildingViews } from './BuildingViews';
 import { ShipViews } from './ShipViews';
-import { TrackLayer, createTrackBedHeight } from './TrackLayer';
-import { TrainViews } from './TrainViews';
+import type { TransportWorld } from '../transportWorld';
+import { TransportLayer, type TransportLayerGround } from './TransportLayer';
 import { WorkerViews } from './WorkerViews';
 
 export class EntityLayer {
   readonly object = new Group();
-  readonly trackBedHeightAt: (x: number, z: number) => number;
   private readonly buildings: BuildingViews;
-  private readonly track: TrackLayer;
-  private readonly trains: TrainViews;
+  readonly transport: TransportLayer;
   private readonly ships = new ShipViews();
   private readonly workers: WorkerViews;
   private readonly attentionMarkers = new AttentionMarkers();
@@ -27,23 +26,29 @@ export class EntityLayer {
   private readonly modelOfBuilding = (buildingId: BuildingId) => this.buildings.modelObjectOf(buildingId);
   private readonly progressRingTopOf = (buildingId: BuildingId) => this.buildings.progressRingTopOf(buildingId);
 
-  constructor(groundHeightAt: (x: number, z: number) => number) {
+  constructor(ground: TransportLayerGround) {
+    const groundHeightAt = ground.groundHeightAt;
     this.object.name = 'entities';
-    this.trackBedHeightAt = createTrackBedHeight(groundHeightAt);
     this.buildings = new BuildingViews(groundHeightAt);
-    this.track = new TrackLayer(this.trackBedHeightAt, groundHeightAt);
-    this.trains = new TrainViews(this.trackBedHeightAt);
+    this.transport = new TransportLayer(ground);
     this.workers = new WorkerViews(groundHeightAt, (buildingId) => this.buildings.constructionSiteOf(buildingId));
-    this.object.add(this.buildings.object, this.buildings.effects, this.track.object, this.trains.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object);
+    this.object.add(this.buildings.object, this.buildings.effects, this.transport.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object);
   }
 
   /** Adds and removes models to match the state. Cheap enough to call whenever the structure changes. */
   synchronise(state: GameState): void {
     this.buildings.synchronise(state);
-    this.track.synchronise(state);
-    this.trains.synchronise(state);
     this.ships.synchronise(state);
     this.workers.synchronise(state);
+  }
+
+  /**
+   * Brings railways and roads up to date (call every frame, before
+   * `synchronise`). Returns true when their layout changed and the ground
+   * was regraded, so buildings must be stood on it again.
+   */
+  synchroniseTransport(world: TransportWorld): boolean {
+    return this.transport.synchronise(world);
   }
 
   /** Where the camera is, for markers that face it or only show from far away. */
@@ -59,9 +64,9 @@ export class EntityLayer {
     this.attentionMarkers.setBuildings(buildingIds);
   }
 
-  update(state: GameState, tickProgress: number, deltaSeconds: number): void {
+  update(state: GameState, world: TransportWorld, tickProgress: number, deltaSeconds: number): void {
     this.buildings.animate(state, deltaSeconds);
-    this.trains.update(state, tickProgress, deltaSeconds);
+    this.transport.update(world, tickProgress, deltaSeconds);
     this.ships.update(state, tickProgress, deltaSeconds);
     this.workers.update(state, tickProgress, deltaSeconds);
     this.attentionMarkers.update(state, this.modelOfBuilding, this.progressRingTopOf, this.cameraPosition, this.cameraDistanceTiles, deltaSeconds);
@@ -74,8 +79,8 @@ export class EntityLayer {
       case 'building':
         return this.buildings.object.children.find(sameThing) ?? null;
       case 'train':
-        // The ring follows the locomotive, the first car.
-        return this.trains.object.children.find(sameThing)?.children[0] ?? null;
+        // The ring follows the locomotive.
+        return this.transport.locomotiveOf(selection.trainLineId);
       case 'ship':
         return this.ships.object.children.flatMap((route) => route.children).find(sameThing) ?? null;
       case 'worker':
@@ -93,9 +98,7 @@ export class EntityLayer {
   /** Workers, train cars and ships: small things picked by distance on screen. */
   *smallMovingObjects(): Iterable<Object3D> {
     yield* this.workers.object.children;
-    for (const train of this.trains.object.children) {
-      yield* train.children;
-    }
+    yield* this.transport.trainCars();
     for (const seaRoute of this.ships.object.children) {
       yield* seaRoute.children.filter((child) => child.userData.selection !== undefined);
     }
@@ -103,8 +106,7 @@ export class EntityLayer {
 
   dispose(): void {
     this.buildings.dispose();
-    this.track.dispose();
-    this.trains.dispose();
+    this.transport.dispose();
     this.ships.dispose();
     this.workers.dispose();
     this.attentionMarkers.dispose();

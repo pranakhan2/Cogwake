@@ -1,13 +1,13 @@
 // Development only. Runs the showcase world without the simulation's
-// systems: trains shuttle along their lines with stops, ships sail back and
-// forth between harbours, and walking workers stroll their paths. Ticks and
-// previous positions behave exactly as the real Simulation's do, so the
-// presentation can be judged as it will look in play. Commands go to a real
-// Simulation over the same state, so building and laying track still work.
+// systems: ships sail back and forth between harbours, and walking workers
+// stroll their paths. Ticks and previous positions behave exactly as the
+// real Simulation's do, so the presentation can be judged as it will look in
+// play. Commands go to a real Simulation over the same state, so building
+// still works.
 
 import type { GameData } from '../../game-data';
-import type { Command, CommandResult, GameState, TileCoordinate, TrainLine, SeaRoute } from '../../simulation';
-import { Simulation, shipPlacement, trainCarPlacements, trainRouteTiles } from '../../simulation';
+import type { Command, CommandResult, GameState, SeaRoute } from '../../simulation';
+import { Simulation, pointAtSeconds, shipPlacement, totalSeconds } from '../../simulation';
 import type { WorldDriver } from '../../session/WorldDriver';
 import type { Showcase } from './showcaseState';
 
@@ -46,29 +46,12 @@ export class ShowcaseDriver implements WorldDriver {
 
   private runTick(): void {
     const tickSeconds = 1 / this.gameData.simulation.ticksPerSecond;
-    for (const line of Object.values(this.state.trainLines)) {
-      this.moveTrain(line, tickSeconds);
-    }
     for (const route of Object.values(this.state.seaRoutes)) {
       this.moveShip(route, tickSeconds);
     }
     this.moveWalkers(tickSeconds);
     this.onTick?.(tickSeconds);
     this.state.tick += 1;
-  }
-
-  private moveTrain(line: TrainLine, tickSeconds: number): void {
-    const train = line.train;
-    train.previousPosition = train.position;
-    const lengthTiles = Math.max(trainRouteTiles(this.state, line).length - 1, 0);
-    const shuttle = shuttleAlong(train.distanceAlongRouteTiles, train.travelDirection === 'towardsLastStop', lengthTiles,
-      this.gameData.vehicles.train.speedTilesPerSecond * tickSeconds, train.stoppedAt?.secondsUntilDeparture ?? null,
-      this.gameData.vehicles.train.stopDurationSeconds, tickSeconds);
-    train.distanceAlongRouteTiles = shuttle.distance;
-    train.travelDirection = shuttle.forwards ? 'towardsLastStop' : 'towardsFirstStop';
-    const endStationId = line.stopStationIds[shuttle.forwards ? 0 : line.stopStationIds.length - 1] ?? '';
-    train.stoppedAt = shuttle.secondsUntilDeparture === null ? null : { stationId: endStationId, secondsUntilDeparture: shuttle.secondsUntilDeparture };
-    train.position = trainCarPlacements(this.state, line, 0, 0)[0]?.position ?? train.position;
   }
 
   private moveShip(route: SeaRoute, tickSeconds: number): void {
@@ -85,22 +68,21 @@ export class ShowcaseDriver implements WorldDriver {
   }
 
   private moveWalkers(tickSeconds: number): void {
-    const step = this.gameData.workers.walkingSpeedTilesPerSecond * tickSeconds;
     for (const [workerId, path] of this.showcase.walkingPaths) {
       const worker = this.state.workers[workerId];
       if (worker === undefined || worker.activity.kind !== 'walking') {
         continue;
       }
       const direction = this.walkDirections.get(workerId) ?? 1;
-      const lengthTiles = Math.max(path.length - 1, 0);
-      let distance = worker.activity.distanceAlongLegTiles + direction * step;
-      if (distance >= lengthTiles || distance <= 0) {
+      const lengthSeconds = totalSeconds(path);
+      let seconds = worker.activity.secondsAlongLeg + direction * tickSeconds;
+      if (seconds >= lengthSeconds || seconds <= 0) {
         this.walkDirections.set(workerId, -direction);
-        distance = Math.min(Math.max(distance, 0), lengthTiles);
+        seconds = Math.min(Math.max(seconds, 0), lengthSeconds);
       }
-      worker.activity.distanceAlongLegTiles = distance;
+      worker.activity.secondsAlongLeg = seconds;
       worker.previousPosition = worker.position;
-      worker.position = pointOnPath(path, distance);
+      worker.position = pointAtSeconds(path, seconds).position;
     }
   }
 }
@@ -135,12 +117,4 @@ function shuttleAlong(
     return { distance: 0, forwards: true, secondsUntilDeparture: stopSeconds };
   }
   return { distance: moved, forwards, secondsUntilDeparture: null };
-}
-
-function pointOnPath(path: readonly TileCoordinate[], distance: number): TileCoordinate {
-  const fromIndex = Math.min(Math.floor(distance), Math.max(path.length - 2, 0));
-  const from = path[fromIndex] ?? { column: 0, row: 0 };
-  const to = path[fromIndex + 1] ?? from;
-  const blend = distance - fromIndex;
-  return { column: from.column + (to.column - from.column) * blend, row: from.row + (to.row - from.row) * blend };
 }

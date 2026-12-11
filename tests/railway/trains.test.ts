@@ -1,4 +1,4 @@
-// Rules from docs/RAILWAY_AND_ROADS.md, "Trains": buying trains with chosen
+// Rules from docs/GAME_DESIGN.md section 8, "Trains": buying trains with chosen
 // wagons, hills, convoys on an open line, one-way running on a loop,
 // branches, stations and the per-train overrides.
 

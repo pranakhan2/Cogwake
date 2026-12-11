@@ -1,27 +1,37 @@
 // Seeded, deterministic generation of the vertical-slice world: a home island
-// and an iron island separated by open ocean. Generation checks its own
-// guarantees (terrain amounts, the terrain the first depot needs within its
-// reach, harbour sites, the ocean gap) and, if one is missed, tries again
-// with a seed derived from the original.
+// and an iron island separated by open ocean, each with a river or inlet
+// carved through it and low hills rising inland.
+//
+// Each attempt paints the islands and checks the coarse guarantees (terrain
+// amounts, the terrain the first depot needs near it, harbour sites, the
+// ocean gap); then carves the waterways, returns scraps of land a river cut
+// off to the sea, raises the heights, chooses the home depot's site, and
+// checks the finished-land guarantees (see finishedLandGuarantees),
+// including that a loop of track can be built on every island. If any
+// guarantee is missed it tries again with a seed derived from the original.
 
 import type { GameData, IslandGenerationSettings, IslandRole, WorldGenerationSettings } from '../../game-data';
 import type { IslandId } from '../entityIds';
+import { generateHeightField } from '../terrain/generateHeightField';
+import type { HeightField } from '../terrain/heightField';
+import { carveWaterways, type Waterway } from '../terrain/waterways';
 import { fillEnclosedLakes, markShores, raiseIsland } from './coastline';
-import { coordinatesOfIsland, createOceanGrid, type GenerationGrid, terrainAt } from './generationGrid';
-import { harbourSitesFacing } from './harbourSites';
+import { createOceanGrid, type GenerationGrid } from './generationGrid';
+import { meetsPaintedGuarantees, type PlacedIsland } from './paintedGuarantees';
 import { SeededRandom } from './SeededRandom';
+import { meetsFinishedLandGuarantees } from './finishedLandGuarantees';
+import { withoutLandScraps } from './landPieces';
 import { growTerrainPatches } from './terrainPatches';
-import { chebyshevDistanceTiles } from './tileMap';
+import { allCoordinatesOf, tileAt } from './tileMap';
 import type { Island, Tile, TileCoordinate, TileMap } from './worldState';
 
 export interface GeneratedWorld {
   readonly map: TileMap;
+  readonly heights: HeightField;
+  readonly waterways: readonly Waterway[];
   readonly islands: Record<IslandId, Island>;
-}
-
-interface PlacedIsland {
-  readonly settings: IslandGenerationSettings;
-  readonly centre: TileCoordinate;
+  /** Where the home island's starting depot stands: the land tile nearest its centre where a depot fits. */
+  readonly homeDepotTile: TileCoordinate;
 }
 
 /** There is one island per role in the slice, so the role makes a readable, stable id. */
@@ -30,20 +40,63 @@ export function islandIdFor(role: IslandRole): IslandId {
 }
 
 export function generateWorld(seed: number, data: GameData): GeneratedWorld {
-  const settings = data.worldGeneration;
-  for (let attempt = 0; attempt < settings.maximumGenerationAttempts; attempt += 1) {
-    const random = new SeededRandom(seedForAttempt(seed, attempt));
-    const grid = createOceanGrid({ widthTiles: settings.mapWidthTiles, heightTiles: settings.mapHeightTiles });
-    const placedIslands = settings.islands.map((islandSettings) => ({
-      settings: islandSettings,
-      centre: chooseIslandCentre(islandSettings, settings, random),
-    }));
-    paintIslands(grid, placedIslands, random);
-    if (meetsAllGuarantees(grid, placedIslands, settings)) {
-      return toGeneratedWorld(grid, placedIslands, data);
+  for (let attempt = 0; attempt < data.worldGeneration.maximumGenerationAttempts; attempt += 1) {
+    const painted = paintAttempt(seed, attempt, data);
+    const world = painted === null ? null : finishLand(painted, seedForAttempt(seed, attempt), data);
+    if (world !== null) {
+      return world;
     }
   }
   throw new Error(`World generation failed for seed ${seed}; loosen worldGenerationSettings.`);
+}
+
+/**
+ * The islands one attempt paints, before waterways and heights, or null if
+ * they miss a coarse guarantee (see paintedGuarantees). Saves from before
+ * waterways hold land painted this way.
+ */
+export function paintAttempt(seed: number, attempt: number, data: GameData): PaintedWorld | null {
+  const settings = data.worldGeneration;
+  const random = new SeededRandom(seedForAttempt(seed, attempt));
+  const grid = createOceanGrid({ widthTiles: settings.mapWidthTiles, heightTiles: settings.mapHeightTiles });
+  const placedIslands = settings.islands.map((islandSettings) => ({
+    settings: islandSettings,
+    centre: chooseIslandCentre(islandSettings, settings, random),
+  }));
+  paintIslands(grid, placedIslands, random);
+  return meetsPaintedGuarantees(grid, placedIslands, settings) ? toPaintedWorld(grid, placedIslands, data) : null;
+}
+
+/**
+ * Carves the waterways, drops the scraps they cut off, raises the heights and
+ * chooses the depot site; null if the finished land misses a guarantee.
+ * Saves from before waterways are converted with the same steps.
+ */
+export function finishLand(painted: PaintedWorld, landSeed: number, data: GameData): GeneratedWorld | null {
+  const carved = carveWaterways(painted.map, painted.islands, landSeed);
+  const map = withoutLandScraps(carved.map, Object.keys(painted.islands), data.worldGeneration.smallestLandPieceTiles);
+  const heights = generateHeightField(map, painted.islands, landSeed);
+  const homeIslandId = islandIdFor('home');
+  const homeIsland = painted.islands[homeIslandId];
+  const homeDepotTile = homeIsland === undefined ? null : nearestTileWhereDepotFits(map, homeIsland, data);
+  if (homeDepotTile === null) {
+    return null;
+  }
+  const land = { map, heights, islands: painted.islands, homeIslandId, homeDepotTile };
+  return meetsFinishedLandGuarantees(land, data) ? { ...land, waterways: carved.waterways } : null;
+}
+
+/** The land tile nearest the island's centre where a depot may stand; null if there is none. */
+export function nearestTileWhereDepotFits(map: TileMap, island: Island, data: GameData): TileCoordinate | null {
+  const allowedTerrain = data.buildings.depot.allowedTerrain;
+  const sites = allCoordinatesOf(map).filter((coordinate) => {
+    const tile = tileAt(map, coordinate);
+    return tile !== null && tile.islandId === island.id && tile.buildingId === null && allowedTerrain.includes(tile.terrain);
+  });
+  const centre = island.centreTile;
+  const distanceFromCentre = (coordinate: TileCoordinate) => Math.hypot(coordinate.column - centre.column, coordinate.row - centre.row);
+  // Sorting is stable, so equally near sites keep row-by-row order: deterministic.
+  return [...sites].sort((first, second) => distanceFromCentre(first) - distanceFromCentre(second))[0] ?? null;
 }
 
 /** Attempt 0 uses the seed itself, so a seed that works is never altered. */
@@ -75,91 +128,13 @@ function paintIslands(grid: GenerationGrid, placedIslands: readonly PlacedIsland
   }
 }
 
-function meetsAllGuarantees(
-  grid: GenerationGrid,
-  placedIslands: readonly PlacedIsland[],
-  settings: WorldGenerationSettings,
-): boolean {
-  return (
-    placedIslands.every((island) => hasMinimumTerrain(grid, island)) &&
-    placedIslands.every((island) => hasTerrainNeededNearCentre(grid, island)) &&
-    placedIslands.every((island) => hasHarbourSitesFacingOthers(grid, island, placedIslands)) &&
-    islandsAreSeparatedByOcean(grid, placedIslands, settings.minimumOceanGapTiles) &&
-    landStaysOffMapEdge(grid)
-  );
+/** The islands as painted, before waterways and heights. */
+export interface PaintedWorld {
+  readonly map: TileMap;
+  readonly islands: Record<IslandId, Island>;
 }
 
-function hasMinimumTerrain(grid: GenerationGrid, island: PlacedIsland): boolean {
-  const islandTiles = coordinatesOfIsland(grid, island.settings.role);
-  return island.settings.terrainPatches.every(
-    (patch) => islandTiles.filter((coordinate) => terrainAt(grid, coordinate) === patch.terrain).length >= patch.minimumTiles,
-  );
-}
-
-/** Each terrain whose first patch must start near the centre has a tile there. */
-function hasTerrainNeededNearCentre(grid: GenerationGrid, island: PlacedIsland): boolean {
-  const islandTiles = coordinatesOfIsland(grid, island.settings.role);
-  return island.settings.terrainPatches.every((patch) => {
-    const nearCentreTiles = patch.firstPatchWithinTilesOfCentre;
-    return (
-      nearCentreTiles === null ||
-      islandTiles.some(
-        (coordinate) =>
-          terrainAt(grid, coordinate) === patch.terrain &&
-          chebyshevDistanceTiles(coordinate, island.centre) <= nearCentreTiles,
-      )
-    );
-  });
-}
-
-function hasHarbourSitesFacingOthers(
-  grid: GenerationGrid,
-  island: PlacedIsland,
-  placedIslands: readonly PlacedIsland[],
-): boolean {
-  const islandTiles = coordinatesOfIsland(grid, island.settings.role);
-  return placedIslands
-    .filter((other) => other !== island)
-    .every(
-      (other) =>
-        harbourSitesFacing(grid, islandTiles, island.centre, other.centre, (coordinate) => terrainAt(grid, coordinate))
-          .length >= island.settings.minimumHarbourSitesFacingOtherIsland,
-    );
-}
-
-/** Closest land of two different islands must have at least `minimumGapTiles` ocean tiles between. */
-function islandsAreSeparatedByOcean(
-  grid: GenerationGrid,
-  placedIslands: readonly PlacedIsland[],
-  minimumGapTiles: number,
-): boolean {
-  const tilesByIsland = placedIslands.map((island) => coordinatesOfIsland(grid, island.settings.role));
-  return tilesByIsland.every((tiles, index) =>
-    tilesByIsland.slice(index + 1).every((otherTiles) =>
-      tiles.every((tile) => otherTiles.every((otherTile) => chebyshevDistanceTiles(tile, otherTile) > minimumGapTiles)),
-    ),
-  );
-}
-
-function landStaysOffMapEdge(grid: GenerationGrid): boolean {
-  const lastColumn = grid.widthTiles - 1;
-  const lastRow = grid.heightTiles - 1;
-  for (let column = 0; column <= lastColumn; column += 1) {
-    for (let row = 0; row <= lastRow; row += 1) {
-      const onEdge = column === 0 || row === 0 || column === lastColumn || row === lastRow;
-      if (onEdge && terrainAt(grid, { column, row }) !== 'ocean') {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
-function toGeneratedWorld(
-  grid: GenerationGrid,
-  placedIslands: readonly PlacedIsland[],
-  data: GameData,
-): GeneratedWorld {
+function toPaintedWorld(grid: GenerationGrid, placedIslands: readonly PlacedIsland[], data: GameData): PaintedWorld {
   const tiles: Tile[] = grid.terrain.map((terrain, index) => {
     const role = grid.islandRole[index] ?? null;
     return { terrain, islandId: role === null ? null : islandIdFor(role), buildingId: null };

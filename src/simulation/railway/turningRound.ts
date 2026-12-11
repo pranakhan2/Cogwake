@@ -6,10 +6,11 @@
 
 import type { RailwaySettings } from '../../game-data/railway';
 import type { RailwayLayout } from './railwayLayout';
-import type { Railway, Train } from './railwayState';
+import type { MainLineDirection, Railway, Train } from './railwayState';
+import { nextTileFrom } from './routeChoice';
 import { trainLengthTiles } from './trainPhysics';
 import { frontTile, reversedTrail } from './trainTrail';
-import { tileKey } from './tileSteps';
+import { copyTile, sameTile, tileKey } from './tileSteps';
 
 export function turnTrainRound(train: Train, settings: RailwaySettings): void {
   train.trail = reversedTrail(train.trail, trainLengthTiles(train.wagons.length, settings.trains));
@@ -29,6 +30,7 @@ export function isFrontOnMainLine(layout: RailwayLayout, train: Train): boolean 
  * front is out on a branch carries on with its trip.
  */
 export function turnMainLineTrainsRound(railway: Railway, layout: RailwayLayout, settings: RailwaySettings): void {
+  const reversed = railway.mainLineDirection === 'alongTileOrder' ? 'againstTileOrder' : 'alongTileOrder';
   for (const train of Object.values(railway.trains)) {
     if (!isFrontOnMainLine(layout, train)) {
       continue;
@@ -37,7 +39,30 @@ export function turnMainLineTrainsRound(railway: Railway, layout: RailwayLayout,
     if (train.branchTrip !== null) {
       const headsUpBranch = layout.placeByKey.get(tileKey(train.trail.tiles[0] ?? { column: -1, row: -1 }))?.line === 'branch';
       train.branchTrip.phase = headsUpBranch ? 'outbound' : 'returning';
+    } else {
+      keepOffBranchBehind(layout, train, reversed);
     }
   }
-  railway.mainLineDirection = railway.mainLineDirection === 'alongTileOrder' ? 'againstTileOrder' : 'alongTileOrder';
+  railway.mainLineDirection = reversed;
+}
+
+/**
+ * A train that had just come off a branch keeps the branch tile it left in
+ * its trail; turned round with its front still in the junction, it would
+ * head back up that branch without a trip. It heads along the main line
+ * instead (the branch rule decides later trips).
+ */
+function keepOffBranchBehind(layout: RailwayLayout, train: Train, direction: MainLineDirection): void {
+  const [heading, junction, behind] = train.trail.tiles;
+  if (heading === undefined || junction === undefined || train.trail.frontProgressTiles > 0.5) {
+    return;
+  }
+  const branch = layout.branchByJunctionKey.get(tileKey(junction));
+  if (branch === undefined || !sameTile(branch.tiles[0]?.tile, heading)) {
+    return;
+  }
+  const alongMainLine = nextTileFrom(layout, junction, behind ?? null, direction, () => false);
+  if (alongMainLine !== null) {
+    train.trail.tiles[0] = copyTile(alongMainLine);
+  }
 }

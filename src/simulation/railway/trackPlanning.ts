@@ -1,5 +1,5 @@
 // planTrack: turns the tiles of a drag into a plan the interface can draw
-// and the player can confirm (docs/RAILWAY_AND_ROADS.md, "Laying track").
+// and the player can confirm (docs/GAME_DESIGN.md section 8, "Laying track").
 // The drag is tidied (dragCleaning), fitted to the island's railway
 // (planAttachment) and checked tile by tile (planChecks); the plan reports
 // length, cost, steepest climb, slopes, bridges, lap time before and after,

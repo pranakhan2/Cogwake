@@ -1,12 +1,13 @@
-// Everything in the world that is not a game entity: the ground, the sea,
-// the sky and haze, the sunlight and the scenery. Built once per game from
-// the tile map and seed; afterwards it only animates, refits its shadows to
-// the view, and clears scenery from tiles that get built on.
+// Everything in the world that is not a game entity: the ground, the sea and
+// rivers, the sky and haze, the sunlight and the scenery. Built once per game
+// from the tile map, the height levels and the seed; afterwards it animates,
+// refits its shadows to the view, grades the ground under whatever is built
+// and clears scenery from tiles that get built on.
 
 import { Fog, Vector3, type PerspectiveCamera, type Scene } from 'three';
-import type { GameState } from '../../simulation';
 import { atmosphere } from './atmosphere';
-import { buildGroundField, type GroundField } from './GroundField';
+import type { GroundFormations } from './groundFormations';
+import { GroundField, type GroundShapeSources } from './GroundField';
 import type { GroundOverlay } from './GroundOverlay';
 import { SceneryLayer } from './scenery/SceneryLayer';
 import { scatterScenery } from './scenery/sceneryScatter';
@@ -28,10 +29,10 @@ export class WorldEnvironment {
   private readonly scenery: SceneryLayer;
   private readonly fog = new Fog(atmosphere.hazeColour, 30, 150);
 
-  constructor(private readonly scene: Scene, state: GameState) {
-    const { map, seed } = state;
+  constructor(private readonly scene: Scene, ground: GroundShapeSources) {
+    const { map, seed } = ground;
     const mapCentre = new Vector3((map.widthTiles - 1) / 2, 0, (map.heightTiles - 1) / 2);
-    this.field = buildGroundField(map, seed);
+    this.field = new GroundField(ground);
     this.terrain = createTerrain(this.field, seed, map.widthTiles, map.heightTiles);
     this.water = new WaterSurface(this.field, mapCentre.x, mapCentre.z);
     this.lighting = new WorldLighting(scene, mapCentre);
@@ -49,11 +50,14 @@ export class WorldEnvironment {
     return this.terrain.mesh;
   }
 
-  groundHeightAt(x: number, z: number): number {
-    return this.field.groundHeightAt(x, z);
+  readonly groundHeightAt = (x: number, z: number): number => this.field.groundHeightAt(x, z);
+
+  /** Grades the ground under track, roads and buildings; call before anything is placed on the new ground. */
+  gradeGround(formations: GroundFormations): void {
+    this.terrain.refreshSamples(this.field.applyFormations(formations));
   }
 
-  /** Hides scenery on built tiles, and tall scenery in front of buildings; call when buildings or track change, or the density does. */
+  /** Hides scenery on built tiles, and tall scenery in front of buildings; call when anything is built or removed, or the density changes. */
   refreshScenery(occupiedTileIndices: ReadonlySet<number>, frontageTileIndices: ReadonlySet<number>, density: number): void {
     this.scenery.refresh(occupiedTileIndices, frontageTileIndices, density);
   }

@@ -1,7 +1,6 @@
 // What it means for a building to be a construction site. A site has been
 // paid for and stands on its tile, but provides nothing until it is
-// complete: no storage, catchment, housing, production, worker posts,
-// station service or harbour.
+// complete: no storage, carts, housing, production, worker posts or harbour.
 
 import type { Building } from './buildingState';
 

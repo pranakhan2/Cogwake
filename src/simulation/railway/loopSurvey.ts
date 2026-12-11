@@ -13,7 +13,7 @@
 
 import type { RailwaySettings } from '../../game-data/railway';
 import type { IslandId } from '../entityIds';
-import { MinimumPriorityQueue } from '../transport/minimumPriorityQueue';
+import { MinimumPriorityQueue } from '../world/minimumPriorityQueue';
 import { SeededRandom } from '../world/SeededRandom';
 import { allCoordinatesOf, chebyshevDistanceTiles } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';

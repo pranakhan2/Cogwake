@@ -6,19 +6,31 @@
 // this one file.
 
 import type { Building } from './economy/buildingState';
-import type { BuildingId, IslandId, SeaRouteId, TrackSegmentId, TrainLineId, WorkerId } from './entityIds';
+import type { BuildingId, IslandId, SeaRouteId, WorkerId, WorksId } from './entityIds';
 import type { Worker } from './population/workerState';
 import type { ProgressionState } from './progression/progressionState';
+import type { Railway } from './railway/railwayState';
+import type { CartFleet } from './roads/cartState';
+import type { RoadNetwork } from './roads/roadState';
+import type { SeaRoute } from './shipping/seaRouteState';
 import type { Statistics } from './statistics';
-import type { SeaRoute, TrackSegment, TrainLine } from './transport/transportState';
+import type { HeightField } from './terrain/heightField';
+import type { Waterway } from './terrain/waterways';
+import type { Works } from './works/worksState';
 import type { Island, TileMap } from './world/worldState';
 
 export type * from './economy/buildingState';
 export type * from './entityIds';
 export type * from './population/workerState';
 export type * from './progression/progressionState';
+export type * from './railway/railwayState';
+export type * from './roads/cartState';
+export type * from './roads/roadState';
+export type * from './shipping/seaRouteState';
 export type * from './statistics';
-export type * from './transport/transportState';
+export type * from './terrain/heightField';
+export type { Waterway } from './terrain/waterways';
+export type * from './works/worksState';
 export type * from './world/worldState';
 
 export interface GameState {
@@ -34,11 +46,21 @@ export interface GameState {
    */
   randomState: number;
   readonly map: TileMap;
+  /** The height level of every tile, generated with the map; the 3D world draws the same levels. */
+  readonly heights: HeightField;
+  /** The river or inlet carved into each island at generation (their tiles are ocean on the map). */
+  readonly waterways: readonly Waterway[];
   readonly islands: Record<IslandId, Island>;
   readonly buildings: Record<BuildingId, Building>;
   readonly workers: Record<WorkerId, Worker>;
-  readonly trackSegments: Record<TrackSegmentId, TrackSegment>;
-  readonly trainLines: Record<TrainLineId, TrainLine>;
+  /** Each island's one railway: its track, stations (platforms) and trains. An island without track has none. */
+  readonly railways: Record<IslandId, Railway>;
+  /** Every road tile on the map. */
+  readonly roads: RoadNetwork;
+  /** The hand carts of every storehouse and station. */
+  readonly carts: CartFleet;
+  /** Track, roads and stations paid for and still being built. */
+  readonly works: Record<WorksId, Works>;
   readonly seaRoutes: Record<SeaRouteId, SeaRoute>;
   readonly progression: ProgressionState;
   readonly statistics: Statistics;

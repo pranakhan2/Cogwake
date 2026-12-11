@@ -1,8 +1,8 @@
-// Balance values for roads, walking and hand carts (docs/RAILWAY_AND_ROADS.md,
+// Balance values for roads, walking and hand carts (GAME_DESIGN.md section 8,
 // "Roads, carts and walking"). Rules live in src/simulation/roads.
 //
-// Pace: a worker strolls one tile in two and a half seconds off-road, as
-// before (workers.ts), and twice as fast on a road. A cart off-road is as
+// Pace: a worker strolls one tile in two and a half seconds off-road and
+// twice as fast on a road. A cart off-road is as
 // slow as a walker and three times as fast on a road, so a road is what
 // brings a distant quarry into a cart's reach. A slope of one level costs
 // double off-road, up or down; a step of two levels cannot be crossed
@@ -44,8 +44,7 @@ export interface RoadSettings {
   readonly walkingPace: TravelPace;
   /**
    * The longest walk on one leg of a journey, and the walk within which a
-   * cottage fetches food. Replaces workers.walkingRangeTiles (8 tiles at
-   * 0.4 tiles a second off-road is 20 seconds).
+   * cottage fetches food (8 tiles of flat ground off-road at 0.4 tiles a second).
    */
   readonly walkingRangeSeconds: number;
   readonly carts: CartSettings;

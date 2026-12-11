@@ -5,7 +5,7 @@
 // and only then puts the tiles in. Trains are left where they are.
 //
 // When laying becomes a building job, builders lay track piece by piece from
-// the end nearest existing track (docs/RAILWAY_AND_ROADS.md, "Built over
+// the end nearest existing track (docs/GAME_DESIGN.md section 8, "Built over
 // time"). trackBuildSteps cuts a plan into those pieces: one tile at a time,
 // except a bridge, which is finished as one piece together with its far bank,
 // since a bridge that ends over water is no use. Each step carries a route

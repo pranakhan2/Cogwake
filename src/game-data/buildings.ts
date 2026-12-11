@@ -7,7 +7,6 @@ import type { TerrainKind } from './terrain';
 export type BuildingKind =
   | 'depot'
   | 'harbour'
-  | 'station'
   | 'cottage'
   | 'lumberCamp'
   | 'quarry'
@@ -49,26 +48,21 @@ export interface BuildingDefinition {
   readonly mustBeOnOrNextTo: TerrainKind | null;
   /** If true, one of the tile's four edge neighbours must be ocean (harbours). */
   readonly mustTouchOcean: boolean;
-  /** Storehouses (depots, harbours) make up the island storage that pays for construction. */
+  /**
+   * Storehouses (depots, harbours) make up the island storage that pays for
+   * construction, and keep hand carts that fetch and deliver goods (see roads).
+   */
   readonly isStorehouse: boolean;
   /** Number of workers the building employs when fully staffed. */
   readonly workerPosts: number;
   /** The most of each single resource the building can hold. */
   readonly storageCapacityPerResource: number;
   readonly production: ProductionRecipe | null;
-  /**
-   * Stations, depots and harbours serve every building within this many tiles
-   * (Chebyshev distance): producer output inside is collected and consumers
-   * inside are supplied. Null for buildings that serve nothing.
-   */
-  readonly catchmentRadiusTiles: number | null;
   readonly housing: HousingDefinition | null;
 }
 
 /** Land a general-purpose building can stand on. */
 const ordinaryLand: readonly TerrainKind[] = ['grass', 'forest', 'rock', 'fertileSoil'];
-
-const storehouseAndStationCatchmentRadiusTiles = 4;
 
 export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefinition>> = {
   depot: {
@@ -83,7 +77,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     workerPosts: 0,
     storageCapacityPerResource: 200,
     production: null,
-    catchmentRadiusTiles: storehouseAndStationCatchmentRadiusTiles,
     housing: null,
   },
   harbour: {
@@ -98,23 +91,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     workerPosts: 0,
     storageCapacityPerResource: 200,
     production: null,
-    catchmentRadiusTiles: storehouseAndStationCatchmentRadiusTiles,
-    housing: null,
-  },
-  station: {
-    kind: 'station',
-    displayName: 'Station',
-    constructionCost: { wood: 10, stone: 5 },
-    constructionWorkSeconds: 45,
-    allowedTerrain: ['grass', 'forest', 'rock', 'fertileSoil', 'ironOreDeposit', 'shore'],
-    mustBeOnOrNextTo: null,
-    mustTouchOcean: false,
-    isStorehouse: false,
-    workerPosts: 0,
-    // The platform: goods waiting for a train.
-    storageCapacityPerResource: 30,
-    production: null,
-    catchmentRadiusTiles: storehouseAndStationCatchmentRadiusTiles,
     housing: null,
   },
   cottage: {
@@ -130,7 +106,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     // The pantry: food delivered and waiting to be eaten.
     storageCapacityPerResource: 6,
     production: null,
-    catchmentRadiusTiles: null,
     housing: { residentCount: 4, foodEatenPerMinute: 2 },
   },
   lumberCamp: {
@@ -145,7 +120,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     workerPosts: 2,
     storageCapacityPerResource: 10,
     production: { inputs: {}, outputs: { wood: 2 }, cycleSeconds: 10 },
-    catchmentRadiusTiles: null,
     housing: null,
   },
   quarry: {
@@ -160,7 +134,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     workerPosts: 2,
     storageCapacityPerResource: 10,
     production: { inputs: {}, outputs: { stone: 2 }, cycleSeconds: 15 },
-    catchmentRadiusTiles: null,
     housing: null,
   },
   farm: {
@@ -175,7 +148,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     workerPosts: 2,
     storageCapacityPerResource: 10,
     production: { inputs: {}, outputs: { food: 4 }, cycleSeconds: 20 },
-    catchmentRadiusTiles: null,
     housing: null,
   },
   ironMine: {
@@ -190,7 +162,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     workerPosts: 3,
     storageCapacityPerResource: 10,
     production: { inputs: {}, outputs: { ironOre: 3 }, cycleSeconds: 15 },
-    catchmentRadiusTiles: null,
     housing: null,
   },
   smelter: {
@@ -205,7 +176,6 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     workerPosts: 2,
     storageCapacityPerResource: 10,
     production: { inputs: { ironOre: 2, wood: 1 }, outputs: { iron: 1 }, cycleSeconds: 12 },
-    catchmentRadiusTiles: null,
     housing: null,
   },
 };
@@ -217,7 +187,6 @@ export const buildingKinds: readonly BuildingKind[] = [
   'lumberCamp',
   'quarry',
   'farm',
-  'station',
   'harbour',
   'ironMine',
   'smelter',

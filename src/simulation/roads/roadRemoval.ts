@@ -51,7 +51,7 @@ export function removeRoad(
     }
   }
   roads.revision += 1;
-  return { removed: true, tiles, refund: refundOf(roadCostOf(tiles, settings), settings.roadRefundFraction) };
+  return { removed: true, tiles, refund: roadRemovalRefund(tiles, settings) };
 }
 
 /** The bridge tiles joined to this one through other bridge tiles. */
@@ -71,10 +71,11 @@ function wholeBridgeOf(roads: RoadNetwork, start: RoadTile): RoadTile[] {
   return [...found.values()];
 }
 
-function refundOf(cost: ResourceAmounts, fraction: number): ResourceAmounts {
+/** What removing these road tiles gives back: a share of what they cost, in whole units. */
+export function roadRemovalRefund(tiles: readonly RoadTile[], settings: RoadSettings): ResourceAmounts {
   const refund: ResourceAmounts = {};
-  for (const [resource, quantity] of positiveEntriesOf(cost)) {
-    refund[resource] = Math.floor(quantity * fraction);
+  for (const [resource, quantity] of positiveEntriesOf(roadCostOf(tiles, settings))) {
+    refund[resource] = Math.floor(quantity * settings.roadRefundFraction);
   }
   return refund;
 }

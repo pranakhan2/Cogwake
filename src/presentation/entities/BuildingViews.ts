@@ -1,6 +1,6 @@
 // One model per building, standing on the ground at its tile and animated
 // while the building is at work: producers while producing, cottages while
-// someone is home, storehouses and stations always (a gentle idle bustle).
+// someone is home, storehouses always (a gentle idle bustle).
 // A building still under construction is drawn as its construction site,
 // with a brass progress ring over it; a site placed during play springs up
 // with a puff of dust, and when the work is done the scaffolding comes down
@@ -17,7 +17,6 @@ import { ProgressRings } from './construction/ProgressRings';
 import { yawFacing } from './MotionSmoother';
 import { DustPuffs } from './DustPuffs';
 import { PlacementSettle } from './PlacementSettle';
-import { stationPose } from './stationAlignment';
 import { markSelectable, synchroniseViews, disposeAll, type EntityView } from './viewSynchronisation';
 
 /** The footprint corners sampled to sit a building on sloping ground. */
@@ -49,7 +48,7 @@ export class BuildingViews {
     this.effects.add(this.dust.mesh, this.progressRings.mesh);
   }
 
-  /** Adds and removes models; also turns stations to any track laid through them since. */
+  /** Adds and removes models, and stands every model on the ground as it is now (it may have been graded since). */
   synchronise(state: GameState): void {
     synchroniseViews(this.views, state.buildings, (building) => this.createView(state, building), this.object);
     for (const [buildingId, view] of this.views) {
@@ -169,12 +168,9 @@ export class BuildingViews {
   /** Stands the model on its tile, turned the right way; returns the height it stands at. */
   private placeModel(state: GameState, building: Building, model: GameModel): number {
     const { column, row } = building.tile;
-    const pose = building.kind === 'station'
-      ? stationPose(state, building.tile)
-      : { yaw: buildingFacingYaw(state.map, building.kind, building.tile), offsetX: 0, offsetZ: 0 };
     const height = this.lowestGroundUnderFootprint(column, row);
-    model.object.position.set(column + pose.offsetX, height, row + pose.offsetZ);
-    model.object.rotation.y = pose.yaw;
+    model.object.position.set(column, height, row);
+    model.object.rotation.y = buildingFacingYaw(state.map, building.kind, building.tile);
     return height;
   }
 

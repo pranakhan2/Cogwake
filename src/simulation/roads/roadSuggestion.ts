@@ -8,7 +8,7 @@
 
 import type { RoadSettings } from '../../game-data/roads';
 import { tileKey } from '../railway/tileSteps';
-import { MinimumPriorityQueue } from '../transport/minimumPriorityQueue';
+import { MinimumPriorityQueue } from '../world/minimumPriorityQueue';
 import type { TileCoordinate } from '../world/worldState';
 import { isHub, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';

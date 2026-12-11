@@ -1,11 +1,11 @@
 // The locomotive: a copper-boilered tank engine with brass bands and domes,
 // a tall flared smokestack, a teal cab with gaslit windows, a cowcatcher and
-// a headlamp. Its two pairs of driving wheels turn, the coupling rods pump
-// and the stack puffs while it moves; it stands quietly when stopped.
+// a headlamp. Its two pairs of driving wheels turn as fast as it really
+// rolls, the coupling rods pump and the stack puffs, harder the faster it
+// goes; it stands quietly when stopped.
 // Origin: on the rail top, at the middle of the engine. Front: +z.
 
 import { Group } from 'three';
-import { vehicleDefinitions } from '../../../game-data/vehicles';
 import { ModelAssembly } from '../assembly/ModelAssembly';
 import { createGameModel } from '../assembly/createGameModel';
 import { placed } from '../assembly/placement';
@@ -13,7 +13,6 @@ import type { Vec3 } from '../assembly/placement';
 import { DriveRods } from '../animation/DriveRods';
 import { RollingWheels } from '../animation/RollingWheels';
 import { SmokePlume } from '../animation/SmokePlume';
-import type { GameModel } from '../GameModel';
 import { palette } from '../materials';
 import { createBevelledBoxGeometry } from '../parts/bevelledBox';
 import { createColumnGeometry, createDiscGeometry, createDomeGeometry, createRingGeometry, createRodGeometry } from '../parts/basicSolids';
@@ -21,6 +20,7 @@ import { addBoiler } from '../parts/boiler';
 import { createConvexGeometry } from '../parts/convexShape';
 import { addGableRoof } from '../parts/gableRoof';
 import { addPorthole } from '../parts/porthole';
+import { displaySpeedTilesPerSecond, type RailwayCarModel } from './railwayCar';
 import { addRailwayWheelPair, railwayWheelGauge } from './railwayWheels';
 
 const frameHeight = 0.1;
@@ -31,8 +31,10 @@ const drivingWheelRadius = 0.088;
 const drivingAxleZs = [-0.12, 0.08] as const;
 const crankRadius = 0.03;
 const stackFoot: Vec3 = [0, boilerCentreY + boilerRadius * 0.7, 0.25];
+/** At this speed and above the stack puffs at its briskest. */
+const fullPuffingSpeedTilesPerSecond = 4;
 
-export function createLocomotiveModel(): GameModel {
+export function createLocomotiveModel(): RailwayCarModel {
   const engine = new ModelAssembly({ seed: 61 });
   addRunningGear(engine);
   addBoilerAndDomes(engine);
@@ -64,15 +66,20 @@ export function createLocomotiveModel(): GameModel {
   const object = new Group();
   object.name = 'locomotive';
   object.add(engine.buildGroup('locomotive body'), ...drivingWheels, rods, smoke.mesh);
-  return createGameModel({
+  const wheels = new RollingWheels(drivingWheels.map((part) => ({ part, radius: drivingWheelRadius })), displaySpeedTilesPerSecond);
+  const model = createGameModel({
     object,
-    animators: [
-      new RollingWheels(drivingWheels.map((part) => ({ part, radius: drivingWheelRadius })), vehicleDefinitions.train.speedTilesPerSecond),
-      new DriveRods(rods, firstWheels, crankRadius),
-      smoke,
-    ],
+    animators: [wheels, new DriveRods(rods, firstWheels, crankRadius), smoke],
     spinUpRate: 2.5,
   });
+  return {
+    ...model,
+    setSpeed: (tilesPerSecond) => {
+      wheels.speedTilesPerSecond = tilesPerSecond;
+      smoke.pace = 0.6 + 0.9 * Math.min(tilesPerSecond / fullPuffingSpeedTilesPerSecond, 1);
+    },
+    setLoaded: () => undefined,
+  };
 }
 
 function addRunningGear(engine: ModelAssembly): void {

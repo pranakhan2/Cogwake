@@ -13,9 +13,13 @@ import { MapGestures } from './camera/MapGestures';
 import { MapPicker } from './camera/MapPicker';
 import { EntityLayer } from './entities/EntityLayer';
 import { FrameDiagnostics, type FrameDiagnosticsReadout } from './FrameDiagnostics';
+import { transportSourceOf } from './gameStateTransport';
 import { MapInteraction } from './interaction/MapInteraction';
+import { TransportToolbox } from './interaction/transport/TransportToolbox';
+import type { TransportTools } from './interaction/transport/transportTools';
 import { homeTileOf, IslandFocusTracker } from './islandFocus';
 import { buildingFrontageTileIndices, occupiedTileIndices, structureFingerprint } from './structureFingerprint';
+import type { TransportSource, TransportWorld } from './transportWorld';
 import { addVignette } from './vignette';
 import { atmosphere } from './world/atmosphere';
 import { PostProcessing } from './world/PostProcessing';
@@ -51,6 +55,8 @@ export interface WorldView {
    * clears them all. Ids of buildings that do not exist are ignored.
    */
   setAttentionMarkers(buildingIds: readonly BuildingId[]): void;
+  /** Drawing track and roads, placing stations, choosing trains and removing track or roads on the map. */
+  readonly transportTools: TransportTools;
   /** Stops the frame loop, removes the canvas and frees everything on the GPU. */
   dispose(): void;
 }
@@ -58,10 +64,12 @@ export interface WorldView {
 /**
  * Creates the world view inside `container` (which it fills) and starts the
  * frame loop. The loop calls `session.advanceFrame` once per frame, so the
- * interface must not drive the session's clock itself.
+ * interface must not drive the session's clock itself. Railways, roads,
+ * carts and heights come from `transport`, which by default reads them from
+ * the session's GameState (see gameStateTransport.ts).
  */
-export function createWorldView(container: HTMLElement, session: GameSession, interaction: InteractionState): WorldView {
-  return new WorldViewRenderer(container, session, interaction);
+export function createWorldView(container: HTMLElement, session: GameSession, interaction: InteractionState, transport: TransportSource = transportSourceOf(session)): WorldView {
+  return new WorldViewRenderer(container, session, interaction, transport);
 }
 
 /** Longest real time one frame may move the world by; longer pauses are skipped, not replayed. */
@@ -77,6 +85,7 @@ class WorldViewRenderer implements WorldView {
   private readonly rig: CameraRig;
   private readonly gestures: MapGestures;
   private readonly mapInteraction: MapInteraction;
+  private readonly toolbox: TransportToolbox;
   private readonly frameMonitor = new FrameTimeMonitor();
   private readonly frameDiagnostics = new FrameDiagnostics(this.renderer);
   private readonly resizeObserver: ResizeObserver;
@@ -92,8 +101,9 @@ class WorldViewRenderer implements WorldView {
   private readonly islandFocus: IslandFocusTracker;
   private readonly skyReflections: Texture;
 
-  constructor(private readonly container: HTMLElement, private readonly session: GameSession, interaction: InteractionState) {
+  constructor(private readonly container: HTMLElement, private readonly session: GameSession, interaction: InteractionState, private readonly transport: TransportSource) {
     const state = session.state;
+    const world = transport.world();
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -104,12 +114,16 @@ class WorldViewRenderer implements WorldView {
     this.removeVignette = addVignette(container);
     this.islandFocus = new IslandFocusTracker(interaction);
 
-    this.environment = new WorldEnvironment(this.scene, state);
+    this.environment = new WorldEnvironment(this.scene, { map: world.map, heights: world.heights, seed: state.seed });
     this.environment.lighting.configureRenderer(this.renderer);
     this.skyReflections = createSkyReflections(this.renderer);
     this.scene.environment = this.skyReflections;
     this.scene.environmentIntensity = atmosphere.skyReflectionIntensity;
-    this.entities = new EntityLayer(this.groundHeightAt);
+    this.entities = new EntityLayer({
+      overlay: this.environment.overlay,
+      groundHeightAt: this.groundHeightAt,
+      gradeGround: (formations) => this.environment.gradeGround(formations),
+    });
     this.scene.add(this.entities.object);
     this.rig = new CameraRig(state.map.widthTiles, state.map.heightTiles, this.groundHeightAt);
     this.lookAtHomeDepot();
@@ -121,15 +135,28 @@ class WorldViewRenderer implements WorldView {
       buildingObjects: this.entities.buildingObjects,
       groundHeightAt: this.groundHeightAt,
     });
-    this.mapInteraction = new MapInteraction({
-      session,
-      interaction,
+    this.toolbox = new TransportToolbox({
       picker,
       overlay: this.environment.overlay,
       markerParent: this.scene,
       groundHeightAt: this.groundHeightAt,
-      objectForSelection: (selection) => this.entities.objectFor(selection),
+      transport,
+      viewportPixels: this.viewportPixels,
+      panView: (deltaX, deltaZ) => this.rig.panBy(deltaX, deltaZ, 0, 0),
+      select: (selection) => interaction.select(selection),
     });
+    this.mapInteraction = new MapInteraction(
+      {
+        session,
+        interaction,
+        picker,
+        overlay: this.environment.overlay,
+        markerParent: this.scene,
+        groundHeightAt: this.groundHeightAt,
+        objectForSelection: (selection) => this.entities.objectFor(selection),
+      },
+      this.toolbox,
+    );
     this.gestures = new MapGestures(this.renderer.domElement, this.rig, this.mapInteraction);
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
@@ -143,6 +170,10 @@ class WorldViewRenderer implements WorldView {
 
   get qualityTier(): QualityTier {
     return this.tier;
+  }
+
+  get transportTools(): TransportTools {
+    return this.toolbox;
   }
 
   get diagnostics(): FrameDiagnosticsReadout {
@@ -179,6 +210,7 @@ class WorldViewRenderer implements WorldView {
     this.resizeObserver.disconnect();
     this.gestures.dispose();
     this.mapInteraction.dispose();
+    this.toolbox.dispose();
     this.entities.dispose();
     this.environment.dispose();
     this.skyReflections.dispose();
@@ -199,10 +231,11 @@ class WorldViewRenderer implements WorldView {
 
     this.session.advanceFrame(deltaSeconds);
     const state = this.session.state;
-    this.synchroniseStructure();
+    const world = this.transport.world();
+    this.synchroniseStructure(world);
     this.rig.update(deltaSeconds);
     this.entities.setViewpoint(this.rig.camera.position, this.rig.distanceTiles);
-    this.entities.update(state, this.session.tickProgress, deltaSeconds);
+    this.entities.update(state, world, this.session.tickProgress, deltaSeconds);
     this.mapInteraction.advance(deltaSeconds);
     this.environment.advance(deltaSeconds, this.elapsedSeconds, this.rig.camera, this.rig.distanceTiles);
     this.islandFocus.advance(deltaSeconds, state, this.rig.target.x, this.rig.target.y);
@@ -216,13 +249,16 @@ class WorldViewRenderer implements WorldView {
     this.frameDrawn.emit(realSeconds);
   }
 
-  private synchroniseStructure(): void {
+  /** Railways and roads first: a new layout regrades the ground the buildings and scenery then stand on. */
+  private synchroniseStructure(world: TransportWorld): void {
     const state = this.session.state;
+    const transportChanged = this.entities.synchroniseTransport(world);
     const fingerprint = structureFingerprint(state);
-    if (fingerprint !== this.lastFingerprint) {
+    if (fingerprint !== this.lastFingerprint || transportChanged) {
       this.lastFingerprint = fingerprint;
       this.entities.synchronise(state);
-      this.environment.refreshScenery(occupiedTileIndices(state), buildingFrontageTileIndices(state), qualitySettings[this.tier].sceneryDensity);
+      const occupied = occupiedTileIndices(state, this.entities.transport.occupiedTiles);
+      this.environment.refreshScenery(occupied, buildingFrontageTileIndices(state), qualitySettings[this.tier].sceneryDensity);
     }
   }
 

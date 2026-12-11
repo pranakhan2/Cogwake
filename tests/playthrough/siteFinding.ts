@@ -1,34 +1,57 @@
-// How the scripted player judges distances by eye and picks building sites:
-// "inside the depot's reach", "a short walk from the farm", "the nearest
-// forest". These are the player's rules of thumb, not the simulation's rules,
-// so they err on the safe side (a short walk is kept well inside walking range).
+// How the scripted player judges distances and picks building sites: "inside
+// the depot's cart reach", "a short walk from the farm", "the nearest
+// forest". Reach comes from the overlay the interface shows (real travel
+// times over the land as it is), kept a few seconds inside the limit so a
+// building that stands there is still served; the rest are rules of thumb.
 
-import { gameData, type BuildingKind } from '../../src/game-data';
+import { gameData } from '../../src/game-data';
 import { type Building, chebyshevDistanceTiles, type TileCoordinate } from '../../src/simulation';
+import type { PlaythroughGame } from './playthroughGame';
 
-/** True if the depot, harbour or station `server` serves a building on `tile`. */
-export function isInsideReachOf(server: Building, tile: TileCoordinate): boolean {
-  return wouldServe(server.kind, server.tile, tile);
+/** Seconds kept in hand inside a range, for the last step into a building and for small changes to the ground. */
+const marginSeconds = 3;
+
+/** True if carts from the hub (a depot, harbour or station) would reach a building on `tile`. */
+export function isInCartReach(game: PlaythroughGame, hub: Building | TileCoordinate, tile: TileCoordinate): boolean {
+  const seconds = game.cartSeconds(tileOf(hub), tile);
+  return seconds !== null && seconds + marginSeconds <= cartRangeSeconds();
 }
 
-/** True if a station, depot or harbour of `serverKind` standing on `serverTile` would serve a building on `tile`. */
-export function wouldServe(serverKind: BuildingKind, serverTile: TileCoordinate, tile: TileCoordinate): boolean {
-  const radius = gameData.buildings[serverKind].catchmentRadiusTiles;
-  return radius !== null && chebyshevDistanceTiles(serverTile, tile) <= radius;
+/** True if carts from the hub would not reach a building on `tile`, even with the land a little changed. */
+export function isBeyondCartReach(game: PlaythroughGame, hub: Building | TileCoordinate, tile: TileCoordinate): boolean {
+  return game.cartSeconds(tileOf(hub), tile, marginSeconds) === null;
+}
+
+/** Comfortably within walking range, over the land as it is. */
+export function isShortWalk(game: PlaythroughGame, from: Building | TileCoordinate, to: Building | TileCoordinate): boolean {
+  const seconds = game.walkingSeconds(tileOf(from), tileOf(to));
+  return seconds !== null && seconds + marginSeconds <= walkingRangeSeconds();
 }
 
 /**
- * Comfortably within walking range: the straight-line walk with diagonal
- * steps, plus a tile to spare for going round a corner of coast.
+ * Cottage sites for a workplace, nearest it first: a short walk from it and
+ * from `food`, and not beside either (carts and walkers go round a cottage).
+ * Where no site is near both, a short walk from the workplace and from any
+ * storehouse or station on the island, whose stock feeds cottages around it.
  */
-export function isShortWalk(from: Building | TileCoordinate, to: Building | TileCoordinate): boolean {
-  return walkingEstimateTiles(tileOf(from), tileOf(to)) + 1 <= gameData.workers.walkingRangeTiles;
+export function cottageSitesFor(game: PlaythroughGame, sites: readonly TileCoordinate[], workplace: Building, food: TileCoordinate): TileCoordinate[] {
+  const near = (foodTiles: readonly TileCoordinate[]) =>
+    sites.filter(
+      (site) =>
+        isShortWalk(game, site, workplace) &&
+        foodTiles.some((foodTile) => isShortWalk(game, site, foodTile)) &&
+        !isOnOrNextToAny(site, [workplace.tile, ...foodTiles]),
+    );
+  const best = near([food]);
+  return nearestFirst(best.length > 0 ? best : near(foodHubTiles(game, workplace.islandId)), workplace);
 }
 
-export function walkingEstimateTiles(from: TileCoordinate, to: TileCoordinate): number {
-  const across = Math.abs(from.column - to.column);
-  const down = Math.abs(from.row - to.row);
-  return Math.max(across, down) + (Math.SQRT2 - 1) * Math.min(across, down);
+function foodHubTiles(game: PlaythroughGame, islandId: string): TileCoordinate[] {
+  const storehouses = Object.values(game.state.buildings)
+    .filter((building) => building.islandId === islandId && gameData.buildings[building.kind].isStorehouse && building.construction === null)
+    .map((building) => building.tile);
+  const stations = Object.values(game.state.railways[islandId]?.stations ?? {}).map((station) => station.tile);
+  return [...storehouses, ...stations];
 }
 
 export function straightDistanceTiles(from: Building | TileCoordinate, to: Building | TileCoordinate): number {
@@ -42,10 +65,6 @@ export function nearestFirst(tiles: readonly TileCoordinate[], target: Building 
   return [...tiles].sort((first, second) => straightDistanceTiles(first, target) - straightDistanceTiles(second, target));
 }
 
-export function nearestTo(tiles: readonly TileCoordinate[], target: Building | TileCoordinate): TileCoordinate | null {
-  return nearestFirst(tiles, target)[0] ?? null;
-}
-
 /** True if any of the tiles lies on or next to `tile`. */
 export function isOnOrNextToAny(tile: TileCoordinate, tiles: readonly TileCoordinate[]): boolean {
   return tiles.some((other) => chebyshevDistanceTiles(tile, other) <= 1);
@@ -53,4 +72,16 @@ export function isOnOrNextToAny(tile: TileCoordinate, tiles: readonly TileCoordi
 
 export function tileOf(place: Building | TileCoordinate): TileCoordinate {
   return 'tile' in place ? place.tile : place;
+}
+
+export function tileKeyOf(tile: TileCoordinate): string {
+  return `${tile.column},${tile.row}`;
+}
+
+function cartRangeSeconds(): number {
+  return gameData.roads.carts.rangeSeconds;
+}
+
+function walkingRangeSeconds(): number {
+  return gameData.roads.walkingRangeSeconds;
 }

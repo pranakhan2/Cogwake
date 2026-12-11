@@ -1,10 +1,9 @@
 // Placing a building: every tile where the chosen building may stand glows
 // softly on the ground, a see-through ghost of it follows the pointer, and a
-// tap builds it. Storehouses and stations also show the catchment they would
-// serve. When the goal card suggested a site, the ghost starts out standing
-// there, so the player sees where to tap. After a successful placement the new building is selected and the
-// map returns to browsing; a refusal leaves the mode open, and the session
-// tells the interface why.
+// tap builds it. When the goal card suggested a site, the ghost starts out
+// standing there, so the player sees where to tap. After a successful
+// placement the new building is selected and the map returns to browsing;
+// a refusal leaves the mode open, and the session tells the interface why.
 
 import type { Vector2 } from 'three';
 import type { BuildingKind } from '../../game-data';
@@ -71,7 +70,6 @@ export class PlacementMode implements InteractionModeHandler {
     this.ghost.dispose();
     this.context.overlay.hideTiles();
     this.context.overlay.showHover(null, 'neutral');
-    this.context.overlay.showCatchment(null, 0);
   }
 
   private showHover(tile: TileCoordinate | null): void {
@@ -79,14 +77,11 @@ export class PlacementMode implements InteractionModeHandler {
     this.hoveredTile = tile;
     if (tile === null || tileAt(session.state.map, tile) === null) {
       overlay.showHover(null, 'neutral');
-      overlay.showCatchment(null, 0);
       this.ghost.hide();
       return;
     }
     const canBuild = findPlacementRefusal(session.state, session.gameData, this.buildingKind, tile) === null;
     overlay.showHover(tile, canBuild ? 'valid' : 'invalid');
-    const radius = session.gameData.buildings[this.buildingKind].catchmentRadiusTiles;
-    overlay.showCatchment(radius === null ? null : tile, radius ?? 0);
     this.ghost.show(this.buildingKind, tile, canBuild, buildingFacingYaw(session.state.map, this.buildingKind, tile));
   }
 

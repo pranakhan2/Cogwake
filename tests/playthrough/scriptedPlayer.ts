@@ -59,6 +59,8 @@ export interface PlaythroughOptions {
   readonly timeLimitSeconds: number;
   /** If set, the player saves, closes and reopens the game at each of these game times. */
   readonly reloadAtSeconds?: readonly number[];
+  /** If set, called after every second of game time, for looking into a playthrough while tuning it. */
+  readonly afterEachSecond?: (game: PlaythroughGame) => void;
 }
 
 export function playThrough(game: PlaythroughGame, plan: readonly PlayerStep[], options: PlaythroughOptions): Timeline {
@@ -93,6 +95,7 @@ export function playThrough(game: PlaythroughGame, plan: readonly PlayerStep[], 
       addWait(waitsByMilestone, milestoneBefore, currentWait, secondsBetweenLooks);
     }
     recordCompletions(game, completedAt);
+    options.afterEachSecond?.(game);
     if (reloadAtSeconds.includes(game.elapsedSeconds)) {
       game.saveAndReload();
     }

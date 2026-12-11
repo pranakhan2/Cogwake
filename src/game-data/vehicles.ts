@@ -1,13 +1,5 @@
-// Speeds and capacities of the vehicles that carry goods and people.
-
-export interface TrainDefinition {
-  readonly speedTilesPerSecond: number;
-  /** Total units of goods the wagons hold, across all resources. */
-  readonly cargoCapacityUnits: number;
-  readonly passengerCapacity: number;
-  /** How long the train waits at each stop to load and unload. */
-  readonly stopDurationSeconds: number;
-}
+// Speeds and capacities of ships. Trains and their wagons are set out with
+// the railway (railway.ts), hand carts with roads (roads.ts).
 
 export interface SteamshipDefinition {
   readonly speedTilesPerSecond: number;
@@ -18,17 +10,10 @@ export interface SteamshipDefinition {
 }
 
 export interface VehicleDefinitions {
-  readonly train: TrainDefinition;
   readonly steamship: SteamshipDefinition;
 }
 
 export const vehicleDefinitions: VehicleDefinitions = {
-  train: {
-    speedTilesPerSecond: 4,
-    cargoCapacityUnits: 20,
-    passengerCapacity: 8,
-    stopDurationSeconds: 3,
-  },
   steamship: {
     speedTilesPerSecond: 1.5,
     cargoCapacityUnits: 60,

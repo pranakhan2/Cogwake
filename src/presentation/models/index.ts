@@ -8,11 +8,12 @@ export type { InstancedSceneryModel } from './scenery/InstancedSceneryModel';
 
 /** One model per building kind, standing on the ground at its tile centre, door towards +z. */
 export { createBuildingModel } from './buildings/createBuildingModel';
-/** Where the station expects its rails, along x at this z (the platform edge is just behind). */
-export { trackCentreZ as stationTrackCentreZ } from './buildings/station';
 
 export { createLocomotiveModel } from './vehicles/locomotive';
 export { createWagonModel } from './vehicles/wagon';
+export { createPassengerCarriageModel } from './vehicles/passengerCarriage';
+/** A locomotive, wagon or carriage: a model whose wheels and smoke follow its speed. */
+export type { RailwayCarModel } from './vehicles/railwayCar';
 /** Centre-to-centre distance between a train's left and right wheels; rails should match it. */
 export { railwayWheelGauge } from './vehicles/railwayWheels';
 export { createSteamshipModel } from './vehicles/steamship';
