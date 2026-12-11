@@ -5,7 +5,7 @@
 // hand: the camera flies to the place, then the build, track, route or
 // question follows.
 
-import type { Building, TileCoordinate } from '../simulation';
+import type { Building, BuildingId, TileCoordinate } from '../simulation';
 import type { GameSession } from '../session';
 import { adviseOnCurrentGoal } from './guidance/goalGuidance';
 import { adviceForProducer } from './guidance/producerAdvice';
@@ -20,16 +20,22 @@ const adviceLifetimeMilliseconds = 1000;
 /** Moves the camera to a tile; does nothing where there is no 3D world. */
 export type CameraFocus = (tile: TileCoordinate) => void;
 
+/** Floats a marker over each of these buildings (replacing the last set); does nothing where there is no 3D world. */
+export type AttentionMarkers = (buildingIds: readonly BuildingId[]) => void;
+
 export class GoalGuide {
   private remembered: Advice | null = null;
   private rememberedAt = 0;
   /** Progress when the advice was worked out: waiting advice quotes it, so it must not lag behind the bar. */
   private rememberedProgress = 0;
+  /** The building with an attention marker over it, if any. */
+  private markedId: BuildingId | null = null;
 
   constructor(
     private readonly session: GameSession,
     private readonly modals: ModalLayer,
     private readonly focusCamera: CameraFocus,
+    private readonly markForAttention: AttentionMarkers,
   ) {
     // Anything the player does can change the best next step, so work it out afresh.
     session.commandSucceeded.add(() => this.forget());
@@ -44,6 +50,7 @@ export class GoalGuide {
       this.remembered = adviseOnCurrentGoal(this.session.state, this.session.gameData);
       this.rememberedAt = now;
       this.rememberedProgress = progress;
+      this.markWhatBlocksTheGoal(this.remembered);
     }
     return this.remembered;
   }
@@ -122,6 +129,15 @@ export class GoalGuide {
         interaction.select({ kind: 'building', buildingId: action.buildingId });
         void confirmDemolition(session, this.modals, action.buildingId);
         return;
+    }
+  }
+
+  /** A hitch with a building to blame gets a marker over that building, so it can be found on the map. */
+  private markWhatBlocksTheGoal(advice: Advice): void {
+    const markedId = advice.tone === 'problem' ? advice.subjectId : null;
+    if (markedId !== this.markedId) {
+      this.markedId = markedId;
+      this.markForAttention(markedId === null ? [] : [markedId]);
     }
   }
 

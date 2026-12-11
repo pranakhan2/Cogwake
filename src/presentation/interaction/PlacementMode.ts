@@ -1,7 +1,8 @@
 // Placing a building: every tile where the chosen building may stand glows
 // softly on the ground, a see-through ghost of it follows the pointer, and a
 // tap builds it. Storehouses and stations also show the catchment they would
-// serve. After a successful placement the new building is selected and the
+// serve. When the goal card suggested a site, the ghost starts out standing
+// there, so the player sees where to tap. After a successful placement the new building is selected and the
 // map returns to browsing; a refusal leaves the mode open, and the session
 // tells the interface why.
 
@@ -20,9 +21,16 @@ export class PlacementMode implements InteractionModeHandler {
   private secondsSinceValidation = 0;
   private hoveredTile: TileCoordinate | null = null;
 
-  constructor(private readonly context: InteractionContext, private readonly buildingKind: BuildingKind) {
+  constructor(
+    private readonly context: InteractionContext,
+    private readonly buildingKind: BuildingKind,
+    suggestedTile: TileCoordinate | null = null,
+  ) {
     this.ghost = new GhostBuilding(context.markerParent, context.groundHeightAt);
     this.highlightSites();
+    if (suggestedTile !== null) {
+      this.showHover(suggestedTile);
+    }
   }
 
   tap(screenPoint: Vector2): void {

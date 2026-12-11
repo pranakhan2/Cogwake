@@ -7,7 +7,7 @@ import type { GameSession } from '../session';
 import { listenForCommandOutcomes } from './commandFeedback';
 import { element } from './dom/elements';
 import { publishHeight } from './dom/publishHeight';
-import { GoalGuide, type CameraFocus } from './GoalGuide';
+import { GoalGuide, type AttentionMarkers, type CameraFocus } from './GoalGuide';
 import { InspectionPanel } from './inspection/InspectionPanel';
 import type { InterfaceContext, LivePart } from './InterfaceContext';
 import { BuildMenu } from './parts/BuildMenu';
@@ -29,6 +29,8 @@ export interface InterfaceOptions {
   readonly startNewGame: () => void;
   /** Glides the camera to a tile, so a tap on the goal card shows the place it means. */
   readonly focusCameraOn?: CameraFocus;
+  /** Floats markers over buildings that block the current goal. */
+  readonly markForAttention?: AttentionMarkers;
 }
 
 export class GameInterface {
@@ -48,7 +50,12 @@ export class GameInterface {
   ) {
     const modals = new ModalLayer();
     const toasts = new ToastShelf();
-    const guide = new GoalGuide(session, modals, options.focusCameraOn ?? (() => undefined));
+    const guide = new GoalGuide(
+      session,
+      modals,
+      options.focusCameraOn ?? (() => undefined),
+      options.markForAttention ?? (() => undefined),
+    );
     this.context = { session, modals, toasts, guide };
     this.gameMenu = new GameMenu(this.context, options.startNewGame);
 

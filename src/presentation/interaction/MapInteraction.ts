@@ -101,7 +101,7 @@ export class MapInteraction implements MapGestureListener {
       case 'browsing':
         return new BrowsingMode(this.context);
       case 'placingBuilding':
-        return new PlacementMode(this.context, mode.buildingKind);
+        return new PlacementMode(this.context, mode.buildingKind, mode.suggestedTile ?? null);
       case 'layingTrack':
         return new ConnectionMode(this.context, 'trainLine', mode.fromStationId);
       case 'chartingSeaRoute':

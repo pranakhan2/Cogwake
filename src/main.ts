@@ -19,6 +19,7 @@ async function boot(): Promise<void> {
   const gameInterface = mountInterface(requireElement('interface'), session, {
     startNewGame: () => startNewGame(session),
     focusCameraOn: (tile) => world.worldView?.focusOnTile(tile),
+    markForAttention: (buildingIds) => world.worldView?.setAttentionMarkers(buildingIds),
   });
   if (import.meta.env.DEV) {
     await installDevelopmentHooks(gameInterface, world);
