@@ -16,9 +16,9 @@ import { clockSection, worldStateSection } from './tools/stateSections';
 
 export const debugTabCatalogue: readonly DebugTabDefinition[] = [
   { id: 'performance', title: 'Performance', shortTitle: 'Perf', refreshIntervalMilliseconds: 250, sections: [framesSection, displaySection, entityCountsSection] },
-  { id: 'population', title: 'Population and jobs', shortTitle: 'Jobs', refreshIntervalMilliseconds: 500, sections: [settlementSection, workersSection, workplacesSection] },
+  { id: 'population', title: 'Population', shortTitle: 'Jobs', refreshIntervalMilliseconds: 500, sections: [settlementSection, workersSection, workplacesSection] },
   { id: 'buildings', title: 'Buildings', shortTitle: 'Bldgs', refreshIntervalMilliseconds: 500, sections: [buildingsSection] },
   { id: 'logistics', title: 'Logistics', shortTitle: 'Logist.', refreshIntervalMilliseconds: 500, sections: [trainLinesSection, seaRoutesSection, stationsSection, storehousesSection] },
-  { id: 'movements', title: 'Resource movements', shortTitle: 'Moves', refreshIntervalMilliseconds: 500, sections: [lastMinuteTotalsSection, movementLogSection] },
-  { id: 'tools', title: 'State and tools', shortTitle: 'Tools', refreshIntervalMilliseconds: 500, sections: [worldStateSection, clockSection, overlaysSection, saveAndReportSection, cheatsSection] },
+  { id: 'movements', title: 'Movements', shortTitle: 'Moves', refreshIntervalMilliseconds: 500, sections: [lastMinuteTotalsSection, movementLogSection] },
+  { id: 'tools', title: 'State & tools', shortTitle: 'Tools', refreshIntervalMilliseconds: 500, sections: [worldStateSection, clockSection, overlaysSection, saveAndReportSection, cheatsSection] },
 ];

@@ -113,6 +113,15 @@
   bottom: auto;
 }
 
+/* A collapsed side sheet moves down from the top corner, where it would
+   cover the game's own time controls and menu button. */
+.debug-window[data-placement='dockedLeft'].is-collapsed,
+.debug-window[data-placement='dockedRight'].is-collapsed {
+  top: 52%;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .debug-window[data-placement='dockedBottom'].is-collapsed {
   top: auto;
   bottom: 0;
@@ -164,7 +173,7 @@
   display: none;
 }
 
-@container debug-window (max-width: 640px) {
+@container debug-window (max-width: 600px) {
   .debug-tab-button__title {
     display: none;
   }
@@ -524,7 +533,7 @@ input.debug-field__input {
 
 /* A narrow window (a phone, a side sheet) shows each row as a card of
    "heading  value" lines instead of a table too wide to read. */
-@container (max-width: 620px) {
+@container (max-width: 520px) {
   .debug-table thead {
     display: none;
   }
@@ -563,6 +572,29 @@ input.debug-field__input {
 
   .debug-table tr.is-pressable {
     min-height: 44px;
+  }
+
+  /* One flowing line per row: "4:12.5 · collected · 2 wood · camp #20 · depot #1". */
+  .debug-table.is-lines td,
+  .debug-table.is-lines td.wraps,
+  .debug-table.is-lines tr.is-pressable td {
+    display: inline;
+  }
+
+  .debug-table.is-lines td::before {
+    content: none;
+  }
+
+  .debug-table.is-lines td + td::before {
+    content: ' · ';
+  }
+
+  .debug-table.is-lines td[data-headed-in-line]::before {
+    content: ' · ' attr(data-heading) ' ';
+  }
+
+  .debug-table.is-lines td:empty::before {
+    content: none;
   }
 }
 

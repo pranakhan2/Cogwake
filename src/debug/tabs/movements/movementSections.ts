@@ -101,6 +101,7 @@ export function movementLogSection(context: DebugContext): DebugSection {
         movement.kind === 'lost' || movement.kind === 'appeared' ? 'is-problem' : movement.kind === 'moved' ? 'is-warning' : '',
       maximumRows: rowsShown,
       emptyText: 'No movements recorded yet.',
+      narrowLayout: 'lines',
     },
   );
   const clearButton = debugButton('Clear', () => {
@@ -121,15 +122,16 @@ export function lastMinuteTotalsSection(context: DebugContext): DebugSection {
     [
       { heading: 'Island', text: (row) => islandNameOf(context.session.state, row.islandId) },
       { heading: 'Resource', text: (row) => row.resource },
-      { heading: 'Produced', text: (row) => formatAmount(row.totals.produced) },
-      { heading: 'Consumed', text: (row) => formatAmount(row.totals.consumed) },
-      { heading: 'Shipped in', text: (row) => formatAmount(row.totals.shippedIn) },
-      { heading: 'Shipped out', text: (row) => formatAmount(row.totals.shippedOut) },
+      { heading: 'Produced', text: (row) => formatAmount(row.totals.produced), headedInLine: true },
+      { heading: 'Consumed', text: (row) => formatAmount(row.totals.consumed), headedInLine: true },
+      { heading: 'Shipped in', text: (row) => formatAmount(row.totals.shippedIn), headedInLine: true },
+      { heading: 'Shipped out', text: (row) => formatAmount(row.totals.shippedOut), headedInLine: true },
       { heading: 'Note', text: (row) => (row.isShippedBothWays ? 'shipped both ways: goods may be going round in a loop' : '') },
     ],
     {
       keyOf: (row) => `${row.islandId}|${row.resource}`,
       toneOf: (row) => (row.isShippedBothWays ? 'is-warning' : ''),
+      narrowLayout: 'lines',
       emptyText: 'Nothing produced, consumed or shipped in the last minute.',
     },
   );

@@ -10,6 +10,8 @@ export interface DebugColumn<Row> {
   readonly text: (row: Row) => string;
   /** Wider columns wrap; others stay on one line. */
   readonly wraps?: boolean;
+  /** In the narrow one-line layout, put the heading before the value (for bare numbers). */
+  readonly headedInLine?: boolean;
 }
 
 export interface DebugTableOptions<Row> {
@@ -20,6 +22,12 @@ export interface DebugTableOptions<Row> {
   readonly toneOf?: (row: Row) => '' | 'is-warning' | 'is-problem';
   readonly maximumRows?: number;
   readonly emptyText?: string;
+  /**
+   * How rows are laid out when the window is narrow: as cards of
+   * "heading value" lines (the default), or each row as one flowing line,
+   * for logs and tables of short values.
+   */
+  readonly narrowLayout?: 'cards' | 'lines';
 }
 
 interface TableRow<Row> {
@@ -42,7 +50,7 @@ export class DebugTable<Row> {
     private readonly options: DebugTableOptions<Row>,
   ) {
     const headings = element('tr', '', ...columns.map((column) => element('th', '', column.heading)));
-    const table = element('table', 'debug-table', element('thead', '', headings), this.body);
+    const table = element('table', options.narrowLayout === 'lines' ? 'debug-table is-lines' : 'debug-table', element('thead', '', headings), this.body);
     this.element = element('div', 'debug-table__frame', element('div', 'debug-table__scroller', table), this.note);
   }
 
@@ -93,6 +101,9 @@ export class DebugTable<Row> {
       const cell = element('td', column.wraps === true ? 'wraps' : '');
       // Shown before the value when a narrow window lays rows out as cards.
       cell.dataset.heading = column.heading;
+      if (column.headedInLine === true) {
+        cell.dataset.headedInLine = '';
+      }
       return cell;
     });
     const tableRow: TableRow<Row> = { element: element('tr', '', ...cells), cells, current: row };

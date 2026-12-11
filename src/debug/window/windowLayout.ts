@@ -46,7 +46,7 @@ export function defaultLayout(viewport: Viewport): WindowLayout {
   return {
     placement,
     floating: { left: Math.max(16, viewport.width - width - 16), top, width, height: Math.min(720, viewport.height - top - 16) },
-    dockedSize: isPortrait ? Math.round(viewport.height * 0.45) : Math.round(Math.min(560, viewport.width * 0.5)),
+    dockedSize: isPortrait ? Math.round(viewport.height * 0.45) : Math.round(Math.min(640, viewport.width * 0.5)),
     isCollapsed: false,
     isSeeThrough: false,
     isOpen: true,
