@@ -92,7 +92,7 @@ export {
 } from './population/settlementSystem';
 export type { SettlerHoldUp } from './population/settlementSystem';
 export { moveResidentsIn } from './population/housing';
-export { hasVacancy } from './population/jobAssignmentSystem';
+export { hasVacancy, canReachSomeWork } from './population/jobAssignmentSystem';
 /** Where a cottage's residents may fetch food on foot: storehouses and station platforms within walking range. */
 export { isFoodSource, foodSourcesInReach, foodSourcesOn, type FoodSource } from './population/foodSystem';
 /** The building or works a worker is employed at, and where it stands. */

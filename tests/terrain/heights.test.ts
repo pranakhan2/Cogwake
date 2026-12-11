@@ -16,7 +16,7 @@ const seeds = testSeeds.slice(0, 12);
 describe('land heights', () => {
   it('are the same for the same seed and differ between seeds', () => {
     const land = generatedLand(seeds[0] ?? 1);
-    expect(generateHeightField(land.map, land.game.islands, seeds[0] ?? 1).levels).toEqual(land.heights.levels);
+    expect(generateHeightField(land.map, land.game.islands, land.landSeed).levels).toEqual(land.heights.levels);
     expect(generatedLand(seeds[1] ?? 2).heights.levels).not.toEqual(land.heights.levels);
   });
 

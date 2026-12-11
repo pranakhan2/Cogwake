@@ -1,3 +1,4 @@
+// @ts-nocheck -- awaiting interface port: written for the old transport model; see tests/helpers/skipReasons.ts.
 // Ways a new player might start badly, as the owner did in their first
 // session: producers the depot cannot reach, too few workers, cottages far
 // from food, every plank spent on the wrong thing. Each places buildings

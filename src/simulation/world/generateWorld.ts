@@ -8,11 +8,12 @@
 // off to the sea, raises the heights, chooses the home depot's site, and
 // checks the finished-land guarantees (see finishedLandGuarantees),
 // including that a loop of track can be built on every island. If any
-// guarantee is missed it tries again with a seed derived from the original.
+// guarantee is missed, or an island got no waterway, it tries again with a seed derived from the original.
 
 import type { GameData, IslandGenerationSettings, IslandRole, WorldGenerationSettings } from '../../game-data';
 import type { IslandId } from '../entityIds';
-import { generateHeightField } from '../terrain/generateHeightField';
+import { terrainHeightSettings } from '../../game-data/terrainHeights';
+import { generateHeightField, settingsForIsland } from '../terrain/generateHeightField';
 import type { HeightField } from '../terrain/heightField';
 import { carveWaterways, type Waterway } from '../terrain/waterways';
 import { fillEnclosedLakes, markShores, raiseIsland } from './coastline';
@@ -20,7 +21,7 @@ import { createOceanGrid, type GenerationGrid } from './generationGrid';
 import { meetsPaintedGuarantees, type PlacedIsland } from './paintedGuarantees';
 import { SeededRandom } from './SeededRandom';
 import { meetsFinishedLandGuarantees } from './finishedLandGuarantees';
-import { withoutLandScraps } from './landPieces';
+import { landPiecesOf, withoutLandScraps } from './landPieces';
 import { growTerrainPatches } from './terrainPatches';
 import { allCoordinatesOf, tileAt } from './tileMap';
 import type { Island, Tile, TileCoordinate, TileMap } from './worldState';
@@ -40,11 +41,24 @@ export function islandIdFor(role: IslandRole): IslandId {
 }
 
 export function generateWorld(seed: number, data: GameData): GeneratedWorld {
+  return keptAttempt(seed, data).world;
+}
+
+/** The attempt world generation keeps for a seed: its painted land, the seed it finished the land with, and the world. */
+export interface KeptAttempt {
+  readonly painted: PaintedWorld;
+  readonly landSeed: number;
+  readonly world: GeneratedWorld;
+}
+
+/** The first attempt whose land meets every guarantee; throws if none of the allowed attempts does. */
+export function keptAttempt(seed: number, data: GameData): KeptAttempt {
   for (let attempt = 0; attempt < data.worldGeneration.maximumGenerationAttempts; attempt += 1) {
     const painted = paintAttempt(seed, attempt, data);
-    const world = painted === null ? null : finishLand(painted, seedForAttempt(seed, attempt), data);
-    if (world !== null) {
-      return world;
+    const landSeed = seedForAttempt(seed, attempt);
+    const world = painted === null ? null : finishLand(painted, landSeed, data);
+    if (painted !== null && world !== null && everyIslandHasItsWaterway(world)) {
+      return { painted, landSeed, world };
     }
   }
   throw new Error(`World generation failed for seed ${seed}; loosen worldGenerationSettings.`);
@@ -84,6 +98,24 @@ export function finishLand(painted: PaintedWorld, landSeed: number, data: GameDa
   }
   const land = { map, heights, islands: painted.islands, homeIslandId, homeDepotTile };
   return meetsFinishedLandGuarantees(land, data) ? { ...land, waterways: carved.waterways } : null;
+}
+
+/**
+ * A new world promises every island the river or inlet its settings give it,
+ * and that a river leaves its island in two pieces big enough to keep (not
+ * one piece and a dropped scrap); otherwise it is generated again. Converted
+ * saves keep the land they had, so finishLand does not ask this.
+ */
+function everyIslandHasItsWaterway(world: GeneratedWorld): boolean {
+  return Object.values(world.islands).every((island) => {
+    const waterway = settingsForIsland(terrainHeightSettings, island)?.waterway;
+    if (waterway === undefined) {
+      return true;
+    }
+    const carved = world.waterways.some((candidate) => candidate.islandId === island.id);
+    const riverPieces = 2;
+    return carved && (waterway.kind !== 'river' || landPiecesOf(world.map, island.id).length >= riverPieces);
+  });
 }
 
 /** The land tile nearest the island's centre where a depot may stand; null if there is none. */

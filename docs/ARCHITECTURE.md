@@ -19,17 +19,35 @@ seed and the same commands always give the same world.
 ```
 src/
   game-data/       Declarative definitions and balance numbers. No logic.
-                   resources, terrain, buildings, vehicles, milestones.
+                   resources, terrain, terrain heights, buildings, railway,
+                   roads, vehicles, milestones, settlement, world generation.
   simulation/      Pure, deterministic game rules.
-    world/         Tile grid, islands, seeded world generation.
-    economy/       Storage, production, construction costs and construction sites.
-    population/    Workers, housing, settlers, food, job assignment, building crews, commuting.
-    transport/     Stations, track routing, train lines, sea routes, cargo.
-    progression/   Milestones.
-    commands/      Every player action, as a validated command.
+    world/         Tile grid, islands, seeded world generation and its
+                   guarantees (retried with derived seeds until met).
+    terrain/       Height field, rivers and inlets, cheapest tile paths.
+    economy/       Storage, production, construction sites, the cart system.
+    population/    Workers, housing, settlers, food, job assignment, building
+                   crews, commuting and journey planning.
+    railway/       One hand-drawn railway per island: track plans and
+                   previews, laying and removing track, stations, the loop
+                   and branches, train purchase and refits, train movement
+                   (convoys, loops, branches, hills) and car placements.
+    trains/        The railway system each tick: moving trains, cargo
+                   loading rounds, passengers.
+    roads/         Roads, the travel grid (walking and cart times), cart
+                   reach, who serves whom, cart jobs and movement.
+    travel/        Station demand and the transport places workers and
+                   goods travel between.
+    works/         Track, roads and stations built piece by piece; refunds
+                   on cancel.
+    shipping/      Sea routes, manifests, ships.
+    progression/   Milestones and unlocks.
+    commands/      Every player action, as a validated command, each with a
+                   pure plan or preview and typed refusals.
     GameState.ts   The whole world as plain serialisable data.
     Simulation.ts  Owns a GameState; advances it one fixed tick at a time.
-    saving/        GameState <-> JSON.
+    saving/        GameState <-> JSON (format 4), and conversion of
+                   version 3 saves.
   session/         One running game: the simulation driver, speed and pause,
                    autosave, and the player's current interaction mode.
                    Shared by presentation and interface; knows neither.
@@ -43,9 +61,11 @@ src/
     guidance/      The goal card's advice: pure functions of GameState that
                    say the next step, or what is stuck and its fix.
     text/          Every player-facing word (see "Voice" in GAME_DESIGN.md).
+  debug/           The debug window (overlays, state and movement tabs).
   main.ts
 public/art/icons/  SVG icons for the interface. See docs/ART_GUIDE.md.
-tests/             Vitest unit tests mirroring src/simulation.
+tests/             Vitest tests mirroring src/simulation, plus scripted-player
+                   playthroughs on every seed (tests/playthrough).
 ```
 
 ## Data flow
@@ -57,8 +77,8 @@ player input ──> interface / presentation ──> Command ──> Simulation
 ```
 
 - The presentation layer changes the world **only** by submitting commands
-  (`placeBuilding`, `connectStations`, `createSeaRoute`, `setRouteManifest`,
-  `demolish`, ...). A command either succeeds or returns a typed reason for
+  (`placeBuilding`, `layTrack`, `placeStation`, `buyTrain`, `layRoad`,
+  `cancelWorks`, `createSeaRoute`, `demolishBuilding`, ...). A command either succeeds or returns a typed reason for
   refusal that the interface can show to the player.
 - `Simulation.advance(elapsedSeconds)` runs whole fixed ticks (10 per second)
   and keeps the remainder. The presentation interpolates moving things
@@ -80,7 +100,7 @@ The code must be human readable, understandable and self-documenting.
 - Comments explain *why* — a rule of the game or a non-obvious decision — never
   restate the code. Each file starts with a short comment saying what it is for.
 - No magic numbers: balance values live in `src/game-data` with units in the
-  name (`shiftLengthSeconds`, `walkingRangeTiles`).
+  name (`shiftLengthSeconds`, `walkingRangeSeconds`).
 - Types over strings: resource, building and terrain kinds are union types.
 - No `any`. No non-null `!` unless a comment says why it is safe.
 - One concept per file; files rarely over ~200 lines.
@@ -90,9 +110,10 @@ The code must be human readable, understandable and self-documenting.
 
 - One tile is one world unit. Y is up. Tile `(column, row)` has its centre at
   world `x = column`, `z = row`.
-- The simulation is flat; height is purely visual. The presentation derives a
-  smooth ground height from the tile map and the game seed, and exposes it as
-  one function, `groundHeightAt(x, z)`, that everything drawn on land uses.
-  Sea level is `y = 0`.
+- Height is part of the rules: `GameState.heights` holds a whole height
+  level per tile, which track gradients, train speed and walking times use.
+  The presentation draws the same levels, smoothed into rolling ground, and
+  exposes the result as one function, `groundHeightAt(x, z)`, that
+  everything drawn on land uses. Sea level is `y = 0`.
 - Models face `+Z` (a vehicle's front, a building's door) and stand with their
   origin on the ground at the centre of their tile. See docs/ART_GUIDE.md.

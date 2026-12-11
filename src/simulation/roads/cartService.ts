@@ -83,7 +83,17 @@ export function fetchingHub(view: CartView, fleet: CartFleet, producer: CartPlac
 }
 
 export function supplyingHub(view: CartView, fleet: CartFleet, consumer: CartPlace, resource: ResourceKind): HubInReach | null {
-  return hubsInReach(view, consumer).find((entry) => spareAt(fleet, entry.hub, resource) > 0) ?? null;
+  return hubsInReach(view, consumer).find((entry) => spareForConsumersAt(fleet, entry.hub, resource) > 0) ?? null;
+}
+
+/**
+ * Goods a hub's carts may take to a consumer in their reach. A station's
+ * platform goods all count: what it keeps waiting for trains is meant for
+ * consumers somewhere, and one in reach is served first. A harbour still
+ * keeps a hold load for its ships.
+ */
+export function spareForConsumersAt(fleet: CartFleet, hub: CartPlace, resource: ResourceKind): number {
+  return hub.role === 'station' ? Math.max(0, stockOf(hub, resource) - promisedFrom(fleet, hub.id, resource)) : spareAt(fleet, hub, resource);
 }
 
 /** What still needs bringing to a consumer: its want, less stock and goods on the way, within its room. */

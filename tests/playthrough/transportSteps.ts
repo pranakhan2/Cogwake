@@ -4,7 +4,7 @@
 // only and says, in words, what it is waiting on.
 
 import { gameData } from '../../src/game-data';
-import { type CommandResult, roadGroundOf, suggestRoadFor, type TileCoordinate } from '../../src/simulation';
+import { type CartPlace, cartViewOf, type CommandResult, roadGroundOf, suggestRoad, suggestRoadFor, type TileCoordinate } from '../../src/simulation';
 import type { PlaceRole, PlayerNotes, StationRole } from './playerNotes';
 import type { PlaythroughGame } from './playthroughGame';
 import { done, type PlayerStep, type StepOutcome, waitingOn } from './scriptedPlayer';
@@ -67,4 +67,27 @@ export function roadToNearestHubStep(description: string, notes: PlayerNotes, ro
       return worksOutcome(notes, game.layRoad(suggestion.routeTiles), 'a road');
     },
   };
+}
+
+/**
+ * True if the road the game would suggest for a lumber camp on `site` would
+ * bring it within some hub's cart reach, planning round the tiles the player
+ * keeps clear: what the "Would a road help?" hint shows while placing.
+ */
+export function roadWouldBringIn(game: PlaythroughGame, notes: PlayerNotes, islandId: string, site: TileCoordinate): boolean {
+  const ground = roadGroundOf(game.state);
+  const reservedTileKeys = new Set([...(ground.reservedTileKeys ?? []), ...notes.keptClear]);
+  const planned: CartPlace = {
+    id: 'planned-lumber-camp',
+    islandId,
+    tile: site,
+    role: 'workplace',
+    storage: {},
+    capacityPerResource: gameData.buildings.lumberCamp.storageCapacityPerResource,
+    offers: ['wood'],
+    wants: {},
+    hasTrainService: false,
+  };
+  const suggestion = suggestRoad(cartViewOf(game.state, gameData), { ...ground, reservedTileKeys }, planned, gameData.roads);
+  return suggestion !== null && suggestion.bringsIntoRange;
 }

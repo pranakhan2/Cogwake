@@ -11,6 +11,7 @@ import {
   edgeNeighboursOf,
   tileAt,
 } from '../../src/simulation/world/tileMap';
+import { findPlacementRefusal, secondsTo, travelGridOf, travelReachFrom } from '../../src/simulation';
 import { terrainAt } from '../helpers/testWorld';
 
 const seedsToCheck = Array.from({ length: 15 }, (_, index) => index * 7919 + 1);
@@ -54,15 +55,23 @@ describe('world generation', () => {
     }
   });
 
-  it.each(seedsToCheck)('puts forest and fertile soil within reach of the home depot (seed %i)', (seed) => {
+  it.each(seedsToCheck)('puts a lumber camp site and a farm site within the home depot\'s cart reach (seed %i)', (seed) => {
     const state = createNewGame(seed);
     const depot = Object.values(state.buildings).find((building) => building.kind === 'depot');
-    const reachTiles = gameData.buildings.depot.catchmentRadiusTiles ?? 0;
-    const terrainInReach = tilesOfIsland(state, 'home')
-      .filter((coordinate) => depot !== undefined && chebyshevDistanceTiles(coordinate, depot.tile) <= reachTiles)
-      .map((coordinate) => terrainAt(state, coordinate));
-    expect(terrainInReach).toContain('forest');
-    expect(terrainInReach).toContain('fertileSoil');
+    expect(depot).toBeDefined();
+    const homeId = islandIdFor('home');
+    const reach = travelReachFrom(travelGridOf(state, gameData, homeId), depot?.tile ?? { column: 0, row: 0 }, gameData.roads.carts.pace, gameData.roads.carts.rangeSeconds);
+    const servedSiteFor = (kind: 'lumberCamp' | 'farm') =>
+      tilesOfIsland(state, 'home').some((tile) => findPlacementRefusal(state, gameData, kind, tile) === null && secondsTo(reach, tile) !== null);
+    expect(servedSiteFor('lumberCamp')).toBe(true);
+    expect(servedSiteFor('farm')).toBe(true);
+  });
+
+  it.each(seedsToCheck.slice(0, 5))('stores a height for every tile and the waterways it carved (seed %i)', (seed) => {
+    const state = createNewGame(seed);
+    expect(state.heights.widthTiles).toBe(state.map.widthTiles);
+    expect(state.heights.levels).toHaveLength(state.map.widthTiles * state.map.heightTiles);
+    expect(Array.isArray(state.waterways)).toBe(true);
   });
 
   it.each(seedsToCheck)('puts no iron on the home island and no fertile soil on the iron island (seed %i)', (seed) => {
@@ -81,12 +90,14 @@ describe('world generation', () => {
     expect(closestDistance).toBeGreaterThan(gameData.worldGeneration.minimumOceanGapTiles);
   });
 
-  it.each(seedsToCheck)('makes each island one connected landmass (seed %i)', (seed) => {
+  it.each(seedsToCheck)('makes each island one connected landmass, its waterways aside (seed %i)', (seed) => {
     const state = createNewGame(seed);
     for (const role of ['home', 'iron'] as const) {
       const islandTiles = tilesOfIsland(state, role);
       const key = (coordinate: TileCoordinate) => `${coordinate.column},${coordinate.row}`;
-      const onIsland = new Set(islandTiles.map(key));
+      // A waterway crossing the island splits the land, not the island: bridges join it again.
+      const waterwayKeys = state.waterways.filter((waterway) => waterway.islandId === islandIdFor(role)).flatMap((waterway) => waterway.waterTiles.map(key));
+      const onIsland = new Set([...islandTiles.map(key), ...waterwayKeys]);
       const reached = new Set<string>();
       const toVisit = islandTiles.slice(0, 1);
       for (let next = toVisit.pop(); next !== undefined; next = toVisit.pop()) {
@@ -95,18 +106,19 @@ describe('world generation', () => {
           toVisit.push(...edgeNeighboursOf(state.map, next).filter((neighbour) => onIsland.has(key(neighbour))));
         }
       }
-      expect(reached.size).toBe(islandTiles.length);
+      expect(islandTiles.every((tile) => reached.has(key(tile)))).toBe(true);
     }
   });
 
-  it.each(seedsToCheck)('rings every island with shore, and only the coast is shore (seed %i)', (seed) => {
+  it.each(seedsToCheck)('rings every island with shore, and only the coast is shore; waterway banks keep their land (seed %i)', (seed) => {
     const state = createNewGame(seed);
+    const waterwayKeys = new Set(state.waterways.flatMap((waterway) => waterway.waterTiles.map((tile) => `${tile.column},${tile.row}`)));
     for (const coordinate of allCoordinatesOf(state.map)) {
       const terrain = terrainAt(state, coordinate);
-      const touchesOcean = allNeighboursOf(state.map, coordinate).some(
-        (neighbour) => terrainAt(state, neighbour) === 'ocean',
-      );
-      if (terrain !== 'ocean') {
+      const neighbours = allNeighboursOf(state.map, coordinate);
+      const touchesOcean = neighbours.some((neighbour) => terrainAt(state, neighbour) === 'ocean');
+      const onABank = neighbours.some((neighbour) => waterwayKeys.has(`${neighbour.column},${neighbour.row}`));
+      if (terrain !== 'ocean' && !onABank) {
         expect(terrain === 'shore').toBe(touchesOcean);
       }
     }
@@ -159,7 +171,9 @@ describe('a new game', () => {
     expect(state.tick).toBe(0);
     expect(state.seed).toBe(17);
     expect(state.workers).toEqual({});
-    expect(state.trainLines).toEqual({});
+    expect(Object.values(state.railways).every((railway) => railway.mainLine.tiles.length === 0)).toBe(true);
+    expect(Object.keys(state.roads.tilesByKey)).toHaveLength(0);
+    expect(state.works).toEqual({});
     expect(state.seaRoutes).toEqual({});
     expect(state.progression.completedMilestoneIds).toEqual([]);
   });

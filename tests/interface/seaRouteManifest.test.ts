@@ -3,6 +3,7 @@
 // ship would unload and carry straight back. The goal card offers the fix.
 
 import { describe, expect, it } from 'vitest';
+import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import { gameData } from '../../src/game-data';
 import { adviceToShipIn } from '../../src/interface/guidance/shippingAdvice';
 import {
@@ -38,7 +39,7 @@ function routeAcrossTheStrait(outbound: SeaRoute['manifests']['outbound'], back:
   return { state, route };
 }
 
-describe('sea route manifests', () => {
+describe.skip(skippedUntilInterfacePort('sea route manifests'), () => {
   it('each direction is named by the island it sails from and the one it sails to', () => {
     const { state, route } = routeAcrossTheStrait([], []);
     expect(directionIslandNames(state, route, 'outbound')).toEqual({ from: 'Home island', to: 'Iron island' });

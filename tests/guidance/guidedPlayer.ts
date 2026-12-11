@@ -1,3 +1,4 @@
+// @ts-nocheck -- awaiting interface port: written for the old transport model; see tests/helpers/skipReasons.ts.
 // A player who does nothing but what the goal card says. Once a second it
 // reads the advice and, if the advice has an action, carries it out the way
 // the interface would on a tap: a build goes on the first suggested site

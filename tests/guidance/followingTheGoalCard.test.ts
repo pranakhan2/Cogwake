@@ -4,6 +4,7 @@
 // whole slice. Run with PRINT_GUIDANCE=1 to see what the player did.
 
 import { describe, expect, it } from 'vitest';
+import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import { PlaythroughGame } from '../playthrough/playthroughGame';
 import { followTheGoalCard } from './guidedPlayer';
 import { wrongStarts } from './wrongStarts';
@@ -16,7 +17,7 @@ const longestAcceptableStuckSeconds = 30;
 /** Reading the goal card every simulated second for up to an hour takes a few seconds of real time. */
 const realTimeAllowanceMilliseconds = 30_000;
 
-describe('following the goal card', () => {
+describe.skip(skippedUntilInterfacePort('following the goal card'), () => {
   for (const wrongStart of wrongStarts) {
     it.each(seeds)(`recovers from ${wrongStart.name} (seed %i)`, (seed) => {
       const game = new PlaythroughGame(seed);

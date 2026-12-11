@@ -46,7 +46,7 @@ function touchesSeaBefore(uncarved: TileMap, tile: TileCoordinate): boolean {
 describe('waterways', () => {
   it('are carved the same way for the same seed', () => {
     const land = generatedLand(seeds[0] ?? 1);
-    expect(carveWaterways(land.uncarvedMap, land.game.islands, seeds[0] ?? 1).waterways).toEqual(land.waterways);
+    expect(carveWaterways(land.uncarvedMap, land.game.islands, land.landSeed).waterways).toEqual(land.waterways);
   });
 
   it.each(seeds)('a river crosses the home island from sea to sea and splits its land in two (seed %i)', (seed) => {

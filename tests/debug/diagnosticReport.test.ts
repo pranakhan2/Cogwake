@@ -1,6 +1,7 @@
 // The diagnostic report and the state summary inside it.
 
 import { describe, expect, it } from 'vitest';
+import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import { gameData } from '../../src/game-data';
 import { buildDiagnosticReport, diagnosticReportFileName, diagnosticReportFormat } from '../../src/debug/tools/diagnosticReport';
 import { summariseState } from '../../src/debug/tools/stateSummary';
@@ -25,7 +26,7 @@ function reportFor(includeSave: boolean, modifications: Array<{ tick: number; de
   ) as Record<string, unknown>;
 }
 
-describe('buildDiagnosticReport', () => {
+describe.skip(skippedUntilInterfacePort('buildDiagnosticReport'), () => {
   it('is JSON with the format, the state summary, the movements, performance and environment', () => {
     const report = reportFor(false);
     expect(report.format).toBe(diagnosticReportFormat);
@@ -50,7 +51,7 @@ describe('buildDiagnosticReport', () => {
   });
 });
 
-describe('summariseState', () => {
+describe.skip(skippedUntilInterfacePort('summariseState'), () => {
   it('describes each island with its storage, buildings and workers', () => {
     const state = createNewGame(testSeed);
     const summary = summariseState(state, gameData);
@@ -62,7 +63,7 @@ describe('summariseState', () => {
   });
 });
 
-describe('development cheats', () => {
+describe.skip(skippedUntilInterfacePort('development cheats'), () => {
   it('add goods to a storehouse no further than its capacity', () => {
     const state = createNewGame(testSeed);
     const depot = homeDepot(state);

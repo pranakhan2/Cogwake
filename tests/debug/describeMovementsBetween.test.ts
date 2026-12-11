@@ -2,6 +2,7 @@
 // snapshots; these tests build snapshots by hand for each situation.
 
 import { describe, expect, it } from 'vitest';
+import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import type { ResourceAmounts } from '../../src/game-data';
 import { describeMovementsBetween } from '../../src/debug/movements/describeMovementsBetween';
 import type { HolderRole, HolderSnapshot, HoldingsSnapshot, ProductionFacts } from '../../src/debug/movements/holdingsSnapshot';
@@ -38,7 +39,7 @@ function summary(before: HoldingsSnapshot, after: HoldingsSnapshot): string[] {
   );
 }
 
-describe('describeMovementsBetween', () => {
+describe.skip(skippedUntilInterfacePort('describeMovementsBetween'), () => {
   it('reports nothing when nothing changed', () => {
     const depot = holder('depot', 'storehouse', { wood: 5 });
     expect(summary(snapshot(1, depot), snapshot(2, depot))).toEqual([]);

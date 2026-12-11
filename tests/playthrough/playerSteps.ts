@@ -134,6 +134,45 @@ export function waitForMilestone(milestoneId: MilestoneId): PlayerStep {
   };
 }
 
+/**
+ * Wait for the milestone, meanwhile keeping an eye out: the side step is
+ * tried every time the player looks until it is done, without holding up
+ * the milestone. What the player waits on is the side step's wait while it
+ * is acting, else the milestone.
+ */
+export function waitForMilestoneWatching(milestoneId: MilestoneId, sideStep: PlayerStep): PlayerStep {
+  const milestone = waitForMilestone(milestoneId);
+  let sideStepDone = false;
+  return {
+    description: milestone.description,
+    attempt: (game) => {
+      const outcome = milestone.attempt(game);
+      if (outcome.kind === 'done' || sideStepDone) {
+        return outcome;
+      }
+      const side = sideStep.attempt(game);
+      sideStepDone = side.kind === 'done';
+      return side.kind === 'waiting' && side.waitingOn !== '' ? side : outcome;
+    },
+  };
+}
+
+/** A step taken only once it has been needed for `graceSeconds` in a row; until then the player just watches (an empty wait). */
+export function wheneverNeededFor(graceSeconds: number, isNeeded: (game: PlaythroughGame) => boolean, step: PlayerStep): PlayerStep {
+  let neededSinceSeconds: number | null = null;
+  return {
+    description: step.description,
+    attempt: (game) => {
+      if (!isNeeded(game)) {
+        neededSinceSeconds = null;
+        return waitingOn('');
+      }
+      neededSinceSeconds ??= game.elapsedSeconds;
+      return game.elapsedSeconds - neededSinceSeconds < graceSeconds ? waitingOn('') : step.attempt(game);
+    },
+  };
+}
+
 export function waitUntil(
   description: string,
   isReady: (game: PlaythroughGame) => boolean,

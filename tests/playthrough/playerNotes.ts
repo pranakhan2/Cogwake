@@ -7,7 +7,7 @@ import { gameData } from '../../src/game-data';
 import type { Building, BuildingId, RailwayStation, TileCoordinate } from '../../src/simulation';
 import { stepIfStillNeededAfter } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
-import type { PlayerStep } from './scriptedPlayer';
+import { done, type PlayerStep } from './scriptedPlayer';
 import { tileKeyOf } from './siteFinding';
 
 /** How long the player watches a new workplace before deciding nobody can get there. */
@@ -20,6 +20,10 @@ export type PlaceRole =
   | 'farm'
   | 'secondCottage'
   | 'lumberCottage'
+  | 'farDepot'
+  | 'secondDepot'
+  | 'thirdDepot'
+  | 'fourthDepot'
   | 'quarry'
   | 'distantProducer'
   | 'workersCottage'
@@ -154,8 +158,19 @@ export function whenStillShortOfWorkers(notes: PlayerNotes, workplaceRole: Place
       const workplace = notes.get(game, workplaceRole);
       return workplace.assignedWorkerIds.length < gameData.buildings[workplace.kind].workerPosts;
     },
-    buildCottage,
+    orGiveUpWithNoSite(buildCottage),
   );
+}
+
+/** With no acceptable site for the cottage, the player leaves the workplace to commuters and carries on. */
+function orGiveUpWithNoSite(step: PlayerStep): PlayerStep {
+  return {
+    description: step.description,
+    attempt: (game) => {
+      const outcome = step.attempt(game);
+      return outcome.kind === 'waiting' && outcome.waitingOn.endsWith('(none acceptable)') ? done : outcome;
+    },
+  };
 }
 
 // What the player can see

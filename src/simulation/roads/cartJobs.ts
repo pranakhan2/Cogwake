@@ -13,7 +13,7 @@
 import type { ResourceKind } from '../../game-data';
 import { stockOf, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
-import { clearingStorehouse, comingTo, fetchingHub, platformSurplus, promisedFrom, roomFor, spareAt, stillWanted, supplyingHub } from './cartService';
+import { clearingStorehouse, comingTo, fetchingHub, platformSurplus, promisedFrom, roomFor, spareForConsumersAt, stillWanted, supplyingHub } from './cartService';
 import type { CartFleet, CartJob } from './cartState';
 
 export interface JobOffer {
@@ -73,7 +73,7 @@ function supplyOffer(view: CartView, fleet: CartFleet, consumer: CartPlace, reso
   if (hub === null) {
     return null;
   }
-  const amount = Math.min(wanted, loadUnits, spareAt(fleet, hub.hub, resource));
+  const amount = Math.min(wanted, loadUnits, spareForConsumersAt(fleet, hub.hub, resource));
   const hasNone = stockOf(consumer, resource) + comingTo(fleet, consumer.id, resource) === 0;
   return amount >= loadUnits || (amount > 0 && hasNone)
     ? offer('supply', consumer.id, hub.hub.id, consumer.id, resource, amount, hub.hub.id)

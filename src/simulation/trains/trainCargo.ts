@@ -13,7 +13,8 @@
 //    the nearest station ahead with storehouse access.
 // 2. Consumer supplies: for each station ahead below its consumer target of
 //    a good (counting goods already aboard for it), the difference, as far as
-//    its platform has room.
+//    its platform has room; loaded in rounds of at most loadingRoundUnits of
+//    each good, so one plentiful good never takes every wagon.
 // 3. Producer output: whatever is left on the platform beyond this station's
 //    own target goes to the stations ahead with storehouse access, nearest
 //    first, as far as their platforms have room.
@@ -80,10 +81,15 @@ export function loadCargoAt(
       loader.load(resource, destination, amountOf(station.storage, resource));
     }
   }
-  for (const destination of ahead) {
-    for (const resource of data.resourceKinds) {
-      const short = loader.targetAt(destination, resource) - amountOf(destination.storage, resource) - loader.aboardFor(destination, resource);
-      loader.load(resource, destination, Math.min(short, loader.surplusHere(resource)));
+  // What the stations ahead are short of, a round at a time, so every good gets its share of the wagons.
+  for (let loadedThisRound = true; loadedThisRound; ) {
+    loadedThisRound = false;
+    for (const destination of ahead) {
+      for (const resource of data.resourceKinds) {
+        const short = loader.targetAt(destination, resource) - amountOf(destination.storage, resource) - loader.aboardFor(destination, resource);
+        const loaded = loader.load(resource, destination, Math.min(short, loader.surplusHere(resource), data.railway.loadingRoundUnits));
+        loadedThisRound = loadedThisRound || loaded > 0;
+      }
     }
   }
   for (const destination of withStorehouse) {
@@ -127,16 +133,16 @@ class Loader {
       .reduce((total, load) => total + load.amount, 0);
   }
 
-  /** Loads up to `wanted` from the platform for the destination, within room there, capacity and the orders. */
-  load(resource: ResourceKind, destination: CartPlace, wanted: number): void {
+  /** Loads up to `wanted` from the platform for the destination, within room there, capacity and the orders; returns the amount loaded. */
+  load(resource: ResourceKind, destination: CartPlace, wanted: number): number {
     if (!mayLoadAt(this.train, this.here.id, resource)) {
-      return;
+      return 0;
     }
     const roomThere = destination.capacityPerResource - amountOf(destination.storage, resource) - this.aboardFor(destination, resource);
     const spare = cargoCapacityOf(this.train, this.data.railway) - cargoAboardUnits(this.train);
     const amount = Math.min(wanted, roomThere, spare, amountOf(this.here.storage, resource));
     if (amount <= negligibleAmount) {
-      return;
+      return 0;
     }
     this.here.storage[resource] = amountOf(this.here.storage, resource) - amount;
     const existing = this.train.cargo.find((load) => load.resource === resource && load.destinationStationId === destination.id);
@@ -145,6 +151,7 @@ class Loader {
     } else {
       this.train.cargo.push({ resource, amount, destinationStationId: destination.id });
     }
+    return amount;
   }
 }
 

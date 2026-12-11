@@ -65,6 +65,12 @@ export interface RailwaySettings {
   readonly stationCost: ResourceAmounts;
   /** The most of each single resource a station's platform holds while it waits for trains or carts. */
   readonly stationPlatformCapacityPerResource: number;
+  /**
+   * Trains load the goods each station ahead is short of in rounds of at most
+   * this many units per good, so one good cannot fill every wagon while
+   * another waits.
+   */
+  readonly loadingRoundUnits: number;
   /** Share of track cost given back when a stretch is removed ("most of its cost"). */
   readonly trackRefundFraction: number;
   /** Stations and trains, like buildings, give back their whole cost. */
@@ -93,6 +99,7 @@ export const railwaySettings: RailwaySettings = {
   bridgeCostPerTile: { wood: 8, stone: 6 },
   stationCost: { wood: 10, stone: 5 },
   stationPlatformCapacityPerResource: 30,
+  loadingRoundUnits: 5,
   trackRefundFraction: 0.75,
   stationRefundFraction: 1,
   trainRefundFraction: 1,

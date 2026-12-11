@@ -16,8 +16,9 @@ only slows you down.
 
 1. **Transport is the game.** A resource is only useful where it physically is.
    Buildings are paid for with resources stored on the same island.
-2. **Two taps to a railway.** Drag from one station to another and the track
-   routes itself. No signals, no tile-by-tile laying.
+2. **The player draws the railway.** Track goes exactly where it is dragged,
+   and the land pushes back: hills slow trains, water needs bridges. No
+   signals, no deadlocks: trains look after themselves (section 8).
 3. **You can see it working.** Every worker, wagon load and ship is visible.
    When something is stuck, the player can see where.
 4. **Readable on a phone or tablet.** Large touch targets, one clear goal on
@@ -29,7 +30,8 @@ only slows you down.
 
 1. Place a producer on its terrain (lumber camp on forest, quarry on rock).
 2. Give it workers: build cottages, and keep them fed.
-3. Connect it: place stations, drag between them to lay a line.
+3. Connect it: draw track and stations, buy a train, lay roads so carts
+   reach farther.
 4. Goods flow to the island's depot; spend them on the next building.
 5. Reach a milestone; unlock a new building, vehicle or island.
 
@@ -61,17 +63,23 @@ Later versions extend the tree: coal, steel, brass, glass, machine parts.
 |---|---|
 | Depot | Island storehouse. Its contents pay for construction on that island. Home island starts with one, pre-stocked. |
 | Harbour | Coastal storehouse and ship dock. Also counts as island storage. |
-| Station | Train stop. Serves every building within its catchment radius. |
+| Station | Not a building: a platform placed on a straight piece of track (section 8). Its carts serve the buildings they can reach. |
 | Cottage | Houses workers. Consumes food. |
 | Lumber camp, Quarry, Farm, Iron mine | Producers. Need workers present to produce. |
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
 
 **Island storage rule:** the resources available for construction on an island
-are the combined contents of that island's depots and harbours.
+are the combined contents of that island's depots and harbours. Track,
+stations, roads and trains are paid from it too. Goods on a station's
+platform are not storage: carts take them on to a storehouse.
+
+**Nothing is collected by a radius.** Depots and harbours keep three hand
+carts each and stations two; a building is served only if a cart can reach
+it (section 8).
 
 **Construction takes time and people.** Placing a building pays its cost and
 puts up scaffolding; the building is raised by the island's people and
-provides nothing (no storage, homes, work, food, catchment or service) until
+provides nothing (no storage, homes, work, food, carts or service) until
 it is finished. A cottage goes up in roughly 20–30 seconds with a crew, a
 harbour, iron mine or smelter in about a minute. The rules are in section 13.
 
@@ -82,13 +90,13 @@ harbour, iron mine or smelter in about a minute. The rules are in section 13.
 - Unemployed workers are assigned automatically to the nearest reachable
   workplace with a vacancy.
 - A worker's day: travel to work, work a shift, travel home, rest.
-- Travel: walk if the workplace is within walking distance; otherwise walk to a
-  station, ride the train, walk from the destination station. If no route
-  exists the worker cannot take that job.
+- Travel: walk if the workplace is within walking range (20 seconds on
+  foot); otherwise walk to a station, ride the train, walk from the
+  destination station. If no route exists the worker cannot take that job.
 - A building produces only while workers are on site, at a rate proportional
   to how many of its posts are filled.
 - **Food** is a pooled need per cottage: cottages draw food from a depot,
-  harbour or station within reach. Fed workers work at full speed; hungry
+  harbour or station platform within walking range. Fed workers work at full speed; hungry
   workers work at half speed. Nobody starves or leaves.
 - **Builders.** A worker with no job who can reach a construction site
   joins its crew and builds it, keeping the same daily rhythm, travel and
@@ -108,16 +116,132 @@ harbour, iron mine or smelter in about a minute. The rules are in section 13.
 
 ## 8. Transport
 
+Most of the fun of a transport game is planning and laying track well. The
+player, not the game, decides where the railway goes, and the land pushes
+back: hills slow trains, water needs bridges, and a longer flat route may
+beat a short steep one.
+
+1. **The player draws the route.** Track goes exactly where it is drawn.
+2. **One railway per island, growing into a loop.** A short first stretch is
+   extended, branched and finally closed into a circuit that any number of
+   trains share.
+3. **The land matters.** Height, water and existing buildings shape every
+   route, and the game shows what a route will cost and how fast it will run
+   before the player commits.
+4. **No signals, no deadlocks.** Trains look after themselves; the player
+   plans track, stations and trains.
+5. **Goods and people move visibly.** Nothing is collected by an invisible
+   radius: carts and workers travel along roads and open ground.
+
+### The land
+- Every tile has a **height level**: 0 at the shore and beside water, rising
+  inland to low hills of 3–4 levels; rock stands higher. Neighbouring tiles
+  never differ by more than two levels.
+- The home island is cut from sea to sea by a river, leaving two pieces big
+  enough to build on; the iron island has an inlet reaching inland. Both are
+  narrow enough to bridge and keep clear of the island centre and the depot.
+- Heights and waterways are part of the game state, generated from the seed
+  (a seed whose land misses a guarantee is tried again with a derived seed).
+  The 3D world draws the same heights the rules use.
+- World generation guarantees that the home depot's carts reach a site for a
+  lumber camp and a farm over the real land, and that on every island a loop
+  of track can be built that passes near each terrain (and the depot, or a
+  harbour site facing home).
+
+### Laying track
+- The player drags across the ground; track follows the drag from tile to
+  tile through edge neighbours (small wiggles in a drag are cleaned up).
+  While dragging, a preview shows the route, its **length**, its **cost**,
+  its **steepest climb**, any **bridges**, and what blocks it if it cannot be
+  built.
+- Confirming pays the whole cost from the island's storage and lays the
+  track as **works** (see "Built over time").
+- Track may be extended from any end, branched from a straight piece, and
+  removed stretch by stretch for three quarters of its cost.
+- **Gradient:** neighbouring track tiles may differ by at most one height
+  level (a *slope*).
+- **Bridges:** track over water is a bridge: straight, level, at most four
+  tiles of water, and dearer per tile (8 wood and 6 stone against 2 wood
+  and 1 stone).
+- **Crossings:** track may cross a road at right angles (a level crossing).
+  Track never crosses other track except at a junction, and never passes
+  through buildings.
+
+### One railway per island
+- The first track on an island may be laid anywhere. After that, new track
+  must connect to the island's existing railway: an island has exactly one
+  connected railway.
+- **Main line.** While it has two ends it is an *open line*; when the player
+  joins it back onto itself it becomes a **loop** (at least eight tiles).
+  Closing the loop is a milestone moment.
+- **Branches** are dead-end spurs leaving the main line at a junction, to
+  reach awkward places (a mine up a valley, a harbour). A branch may not
+  rejoin the railway.
+- **Stations** are platforms placed on a straight piece of track: not on a
+  curve, junction, bridge or level crossing; a buffer stop counts as
+  straight, so a branch may end at a station. There is one station concept:
+  the old station building is gone. A station holds goods on its platform
+  (up to 30 of each), keeps two carts, and is where workers board. A train
+  stops at every station it passes unless told to skip it.
+
 ### Trains
-- The player places stations, then drags from one station to another. The
-  track is routed automatically over land. This creates a **line** with one
-  train that shuttles between its stops. A line can be extended to more stops.
-- Trains carry cargo and passengers together.
-- Cargo is automatic:
-  - Producer output waits at the serving station and is carried towards any
-    stop on the line that accepts it (a consumer that needs it, or a storehouse).
-  - Consumer inputs (smelter fuel, cottage food) are drawn from storehouses on
-    the line and carried to the stop that serves the consumer.
+- The player buys trains for an island's railway (a locomotive) and chooses
+  each train's wagons (goods wagons of 10 units, passenger carriages of 8
+  seats, at most six). More wagons carry more and climb more slowly. Any
+  number of trains may run.
+- **On an open line** trains run as a convoy: all travel the same way,
+  keeping their distance, and the whole convoy turns round when it has
+  gathered at the end. Simple and safe, but slow — a reason to close the
+  loop.
+- **On a loop** every train runs round the same way (the player chooses
+  which), keeping its distance from the train ahead.
+- **Branches** hold one train at a time. A train reaching a junction runs up
+  the branch to its end and back if the branch is free, has a station the
+  train calls at, and is long enough to hold the train; otherwise it carries
+  on along the main line.
+- **Hills:** a train's speed on each tile depends on the slope and its
+  weight: slower uphill, a little slower on bridges, full speed on the flat
+  and downhill. Previews and the railway panel show the lap time.
+- **Cargo is automatic, with overrides.** Producer output goes towards
+  stations with a storehouse in cart reach; consumer supplies go to the
+  stations whose consumers are short of them, loaded a round of five of each
+  good at a time so one plentiful good never fills every wagon. The player
+  may override per train: stations to skip, whether it serves branches, and
+  per station what it must load, must not load, or must leave aboard.
+- Trains carry passengers and freight together.
+
+### Roads, carts and walking
+- **Roads** are cheap paths (one stone a tile) drawn the same way as track.
+  They may climb one level a tile, cross water on short bridges (two tiles),
+  and cross track at right angles.
+- **Walking:** workers walk 0.4 tiles a second off-road, twice as fast on
+  roads, and half as fast up a slope off-road. Walking range is 20 seconds,
+  measured in time, so roads extend how far people can live from work,
+  stations and food.
+- **Hand carts replace the collection radius.** Depots and harbours keep
+  three carts each, stations two. Carts carry five units, fetching producer
+  output and delivering supplies, three times faster on roads than across
+  open ground. A building is served only if a cart reaches it within 20
+  seconds one way — so a road is what brings a distant quarry into reach.
+- Who serves whom: output goes to the quickest storehouse in reach with
+  room, else to the quickest station in reach that a train calls at. A
+  consumer is supplied by the quickest hub with goods to spare: a
+  storehouse's stock beyond what its own buildings want (a harbour keeps one
+  hold load of each good its ship loads), or all of a station's platform
+  stock. A station's goods beyond what trains and its consumers want go on
+  to a storehouse.
+- Buildings and stations are entered only across an edge from open ground;
+  carts and walkers never cut diagonally past them.
+- The player can see every cart, and a building's panel says which
+  storehouse or station serves it, how long the trip takes, and whether a
+  road would help.
+
+### Built over time
+Track, roads, bridges and stations are works like buildings: paid in full
+when confirmed, then built piece by piece from the end nearest existing
+track or road, by the island's company crew and jobless builders. Each
+finished piece is part of the world at once; trains and carts use only
+finished pieces. Cancelling works refunds in full whatever is not built yet.
 
 ### Ships
 - Drag from one harbour to another to create a **sea route** with one ship.
@@ -129,34 +253,48 @@ harbour, iron mine or smelter in about a minute. The rules are in section 13.
 - Unlock mid-game. Faster, smaller hold, dock at inland mooring towers, and
   reach islands with no harbour site.
 
+### Not in this round
+Signals, passing sidings, tunnels, terraforming, road vehicles, and railways
+that join two islands.
+
 ## 9. Progression (vertical slice milestone chain)
 
-The first minutes teach one thing at a time: make something, house and feed
-the people who make it, connect by rail, then expand overseas.
+The chain teaches the railway one idea at a time: draw a first stretch with
+two stations, run a train, lay a road, close the loop, reach farther, then
+go overseas.
 
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
-| 1 | *First timber* | 20 wood delivered to storehouses | Quarry |
-| 2 | *A roof and a meal* | 24 meals eaten in cottages | — |
-| 3 | *The iron horse* | 20 loads delivered by train | Harbour |
-| 4 | *Set sail* | a sea route to the iron island | Iron mine |
-| 5 | *A foothold* | an iron mine on the iron island completes a batch | Smelter |
-| 6 | *The first pour* | 15 iron stored on one island | — (teases airships) |
+| 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
+| 2 | *The iron horse* (`ironHorse`) | 15 loads delivered by train | — |
+| 3 | *A road inland* (`roadInland`) | 10 goods brought in from a building only a road puts in cart reach | — |
+| 4 | *Close the loop* (`closeTheLoop`) | 10 loads delivered by trains on a closed loop | — (celebrated) |
+| 5 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
+| 6 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
+| 7 | *Set sail* (`setSail`) | 20 goods landed on the iron island | Iron mine |
+| 8 | *A foothold* (`foothold`) | an iron mine on the iron island completes a batch | Smelter |
+| 9 | *The first pour* (`firstPour`) | 15 iron stored on one island | — (celebrated; teases airships) |
 
-Depot, cottage, lumber camp, farm **and station** are available from the
-start, so a player whose first camp lands out of the depot's reach can
-always fix it by rail. Counted goals (wood, meals, loads) count only what
-happens while that goal is on screen, so none completes the moment the
-previous one does. A competent player reaches the first pour in about
-20–29 minutes of game time; a player who only follows the goal card in about
-21–30, building time and settlers' arrival included.
+Depot, cottage, lumber camp, quarry and farm are available from the start
+(the quarry because track and stations need stone). Track, stations,
+trains and roads are never locked. Counted goals (loads, goods) count only
+what happens while that goal is on screen, so none completes the moment the
+previous one does; *Close the loop* counts only deliveries made after the
+loop is closed.
+
+**Pace.** The target is the first pour in 20–30 minutes of game time for a
+competent player, building time and settlers' arrival included. The
+scripted player (tests/playthrough), which plays every seed without
+foresight, currently finishes in about 29–45 minutes where it finishes at
+all; its timelines are printed with `PRINT_PLAYTHROUGH=1`. Closing that gap
+is balance work in `src/game-data`.
 
 One goal is shown at a time on the **goal card**: its title, one line about
 it, a progress bar, what it unlocks, and the foreman's advice for the next
 step. The advice is always something the player can do now or a plain
 statement of what they are waiting for:
 
-- **Next up** — a concrete step ("Build a station near the depot"). A tap
+- **Next up** — a concrete step ("Lay track past the depot"). A tap
   flies the camera to the best site and starts placing, with the building's
   ghost already standing on that site; for track, a sea route
   or the ship's load, a tap does it at once.
@@ -179,11 +317,11 @@ balance (more posts than people, more people than posts, settlers held back)
 feeds the goal card's advice while it would otherwise only wait.
 
 The build menu shows locked buildings with a padlock and the goal that opens
-them, and marks the building the advice suggests as "Next step". A station
-with no line offers "Lay track to …" for the nearest stations straight away,
-and a producer that cannot deliver says how to fix it, with a button that
-does. A scripted player who only obeys the goal card finishes the slice from
-several deliberately wrong starts (tests/guidance).
+them, and marks the building the advice suggests as "Next step". A producer
+that no cart reaches says how to fix it (a road, a station, a storehouse),
+with a button that does. A scripted player who only obeys the goal card is
+to finish the slice from several deliberately wrong starts (tests/guidance,
+skipped until the goal card is ported to the hand-drawn railway).
 
 ## 10. Art direction
 
@@ -208,8 +346,16 @@ several deliberately wrong starts (tests/guidance).
   the camera zooms in.
 - Build menu: pick a building, tap a valid tile (valid tiles are highlighted
   on the ground).
-- Tap a station, then "Lay track" and tap or drag to another station: lay a
-  line. The same from harbour to harbour opens a sea route.
+- Track and roads: choose "Track" or "Road" and drag across the ground; the
+  preview shows length, cost, steepest climb, bridges and anything in the
+  way. Release, then confirm or cancel. Dragging from an end extends the
+  railway; dragging from a straight piece starts a branch.
+- Stations: choose "Station" and tap a straight piece of track.
+- Trains: tap the railway to open its panel: buy a train, choose its wagons,
+  set its orders, and on a loop the running direction.
+- Works under way can be tapped and cancelled; what is not yet built is
+  refunded.
+- Drag from harbour to harbour to open a sea route.
 - Tap anything: an inspection panel shows what it has, needs and is waiting for.
 
 ## 12. Out of scope for the vertical slice
@@ -225,11 +371,11 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   island's storage (its own island first). That is how the player gets a
   foothold on the iron island, which starts with no storehouse. Every other
   building is paid from its own island's storage.
-- **Depots and harbours serve a catchment like stations do**, so the first
-  wood reaches the depot before there is a railway.
-- **Placement:** one building per tile, never on track. "On or next to"
-  means the tile or any of its eight neighbours. A harbour stands on shore
-  with ocean along one of its four edges.
+- **Depots and harbours keep carts like stations do**, so the first wood
+  reaches the depot before there is a railway.
+- **Placement:** one building per tile, never on track, a road or works.
+  "On or next to" means the tile or any of its eight neighbours. A harbour
+  stands on shore with ocean along one of its four edges.
 - **Construction.** Placing a building pays its full cost and opens a
   construction site holding the work it needs (`constructionWorkSeconds` per
   kind, in builder-seconds). Each second a site gains the work of the
@@ -239,8 +385,9 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   room; they are listed on the site, not given its posts, and keep the usual
   day. A site provides nothing at all. When it is finished its builders take
   its posts first and the rest are released. Demolishing a site refunds the
-  full cost. A link (track, sea route) to a station or harbour still under
-  scaffolding is refused until it is finished. The starting depot stands
+  full cost. A sea route to a harbour still under scaffolding is refused
+  until it is finished. Track, stations and roads are works (section 8):
+  the same crews build them, a step at a time. The starting depot stands
   complete; saves from before construction load with every building complete.
 - **Nothing is ever left unbuilt for want of people.** The company crew
   works on every site whether or not anyone helps: slowly (the standing
@@ -253,7 +400,10 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   `secondsBetweenSettlersWhenWellFed` as the share of fed residents rises)
   while it has a spare bed in a finished cottage, food within reach of that
   bed (in its pantry or a stocked depot, harbour or station a walk away), and
-  more work than jobless hands (free posts plus room on building sites).
+  more work than jobless hands (free posts plus room on building sites and
+  works). Only jobless workers who could get to some of that work count
+  against it (and settlers still walking home), so a workplace nobody can
+  reach still draws settlers to the cottages that can.
   With no food in reach of a spare bed nobody comes, with one exception so a
   starving or empty island can always recover: on an island where nobody
   lives, settlers come for a farm's free posts even with no food. They land
@@ -263,24 +413,23 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
 - **Workers stay on their home island.** Ships carry goods, not people.
 - **Demolition** refunds the full cost plus the building's stored goods into
   the island's other storehouses (what does not fit is lost). An island
-  always keeps one storehouse. A station on a line or a harbour on a route
-  must have the line or route removed first.
-- **Extending a line:** dragging from the first or last stop of a line to a
-  station on no line extends that line; any other drag creates a new line.
-- **Unlocks:** depot, cottage, lumber camp, farm and station at the start;
-  then quarry, harbour, iron mine and smelter (see section 9). The station is
-  available at once because the commonest first mistake, a producer out of the
-  depot's reach, is otherwise a dead end.
-- **Counted goals start from zero.** *First timber*, *A roof and a meal* and
-  *The iron horse* count wood delivered, meals eaten and loads hauled since
-  the goal came up, not before. *A roof and a meal* counts meals (one unit
-  of food eaten by a cottage) rather than housed workers, so it always takes
-  a few minutes of a farm feeding cottages, and every extra cottage speeds it
-  up. A save from before this rule counts its current goal from when it is
-  loaded.
-- **A good start is guaranteed.** The home island always has forest and
-  fertile soil within the home depot's reach, so the first wood and food
-  reach the depot without a railway.
+  always keeps one storehouse. A harbour on a route must have the route
+  removed first. Removing a station refunds it in full and puts its
+  platform goods into island storage; removing track or roads refunds three
+  quarters of their cost.
+- **Unlocks:** depot, cottage, lumber camp, quarry and farm at the start,
+  with track, stations, trains and roads; then harbour, iron mine and
+  smelter (see section 9). A producer out of the depot's reach is never a
+  dead end: a road, a station or a second depot fixes it.
+- **Counted goals start from zero.** *The iron horse*, *A road inland*,
+  *Close the loop* and *Set sail* count what happens after the goal came up,
+  not before.
+- **A good start is guaranteed.** The home depot's carts always reach a
+  site for a lumber camp and one for a farm over the real land, so the first
+  wood and food come in without a railway or road.
+- **Stations feed what they serve.** A consumer in a station's cart reach
+  may draw on everything on that platform; a storehouse gives only what is
+  beyond what its own buildings want.
 - **A good loaded in both directions comes straight back.** The ship
   unloads it at the far harbour and loads it again for the way home, so the
   far island keeps none. The manifest editor labels each direction by island
@@ -288,11 +437,23 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   and offers a one-tap fix that keeps it on the way it was last switched on
   (or out of the island holding more of it); the goal card raises the same
   hitch when the far island is waiting for that good.
-- **Ships load only from their harbour; trains bring them their cargo.** A
-  harbour counts as a consumer, at any station serving it, of every good its
-  ship's manifest loads there, and trains keep one hold load of each in the
-  harbour, drawn from storehouses on the line. Without this, goods in the
-  depot could never reach the ship and the iron island could not be settled.
+- **Ships load only from their harbour; trains and carts bring them their
+  cargo.** A harbour counts as a consumer, at any station whose carts reach
+  it, of every good its ship's manifest loads there, and trains keep one
+  hold load of each in the harbour, drawn from stations with a storehouse in
+  reach. The harbour keeps that hold load for the ship and gives what is
+  beyond it to buildings its carts serve (a smelter beside the harbour gets
+  the wood). Without this, goods in the depot could never reach the ship and
+  the iron island could not be settled.
+- **Saves.** Saves are format version 4. A version 3 save (station
+  buildings and free track) is converted: the land gains heights and
+  waterways for its seed, old track is refunded at three quarters of what it
+  costs now, old stations and trains in full with their goods, workers on
+  the move stand idle, and the milestone maps onto the new chain (a player
+  who had reached the sea keeps the harbour goal and after; anyone earlier
+  starts the chain again). If its buildings stand where the new land would
+  put a river, or leave no room for a loop of track, the save is refused as
+  too old to convert.
 
 ## 14. Voice
 

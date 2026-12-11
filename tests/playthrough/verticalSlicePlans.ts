@@ -9,19 +9,16 @@ import {
   buildCottageNear,
   buildDistantProducer,
   buildInDepotReach,
-  buildProducerForARoad,
   buildQuarryInDepotReachIfAny,
   buyTheFirstTrain,
   depotTile,
-  layClosingStretch,
   layFirstStretch,
-  layRoadToRoadProducer,
   placePlannedStation,
   surveyTheLoop,
-  waitForTrackWorks,
 } from './homeIslandSteps';
+import { buildDepotWhenStoresAreFull, buildProducerForARoad, layClosingStretch, layRoadToRoadProducer, lengthenTheTrain, waitForTrackWorks } from './laterHomeSteps';
 import { PlayerNotes, whenStillShortOfWorkers } from './playerNotes';
-import { waitForMilestone } from './playerSteps';
+import { waitForMilestone, waitForMilestoneWatching } from './playerSteps';
 import type { PlayerStep } from './scriptedPlayer';
 import {
   buildCottageForSmelter,
@@ -64,11 +61,11 @@ export function shipOreHomePlan(): PlayerStep[] {
     buildProducerForARoad(notes),
     layRoadToRoadProducer(notes),
     whenStillShortOfWorkers(notes, 'roadProducer', buildCottageNear(notes, 'roadCottage', 'roadProducer', depotTile)),
-    waitForMilestone('roadInland'),
+    waitForMilestoneWatching('roadInland', buildDepotWhenStoresAreFull(notes, 'farDepot')),
     // Close the loop
     layClosingStretch(notes),
     waitForTrackWorks(notes, 'wait for the builders to close the loop'),
-    waitForMilestone('closeTheLoop'),
+    waitForMilestoneWatching('closeTheLoop', buildDepotWhenStoresAreFull(notes, 'secondDepot')),
     // Reach farther
     chooseHarbourSite(notes),
     layBranchTowardsHarbour(notes),
@@ -77,12 +74,13 @@ export function shipOreHomePlan(): PlayerStep[] {
     // Harbour built
     buildHomeHarbour(notes),
     placePlannedStation(notes, 'harbourStation'),
+    lengthenTheTrain(),
     waitForMilestone('harbourBuilt'),
     // Set sail
     buildIronHarbourNearOre(notes),
     openSeaRouteToIronIsland(notes),
     setManifest(notes, 'outbound', ['food', 'wood', 'stone'], 'ship food, wood and stone out to the iron island'),
-    waitForMilestone('setSail'),
+    waitForMilestoneWatching('setSail', buildDepotWhenStoresAreFull(notes, 'thirdDepot')),
     // Foothold
     buildCottageOnIronIsland(notes),
     buildIronMineNearIronHarbour(notes),
@@ -92,6 +90,6 @@ export function shipOreHomePlan(): PlayerStep[] {
     setManifest(notes, 'outbound', ['food', 'wood'], 'ship only food and wood out now the foothold is built'),
     buildSmelterBesideHomeHarbour(notes),
     whenStillShortOfWorkers(notes, 'smelter', buildCottageForSmelter(notes, 'smelterCottage')),
-    waitForMilestone('firstPour'),
+    waitForMilestoneWatching('firstPour', buildDepotWhenStoresAreFull(notes, 'fourthDepot')),
   ];
 }

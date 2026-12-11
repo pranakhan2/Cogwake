@@ -1,17 +1,17 @@
 // Steps of the scripted player's plan on the home island before the sea:
 // producers and cottages round the depot, the first stretch of the loop with
-// a station at each end, a train, a road that brings a far producer within
-// the carts' reach, and the rest of the loop. Buildings never go on the
-// tiles the player keeps clear for track.
+// a station at each end, and the first train (laterHomeSteps has the rest).
+// Buildings never go on the tiles the player keeps clear for track.
 
 import type { TileCoordinate } from '../../src/simulation';
 import { homeDepot, type PlaceRole, type PlayerNotes, type StationRole } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
+
 import type { PlaythroughGame } from './playthroughGame';
 import { loopTile, surveyHomeLoop } from './railwayPlanning';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
-import { cottageSitesFor, isBeyondCartReach, isInCartReach, isOnOrNextToAny, nearestFirst, straightDistanceTiles } from './siteFinding';
-import { layTrackStep, placeStationStep, roadToNearestHubStep, waitForWorksOn } from './transportSteps';
+import { cottageSitesFor, isBeyondCartReach, isInCartReach, nearestFirst } from './siteFinding';
+import { layTrackStep, placeStationStep } from './transportSteps';
 
 /** Sites the player would build on: not on tiles kept clear for track. */
 export function clearOf(notes: PlayerNotes, sites: readonly TileCoordinate[]): TileCoordinate[] {
@@ -144,46 +144,4 @@ export function buyTheFirstTrain(notes: PlayerNotes): PlayerStep {
       ? waitingOn(`${Object.keys(result.refusal.missingResources).join(', ')} to buy a train`)
       : waitingOn(`a train to be accepted (refused: ${result.refusal.reason})`);
   });
-}
-
-// Road inland
-
-/**
- * A producer the carts cannot reach yet, a little beyond every hub's reach
- * but near enough for a road to bring it in.
- */
-export function buildProducerForARoad(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a lumber camp beyond the carts\' reach, where a road could bring it in', {
-    kind: 'lumberCamp',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const depot = homeDepot(game);
-      const hubs = [depot.tile, ...stationTiles(game)];
-      return nearestFirst(
-        clearOf(notes, sites).filter(
-          (site) => hubs.every((hub) => isBeyondCartReach(game, hub, site)) && straightDistanceTiles(site, depot) <= 14 && !isOnOrNextToAny(site, [...notes.keptClearTiles()]),
-        ),
-        depot,
-      );
-    },
-    remember: notes.remember('roadProducer'),
-  });
-}
-
-export function layRoadToRoadProducer(notes: PlayerNotes): PlayerStep {
-  return roadToNearestHubStep('lay the road the game suggests from the far lumber camp to the nearest hub', notes, 'roadProducer');
-}
-
-// Close the loop
-
-export function layClosingStretch(notes: PlayerNotes): PlayerStep {
-  return layTrackStep('lay the rest of the loop, closing it', () => notes.requireLoop().closingStretch, notes);
-}
-
-export function waitForTrackWorks(notes: PlayerNotes, description: string): PlayerStep {
-  return waitForWorksOn(description, notes);
-}
-
-function stationTiles(game: PlaythroughGame): TileCoordinate[] {
-  return Object.values(game.state.railways[game.homeIsland().id]?.stations ?? {}).map((station) => station.tile);
 }

@@ -1,11 +1,20 @@
+// Saving and loading: a round trip gives back the same game, a game saved
+// mid-build (track under construction, carts on the road) carries on exactly
+// as if it had never stopped, and saves from older versions are upgraded.
+
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
+import type { GameState } from '../../src/simulation';
 import { placeBuilding } from '../../src/simulation/commands/placeBuilding';
 import { currentSaveFormatVersion, loadGameFromJson, saveGameToJson } from '../../src/simulation/saving/saveGame';
 import { Simulation } from '../../src/simulation/Simulation';
+import { PlaythroughGame } from '../playthrough/playthroughGame';
+import { playThrough } from '../playthrough/scriptedPlayer';
+import { shipOreHomePlan } from '../playthrough/verticalSlicePlans';
 import { createGameWithEverythingUnlocked, findFreeTileOfTerrain, homeIsland } from '../helpers/testWorld';
+import { versionThreeSave } from './versionThreeSaves';
 
-function gameInProgress() {
+function gameInProgress(): GameState {
   const state = createGameWithEverythingUnlocked();
   placeBuilding(state, gameData, {
     kind: 'placeBuilding',
@@ -16,11 +25,37 @@ function gameInProgress() {
   return state;
 }
 
+function loadedState(json: string): GameState {
+  const loaded = loadGameFromJson(json, gameData);
+  if (!loaded.loaded) {
+    throw new Error(`load failed: ${loaded.problem}`);
+  }
+  return loaded.state;
+}
+
+/** The scripted player's game, played on until track is being built and carts are out on their rounds. */
+function gameMidBuild(): PlaythroughGame {
+  const game = new PlaythroughGame(7);
+  let caught = false;
+  playThrough(game, shipOreHomePlan(), {
+    timeLimitSeconds: 10 * 60,
+    afterEachSecond: (current) => {
+      const trackUnderConstruction = Object.values(current.state.works).some((works) => works.kind === 'track');
+      const cartsOut = Object.values(current.state.carts.carts).some((cart) => cart.leg !== null);
+      caught = caught || (trackUnderConstruction && cartsOut);
+      return caught ? 'stop' : 'continue';
+    },
+  });
+  if (!caught) {
+    throw new Error('the playthrough never had track under construction while carts were out');
+  }
+  return game;
+}
+
 describe('saving and loading', () => {
   it('gives back an identical game state after a round trip', () => {
     const state = gameInProgress();
-    const loaded = loadGameFromJson(saveGameToJson(state));
-    expect(loaded).toEqual({ loaded: true, state });
+    expect(loadGameFromJson(saveGameToJson(state), gameData)).toEqual({ loaded: true, state });
   });
 
   it('records the save format version', () => {
@@ -30,61 +65,61 @@ describe('saving and loading', () => {
 
   it('lets a loaded game carry on exactly like the original', () => {
     const original = gameInProgress();
-    const loaded = loadGameFromJson(saveGameToJson(original));
-    if (!loaded.loaded) {
-      throw new Error('load failed');
-    }
+    const loaded = loadedState(saveGameToJson(original));
     new Simulation(original).advance(3);
-    new Simulation(loaded.state).advance(3);
-    expect(loaded.state).toEqual(original);
+    new Simulation(loaded).advance(3);
+    expect(loaded).toEqual(original);
+  });
+
+  it('carries on exactly when saved with track under construction and carts on the move', () => {
+    const original = gameMidBuild();
+    const loaded = new Simulation(loadedState(saveGameToJson(original.state)));
+    original.simulation.advance(120);
+    loaded.advance(120);
+    expect(loaded.state).toEqual(original.state);
   });
 
   it('refuses text that is not JSON', () => {
-    expect(loadGameFromJson('not a save {')).toEqual({ loaded: false, problem: 'notJson' });
+    expect(loadGameFromJson('not a save {', gameData)).toEqual({ loaded: false, problem: 'notJson' });
   });
 
   it('refuses JSON that is not a save file', () => {
-    expect(loadGameFromJson('{"hello": "world"}')).toEqual({ loaded: false, problem: 'notASaveFile' });
-    expect(loadGameFromJson('[1, 2, 3]')).toEqual({ loaded: false, problem: 'notASaveFile' });
-  });
-
-  it('upgrades a version 1 save, counting the current milestone from the moment it is loaded', () => {
-    const state = gameInProgress();
-    state.progression.completedMilestoneIds = ['firstTimber'];
-    state.statistics.resourcesDeliveredToStorehouses = { wood: 31 };
-    const { countsWhenMilestoneBegan: _droppedInVersionTwo, ...versionOneProgression } = state.progression;
-    const { mealsEatenInCottages: _alsoAddedInVersionTwo, ...versionOneStatistics } = state.statistics;
-    const versionOneState = { ...state, progression: versionOneProgression, statistics: versionOneStatistics };
-    const versionOneSave = JSON.stringify({ saveFormatVersion: 1, state: versionOneState });
-    const loaded = loadGameFromJson(versionOneSave);
-    if (!loaded.loaded) {
-      throw new Error('load failed');
-    }
-    expect(loaded.state.progression.countsWhenMilestoneBegan).toEqual({
-      resourcesDeliveredToStorehouses: { wood: 31 },
-      cargoUnitsDeliveredByTrain: 0,
-      mealsEatenInCottages: 0,
-    });
-  });
-
-  it('upgrades a version 2 save, where every building already stands complete', () => {
-    const state = gameInProgress();
-    const versionTwoBuildings = Object.fromEntries(
-      Object.entries(state.buildings).map(([buildingId, { construction: _addedInVersionThree, ...building }]) => [buildingId, building]),
-    );
-    const versionTwoSave = JSON.stringify({ saveFormatVersion: 2, state: { ...state, buildings: versionTwoBuildings } });
-    const loaded = loadGameFromJson(versionTwoSave);
-    if (!loaded.loaded) {
-      throw new Error('load failed');
-    }
-    expect(Object.values(loaded.state.buildings).map((building) => building.construction)).toEqual(
-      Object.values(state.buildings).map(() => null),
-    );
+    expect(loadGameFromJson('{"hello": "world"}', gameData)).toEqual({ loaded: false, problem: 'notASaveFile' });
+    expect(loadGameFromJson('[1, 2, 3]', gameData)).toEqual({ loaded: false, problem: 'notASaveFile' });
   });
 
   it('refuses a save from an unknown format version', () => {
     const saved = JSON.parse(saveGameToJson(gameInProgress())) as Record<string, unknown>;
     saved.saveFormatVersion = currentSaveFormatVersion + 1;
-    expect(loadGameFromJson(JSON.stringify(saved))).toEqual({ loaded: false, problem: 'unsupportedVersion' });
+    expect(loadGameFromJson(JSON.stringify(saved), gameData)).toEqual({ loaded: false, problem: 'unsupportedVersion' });
+  });
+});
+
+/** A game a few seconds in, with nothing built yet: re-carving waterways on land already carved can flood a new building's tile, so these fixtures build nothing. */
+function freshGameInProgress(): GameState {
+  const state = createGameWithEverythingUnlocked();
+  new Simulation(state).advance(2.5);
+  return state;
+}
+
+describe('saves from before version 4', () => {
+  it('upgrades a version 1 save through every step, counting the current milestone from the moment it is loaded', () => {
+    const old = versionThreeSave(freshGameInProgress());
+    const { countsWhenMilestoneBegan: _droppedInVersionTwo, ...versionOneProgression } = old.progression;
+    const { mealsEatenInCottages: _alsoAddedInVersionTwo, ...versionOneStatistics } = old.statistics;
+    const versionOne = { ...old, progression: { ...versionOneProgression, completedMilestoneIds: [] }, statistics: versionOneStatistics };
+    const loaded = loadedState(JSON.stringify({ saveFormatVersion: 1, state: versionOne }));
+    expect(loaded.progression.completedMilestoneIds).toEqual([]);
+    expect(loaded.progression.countsWhenMilestoneBegan).toEqual(loaded.statistics);
+    expect(loaded.railways).toEqual({});
+  });
+
+  it('upgrades a version 2 save, where every building already stands complete', () => {
+    const old = versionThreeSave(freshGameInProgress());
+    const versionTwoBuildings = Object.fromEntries(
+      Object.entries(old.buildings).map(([buildingId, { construction: _addedInVersionThree, ...building }]) => [buildingId, building]),
+    );
+    const loaded = loadedState(JSON.stringify({ saveFormatVersion: 2, state: { ...old, buildings: versionTwoBuildings } }));
+    expect(Object.values(loaded.buildings).every((building) => building.construction === null)).toBe(true);
   });
 });

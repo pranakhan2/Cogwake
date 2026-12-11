@@ -10,7 +10,7 @@ import { clearOf } from './homeIslandSteps';
 import type { PlaceRole, PlayerNotes } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
-import { branchDragTowards } from './railwayPlanning';
+import { branchDragTowards } from './branchPlanning';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
 import { cottageSitesFor, isInCartReach, isOnOrNextToAny, isShortWalk, nearestFirst, tileKeyOf } from './siteFinding';
 import { layTrackStep } from './transportSteps';
