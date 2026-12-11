@@ -29,6 +29,7 @@ export function constructBuilding(
     assignedWorkerIds: [],
     production: definition.production === null ? null : createIdleProduction(),
     housing: definition.housing === null ? null : createEmptyHousing(),
+    construction: null,
   };
   state.buildings[building.id] = building;
   tile.buildingId = building.id;

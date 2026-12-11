@@ -35,6 +35,19 @@ export interface HousingState {
   residentsAreFed: boolean;
 }
 
+/**
+ * A building still being raised. It provides nothing (no storage, catchment,
+ * housing, production, station service or harbour) until the work is done.
+ */
+export interface ConstructionState {
+  /** Building work done so far, in builder-seconds of full-speed work. */
+  workDoneSeconds: number;
+  /** Work needed to finish; the kind's `constructionWorkSeconds`. */
+  workRequiredSeconds: number;
+  /** Workers whose temporary workplace this site is, whether or not they are on site now. */
+  builderWorkerIds: WorkerId[];
+}
+
 export interface Building {
   readonly id: BuildingId;
   readonly kind: BuildingKind;
@@ -53,4 +66,6 @@ export interface Building {
   production: ProductionState | null;
   /** Present on cottages; otherwise null. */
   housing: HousingState | null;
+  /** Null once the building is complete; while it is a construction site, the work still to do. */
+  construction: ConstructionState | null;
 }
