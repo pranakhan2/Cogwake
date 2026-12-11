@@ -71,6 +71,8 @@ export const populationText = {
   noSpareBedsAnywhere: 'Settlers would come for the work, but every bed is taken. Build a cottage near the stores.',
   noFoodByTheBeds: (cottageName: string) =>
     `Nobody settles where there is nothing to eat: ${cottageName} has no food within a short walk. Knock it down for a full refund and rebuild it nearer the stores.`,
+  emptyStoreByTheBeds: (storeName: string) =>
+    `Nobody settles where the larder is bare: ${storeName}, by the spare beds, has no food. Build a farm to stock it.`,
   noFoodForNewcomers: 'Newcomers wait until there is food within a short walk of a spare bed.',
   emptyPostsCovered: (count: number) => `${count} posts empty, but enough hands are on their way to fill them. Nothing to do.`,
 } as const;

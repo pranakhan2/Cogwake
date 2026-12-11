@@ -89,7 +89,7 @@ export const firstRunHints: readonly FirstRunHint[] = [
   },
   {
     title: 'Hands to raise it',
-    body: 'A new building starts as scaffolding, and anyone without a job lends a hand. Settlers come to spare beds where there is food and work. Tap here to see who is doing what.',
+    body: 'New buildings start as scaffolding, and anyone without a job lends a hand. Settlers come to spare beds with food and work nearby. Tap here to see who is doing what.',
     button: 'Next',
     pointsAt: 'workers',
   },

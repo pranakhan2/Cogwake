@@ -32,7 +32,7 @@ import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { homeIslandId, mainStorehouseOf, storedOnIsland } from './islandFacts';
 import { adviceOnFood, adviceWhenSettlersCannotEat, cottageToStaff } from './producerAdvice';
-import { adviceToShipFoodTo } from './foodShippingAdvice';
+import { adviceToShipFoodTo } from './foodSupplyAdvice';
 
 /** A cottage's worth of empty posts: fewer fill up from the next cottage anyway. */
 const emptyPostsWorthACottage = 2;

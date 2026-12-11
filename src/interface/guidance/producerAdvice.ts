@@ -17,13 +17,14 @@ import {
   type GameState,
 } from '../../simulation';
 import { stationsCovering } from '../queries/catchment';
+import { foodSourcesInReach } from '../queries/foodSupply';
 import { buildingName } from '../queries/names';
 import { roundedUpToFiveSeconds } from '../queries/construction';
 import { populationFiguresOf, postsBeyondHands } from '../queries/population';
 import { whyPostsAreEmpty } from '../queries/staffing';
 import { guidanceText, populationText, resourceWords } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type AdviceWith, type BuildAction } from './adviceBuilders';
-import { adviceToShipFoodTo } from './foodShippingAdvice';
+import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import {
@@ -236,8 +237,9 @@ function adviceOnSettlersFor(state: GameState, data: GameData, workplace: Buildi
 
 /**
  * Settlers are held back because no spare bed has food in reach: the food
- * fix for the island if its stores are bare, otherwise rebuild the cottage
- * nearer the stores (a full refund).
+ * fix for the island if its stores are bare; a farm for an empty store by
+ * the spare beds; otherwise, for beds with no store in reach at all,
+ * rebuild the cottage nearer the stores (a full refund).
  */
 export function adviceWhenSettlersCannotEat(state: GameState, data: GameData, islandId: string): Advice {
   const foodFix = adviceOnFood(state, data, islandId) ?? adviceOnBareStores(state, data, islandId);
@@ -245,12 +247,20 @@ export function adviceWhenSettlersCannotEat(state: GameState, data: GameData, is
     return foodFix;
   }
   const residentCount = data.buildings.cottage.housing?.residentCount ?? 0;
-  const strandedCottage = buildingsOfKind(state, islandId, 'cottage').find(
+  const hungryForSettlers = buildingsOfKind(state, islandId, 'cottage').filter(
     (cottage) =>
       !isUnderConstruction(cottage) &&
       (cottage.housing?.residentWorkerIds.length ?? residentCount) < residentCount &&
       !hasFoodInReach(state, data, cottage),
   );
+  for (const cottage of hungryForSettlers) {
+    const [emptyStore] = foodSourcesInReach(state, data, cottage, 'evenIfUnfinished').filter((source) => data.buildings[source.kind].isStorehouse);
+    const farmFix = emptyStore === undefined ? null : adviceToStockFoodAt(state, data, emptyStore, populationText.emptyStoreByTheBeds(buildingName(state, data, emptyStore.id)));
+    if (farmFix !== null) {
+      return farmFix;
+    }
+  }
+  const strandedCottage = hungryForSettlers.find((cottage) => foodSourcesInReach(state, data, cottage, 'evenIfUnfinished').length === 0);
   if (strandedCottage === undefined) {
     return waiting('settlersHeldBack', populationText.noFoodForNewcomers, null);
   }
