@@ -62,7 +62,8 @@ function foodSourcesWithinWalkingRange(state: GameState, data: GameData, cottage
     .map((candidate) => candidate.source);
 }
 
-function isFoodSource(data: GameData, building: Building): boolean {
+/** Where a cottage may fetch food from: any storehouse, or a station platform. */
+export function isFoodSource(data: GameData, building: Building): boolean {
   return data.buildings[building.kind].isStorehouse || building.kind === 'station';
 }
 

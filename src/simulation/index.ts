@@ -15,3 +15,16 @@ export { trainLinesStoppingAt, seaRoutesUsingHarbour, isTileUnderTrack } from '.
 export { trainCarPlacements, shipPlacement } from './transport/vehiclePlacement';
 export { trainRouteTiles } from './transport/trainRoute';
 export type { MapHeading, RoutePlacement } from './transport/trainRoute';
+
+// Read-only questions the interface asks so it can explain the rules in the
+// same terms the simulation applies them, instead of keeping its own copy.
+export { findConstructionPayer } from './economy/constructionPayment';
+export type { ConstructionPayer } from './economy/constructionPayment';
+export { buildingsServing, isStationWithTrainService } from './economy/catchment';
+export { workersOnSite } from './economy/productionSystem';
+export { hasVacancy } from './population/jobAssignmentSystem';
+export { isFoodSource } from './population/foodSystem';
+export { walkingReachFrom, walkingDistanceTo } from './population/walkingPaths';
+export type { WalkingReach } from './population/walkingPaths';
+export { resourcesShippedFrom } from './transport/transportQueries';
+export { storehousesServedBy, consumersServedBy } from './transport/stopService';

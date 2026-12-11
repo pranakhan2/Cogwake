@@ -19,7 +19,7 @@ const groundPalette = {
   rock: new Color('#958d7a'),
   paleRock: new Color('#ada48e'),
   /** Warm tilled earth, close in tone to ripe crops so fields read as one patch. */
-  soil: new Color('#a88c5c'),
+  soil: new Color('#b49c62'),
   ore: new Color('#94583a'),
   sand: new Color('#e3cf9b'),
   wetSand: new Color('#b9a476'),
