@@ -3,7 +3,7 @@
 // the camera, the map gestures and the interaction modes. The interface
 // creates one with `createWorldView` and talks to it through `WorldView`.
 
-import { ACESFilmicToneMapping, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer } from 'three';
+import { ACESFilmicToneMapping, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Texture } from 'three';
 import type { TileCoordinate } from '../simulation';
 import type { GameSession } from '../session/GameSession';
 import type { InteractionState } from '../session/InteractionState';
@@ -17,8 +17,10 @@ import { MapInteraction } from './interaction/MapInteraction';
 import { homeTileOf, IslandFocusTracker } from './islandFocus';
 import { occupiedTileIndices, structureFingerprint } from './structureFingerprint';
 import { addVignette } from './vignette';
+import { atmosphere } from './world/atmosphere';
 import { PostProcessing } from './world/PostProcessing';
 import { FrameTimeMonitor, guessQualityTierForDevice, qualitySettings, tierBelow, type QualityPreference, type QualityTier } from './world/qualityTiers';
+import { createSkyReflections } from './world/skyReflections';
 import { WorldEnvironment } from './world/WorldEnvironment';
 
 export interface WorldView {
@@ -81,6 +83,7 @@ class WorldViewRenderer implements WorldView {
   private animationFrame = 0;
   private readonly viewportPixels = new Vector2(1, 1);
   private readonly islandFocus: IslandFocusTracker;
+  private readonly skyReflections: Texture;
 
   constructor(private readonly container: HTMLElement, private readonly session: GameSession, interaction: InteractionState) {
     const state = session.state;
@@ -94,6 +97,9 @@ class WorldViewRenderer implements WorldView {
 
     this.environment = new WorldEnvironment(this.scene, state);
     this.environment.lighting.configureRenderer(this.renderer);
+    this.skyReflections = createSkyReflections(this.renderer);
+    this.scene.environment = this.skyReflections;
+    this.scene.environmentIntensity = atmosphere.skyReflectionIntensity;
     this.entities = new EntityLayer(this.groundHeightAt);
     this.scene.add(this.entities.object);
     this.rig = new CameraRig(state.map.widthTiles, state.map.heightTiles, this.groundHeightAt);
@@ -162,6 +168,7 @@ class WorldViewRenderer implements WorldView {
     this.mapInteraction.dispose();
     this.entities.dispose();
     this.environment.dispose();
+    this.skyReflections.dispose();
     this.postProcessing?.dispose();
     this.removeVignette();
     this.renderer.dispose();

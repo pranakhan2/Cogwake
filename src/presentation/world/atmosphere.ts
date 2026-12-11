@@ -24,7 +24,10 @@ export const atmosphere = {
   skyHorizonColour: new Color('#e9dcc4'),
   /** Light bounced up from sunlit ground, for the hemisphere light. */
   groundBounceColour: new Color('#8a7a5a'),
-  ambientSkyIntensity: 1.25,
+  /** Lowered from what the hemisphere alone would need, because the sky reflections add light too. */
+  ambientSkyIntensity: 0.85,
+  /** Strength of the sky environment map: enough for brass and copper to shine, little enough to keep the ground's mood. */
+  skyReflectionIntensity: 0.5,
   /** The distance haze uses the horizon colour so the sea melts into the sky. */
   hazeColour: new Color('#dcd6c6'),
   waterShallowColour: new Color('#45b3a8'),

@@ -215,6 +215,23 @@ describe('supplying a harbour for its ship', () => {
     expect(depot.storage).toEqual({ wood: 50 - gameData.vehicles.train.cargoCapacityUnits, stone: 50 });
   });
 
+  it('carries the goods the ship loads across into the harbour from a depot at the same stop', () => {
+    const { state, homeHarbour, depotStation, harbourStation, line, seaRouteId } = lineFromDepotToHarbour();
+    const depotNextToHarbour = buildAt(state, 'depot', 20, 3);
+    setSeaRouteManifest(state, gameData, {
+      kind: 'setSeaRouteManifest',
+      seaRouteId,
+      direction: 'outbound',
+      resources: ['wood'],
+    });
+    setStorage(depotNextToHarbour, { wood: 100, stone: 100 });
+    runUntilDepartedFrom(state, line, depotStation);
+    runTrainsUntil(state, arrivesAt(line, harbourStation));
+    const holdLoad = gameData.vehicles.steamship.cargoCapacityUnits;
+    expect(homeHarbour.storage).toEqual({ wood: holdLoad });
+    expect(depotNextToHarbour.storage).toEqual({ wood: 100 - holdLoad, stone: 100 });
+  });
+
   it('brings nothing to a harbour whose ship does not load there', () => {
     const { state, depot, homeHarbour, depotStation, harbourStation, line } = lineFromDepotToHarbour();
     setStorage(depot, { wood: 50 });
