@@ -1,12 +1,152 @@
-/* The milestone banner (bottom left), the celebration card and the
-   completion screen. */
+/* The goal card (the milestone banner: bottom left in landscape, under the
+   top row in portrait), the celebration card and the completion screen. */
 
 .milestone-banner {
   display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  width: min(23em, 44vw);
+  padding: 0.55em 0.7em 0.6em 0.6em;
+}
+
+.milestone-banner__summary {
+  display: flex;
   align-items: center;
   gap: 0.7em;
-  width: min(22em, 44vw);
-  padding: 0.55em 0.85em 0.65em 0.6em;
+}
+
+/* The foreman's advice: a big, tappable line. Its colour says whether it is a
+   step to take, a hitch to fix, or simply a matter of waiting. */
+.goal-advice {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: var(--touch);
+  padding: 0.4em 0.5em 0.4em 0.7em;
+  border-radius: 0.7em;
+  text-align: left;
+  color: var(--ink);
+  background: linear-gradient(180deg, #e9f4ef, #d6ebe4);
+  border: 1.5px solid var(--patina-dark);
+  box-shadow: var(--button-shadow);
+  transition: transform 140ms var(--ease-out);
+}
+
+.goal-advice:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.goal-advice--problem {
+  background: linear-gradient(180deg, #fbe9dc, #f3d6c0);
+  border-color: var(--warning);
+  animation: advice-nudge 2.4s ease-in-out 3;
+}
+
+.goal-advice--waiting {
+  background: var(--cream-light);
+  border-color: rgba(143, 109, 42, 0.45);
+  box-shadow: none;
+}
+
+.goal-advice:disabled {
+  cursor: default;
+}
+
+.goal-advice__words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1em;
+  flex: 1;
+  min-width: 0;
+}
+
+.goal-advice__heading {
+  font-size: 0.68em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--patina-dark);
+}
+
+.goal-advice--problem .goal-advice__heading {
+  color: var(--warning);
+}
+
+.goal-advice--waiting .goal-advice__heading {
+  color: var(--brass-dark);
+}
+
+.goal-advice__text {
+  font-size: 0.86em;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.goal-advice__arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  background: var(--patina-dark);
+  color: #fffaf0;
+}
+
+.goal-advice--problem .goal-advice__arrow {
+  background: var(--warning);
+}
+
+.goal-advice--waiting .goal-advice__arrow,
+.goal-advice:disabled .goal-advice__arrow {
+  display: none;
+}
+
+.goal-advice__arrow .glyph {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+@keyframes advice-nudge {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  85% {
+    transform: translateX(0.25em);
+  }
+  90% {
+    transform: translateX(-0.2em);
+  }
+}
+
+.milestone-banner__unlocks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2em 0.6em;
+  font-size: 0.76em;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.milestone-banner__unlocks-label {
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--brass-dark);
+}
+
+.milestone-banner__unlock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+}
+
+.milestone-banner__unlock-picture {
+  width: 1.6em;
+  height: 1.6em;
 }
 
 .milestone-banner__medal,
@@ -181,4 +321,11 @@
 
 .completion-screen .modal-actions {
   justify-content: center;
+}
+
+/* On a short landscape phone the advice says what matters; the description can go. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .milestone-banner__description {
+    display: none;
+  }
 }

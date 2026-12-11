@@ -1,12 +1,15 @@
 // Rocks and iron-ore outcrops for instancing. Each is a few craggy convex
-// lumps in warm greys, half sunk into the ground; ore outcrops show chunks
-// of rust-red ore breaking through the stone.
+// lumps of weathered stone, half sunk into the ground: warm greys with
+// darker undersides, moss settled on the faces that look up at the sky and
+// the odd pale patch of lichen. Ore outcrops show chunks of rust-red ore
+// breaking through the stone.
 
-import { ConeGeometry } from 'three';
+import { Color, ConeGeometry, type BufferGeometry } from 'three';
 import { ModelAssembly, mixOf } from '../assembly/ModelAssembly';
 import { placed } from '../assembly/placement';
 import type { Vec3 } from '../assembly/placement';
 import { palette } from '../materials';
+import { hashToSignedUnit } from '../parts/lumpyBall';
 import { createRockMassGeometry } from '../parts/rockMass';
 import { toInstancedScenery } from './InstancedSceneryModel';
 import type { InstancedSceneryModel } from './InstancedSceneryModel';
@@ -23,6 +26,14 @@ interface RockPiece {
   /** 0 is the guide's rock grey; 1 is the darker stone. */
   readonly darkness: number;
 }
+
+const moss = new Color('#5f7a3c');
+const lichen = new Color('#c9c29a');
+/** Faces tilted up more than this begin to gather moss. */
+const mossFromUpwardness = 0.5;
+const strongestMoss = 0.8;
+/** Share of faces with a patch of lichen. */
+const lichenShare = 0.12;
 
 const rockPiecesByVariant: Record<RockVariant, readonly RockPiece[]> = {
   boulder: [
@@ -43,7 +54,9 @@ const rockPiecesByVariant: Record<RockVariant, readonly RockPiece[]> = {
 export function createRockScenery(variant: RockVariant): InstancedSceneryModel {
   const rocks = new ModelAssembly({ groundShadeHeight: 0.06, facetShadeVariation: 0.1, seed: rockVariants.indexOf(variant) + 201 });
   for (const piece of rockPiecesByVariant[variant]) addRock(rocks, piece);
-  return toInstancedScenery(rocks, stillSceneryMaterial);
+  const scenery = toInstancedScenery(rocks, stillSceneryMaterial);
+  weatherStone(scenery.geometry, rockVariants.indexOf(variant) + 271);
+  return scenery;
 }
 
 export function createIronOreOutcropScenery(): InstancedSceneryModel {
@@ -60,14 +73,42 @@ export function createIronOreOutcropScenery(): InstancedSceneryModel {
     const colour = mixOf(palette.oreRust, palette.copperDark, index % 2 === 0 ? 0 : 0.4);
     outcrop.add(placed(createRockMassGeometry({ size: chunk.size, seed: chunk.seed, pointCount: 12 }), { at: chunk.at }), colour);
   });
-  return toInstancedScenery(outcrop, stillSceneryMaterial);
+  const scenery = toInstancedScenery(outcrop, stillSceneryMaterial);
+  weatherStone(scenery.geometry, 281);
+  return scenery;
+}
+
+/**
+ * Paints the weather onto finished stone: moss on the faces that look up,
+ * strongest on the flattest tops, and lichen on a few faces. Works per
+ * facet on the merged geometry, whose normals are already per facet.
+ */
+function weatherStone(geometry: BufferGeometry, seed: number): void {
+  const colours = geometry.getAttribute('color');
+  const normals = geometry.getAttribute('normal');
+  const positions = geometry.getAttribute('position');
+  const colour = new Color();
+  for (let firstVertex = 0; firstVertex < colours.count; firstVertex += 3) {
+    const upwardness = normals.getY(firstVertex);
+    const facetHash = hashToSignedUnit(positions.getX(firstVertex), positions.getY(firstVertex), positions.getZ(firstVertex), seed) * 0.5 + 0.5;
+    const mossCover = Math.max(0, (upwardness - mossFromUpwardness) / (1 - mossFromUpwardness)) * strongestMoss * (0.5 + 0.5 * facetHash);
+    const lichenCover = facetHash > 1 - lichenShare ? 0.45 : 0;
+    for (let vertex = firstVertex; vertex < firstVertex + 3; vertex += 1) {
+      colour.setRGB(colours.getX(vertex), colours.getY(vertex), colours.getZ(vertex));
+      // Moss only takes on stone, not on the grass tufts already green.
+      const isStone = Math.abs(colour.r - colour.g) < 0.08;
+      if (isStone) colour.lerp(lichen, lichenCover).lerp(moss, mossCover);
+      colours.setXYZ(vertex, colour.r, colour.g, colour.b);
+    }
+  }
+  colours.needsUpdate = true;
 }
 
 function addRock(assembly: ModelAssembly, piece: RockPiece): void {
   const geometry = createRockMassGeometry({ size: piece.size, seed: piece.seed, flatBottom: true, pointCount: 20 });
   // Sink each rock a little so it grows out of the ground instead of sitting on it.
   geometry.translate(0, -piece.size[1] * 0.25, 0);
-  assembly.add(placed(geometry, { at: piece.at }), mixOf(palette.rock, palette.stoneDark, piece.darkness));
+  assembly.add(placed(geometry, { at: piece.at }), mixOf(palette.rock, palette.stoneDark, 0.25 + piece.darkness * 0.6));
   addGrassTuft(assembly, [piece.at[0] + piece.size[0] * 0.8, 0, piece.at[2] + piece.size[2] * 0.6], piece.seed);
 }
 

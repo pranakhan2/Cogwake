@@ -1,7 +1,11 @@
 /* Where each part sits on screen. Top row: stores (left), time and menu
-   (right). Bottom: milestone (left), build button (right). The inspection
-   panel runs down the right below the top row. Notices and the mode hint
-   appear top centre, clear of the inspection panel when it is open. */
+   (right). In landscape the goal card sits bottom left and the inspection
+   panel runs down the right below the top row; in portrait the goal card
+   sits under the top row and the inspection panel is a sheet along the
+   bottom. The build button is bottom right. Notices and the mode hint appear
+   top centre, clear of the goal card and the inspection panel.
+   --goal-card-height and --build-tray-height are kept up to date from
+   GameInterface, so parts can sit clear of the goal card and the tray. */
 
 .corner {
   position: absolute;
@@ -74,7 +78,86 @@
   display: none;
 }
 
-/* On short screens the milestone banner gives way to an open build tray. */
-.game-interface.is-building .milestone-banner {
-  visibility: hidden;
+/* With the build tray open, the goal card rises above it where there is room... */
+.game-interface.is-building .bottom-left {
+  bottom: calc(var(--edge-bottom) + var(--build-tray-height, 0px) + var(--gap));
+}
+
+/* ...and on a short landscape phone gives way: the tray marks the next step itself. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .game-interface.is-building .bottom-left {
+    bottom: var(--edge-bottom);
+    visibility: hidden;
+  }
+}
+
+/* Portrait: the goal card goes under the top row, the inspection panel becomes a bottom sheet. */
+@media (orientation: portrait) {
+  .game-interface {
+    --panel-width: auto;
+  }
+
+  .bottom-left {
+    top: calc(var(--edge-top) + var(--top-row-height) + var(--gap));
+    bottom: auto;
+    right: var(--edge-right);
+  }
+
+  .game-interface.is-building .bottom-left {
+    bottom: auto;
+  }
+
+  .bottom-left .milestone-banner {
+    width: min(30em, 100%);
+  }
+
+  .notice-area,
+  .game-interface.is-inspecting .notice-area {
+    top: calc(var(--edge-top) + var(--top-row-height) + var(--goal-card-height, 0px) + 2 * var(--gap));
+    right: var(--edge-right);
+  }
+
+  .inspection-panel {
+    top: auto;
+    left: var(--edge-left);
+    bottom: var(--edge-bottom);
+    width: auto;
+    max-height: max(
+      40%,
+      calc(100% - var(--edge-top) - var(--top-row-height) - var(--goal-card-height, 0px) - 3 * var(--gap) - var(--edge-bottom))
+    );
+    animation-name: sheet-rise;
+  }
+
+  /* While a sheet is open the goal card shows only its advice: the summary can wait. */
+  .game-interface.is-inspecting .milestone-banner__description,
+  .game-interface.is-inspecting .milestone-banner__unlocks {
+    display: none;
+  }
+}
+
+@keyframes sheet-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5em);
+  }
+}
+
+/* A phone held upright has no room for the stores and the time controls side
+   by side: the stores drop to a second row, and everything below moves down with them. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .game-interface {
+    --top-row-height: calc(2 * var(--touch) + 2.5em + var(--gap));
+  }
+
+  .corner--top-left {
+    top: calc(var(--edge-top) + var(--touch) + 1em + var(--gap));
+    max-width: calc(100% - var(--edge-left) - var(--edge-right));
+  }
+
+  /* Each bar keeps its one-row height. */
+  .game-interface .storage-bar,
+  .game-interface .time-controls {
+    min-height: calc(var(--touch) + 1em);
+  }
 }

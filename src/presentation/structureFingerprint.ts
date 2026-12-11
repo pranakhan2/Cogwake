@@ -39,3 +39,20 @@ export function occupiedTileIndices(state: GameState): Set<number> {
   }
   return occupied;
 }
+
+/**
+ * Row-major indices of the tiles just in front of each building (to the
+ * south, where doors face), kept clear of trees and bushes so no tree stands
+ * in a doorway or hides a building's face from the camera.
+ */
+export function buildingFrontageTileIndices(state: GameState): Set<number> {
+  const { widthTiles, heightTiles } = state.map;
+  const frontage = new Set<number>();
+  for (const building of Object.values(state.buildings)) {
+    const frontRow = building.tile.row + 1;
+    if (frontRow < heightTiles) {
+      frontage.add(frontRow * widthTiles + building.tile.column);
+    }
+  }
+  return frontage;
+}

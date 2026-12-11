@@ -38,8 +38,11 @@ src/
     models/        Buildings, vehicles, people and scenery as 3D models.
     entities/      Keeps models in step with buildings, trains, ships, workers.
     camera/        Pan, zoom, rotate; picking what is under a tap.
-  interface/       HUD as HTML/CSS over the canvas: build menu, milestone
-                   banner, inspection panel, route manifest editor.
+  interface/       HUD as HTML/CSS over the canvas: build menu, goal card,
+                   inspection panel, route manifest editor.
+    guidance/      The goal card's advice: pure functions of GameState that
+                   say the next step, or what is stuck and its fix.
+    text/          Every player-facing word (see "Voice" in GAME_DESIGN.md).
   main.ts
 public/art/icons/  SVG icons for the interface. See docs/ART_GUIDE.md.
 tests/             Vitest unit tests mirroring src/simulation.

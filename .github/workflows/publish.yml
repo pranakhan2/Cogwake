@@ -1,9 +1,11 @@
-# Builds the game and publishes it to GitHub Pages whenever main changes.
+# Builds the game and publishes it to GitHub Pages whenever the `published`
+# branch changes. Work in progress lands on main; a reviewed state of main is
+# pushed to `published` to go live.
 name: Publish playable build
 
 on:
   push:
-    branches: [main]
+    branches: [published]
   workflow_dispatch:
 
 permissions:

@@ -35,7 +35,7 @@ export class WorldEnvironment {
     this.terrain = createTerrain(this.field, seed, map.widthTiles, map.heightTiles);
     this.water = new WaterSurface(this.field, mapCentre.x, mapCentre.z);
     this.lighting = new WorldLighting(scene, mapCentre);
-    this.scenery = new SceneryLayer(scatterScenery(map, seed), this.field.groundHeightAt);
+    this.scenery = new SceneryLayer(scatterScenery(map, seed, this.field.groundHeightAt), this.field.groundHeightAt);
     scene.fog = this.fog;
     scene.background = atmosphere.hazeColour;
     scene.add(this.terrain.mesh, this.water.mesh, this.sky.mesh, this.scenery.object);
@@ -53,9 +53,9 @@ export class WorldEnvironment {
     return this.field.groundHeightAt(x, z);
   }
 
-  /** Hides scenery on built tiles; call when buildings or track change, or the density does. */
-  refreshScenery(occupiedTileIndices: ReadonlySet<number>, density: number): void {
-    this.scenery.refresh(occupiedTileIndices, density);
+  /** Hides scenery on built tiles, and tall scenery in front of buildings; call when buildings or track change, or the density does. */
+  refreshScenery(occupiedTileIndices: ReadonlySet<number>, frontageTileIndices: ReadonlySet<number>, density: number): void {
+    this.scenery.refresh(occupiedTileIndices, frontageTileIndices, density);
   }
 
   advance(deltaSeconds: number, elapsedSeconds: number, camera: PerspectiveCamera, cameraDistance: number): void {

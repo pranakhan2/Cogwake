@@ -32,24 +32,37 @@ async function runSmokeTest() {
     const cardCount = await page.locator('.build-card[data-building-kind]').count();
     assert(cardCount > 0, 'the build menu shows no buildings');
     steps.push(`build menu opened with ${cardCount} buildings`);
+    const lockedNote = await page.locator('.build-card.is-locked .build-card__missing').first().textContent();
+    assert(/Unlocks with goal/.test(lockedNote), 'locked buildings do not say which goal unlocks them');
+    steps.push(`locked buildings are shown and explained: "${lockedNote.trim()}"`);
 
     await page.locator('.build-card[data-building-kind="cottage"]').click();
     await page.getByTestId('mode-hint-bar').waitFor({ state: 'visible' });
     steps.push('cottage chosen; placing hint shown');
 
     const buildingsBeforePanelTap = await page.evaluate(() => window.cogwakeDevelopment.buildingCount());
-    await page.getByTestId('milestone-banner').click();
+    await page.getByTestId('milestone-banner').locator('.milestone-banner__title').click();
     await page.waitForTimeout(200);
     const buildingsAfterPanelTap = await page.evaluate(() => window.cogwakeDevelopment.buildingCount());
     assert(buildingsAfterPanelTap === buildingsBeforePanelTap, 'a tap on an interface panel reached the map and built something');
     steps.push('taps on interface panels do not reach the map');
+
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    const adviceText = await page.getByTestId('goal-advice').locator('.goal-advice__text').textContent();
+    await page.getByTestId('goal-advice').click();
+    const adviceMode = await page.evaluate(() => window.cogwakeDevelopment.session.interaction.mode);
+    assert(adviceMode.kind === 'placingBuilding', `a tap on the goal card's advice did not start placing (mode ${adviceMode.kind})`);
+    steps.push(`goal card advice "${adviceText.trim()}" starts placing a ${adviceMode.buildingKind} when tapped`);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByTestId('build-button').click();
+    await page.locator('.build-card[data-building-kind="cottage"]').click();
 
     const placed = await tapMapUntilBuilt(page);
     assert(placed, 'no tap on the map built the cottage');
     steps.push('cottage built by tapping the map');
     await page.getByTestId('inspection-panel').waitFor({ state: 'visible', timeout: 5000 });
     steps.push('inspection panel opened for the new building');
-    const foodLine = await page.getByTestId('inspection-panel').getByText(/Fetches food from|within . tiles’ walk|No food at/).first().textContent();
+    const foodLine = await page.getByTestId('inspection-panel').getByText(/Fetches food from|within . tiles’ walk|The larder at/).first().textContent();
     steps.push(`cottage panel explains its food: "${foodLine.trim()}"`);
 
     await checkDialogFocus(page);

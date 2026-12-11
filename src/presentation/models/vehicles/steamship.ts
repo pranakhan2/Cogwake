@@ -18,7 +18,7 @@ import { palette } from '../materials';
 import { createBevelledBoxGeometry } from '../parts/bevelledBox';
 import { createColumnGeometry, createRingGeometry, createRodGeometry } from '../parts/basicSolids';
 import { addCrate, addBarrel } from '../parts/cargo';
-import { addFlag } from '../parts/flag';
+import { createFlag } from '../parts/flag';
 import { addGableRoof } from '../parts/gableRoof';
 import { addGaslitWindow } from '../parts/gaslitWindow';
 import { addPorthole } from '../parts/porthole';
@@ -61,7 +61,7 @@ export function createSteamshipModel(): GameModel {
   // The ship rocks inside its object, so the world's own placement and heading stay untouched.
   const floatingHull = new Group();
   floatingHull.name = 'floating hull';
-  floatingHull.add(ship.buildGroup('steamship body'), paddleWheels, smoke.mesh);
+  floatingHull.add(ship.buildGroup('steamship body'), paddleWheels, smoke.mesh, createFlag({ mastTop: [0, deckHeight + 0.42, 0.42], width: 0.11, height: 0.065 }));
   const object = new Group();
   object.name = 'steamship';
   object.add(floatingHull);
@@ -170,7 +170,6 @@ function addPaddleBoxes(ship: ModelAssembly): void {
 function addForeDeck(ship: ModelAssembly): void {
   const mastFoot: Vec3 = [0, deckHeight + 0.018, 0.42];
   ship.add(createRodGeometry(mastFoot, [0, deckHeight + 0.42, 0.42], 0.009, 5), palette.timberDark);
-  addFlag(ship, { mastTop: [0, deckHeight + 0.42, 0.42], width: 0.11, height: 0.065 });
   ship.add(createRodGeometry([0, deckHeight + 0.4, 0.42], [0, deckHeight + 0.02, 0.76], 0.003, 3), palette.timberDark);
   ship.add(createRodGeometry([0, deckHeight + 0.4, 0.42], [0, deckHeight + 0.02, deckhouseFront + 0.02], 0.003, 3), palette.timberDark);
   ship.add(placed(createColumnGeometry(0.03, 0.03, 0.025, 8), { at: [0, deckHeight + 0.018, 0.6] }), palette.ironDark);

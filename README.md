@@ -6,8 +6,8 @@ house and feed your workers, and lay trains and sea routes to carry goods
 where they are needed. No money, no timer — a mistake only slows you down.
 
 The world is drawn in 3D with Three.js; the interface over it is plain HTML,
-CSS and TypeScript. It plays with touch on a landscape phone, on a tablet,
-or with a mouse on a desktop.
+CSS and TypeScript. It plays with touch on a phone (landscape first), on a
+tablet in either orientation, or with a mouse on a desktop.
 
 ## Running
 
@@ -21,8 +21,9 @@ npm run typecheck    # check the TypeScript without building
 npm run build        # typecheck and build the game into dist/
 npm run smoke        # boot the game in headless Chromium, open the build menu,
                      # place a building; fails on any console error
-npm run screenshots  # photograph every interface panel at phone (844×390) and
-                     # desktop (1440×900) size into docs/screenshots/interface/
+npm run screenshots  # photograph every interface panel at phone (844×390 and
+                     # 390×844), tablet (1366×1024 and 1024×1366) and desktop
+                     # (1440×900) size into docs/screenshots/interface/
 ```
 
 `smoke` and `screenshots` start their own development server and use the
@@ -56,9 +57,12 @@ this is in the production build.
   commands, autosave, what the player is doing (`InteractionState`) and preferences.
 - `src/presentation/` — the 3D world view (`createWorldView`), which draws the
   world, turns taps into commands and drives the session's clock.
-- `src/interface/` — the panels over the world: storage bar, milestones, build
-  menu, inspection panel, toasts and dialogs. Every word it shows is in
-  `src/interface/text/`.
+- `src/interface/` — the panels over the world: storage bar, the goal card,
+  build menu, inspection panel, toasts and dialogs. `guidance/` works out the
+  goal card's advice (the next step, or what is stuck and how to fix it).
+  Every word it shows is in `src/interface/text/`.
 - `src/main.ts` — boots the session, the world view and the interface.
 - `scripts/` — the browser smoke test and the screenshot script.
-- `tests/` — unit tests for the simulation.
+- `tests/` — unit tests for the simulation; `tests/playthrough/` plays the
+  whole slice headlessly with a scripted player, and `tests/guidance/` with a
+  player who does only what the goal card says, from several wrong starts.

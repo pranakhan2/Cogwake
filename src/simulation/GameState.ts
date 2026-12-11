@@ -5,11 +5,11 @@
 // re-exported here, so the rest of the game can import everything from
 // this one file.
 
-import type { ResourceAmounts } from '../game-data';
 import type { Building } from './economy/buildingState';
 import type { BuildingId, IslandId, SeaRouteId, TrackSegmentId, TrainLineId, WorkerId } from './entityIds';
 import type { Worker } from './population/workerState';
 import type { ProgressionState } from './progression/progressionState';
+import type { Statistics } from './statistics';
 import type { SeaRoute, TrackSegment, TrainLine } from './transport/transportState';
 import type { Island, TileMap } from './world/worldState';
 
@@ -17,19 +17,9 @@ export type * from './economy/buildingState';
 export type * from './entityIds';
 export type * from './population/workerState';
 export type * from './progression/progressionState';
+export type * from './statistics';
 export type * from './transport/transportState';
 export type * from './world/worldState';
-
-/** Running totals the milestones measure. */
-export interface Statistics {
-  /**
-   * Goods brought into depots and harbours by collection, trains and ships
-   * since the game began. Construction refunds and the starting stock do not count.
-   */
-  resourcesDeliveredToStorehouses: ResourceAmounts;
-  /** Units of goods unloaded by trains at their destination stop. */
-  cargoUnitsDeliveredByTrain: number;
-}
 
 export interface GameState {
   /** The seed the world was generated from. */

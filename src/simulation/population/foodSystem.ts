@@ -3,6 +3,7 @@
 // and eats foodEatenPerMinute from the pantry, tracked by
 // housing.fedSecondsRemaining. Sets housing.residentsAreFed: fed workers work
 // at full speed, hungry ones at hungryWorkSpeedFactor. Nobody starves or leaves.
+// Each unit eaten is counted as a meal, which "A roof and a meal" measures.
 //
 // "Within walking range" is measured on foot, like a worker's walk, so food
 // is not fetched across water. The pantry is refilled from the nearest source
@@ -24,7 +25,7 @@ export function feedCottages(state: GameState, data: GameData): void {
     const housingDefinition = data.buildings[building.kind].housing;
     if (building.housing !== null && housingDefinition !== null) {
       refillPantry(state, data, building);
-      eat(data, building, building.housing, housingDefinition);
+      eat(state, data, building, building.housing, housingDefinition);
     }
   }
 }
@@ -67,13 +68,14 @@ export function isFoodSource(data: GameData, building: Building): boolean {
   return data.buildings[building.kind].isStorehouse || building.kind === 'station';
 }
 
-function eat(data: GameData, cottage: Building, housing: HousingState, definition: HousingDefinition): void {
+function eat(state: GameState, data: GameData, cottage: Building, housing: HousingState, definition: HousingDefinition): void {
   if (housing.residentWorkerIds.length === 0) {
     return;
   }
   housing.fedSecondsRemaining = Math.max(0, housing.fedSecondsRemaining - secondsPerTick(data));
   if (housing.fedSecondsRemaining === 0 && takeFromBuilding(cottage, 'food', 1) === 1) {
     housing.fedSecondsRemaining = secondsPerMinute / definition.foodEatenPerMinute;
+    state.statistics.mealsEatenInCottages += 1;
   }
   housing.residentsAreFed = housing.fedSecondsRemaining > 0;
 }

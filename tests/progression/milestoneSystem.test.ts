@@ -22,12 +22,6 @@ function isCompleted(state: GameState, milestoneId: MilestoneId): boolean {
   return state.progression.completedMilestoneIds.includes(milestoneId);
 }
 
-function feedEveryone(cottages: readonly Building[]): void {
-  for (const cottage of cottages) {
-    requireValue(cottage.housing, 'housing').residentsAreFed = true;
-  }
-}
-
 function linkBySea(state: GameState, from: Building, to: Building): void {
   state.seaRoutes['seaRoute-1'] = {
     id: 'seaRoute-1',
@@ -66,26 +60,51 @@ describe('milestoneSystem', () => {
     expect(isBuildingUnlocked(state, gameData, 'quarry')).toBe(true);
   });
 
-  it('A roof and a meal: house 12 workers in cottages whose residents are fed', () => {
+  it('A roof and a meal: cottages eat 24 meals while it is the goal', () => {
     const state = worldAtMilestone('aRoofAndAMeal');
-    const cottages = [build(state, 'cottage', 5, 5), build(state, 'cottage', 6, 5), build(state, 'cottage', 7, 5)];
+    state.statistics.mealsEatenInCottages = 10;
+    state.progression.countsWhenMilestoneBegan.mealsEatenInCottages = 10;
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 12 });
-    feedEveryone(cottages.slice(0, 1));
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 24 });
+    state.statistics.mealsEatenInCottages = 33;
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 4, required: 12 });
-    feedEveryone(cottages);
+    expect(isCompleted(state, 'aRoofAndAMeal')).toBe(false);
+    state.statistics.mealsEatenInCottages = 34;
     check(state);
     expect(isCompleted(state, 'aRoofAndAMeal')).toBe(true);
   });
 
-  it('Iron horse: a train line delivers cargo', () => {
+  it('Iron horse: trains deliver 20 units of cargo', () => {
     const state = worldAtMilestone('ironHorse');
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(false);
-    state.statistics.cargoUnitsDeliveredByTrain = 1;
+    state.statistics.cargoUnitsDeliveredByTrain = 19;
+    check(state);
+    expect(isCompleted(state, 'ironHorse')).toBe(false);
+    state.statistics.cargoUnitsDeliveredByTrain = 20;
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(true);
+  });
+
+  it('counted milestones count only what happens while they are current', () => {
+    const state = worldAtMilestone('firstTimber');
+    state.statistics.resourcesDeliveredToStorehouses = { wood: 20 };
+    state.statistics.cargoUnitsDeliveredByTrain = 30;
+    check(state);
+    expect(isCompleted(state, 'firstTimber')).toBe(true);
+    state.progression.completedMilestoneIds.push('aRoofAndAMeal');
+    check(state);
+    // The 30 units carried while earlier milestones were showing do not count towards Iron horse.
+    expect(isCompleted(state, 'ironHorse')).toBe(false);
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 20 });
+    state.statistics.cargoUnitsDeliveredByTrain = 37;
+    check(state);
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 7, required: 20 });
+  });
+
+  it('the station is available from the very start, so track can be laid at once', () => {
+    const state = worldAtMilestone('firstTimber');
+    expect(isBuildingUnlocked(state, gameData, 'station')).toBe(true);
   });
 
   it('Set sail: a sea route links the home island with the iron island', () => {
@@ -111,13 +130,13 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'foothold')).toBe(true);
   });
 
-  it('First pour: 20 iron stored on one island, not spread over two', () => {
+  it('First pour: 15 iron stored on one island, not spread over two', () => {
     const state = worldAtMilestone('firstPour');
-    const homeDepot = build(state, 'depot', 5, 5, { iron: 15 });
-    build(state, 'harbour', 25, 5, { iron: 15 });
+    const homeDepot = build(state, 'depot', 5, 5, { iron: 10 });
+    build(state, 'harbour', 25, 5, { iron: 10 });
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 15, required: 20 });
-    homeDepot.storage = { iron: 20 };
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 10, required: 15 });
+    homeDepot.storage = { iron: 15 };
     check(state);
     expect(isCompleted(state, 'firstPour')).toBe(true);
   });
@@ -125,29 +144,23 @@ describe('milestoneSystem', () => {
   it('one milestone completes per tick at most, and progress moves on to the next at once', () => {
     const state = worldAtMilestone('firstTimber');
     state.statistics.resourcesDeliveredToStorehouses = { wood: 50 };
-    state.statistics.cargoUnitsDeliveredByTrain = 5;
-    const cottages = [build(state, 'cottage', 5, 5), build(state, 'cottage', 6, 5), build(state, 'cottage', 7, 5)];
-    feedEveryone(cottages);
     check(state);
     expect(state.progression.completedMilestoneIds).toEqual(['firstTimber']);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 12, required: 12 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 24 });
+    state.statistics.mealsEatenInCottages = 30;
+    state.statistics.cargoUnitsDeliveredByTrain = 25;
     check(state);
-    check(state);
-    expect(state.progression.completedMilestoneIds).toEqual(['firstTimber', 'aRoofAndAMeal', 'ironHorse']);
+    expect(state.progression.completedMilestoneIds).toEqual(['firstTimber', 'aRoofAndAMeal']);
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 20 });
   });
 
   it('shows progress capped at the amount required', () => {
-    const state = worldAtMilestone('firstTimber');
-    state.statistics.resourcesDeliveredToStorehouses = { wood: 20 };
-    feedEveryone([
-      build(state, 'cottage', 5, 5),
-      build(state, 'cottage', 6, 5),
-      build(state, 'cottage', 7, 5),
-      build(state, 'cottage', 8, 5),
-    ]);
+    const state = worldAtMilestone('foothold');
+    requireValue(build(state, 'ironMine', 25, 5).production, 'production').completedCycles = 1;
+    build(state, 'depot', 5, 5, { iron: 25 });
     check(state);
-    // Sixteen fed workers, while "A roof and a meal" asks for twelve.
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 12, required: 12 });
+    // Foothold is reached, and the 25 iron already stored is shown against First pour's 15.
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 15, required: 15 });
   });
 
   it('shows no progress once the whole chain is complete', () => {

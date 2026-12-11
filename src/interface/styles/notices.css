@@ -130,13 +130,28 @@
 
 .first-run-hint--milestone {
   left: var(--edge-left);
-  bottom: calc(var(--edge-bottom) + 6.4em);
+  bottom: calc(var(--edge-bottom) + var(--goal-card-height, 6em) + 0.8em);
 }
 
 .first-run-hint--milestone::after {
   left: 1.6em;
   bottom: -0.5em;
   background: var(--cream);
+}
+
+/* In portrait the goal card is at the top, so the hint sits below it and points up. */
+@media (orientation: portrait) {
+  .first-run-hint--milestone {
+    bottom: auto;
+    top: calc(var(--edge-top) + var(--top-row-height) + var(--goal-card-height, 6em) + 1.4em);
+  }
+
+  .first-run-hint--milestone::after {
+    bottom: auto;
+    top: -0.5em;
+    transform: rotate(225deg);
+    background: var(--cream-light);
+  }
 }
 
 .first-run-hint--storage {

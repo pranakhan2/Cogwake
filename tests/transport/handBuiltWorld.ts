@@ -12,6 +12,7 @@ import { connectStations } from '../../src/simulation/transport/connectStations'
 import { advanceTrains } from '../../src/simulation/transport/trainSystem';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { edgeNeighboursOf, tileAt } from '../../src/simulation/world/tileMap';
+import { emptyStatistics } from '../../src/simulation/statistics';
 
 const terrainBySymbol: Readonly<Record<string, TerrainKind>> = {
   '~': 'ocean',
@@ -55,8 +56,12 @@ export function createHandBuiltWorld(rows: readonly string[]): GameState {
     trackSegments: {},
     trainLines: {},
     seaRoutes: {},
-    progression: { completedMilestoneIds: [], currentMilestoneProgress: null },
-    statistics: { resourcesDeliveredToStorehouses: {}, cargoUnitsDeliveredByTrain: 0 },
+    progression: {
+      completedMilestoneIds: [],
+      currentMilestoneProgress: null,
+      countsWhenMilestoneBegan: emptyStatistics(),
+    },
+    statistics: emptyStatistics(),
   };
 }
 

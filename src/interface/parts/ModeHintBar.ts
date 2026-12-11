@@ -61,7 +61,10 @@ export class ModeHintBar implements LivePart {
           pictureKey: mode.buildingKind,
           picture: () => iconImage(buildingPictureUrl(mode.buildingKind), 'mode-hint-bar__image'),
           title: modeHintText.placing(gameData.buildings[mode.buildingKind].displayName),
-          hint: joinSentences(buildingPlacementHints[mode.buildingKind], this.paymentNote(mode.buildingKind)),
+          hint: joinSentences(
+            buildingPlacementHints[mode.buildingKind](gameData.buildings.depot.catchmentRadiusTiles ?? 0),
+            this.paymentNote(mode.buildingKind),
+          ),
         };
       case 'layingTrack':
         return {

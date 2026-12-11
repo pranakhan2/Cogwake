@@ -5,7 +5,7 @@
 // distances still match the simulation's count of tiles along the path.
 
 import type { TileCoordinate } from '../../simulation';
-import { pathLengthTiles, samplePath, type PathPoint } from './routePath';
+import { RoutePath, type PathPoint } from './routePath';
 
 const sampleStepTiles = 0.25;
 /** Points within this many samples either side are averaged: about a tile and a half. */
@@ -13,16 +13,19 @@ const smoothingReachSamples = 6;
 
 export class SmoothedPath {
   readonly lengthTiles: number;
+  private readonly route: RoutePath;
   private readonly points: PathPoint[];
 
   constructor(tiles: readonly TileCoordinate[]) {
-    this.lengthTiles = pathLengthTiles(tiles);
-    this.points = smoothPoints(samplePath(tiles, sampleStepTiles));
+    this.route = new RoutePath(tiles);
+    this.lengthTiles = this.route.lengthTiles;
+    this.points = smoothPoints(this.route.sample(sampleStepTiles));
   }
 
   pointAt(distanceTiles: number): PathPoint {
     const lastIndex = this.points.length - 1;
-    const position = this.lengthTiles === 0 ? 0 : (Math.min(Math.max(distanceTiles, 0), this.lengthTiles) / this.lengthTiles) * lastIndex;
+    const arcLength = this.route.arcLengthTiles;
+    const position = arcLength === 0 ? 0 : (this.route.arcDistanceAt(distanceTiles) / arcLength) * lastIndex;
     const fromIndex = Math.min(Math.floor(position), Math.max(lastIndex - 1, 0));
     const from = this.points[fromIndex];
     const to = this.points[Math.min(fromIndex + 1, lastIndex)] ?? from;

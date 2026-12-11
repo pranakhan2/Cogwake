@@ -27,7 +27,7 @@ export function createTrackBedHeight(groundHeightAt: (x: number, z: number) => n
 }
 
 /** At a line's end stops the rails run on to the far end of the platform. */
-const terminusRunOnTiles = 0.42;
+export const terminusRunOnTiles = 0.42;
 
 interface DrawnSegment {
   /** Changes when the segment's ends become or stop being the line's end stops. */

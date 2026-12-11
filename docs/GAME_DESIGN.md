@@ -20,8 +20,10 @@ only slows you down.
    routes itself. No signals, no tile-by-tile laying.
 3. **You can see it working.** Every worker, wagon load and ship is visible.
    When something is stuck, the player can see where.
-4. **Readable on a phone.** Landscape, large touch targets, one clear goal on
-   screen at a time.
+4. **Readable on a phone or tablet.** Large touch targets, one clear goal on
+   screen at a time. Phones are landscape-first; tablets work in both
+   orientations (in portrait the goal card sits under the top bar and panels
+   rise from the bottom).
 
 ## 3. Core loop
 
@@ -82,6 +84,11 @@ are the combined contents of that island's depots and harbours.
 - **Food** is a pooled need per cottage: cottages draw food from a depot,
   harbour or station within reach. Fed workers work at full speed; hungry
   workers work at half speed. Nobody starves or leaves.
+- **Pace.** Workers stroll: about 0.4 tiles a second, so passing a building
+  takes a couple of seconds and a full 8-tile walk about 20 seconds. A train
+  is roughly ten times faster, which is why a workplace beyond a short walk
+  is worth a station at each end. Shifts are long (150 s) and rests unhurried
+  (40 s), so a worker spends most of the day at work even with a walk.
 
 ## 8. Transport
 
@@ -108,14 +115,46 @@ are the combined contents of that island's depots and harbours.
 
 ## 9. Progression (vertical slice milestone chain)
 
-1. *First timber* — store 20 wood in the depot.
-2. *A roof and a meal* — house 12 workers and keep them fed.
-3. *Iron horse* — complete a train line carrying cargo.
-4. *Set sail* — build a harbour and open a sea route to the iron island.
-5. *Foothold* — operate an iron mine on the iron island.
-6. *First pour* — store 20 iron. Completes the slice and teases airships.
+The first minutes teach one thing at a time: make something, house and feed
+the people who make it, connect by rail, then expand overseas.
 
-One milestone is shown at a time, with a progress indicator.
+| # | Goal | Asks for | Unlocks |
+|---|---|---|---|
+| 1 | *First timber* | 20 wood delivered to storehouses | Quarry |
+| 2 | *A roof and a meal* | 24 meals eaten in cottages | — |
+| 3 | *The iron horse* | 20 loads delivered by train | Harbour |
+| 4 | *Set sail* | a sea route to the iron island | Iron mine |
+| 5 | *A foothold* | an iron mine on the iron island completes a batch | Smelter |
+| 6 | *The first pour* | 15 iron stored on one island | — (teases airships) |
+
+Depot, cottage, lumber camp, farm **and station** are available from the
+start, so a player whose first camp lands out of the depot's reach can
+always fix it by rail. Counted goals (wood, meals, loads) count only what
+happens while that goal is on screen, so none completes the moment the
+previous one does. A competent player reaches the first pour in about
+16–22 minutes of game time; a player who only follows the goal card in about
+21–25.
+
+One goal is shown at a time on the **goal card**: its title, one line about
+it, a progress bar, what it unlocks, and the foreman's advice for the next
+step. The advice is always something the player can do now or a plain
+statement of what they are waiting for:
+
+- **Next up** — a concrete step ("Build a station near the depot"). A tap
+  flies the camera to the best site and starts placing; for track, a sea route
+  or the ship's load, a tap does it at once.
+- **Hitch** — something blocks progress (a producer nobody collects from, a
+  workplace nobody can reach, a cottage with no food in reach, the stores
+  too thin to build what is needed). A tap goes to the building and starts the
+  fix; with no other way out it offers to demolish for a full refund.
+- **Meanwhile** — waiting on goods already on their way, with the count.
+
+The build menu shows locked buildings with a padlock and the goal that opens
+them, and marks the building the advice suggests as "Next step". A station
+with no line offers "Lay track to …" for the nearest stations straight away,
+and a producer that cannot deliver says how to fix it, with a button that
+does. A scripted player who only obeys the goal card finishes the slice from
+several deliberately wrong starts (tests/guidance).
 
 ## 10. Art direction
 
@@ -170,11 +209,17 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   must have the line or route removed first.
 - **Extending a line:** dragging from the first or last stop of a line to a
   station on no line extends that line; any other drag creates a new line.
-- **Unlocks:** depot, cottage, lumber camp and farm at the start; then
-  quarry, station, harbour, iron mine and smelter, one per milestone.
-  *First timber* counts wood delivered to storehouses, not the starting stock.
-  *A roof and a meal* asks for three cottages, because the two that staff
-  the first lumber camp and farm would already meet a smaller goal.
+- **Unlocks:** depot, cottage, lumber camp, farm and station at the start;
+  then quarry, harbour, iron mine and smelter (see section 9). The station is
+  available at once because the commonest first mistake, a producer out of the
+  depot's reach, is otherwise a dead end.
+- **Counted goals start from zero.** *First timber*, *A roof and a meal* and
+  *The iron horse* count wood delivered, meals eaten and loads hauled since
+  the goal came up, not before. *A roof and a meal* counts meals (one unit
+  of food eaten by a cottage) rather than housed workers, so it always takes
+  a few minutes of a farm feeding cottages, and every extra cottage speeds it
+  up. A save from before this rule counts its current goal from when it is
+  loaded.
 - **A good start is guaranteed.** The home island always has forest and
   fertile soil within the home depot's reach, so the first wood and food
   reach the depot without a railway.
@@ -183,3 +228,18 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   ship's manifest loads there, and trains keep one hold load of each in the
   harbour, drawn from storehouses on the line. Without this, goods in the
   depot could never reach the ship and the iron island could not be settled.
+
+## 14. Voice
+
+Every player-facing word lives in the text catalogue (`src/interface/text`)
+and speaks with one voice: a friendly foreman, or a cheerful company
+dispatch. Warm, a little playful, lightly steampunk ("The saws are
+singing", "Trains are poor swimmers"), with a wink now and then.
+
+- The instruction always comes first and plainly: what to do, or what is
+  wrong. Humour rides along; it never replaces the information.
+- Short sentences. One or two per message; no walls of text.
+- Name the place and the thing ("Build a station near the depot"), with the
+  numbers the rules use (reach in tiles, amounts still needed).
+- Few exclamation marks. Never blame the player; a mistake is a hitch, and
+  demolishing refunds everything.

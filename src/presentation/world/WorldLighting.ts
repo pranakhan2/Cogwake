@@ -1,6 +1,7 @@
 // The sun and the sky light. The sun casts soft shadows from a single shadow
 // map that is refitted every frame to the patch of ground the camera can see,
-// so shadows stay crisp at any zoom without a huge texture.
+// so shadows stay crisp at any zoom without a huge texture, and equally soft
+// at every zoom.
 
 import {
   DirectionalLight,
@@ -27,6 +28,14 @@ const farthestShadowedDistance = 70;
 const shadowMarginTiles = 2.5;
 /** Tall things standing on the ground still need their shadows caught. */
 const tallestShadowCasterHeight = 3;
+/**
+ * How soft shadow edges are, in tiles on the ground. The shadow map covers
+ * more ground the further out the camera is, so the blur is set in texels
+ * each frame to keep this width the same at every zoom.
+ */
+const shadowPenumbraTiles = 0.035;
+const sharpestShadowBlurTexels = 1;
+const softestShadowBlurTexels = 6;
 
 export class WorldLighting {
   readonly sun: DirectionalLight;
@@ -48,7 +57,6 @@ export class WorldLighting {
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
-    this.sun.shadow.radius = 3;
     // Shadows only dim the sunlight part way, so shaded sides keep their colour
     // and the sky fill gives them a cool tint rather than black.
     this.sun.shadow.intensity = atmosphere.shadowStrength;
@@ -87,6 +95,7 @@ export class WorldLighting {
     const halfSize = Math.max(maximum.x - minimum.x, maximum.y - minimum.y) / 2 + shadowMarginTiles;
     const middle = minimum.clone().add(maximum).multiplyScalar(0.5);
     const texelSize = (halfSize * 2) / this.sun.shadow.mapSize.x;
+    this.sun.shadow.radius = Math.min(Math.max(shadowPenumbraTiles / texelSize, sharpestShadowBlurTexels), softestShadowBlurTexels);
     middle.set(Math.round(middle.x / texelSize) * texelSize, Math.round(middle.y / texelSize) * texelSize);
     shadowCamera.left = middle.x - halfSize;
     shadowCamera.right = middle.x + halfSize;

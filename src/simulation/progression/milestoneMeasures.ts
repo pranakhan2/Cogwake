@@ -1,6 +1,7 @@
 // How far the world has come towards each kind of milestone condition, as
 // an amount achieved out of an amount required. Yes-or-no conditions (a sea
-// route exists, a building has produced) measure 0 or 1 out of 1.
+// route exists, a building has produced) measure 0 or 1 out of 1. Counted
+// conditions measure from progression.countsWhenMilestoneBegan.
 
 import type { BuildingKind, GameData, IslandRole, MilestoneCondition, ResourceKind } from '../../game-data';
 import { islandStorageTotals } from '../economy/islandStorage';
@@ -16,21 +17,31 @@ export function measureMilestoneCondition(
 ): MilestoneProgress {
   switch (condition.kind) {
     case 'resourceDeliveredToStorehouses':
-      return {
-        achieved: amountOf(state.statistics.resourcesDeliveredToStorehouses, condition.resource),
-        required: condition.amount,
-      };
+      return { achieved: deliveredSinceMilestoneBegan(state, condition.resource), required: condition.amount };
     case 'resourceStoredOnOneIsland':
       return { achieved: largestIslandStock(state, data, condition.resource), required: condition.amount };
-    case 'workersHousedAndFed':
-      return { achieved: workersInFedCottages(state), required: condition.workerCount };
+    case 'mealsEatenInCottages':
+      return { achieved: mealsSinceMilestoneBegan(state), required: condition.meals };
     case 'cargoDeliveredByTrain':
-      return { achieved: state.statistics.cargoUnitsDeliveredByTrain, required: condition.cargoUnits };
+      return { achieved: cargoCarriedSinceMilestoneBegan(state), required: condition.cargoUnits };
     case 'seaRouteToIsland':
       return yesOrNo(hasSeaRouteFromHomeTo(state, condition.island));
     case 'buildingProducedOnIsland':
       return yesOrNo(hasProducedOnIsland(state, condition.building, condition.island));
   }
+}
+
+function deliveredSinceMilestoneBegan(state: GameState, resource: ResourceKind): number {
+  const deliveredBefore = amountOf(state.progression.countsWhenMilestoneBegan.resourcesDeliveredToStorehouses, resource);
+  return amountOf(state.statistics.resourcesDeliveredToStorehouses, resource) - deliveredBefore;
+}
+
+function cargoCarriedSinceMilestoneBegan(state: GameState): number {
+  return state.statistics.cargoUnitsDeliveredByTrain - state.progression.countsWhenMilestoneBegan.cargoUnitsDeliveredByTrain;
+}
+
+function mealsSinceMilestoneBegan(state: GameState): number {
+  return state.statistics.mealsEatenInCottages - state.progression.countsWhenMilestoneBegan.mealsEatenInCottages;
 }
 
 function yesOrNo(isMet: boolean): MilestoneProgress {
@@ -41,14 +52,6 @@ function largestIslandStock(state: GameState, data: GameData, resource: Resource
   return Math.max(
     0,
     ...Object.keys(state.islands).map((islandId) => amountOf(islandStorageTotals(state, data, islandId), resource)),
-  );
-}
-
-function workersInFedCottages(state: GameState): number {
-  return Object.values(state.buildings).reduce(
-    (total, building) =>
-      building.housing?.residentsAreFed === true ? total + building.housing.residentWorkerIds.length : total,
-    0,
   );
 }
 

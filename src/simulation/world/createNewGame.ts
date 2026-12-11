@@ -5,6 +5,7 @@ import { gameData as defaultGameData, type GameData } from '../../game-data';
 import { storeInBuilding } from '../economy/buildingStorage';
 import { constructBuilding } from '../economy/constructBuilding';
 import type { GameState } from '../GameState';
+import { emptyStatistics } from '../statistics';
 import { generateWorld, islandIdFor } from './generateWorld';
 import { SeededRandom } from './SeededRandom';
 import { allCoordinatesOf, tileAt } from './tileMap';
@@ -24,8 +25,12 @@ export function createNewGame(seed: number, data: GameData = defaultGameData): G
     trackSegments: {},
     trainLines: {},
     seaRoutes: {},
-    progression: { completedMilestoneIds: [], currentMilestoneProgress: null },
-    statistics: { resourcesDeliveredToStorehouses: {}, cargoUnitsDeliveredByTrain: 0 },
+    progression: {
+      completedMilestoneIds: [],
+      currentMilestoneProgress: null,
+      countsWhenMilestoneBegan: emptyStatistics(),
+    },
+    statistics: emptyStatistics(),
   };
   placeHomeDepot(state, data);
   return state;

@@ -32,7 +32,7 @@ export function createFarmModel(): GameModel {
   const farm = new ModelAssembly({ groundShadeHeight: 0.08, seed: 23 });
   addBarn(farm);
   addWindpumpTower(farm);
-  addCropRows(farm, { at: [0.02, 0, 0.24], rowLength: 0.74, depth: 0.36, rowCount: 4, tuftsPerRow: 9, seed: 5 });
+  addCropRows(farm, { at: [0.02, 0, 0.24], rowLength: 0.74, depth: 0.36, rowCount: 4, ripeness: 0.9, seed: 5 });
   addHayBale(farm, [0.12, 0, -0.04], 0.3);
   addHayBale(farm, [0.24, 0, 0.0], -0.2);
   addSack(farm, [-0.38, 0, 0.02], 0.06, 0.3);

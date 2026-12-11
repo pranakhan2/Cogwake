@@ -10,8 +10,12 @@ import { Signal } from './Signal';
 export type InteractionMode =
   /** Taps inspect things; drags pan. */
   | { readonly kind: 'browsing' }
-  /** Valid tiles are highlighted; a tap builds there. */
-  | { readonly kind: 'placingBuilding'; readonly buildingKind: BuildingKind }
+  /**
+   * Valid tiles are highlighted; a tap builds there. When the goal card
+   * started the placing, `suggestedTile` is the site it recommends (the
+   * camera flies there), for the world view to mark.
+   */
+  | { readonly kind: 'placingBuilding'; readonly buildingKind: BuildingKind; readonly suggestedTile?: TileCoordinate }
   /** Started from a station's panel; tapping or dragging to another station lays the line. */
   | { readonly kind: 'layingTrack'; readonly fromStationId: BuildingId }
   /** Started from a harbour's panel; tapping or dragging to another harbour opens the route. */

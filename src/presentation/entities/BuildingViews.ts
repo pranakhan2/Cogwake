@@ -1,13 +1,17 @@
 // One model per building, standing on the ground at its tile and animated
 // while the building is at work: producers while producing, cottages while
 // someone is home, storehouses and stations always (a gentle idle bustle).
+// A building placed during play drops onto its plot with a puff of dust;
+// those already standing when the world loads simply appear.
 
-import { Group } from 'three';
+import { Group, type Object3D } from 'three';
 import type { BuildingKind } from '../../game-data';
 import type { Building, GameState, TileCoordinate, TileMap } from '../../simulation';
 import { edgeNeighboursOf, tileAt } from '../../simulation';
 import { createBuildingModel, type GameModel } from '../models';
 import { yawFacing } from './MotionSmoother';
+import { DustPuffs } from './DustPuffs';
+import { PlacementSettle } from './PlacementSettle';
 import { stationPose } from './stationAlignment';
 import { markSelectable, synchroniseViews, disposeAll, type EntityView } from './viewSynchronisation';
 
@@ -16,14 +20,23 @@ const footprintHalfWidthTiles = 0.4;
 
 interface BuildingView extends EntityView {
   readonly model: GameModel;
+  /** Where the model stands once settled. */
+  restingHeight: number;
+  settle: PlacementSettle | null;
 }
 
 export class BuildingViews {
   readonly object = new Group();
+  /** Dust and other passing effects, kept apart from the models so taps never pick them. */
+  readonly effects = new Group();
   private readonly views = new Map<string, BuildingView>();
+  private readonly dust = new DustPuffs();
+  private hasLoadedWorld = false;
 
   constructor(private readonly groundHeightAt: (x: number, z: number) => number) {
     this.object.name = 'buildings';
+    this.effects.name = 'building effects';
+    this.effects.add(this.dust.mesh);
   }
 
   /** Adds and removes models; also turns stations to any track laid through them since. */
@@ -32,9 +45,10 @@ export class BuildingViews {
     for (const [buildingId, view] of this.views) {
       const building = state.buildings[buildingId];
       if (building !== undefined) {
-        this.placeModel(state, building, view.model);
+        view.restingHeight = this.placeModel(state, building, view.model);
       }
     }
+    this.hasLoadedWorld = true;
   }
 
   animate(state: GameState, deltaSeconds: number): void {
@@ -43,28 +57,44 @@ export class BuildingViews {
       if (building !== undefined) {
         view.model.advanceAnimation(deltaSeconds, isBuildingActive(state, building));
       }
+      if (view.settle !== null) {
+        view.settle.apply(view.model.object, view.restingHeight, deltaSeconds);
+        view.settle = view.settle.isFinished ? null : view.settle;
+      }
     }
+    this.dust.advance(deltaSeconds);
+  }
+
+  /** The model standing for a building, or null if there is none (yet). */
+  modelObjectOf(buildingId: string): Object3D | null {
+    return this.views.get(buildingId)?.object ?? null;
   }
 
   dispose(): void {
     disposeAll(this.views, this.object);
+    this.dust.dispose();
   }
 
   private createView(state: GameState, building: Building): BuildingView {
     const model = createBuildingModel(building.kind);
-    this.placeModel(state, building, model);
+    const restingHeight = this.placeModel(state, building, model);
     model.object.name = `${building.kind} ${building.id}`;
     markSelectable(model.object, { kind: 'building', buildingId: building.id });
-    return { object: model.object, model, dispose: () => model.dispose() };
+    const { x, z } = model.object.position;
+    const settle = this.hasLoadedWorld ? new PlacementSettle(() => this.dust.burstAt(x, restingHeight, z)) : null;
+    return { object: model.object, model, restingHeight, settle, dispose: () => model.dispose() };
   }
 
-  private placeModel(state: GameState, building: Building, model: GameModel): void {
+  /** Stands the model on its tile, turned the right way; returns the height it stands at. */
+  private placeModel(state: GameState, building: Building, model: GameModel): number {
     const { column, row } = building.tile;
     const pose = building.kind === 'station'
       ? stationPose(state, building.tile)
       : { yaw: buildingFacingYaw(state.map, building.kind, building.tile), offsetX: 0, offsetZ: 0 };
-    model.object.position.set(column + pose.offsetX, this.lowestGroundUnderFootprint(column, row), row + pose.offsetZ);
+    const height = this.lowestGroundUnderFootprint(column, row);
+    model.object.position.set(column + pose.offsetX, height, row + pose.offsetZ);
     model.object.rotation.y = pose.yaw;
+    return height;
   }
 
   /** Buildings settle into a slope rather than float above its low side. */

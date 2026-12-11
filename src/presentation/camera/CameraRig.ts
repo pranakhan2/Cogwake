@@ -9,8 +9,13 @@ import { MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from
 const fieldOfViewDegrees = 38;
 export const closestDistanceTiles = 4.5;
 export const farthestDistanceTiles = 55;
-/** Close enough that buildings, trains and workers read clearly on a phone. */
-export const startingDistanceTiles = 13;
+/** Close enough that buildings, trains and workers read clearly; closer still on a phone's small screen. */
+export const startingDistanceTiles = 10;
+const startingDistanceOnSmallScreensTiles = 8.5;
+/** Screens whose shorter side is below this many CSS pixels are phones held sideways. */
+const smallScreenShortSidePixels = 520;
+/** The first view looks across the land a little from the south-east, a three-quarter view that shows buildings' fronts and sides. */
+const startingYawRadians = 0.38;
 /** Tilt below the horizon when zoomed fully in and fully out. */
 const closeUpPitchDegrees = 30;
 const farAwayPitchDegrees = 56;
@@ -56,6 +61,14 @@ export class CameraRig {
     this.target.set(x, z);
     this.flyToGoal = null;
     this.clampTarget();
+  }
+
+  /** Frames the opening view on a point: from the three-quarter angle, at a distance suited to the screen size. */
+  frameStartingView(x: number, z: number, screenShortSidePixels: number): void {
+    this.lookAt(x, z);
+    this.yawRadians = startingYawRadians;
+    this.distance = screenShortSidePixels < smallScreenShortSidePixels ? startingDistanceOnSmallScreensTiles : startingDistanceTiles;
+    this.goalDistance = this.distance;
   }
 
   /** Glides the view to centre on a point, zooming to `distance` if given. */

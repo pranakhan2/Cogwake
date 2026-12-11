@@ -6,6 +6,8 @@
 import type { GameSession } from '../session';
 import { listenForCommandOutcomes } from './commandFeedback';
 import { element } from './dom/elements';
+import { publishHeight } from './dom/publishHeight';
+import { GoalGuide, type CameraFocus } from './GoalGuide';
 import { InspectionPanel } from './inspection/InspectionPanel';
 import type { InterfaceContext, LivePart } from './InterfaceContext';
 import { BuildMenu } from './parts/BuildMenu';
@@ -25,6 +27,8 @@ const refreshIntervalMilliseconds = 200;
 export interface InterfaceOptions {
   /** Starts a fresh world after the player confirms "New game". */
   readonly startNewGame: () => void;
+  /** Glides the camera to a tile, so a tap on the goal card shows the place it means. */
+  readonly focusCameraOn?: CameraFocus;
 }
 
 export class GameInterface {
@@ -44,7 +48,8 @@ export class GameInterface {
   ) {
     const modals = new ModalLayer();
     const toasts = new ToastShelf();
-    this.context = { session, modals, toasts };
+    const guide = new GoalGuide(session, modals, options.focusCameraOn ?? (() => undefined));
+    this.context = { session, modals, toasts, guide };
     this.gameMenu = new GameMenu(this.context, options.startNewGame);
 
     const storageBar = new StorageBar(this.context);
@@ -73,6 +78,8 @@ export class GameInterface {
       modals.element,
     );
 
+    publishHeight(milestoneBanner.element, this.element, '--goal-card-height');
+    publishHeight(this.buildMenu.tray, this.element, '--build-tray-height');
     listenForCommandOutcomes(this.context);
     this.refreshOnSessionEvents();
     window.addEventListener('keydown', (event) => this.handleEscape(event));

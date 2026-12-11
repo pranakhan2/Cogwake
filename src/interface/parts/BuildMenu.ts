@@ -1,11 +1,13 @@
 // The build menu: a tray along the bottom of the screen with a card for each
-// unlocked building (picture, name, purpose, cost). Cards the viewed island
-// cannot afford are greyed and say what is missing. Choosing a card puts the
-// map into placing mode; the mode hint bar then offers the way back out.
+// building (picture, name, purpose, cost). Cards the viewed island cannot
+// afford are greyed and say what is missing; locked ones show a padlock and
+// the goal that opens them; the one the goal card suggests is marked "Next
+// step". Choosing a card puts the map into placing mode; the mode hint bar
+// then offers the way back out.
 
 import type { BuildingKind } from '../../game-data';
 import { Signal } from '../../session';
-import { currentMilestone, storehousesOnIsland, unlockedBuildingKinds } from '../../simulation';
+import { storehousesOnIsland, unlockedBuildingKinds, type IslandId } from '../../simulation';
 import { buildingPictureUrl, resourceIconUrl } from '../art';
 import { button, element, iconImage, replaceChildrenIfChanged, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
@@ -14,12 +16,15 @@ import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import { describeAmounts, missingForConstruction, type MissingResource } from '../queries/affordability';
 import { islandName, viewedIslandId } from '../queries/islandOverview';
-import { buildingPurposes, buildMenuText, placementText, recommendedBuilding } from '../text';
+import { goalUnlocking, lockedNoteFor } from '../queries/unlocks';
+import { buildingPurposes, buildMenuText, placementText } from '../text';
 
 interface BuildCardState {
   readonly kind: BuildingKind;
   readonly missing: readonly MissingResource[];
-  readonly isRecommended: boolean;
+  readonly isNextStep: boolean;
+  /** Which goal opens the building, in the player's words; null once it is unlocked. */
+  readonly lockedNote: string | null;
 }
 
 export class BuildMenu implements LivePart {
@@ -27,9 +32,8 @@ export class BuildMenu implements LivePart {
   readonly openButton: HTMLButtonElement;
   /** Emitted when the tray opens or closes. */
   readonly openChanged = new Signal();
-  private readonly tray = element('section', 'panel build-tray');
+  readonly tray = element('section', 'panel build-tray');
   private readonly cards: KeyedList<BuildCardState>;
-  private readonly lockedNote = element('div', 'build-card build-card--locked');
   /** On an island with no storehouse yet: build a harbour first and ship everything in. */
   private readonly islandNote = element('div', 'build-card build-card--note');
   private trayOpen = false;
@@ -48,7 +52,7 @@ export class BuildMenu implements LivePart {
     this.cards = new KeyedList(cardRow, (card) => card.kind, (card) => this.createCard(card.kind));
     const closeButton = button('round-button close-button build-tray__close', glyph('close'), () => this.close());
     closeButton.setAttribute('aria-label', buildMenuText.close);
-    this.tray.append(closeButton, element('div', 'build-tray__scroller', this.islandNote, cardRow, this.lockedNote));
+    this.tray.append(closeButton, element('div', 'build-tray__scroller', this.islandNote, cardRow));
     this.tray.hidden = true;
     this.element.append(this.tray, this.openButton);
 
@@ -81,6 +85,8 @@ export class BuildMenu implements LivePart {
     this.trayOpen = true;
     this.refresh();
     this.openChanged.emit();
+    // The suggested card may sit off to the side on a narrow screen: bring it into view.
+    this.tray.querySelector('.build-card.is-recommended')?.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
 
   close(): void {
@@ -110,21 +116,30 @@ export class BuildMenu implements LivePart {
     const islandId = viewedIslandId(session);
     const unlocked = new Set(unlockedBuildingKinds(state, gameData));
     const hasStores = storehousesOnIsland(state, gameData, islandId).length > 0;
-    const isFirstMilestone = currentMilestone(state, gameData)?.id === gameData.milestones[0]?.id;
+    const nextStepKind = this.nextStepKindOn(islandId);
+    // Unlocked buildings first, then the locked ones in the order their goals come.
+    const kinds = [
+      ...gameData.buildingKinds.filter((kind) => unlocked.has(kind)),
+      ...gameData.buildingKinds
+        .filter((kind) => !unlocked.has(kind))
+        .sort((first, second) => goalUnlocking(gameData, first) - goalUnlocking(gameData, second)),
+    ];
     this.cards.update(
-      gameData.buildingKinds
-        .filter((kind) => unlocked.has(kind))
-        .map((kind) => ({
-          kind,
-          missing: missingForConstruction(state, gameData, kind, islandId),
-          isRecommended: isFirstMilestone && hasStores && kind === recommendedBuilding,
-        })),
+      kinds.map((kind) => ({
+        kind,
+        missing: unlocked.has(kind) ? missingForConstruction(state, gameData, kind, islandId) : [],
+        isNextStep: hasStores && kind === nextStepKind,
+        lockedNote: unlocked.has(kind) ? null : lockedNoteFor(gameData, kind),
+      })),
     );
     setVisible(this.islandNote, !hasStores);
     setTextIfChanged(this.islandNote, hasStores ? '' : placementText.noStoresYet(islandName(state, islandId)));
-    const lockedCount = gameData.buildingKinds.length - unlocked.size;
-    setVisible(this.lockedNote, lockedCount > 0);
-    setTextIfChanged(this.lockedNote, buildMenuText.lockedCount(lockedCount));
+  }
+
+  /** The building the goal card suggests building on this island, if any. */
+  private nextStepKindOn(islandId: IslandId): BuildingKind | null {
+    const action = this.context.guide.advice.action;
+    return action !== null && action.kind === 'build' && action.islandId === islandId ? action.buildingKind : null;
   }
 
   private createCard(kind: BuildingKind): KeyedRow<BuildCardState> {
@@ -132,11 +147,13 @@ export class BuildMenu implements LivePart {
     const definition = data.buildings[kind];
     const costRow = element('span', 'build-card__cost');
     const missingNote = element('span', 'build-card__missing');
-    const recommendation = element('span', 'build-card__ribbon', buildMenuText.startHere);
+    const recommendation = element('span', 'build-card__ribbon', buildMenuText.nextStep);
+    const lockBadge = element('span', 'build-card__lock', glyph('lock'));
     const card = button(
       'build-card',
       [
         recommendation,
+        lockBadge,
         element(
           'span',
           'build-card__header',
@@ -152,13 +169,17 @@ export class BuildMenu implements LivePart {
     return {
       element: card,
       update: (cardState) => {
+        const isLocked = cardState.lockedNote !== null;
         const isAffordable = cardState.missing.length === 0;
+        card.classList.toggle('is-locked', isLocked);
         card.classList.toggle('is-unaffordable', !isAffordable);
-        setAttributeIfChanged(card, 'aria-disabled', String(!isAffordable));
-        setVisible(recommendation, cardState.isRecommended);
-        card.classList.toggle('is-recommended', cardState.isRecommended);
-        setVisible(missingNote, !isAffordable);
-        setTextIfChanged(missingNote, isAffordable ? '' : buildMenuText.missing(describeAmounts(cardState.missing, data)));
+        setAttributeIfChanged(card, 'aria-disabled', String(isLocked || !isAffordable));
+        setVisible(recommendation, cardState.isNextStep);
+        setVisible(lockBadge, isLocked);
+        card.classList.toggle('is-recommended', cardState.isNextStep);
+        const note = cardState.lockedNote ?? (isAffordable ? '' : buildMenuText.missing(describeAmounts(cardState.missing, data)));
+        setVisible(missingNote, note !== '');
+        setTextIfChanged(missingNote, note);
         this.fillCost(costRow, kind, cardState.missing);
       },
     };
@@ -186,6 +207,13 @@ export class BuildMenu implements LivePart {
 
   private choose(kind: BuildingKind): void {
     const session = this.context.session;
+    const lockedNote = unlockedBuildingKinds(session.state, session.gameData).includes(kind)
+      ? null
+      : lockedNoteFor(session.gameData, kind);
+    if (lockedNote !== null) {
+      this.context.toasts.show(lockedNote, 'refusal');
+      return;
+    }
     const missing = missingForConstruction(session.state, session.gameData, kind, viewedIslandId(session));
     if (missing.length > 0) {
       this.context.toasts.show(buildMenuText.missing(describeAmounts(missing, session.gameData)), 'refusal');

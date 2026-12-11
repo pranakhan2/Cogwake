@@ -1,65 +1,40 @@
-// Where scenery stands: trees in forests (and the odd lone tree on grass),
-// rocks on rock, outcrops on ore deposits and crops on fertile soil. Each
-// tile's items are drawn from the game seed and the tile's position, so the
-// same world always grows the same trees, scattered naturally but evenly.
+// Where scenery stands. Each tile's plantings (see terrainPlanting) are
+// placed from the game seed and the tile's position, so the same world
+// always grows the same trees. Items share a tile out between its four
+// quarters and jitter within them, which spreads them evenly without looking
+// planted; crop fields fill their tile; reeds look for the water's edge.
+// Nothing is left standing in the sea, and each item gets a slight tint of
+// its own so a wood or a patchwork of fields is never one flat colour.
 
-import type { TerrainKind } from '../../../game-data';
 import type { TileMap } from '../../../simulation';
-import { cropPatchSize, rockVariants, type RockVariant, type TreeVariant } from '../../models';
 import { hashToFraction } from '../seededNoise';
+import type { SceneryItem, SceneryKind, SceneryTint } from './sceneryKinds';
+import { plantingsFor, type Planting } from './terrainPlanting';
 
-export type SceneryKind =
-  | { readonly category: 'tree'; readonly variant: TreeVariant }
-  | { readonly category: 'rock'; readonly variant: RockVariant }
-  | { readonly category: 'oreOutcrop' }
-  | { readonly category: 'crops' };
-
-export interface SceneryItem {
-  /** Names the instanced model this item uses, e.g. "tree:birch". */
-  readonly modelKey: string;
-  readonly kind: SceneryKind;
-  /** Index of the tile the item stands on, row-major; used to clear it when the tile is built on. */
-  readonly tileIndex: number;
-  readonly x: number;
-  readonly z: number;
-  readonly scale: number;
-  readonly turnRadians: number;
-  /** In [0, 1): lower tiers leave out the items with the highest values. */
-  readonly thinningRank: number;
-}
-
-/** Forest leans to conifers with broadleaves mixed in; weights sum to 1. */
-const forestTreeMix: readonly (readonly [TreeVariant, number])[] = [
-  ['tallConifer', 0.32],
-  ['youngConifer', 0.2],
-  ['roundBroadleaf', 0.24],
-  ['tallBroadleaf', 0.14],
-  ['birch', 0.1],
-];
-const loneTreeMix: readonly (readonly [TreeVariant, number])[] = [
-  ['roundBroadleaf', 0.5],
-  ['birch', 0.3],
-  ['tallBroadleaf', 0.2],
-];
-const loneTreeChanceOnGrass = 0.07;
 /** Items keep this far inside their tile so trees do not crowd buildings on neighbouring tiles. */
 const tileInsetTiles = 0.12;
+const quarterOffsetTiles = 0.22;
+/** Land lower than this is beach awash with the sea, or the sea itself. */
+const lowestDryGround = 0.015;
+/** Reeds stand where the ground is between these heights: just in and just out of the water. */
+const reedGround = { lowest: -0.05, highest: 0.03 } as const;
+const waterlineSearchAttempts = 6;
 
-export function scatterScenery(map: TileMap, seed: number): SceneryItem[] {
+export function scatterScenery(map: TileMap, seed: number, groundHeightAt: (x: number, z: number) => number): SceneryItem[] {
   const items: SceneryItem[] = [];
   map.tiles.forEach((tile, tileIndex) => {
     const column = tileIndex % map.widthTiles;
     const row = Math.floor(tileIndex / map.widthTiles);
     const random = tileRandom(seed, column, row);
-    for (const [slot, kind] of itemsForTerrain(tile.terrain, random).entries()) {
-      items.push(placeItem(kind, tileIndex, column, row, slot, random));
-    }
+    const plantings = plantingsFor({ terrain: tile.terrain, column, row, seed, random });
+    plantings.forEach((planting, slot) => {
+      const spot = findSpot(planting, column, row, slot, random, groundHeightAt);
+      if (spot !== null) {
+        items.push({ kind: planting.kind, tileIndex, ...spot, ...sizeAndTurn(planting.kind, column, row, random), tint: tintFor(planting.kind, random), thinningRank: random() });
+      }
+    });
   });
   return items;
-}
-
-export function modelKeyOf(kind: SceneryKind): string {
-  return kind.category === 'tree' || kind.category === 'rock' ? `${kind.category}:${kind.variant}` : kind.category;
 }
 
 /** A stream of repeatable fractions for one tile. */
@@ -71,69 +46,58 @@ function tileRandom(seed: number, column: number, row: number): () => number {
   };
 }
 
-function itemsForTerrain(terrain: TerrainKind, random: () => number): SceneryKind[] {
-  switch (terrain) {
-    case 'forest':
-      return repeat(3 + Math.floor(random() * 3), () => ({ category: 'tree', variant: pickWeighted(forestTreeMix, random()) }));
-    case 'grass':
-      return random() < loneTreeChanceOnGrass ? [{ category: 'tree', variant: pickWeighted(loneTreeMix, random()) }] : [];
-    case 'rock':
-      return repeat(2 + Math.floor(random() * 2), () => ({ category: 'rock', variant: pickRock(random()) }));
-    case 'ironOreDeposit':
-      return [{ category: 'oreOutcrop' }, ...(random() < 0.5 ? [{ category: 'rock', variant: pickRock(random()) } as const] : [])];
-    case 'fertileSoil':
-      // Four crop patches fill a tile, one in each quarter.
-      return repeat(4, () => ({ category: 'crops' }));
-    case 'shore':
-    case 'ocean':
-      return [];
-  }
-}
-
-/**
- * Items share the tile out between the four quarters of a tile, then jitter
- * within their quarter, which spreads them evenly without looking planted.
- * Crop patches fill their quarter exactly and all four rows of a field run
- * the same way, as a ploughed field would.
- */
-function placeItem(kind: SceneryKind, tileIndex: number, column: number, row: number, slot: number, random: () => number): SceneryItem {
-  const isCrops = kind.category === 'crops';
-  const quarter = isCrops ? slot : (slot + Math.floor(random() * 4)) % 4;
-  const quarterOffset = isCrops ? cropPatchSize / 2 + 0.01 : 0.22;
-  const jitterRange = isCrops ? 0.01 : 0.5 - quarterOffset - tileInsetTiles;
-  const quarterTurn = Math.PI / 2;
-  const fieldTurn = ((column * 7 + row * 3) % 2) * quarterTurn;
-  return {
-    modelKey: modelKeyOf(kind),
-    kind,
-    tileIndex,
-    x: column + (quarter % 2 === 0 ? -quarterOffset : quarterOffset) + (random() * 2 - 1) * jitterRange,
-    z: row + (quarter < 2 ? -quarterOffset : quarterOffset) + (random() * 2 - 1) * jitterRange,
-    scale: isCrops ? 0.95 + random() * 0.08 : 0.75 + random() * 0.5,
-    turnRadians: isCrops ? fieldTurn : random() * Math.PI * 2,
-    thinningRank: random(),
-  };
-}
-
-function pickWeighted<Choice>(choices: readonly (readonly [Choice, number])[], fraction: number): Choice {
-  let remaining = fraction;
-  for (const [choice, weight] of choices) {
-    remaining -= weight;
-    if (remaining < 0) {
-      return choice;
+function findSpot(
+  planting: Planting,
+  column: number,
+  row: number,
+  slot: number,
+  random: () => number,
+  groundHeightAt: (x: number, z: number) => number,
+): { x: number; z: number } | null {
+  switch (planting.spot) {
+    case 'wholeTile':
+      return { x: column, z: row };
+    case 'waterline':
+      for (let attempt = 0; attempt < waterlineSearchAttempts; attempt += 1) {
+        const x = column + (random() - 0.5);
+        const z = row + (random() - 0.5);
+        const height = groundHeightAt(x, z);
+        if (height > reedGround.lowest && height < reedGround.highest) {
+          return { x, z };
+        }
+      }
+      return null;
+    case 'anywhere': {
+      const quarter = (slot + Math.floor(random() * 4)) % 4;
+      const jitterRange = 0.5 - quarterOffsetTiles - tileInsetTiles;
+      const x = column + (quarter % 2 === 0 ? -quarterOffsetTiles : quarterOffsetTiles) + (random() * 2 - 1) * jitterRange;
+      const z = row + (quarter < 2 ? -quarterOffsetTiles : quarterOffsetTiles) + (random() * 2 - 1) * jitterRange;
+      return groundHeightAt(x, z) < lowestDryGround ? null : { x, z };
     }
   }
-  const [lastChoice] = choices[choices.length - 1] ?? [];
-  if (lastChoice === undefined) {
-    throw new Error('pickWeighted needs at least one choice');
+}
+
+/** Crop fields lie square to the map, with neighbouring fields' rows crossing; everything else turns freely. */
+function sizeAndTurn(kind: SceneryKind, column: number, row: number, random: () => number): { scale: number; turnRadians: number } {
+  if (kind.category === 'crops') {
+    const quarterTurn = Math.PI / 2;
+    return { scale: 1, turnRadians: ((column * 7 + row * 3) % 2) * quarterTurn };
   }
-  return lastChoice;
+  const smallest = kind.category === 'tree' ? 0.8 : 0.75;
+  return { scale: smallest + random() * 0.45, turnRadians: random() * Math.PI * 2 };
 }
 
-function pickRock(fraction: number): RockVariant {
-  return rockVariants[Math.floor(fraction * rockVariants.length)] ?? 'boulder';
-}
-
-function repeat<Item>(count: number, make: () => Item): Item[] {
-  return Array.from({ length: count }, make);
+/** Trees and plants vary in brightness and warmth, fields in ripeness, stones a little in shade. */
+function tintFor(kind: SceneryKind, random: () => number): SceneryTint {
+  const brightness = 0.9 + random() * 0.18;
+  const warmth = random();
+  switch (kind.category) {
+    case 'tree':
+    case 'plant':
+      return [brightness * (0.96 + 0.1 * warmth), brightness, brightness * (0.98 - 0.08 * warmth)];
+    case 'crops':
+      return [brightness * (0.97 + 0.06 * warmth), brightness * (0.99 - 0.03 * warmth), brightness * 0.96];
+    default:
+      return [brightness, brightness, brightness];
+  }
 }

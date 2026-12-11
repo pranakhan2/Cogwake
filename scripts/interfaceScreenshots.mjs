@@ -1,5 +1,5 @@
-// Takes a screenshot of every interface panel and state at a landscape phone
-// size and a desktop size, into docs/screenshots/interface/. Uses the
+// Takes a screenshot of every interface panel and state at phone, tablet and
+// desktop sizes, in landscape and portrait, into docs/screenshots/interface/. Uses the
 // development preview worlds and `window.cogwakeDevelopment` to reach each
 // state. Run with `npm run screenshots`; fails if the page logs an error.
 
@@ -10,6 +10,9 @@ const outputFolder = new URL('../docs/screenshots/interface/', import.meta.url);
 
 const viewports = [
   { name: 'phone', width: 844, height: 390, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
+  { name: 'phone-portrait', width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
+  { name: 'tablet-landscape', width: 1366, height: 1024, deviceScaleFactor: 1, hasTouch: true, isMobile: true },
+  { name: 'tablet-portrait', width: 1024, height: 1366, deviceScaleFactor: 1, hasTouch: true, isMobile: true },
   { name: 'desktop', width: 1440, height: 900, deviceScaleFactor: 1, hasTouch: false, isMobile: false },
 ];
 
@@ -27,6 +30,30 @@ const scenes = [
     act: (dev) => {
       dev.lookAtIsland('iron');
       dev.openBuildMenu();
+    },
+  },
+  // These change the fresh world, so they come after the other fresh-world scenes.
+  { name: 'goal-card-tapped', world: 'fresh', act: () => document.querySelector('[data-testid="goal-advice"]').click() },
+  {
+    name: 'goal-card-hitch',
+    world: 'fresh',
+    act: (dev) => {
+      // The owner's first move: a lumber camp out of the depot's reach.
+      const { state } = dev.session;
+      const depot = Object.values(state.buildings).find((building) => building.kind === 'depot');
+      const distance = (tile) => Math.max(Math.abs(tile.column - depot.tile.column), Math.abs(tile.row - depot.tile.row));
+      let placed = false;
+      for (let row = 0; row < state.map.heightTiles && !placed; row += 1) {
+        for (let column = 0; column < state.map.widthTiles && !placed; column += 1) {
+          const tile = { column, row };
+          if (distance(tile) >= 6 && distance(tile) <= 8) {
+            placed = dev.session.submit({ kind: 'placeBuilding', buildingKind: 'lumberCamp', tile }).succeeded;
+          }
+        }
+      }
+      // Trying spots one by one raises refusal toasts; clear them before looking.
+      dev.closeEverything();
+      dev.inspectBuilding('lumberCamp');
     },
   },
   { name: 'overview', world: 'established', act: () => undefined },

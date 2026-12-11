@@ -7,7 +7,9 @@
 
 import type { GameData } from '../../game-data';
 import type { Building, BuildingId, GameState } from '../../simulation';
-import { namingText } from '../text';
+import { joinAsSentence, namingText } from '../text';
+
+export { joinAsSentence };
 
 export function buildingName(state: GameState, data: GameData, buildingId: BuildingId): string {
   const building = state.buildings[buildingId];
@@ -38,12 +40,4 @@ function plateNumberOf(building: Building): string {
 /** "Station No. 3 and Depot", for lists of buildings in a sentence. */
 export function listOfBuildingNames(state: GameState, data: GameData, buildings: readonly Building[]): string {
   return joinAsSentence(buildings.map((building) => buildingName(state, data, building.id)));
-}
-
-/** "a", "a and b", "a, b and c". */
-export function joinAsSentence(parts: readonly string[]): string {
-  if (parts.length <= 1) {
-    return parts.join('');
-  }
-  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }

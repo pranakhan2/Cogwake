@@ -12,80 +12,79 @@ export function workSpeedWords(speedFactor: number): string {
 
 export const staffingText = {
   workersAway:
-    'Its workers are resting or on their way. That is normal: workers rest between shifts and walk to and fro.',
+    'Its workers are resting or on their way. Perfectly normal: even the hardiest hands need a breather.',
   everyoneEmployed: (islandName: string) =>
-    `Every worker on ${islandName} already has a job. A new cottage nearby would fill the empty posts.`,
+    `Every worker on ${islandName} is already busy. A new cottage nearby would fill these posts.`,
   nobodyLivesHere: (islandName: string) =>
-    `Nobody lives on ${islandName} yet. Build a cottage nearby, and make sure it gets food.`,
+    `Nobody lives on ${islandName} yet. Build a cottage nearby, with food in reach.`,
   nobodyCanReach: (walkingRangeTiles: number) =>
-    `Nobody can reach this yet. Workers walk at most ${walkingRangeTiles} tiles and ride at most one train line. Build a cottage nearby, or stations near both a cottage and here, joined by a line.`,
+    `Nobody can get here. Workers walk up to ${walkingRangeTiles} tiles, or ride one train line. Build a cottage close by, or link a cottage and this place by rail.`,
   pipsLegend: (present: number, away: number, vacant: number) =>
     [`${present} working`, away > 0 ? `${away} resting or travelling` : '', vacant > 0 ? `${vacant} empty` : '']
       .filter((part) => part !== '')
       .join(' · '),
   workerNoReachableJob: (walkingRangeTiles: number) =>
-    `No workplace with a free post is within reach. Workers walk at most ${walkingRangeTiles} tiles, ride at most one train line and never leave their island.`,
-  workerNoFreePosts: 'Every job on this island is taken. Build another workplace within walking distance.',
+    `No job with a free post is in reach. Workers walk up to ${walkingRangeTiles} tiles, ride one train line, and never cross the sea.`,
+  workerNoFreePosts: 'Every job on this island is taken. Build another workplace a short walk away.',
 } as const;
 
 export const collectionText = {
   nothingCollects: (radiusTiles: number) =>
-    `Nothing collects from here. Goods wait until a depot or harbour is within ${radiusTiles} tiles, or a station that a train calls at.`,
-  storeFullNothingCollects: 'Its store is full because nothing collects from here.',
+    `Nothing collects from here. Goods need a depot or harbour within ${radiusTiles} tiles, or a station with a train calling. A station is usually quickest.`,
+  storeFullNothingCollects: 'Its store is full to the rafters because nothing collects from here.',
   storehouseFull: (resourceName: string, storehouseNames: string) =>
-    `Stopped: ${storehouseNames} cannot take any more ${resourceName}. Spend some ${resourceName}, or build another storehouse in reach.`,
-  waitingForTrain: 'Its store is full. The goods wait for the next train to collect them.',
-  stationWithoutLine: 'No train line calls here, so this station collects nothing yet. Lay track from here to another station.',
+    `Stopped: ${storehouseNames} has no room for more ${resourceName}. Spend some, or build another storehouse in reach.`,
+  waitingForTrain: 'Its store is full. The goods are waiting for the next train.',
+  stationWithoutLine: 'No train calls here yet, so it collects nothing. Lay track to another station to get things moving.',
   stationCollects: (radiusTiles: number, servedCount: number) =>
     `Collects from and supplies ${servedCount === 1 ? '1 building' : `${servedCount} buildings`} within ${radiusTiles} tiles.`,
   platformHeldOnPurpose: (resources: string) =>
-    `The ${resources} here is kept on purpose for buildings nearby that use it. It is not stuck.`,
-  platformAwaitingTrain: 'Other goods here wait for the next train.',
+    `The ${resources} here is kept on purpose for buildings nearby that use it. Nothing is stuck.`,
+  platformAwaitingTrain: 'Other goods here are waiting for the next train.',
 } as const;
 
 export const foodText = {
-  fed: 'Fed: residents work at full speed.',
-  hungry: (speedWords: string) => `Hungry: residents work at ${speedWords} until food arrives.`,
+  fed: 'Fed and happy: residents work at full speed.',
+  hungry: (speedWords: string) => `Hungry: residents work at ${speedWords} until food turns up.`,
   sources: (names: string) => `Fetches food from ${names}.`,
-  sourcesEmpty: (names: string) => `No food at ${names} right now. It fills up as farm food is collected or brought by train.`,
+  sourcesEmpty: (names: string) => `The larder at ${names} is empty for now. It refills as farm food comes in.`,
   noSourceInReach: (walkingRangeTiles: number) =>
-    `No depot, harbour or station is within ${walkingRangeTiles} tiles’ walk, so no food can reach this cottage.`,
-  countsTowardMilestone: (milestoneTitle: string) => `Counts toward “${milestoneTitle}” only while it has food.`,
+    `No store is within ${walkingRangeTiles} tiles’ walk, so no food reaches this cottage. Rebuild it nearer one: demolishing refunds it all.`,
+  countsTowardMilestone: (milestoneTitle: string) => `Every meal eaten here counts toward “${milestoneTitle}”.`,
 } as const;
 
 export const harbourText = {
   loadsOnlyFromHere: 'Ships load only what is stored in this harbour itself.',
   shipsLoadHere: (resources: string) => `Ships leaving here load ${resources}.`,
   leavesEmpty: (destinationName: string) =>
-    `The ship to ${destinationName} leaves empty. Open the sea route and choose its cargo.`,
+    `The ship to ${destinationName} leaves with an empty hold. Open the sea route and choose its cargo.`,
   trainsSupply: (stationNames: string) => `Trains fill this harbour with those goods at ${stationNames}.`,
   noTrainSupply:
-    'No train brings goods here yet. Build a station near this harbour and join it by line to a station beside a depot.',
+    'No train brings goods here yet. Build a station by this harbour and lay track to one by the depot.',
   manifestHelp:
-    'Tap a good to load it where the ship sets off. It loads only what is in that harbour; chosen goods share the hold equally.',
-  sailsEmpty: (fromName: string) => `Nothing chosen: the ship leaves ${fromName} empty.`,
-  chooseCargoNow: 'Choose what the ship carries, or it sails empty.',
+    'Tap a good to load it. The ship takes only what is in the harbour it leaves from; chosen goods share the hold.',
+  sailsEmpty: (fromName: string) => `Nothing chosen: the ship leaves ${fromName} with an empty hold.`,
+  chooseCargoNow: 'Choose what the ship carries, or it sails with an empty hold.',
 } as const;
 
 export const placementText = {
   harbourPayment: (islandName: string) =>
-    `Paid from ${islandName}’s stores. A harbour may be paid from any island, so it can open up a new one.`,
+    `Paid from ${islandName}’s stores. Any island can pay for a harbour, which is how new islands get started.`,
   harbourPaymentUnknown: 'A harbour may be paid for from any island’s stores, its own first.',
   remoteIsland: (islandName: string) =>
-    `Built from ${islandName}’s own stores. Everything there, food included, must come in by ship.`,
+    `Paid from ${islandName}’s own stores. Everything there, food included, arrives by ship.`,
   noStoresYet: (islandName: string) =>
-    `Nothing is stored on ${islandName} yet. Build a harbour here first, paid from another island; then ship in everything else, food included.`,
+    `Nothing is stored on ${islandName} yet. Build a harbour first (home pays for it), then ship in the rest, food included.`,
 } as const;
 
 export const railwayText = {
-  shortLineIsFine: 'A short line is fine to start: it counts once a train has carried cargo.',
-  milestoneWaitsForCargo: (milestoneTitle: string) =>
-    `“${milestoneTitle}” is reached once this train delivers its first cargo.`,
+  shortLineIsFine: 'A short line is a fine start: every load it carries counts.',
+  milestoneWaitsForCargo: (milestoneTitle: string) => `Every load this train delivers counts toward “${milestoneTitle}”.`,
 } as const;
 
 export const storageBarText = {
   fullBadge: 'full',
-  full: (resourceName: string) => `${resourceName}: storehouses full. Producers of it stop until some is spent.`,
+  full: (resourceName: string) => `${resourceName}: the stores are full. Its makers down tools until some is spent.`,
 } as const;
 
 export const namingText = {

@@ -6,8 +6,12 @@ import type { Object3D } from 'three';
 import { buildingKinds } from '../../../game-data/buildings';
 import {
   createBuildingModel,
-  createCropPatchScenery,
-  cropPatchSize,
+  createCropFieldScenery,
+  createPlantScenery,
+  createShoreScenery,
+  cropVariants,
+  plantVariants,
+  shoreVariants,
   createIronOreOutcropScenery,
   createLocomotiveModel,
   createRockScenery,
@@ -39,28 +43,10 @@ export const showcaseEntries: readonly ShowcaseEntry[] = [
   ...treeVariants.map((variant): ShowcaseEntry => ({ name: variant, row: 'scenery', width: 0.9, create: () => showSceneryCluster(createTreeScenery(variant), 3) })),
   ...rockVariants.map((variant): ShowcaseEntry => ({ name: variant, row: 'scenery', width: 0.8, create: () => showSceneryCluster(createRockScenery(variant), 3) })),
   { name: 'ironOreOutcrop', row: 'scenery', width: 0.8, create: () => showSceneryCluster(createIronOreOutcropScenery(), 2) },
-  { name: 'cropPatch', row: 'scenery', width: 1, create: () => showSceneryTiles(createCropPatchScenery(), cropPatchSize) },
+  ...cropVariants.map((variant): ShowcaseEntry => ({ name: variant, row: 'scenery', width: 1.1, create: () => showSceneryCluster(createCropFieldScenery(variant), 1) })),
+  ...plantVariants.map((variant): ShowcaseEntry => ({ name: variant, row: 'scenery', width: 0.5, create: () => showSceneryCluster(createPlantScenery(variant), 3) })),
+  ...shoreVariants.map((variant): ShowcaseEntry => ({ name: variant, row: 'scenery', width: 0.5, create: () => showSceneryCluster(createShoreScenery(variant), 2) })),
 ];
-
-/** Lays four patches edge to edge, as a field of them fills a tile. */
-function showSceneryTiles(scenery: InstancedSceneryModel, tileSize: number): GameModel {
-  const mesh = new InstancedMesh(scenery.geometry, scenery.material, 4);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  const matrix = new Matrix4();
-  for (let tile = 0; tile < 4; tile += 1) {
-    matrix.makeTranslation(((tile % 2) - 0.5) * tileSize, 0, (Math.floor(tile / 2) - 0.5) * tileSize);
-    mesh.setMatrixAt(tile, matrix);
-  }
-  return {
-    object: mesh,
-    advanceAnimation: () => undefined,
-    dispose: () => {
-      mesh.dispose();
-      scenery.dispose();
-    },
-  };
-}
 
 /** Draws scenery the way the world will: as an instanced mesh, here with a few scaled, turned copies. */
 function showSceneryCluster(scenery: InstancedSceneryModel, copies: number): GameModel {

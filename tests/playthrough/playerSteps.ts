@@ -138,8 +138,9 @@ export function commandStep(description: string, give: (game: PlaythroughGame) =
   return { description, attempt: give };
 }
 
+/** The milestone's id names it well enough for a timeline; its title is the interface's wording. */
 export function milestoneTitle(milestoneId: MilestoneId): string {
-  return gameData.milestones.find((milestone) => milestone.id === milestoneId)?.title ?? milestoneId;
+  return milestoneId;
 }
 
 /** The goods that are short, without amounts, so waits on the same goods add up. */

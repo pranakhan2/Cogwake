@@ -1,7 +1,8 @@
 // The sea: one large flat surface at sea level (y = 0) reaching far past the
 // map to the hazy horizon, drawn by a custom shader. A small texture baked
 // from the ground field tells the shader how deep the water is everywhere,
-// which drives the colour, the foam and the see-through shallows.
+// which drives the colour, the foam and the see-through shallows. The sea
+// takes the sun's shadows, so a ship or a pier shades the water beside it.
 
 import {
   DataTexture,
@@ -37,10 +38,11 @@ export class WaterSurface {
     this.material = new ShaderMaterial({
       vertexShader: waterVertexShader,
       fragmentShader: waterFragmentShader,
-      uniforms: UniformsUtils.merge([UniformsLib.fog, waterUniforms(field)]),
+      uniforms: UniformsUtils.merge([UniformsLib.fog, UniformsLib.lights, waterUniforms(field)]),
       transparent: true,
       depthWrite: false,
       fog: true,
+      lights: true,
     });
     this.material.uniforms.depthMap = { value: this.depthMap };
     this.geometry = new PlaneGeometry(seaSurfaceSizeTiles, seaSurfaceSizeTiles);
@@ -48,6 +50,7 @@ export class WaterSurface {
     this.mesh = new Mesh(this.geometry, this.material);
     this.mesh.position.set(mapCentreX, 0, mapCentreZ);
     this.mesh.name = 'water';
+    this.mesh.receiveShadow = true;
     // Drawn after the land and everything standing in the water, which it tints.
     this.mesh.renderOrder = 1;
   }

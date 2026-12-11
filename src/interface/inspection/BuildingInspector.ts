@@ -1,6 +1,7 @@
 // The inspector for one building: what it stores, who works or lives there,
 // how its production is going, what it reaches, and the actions it offers
-// (lay track, chart a sea route, demolish).
+// (lay track, chart a sea route, demolish). A producer that cannot deliver
+// and a station with no line say what to do about it first.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import { seaRoutesUsingHarbour, trainLinesStoppingAt, type Building, type BuildingId, type GameState } from '../../simulation';
@@ -8,7 +9,9 @@ import { buildingPictureUrl } from '../art';
 import { element, iconImage } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName, buildingNameWithIsland } from '../queries/names';
-import { buildingPurposes, confirmationText, inspectionLabels } from '../text';
+import { buildingPurposes, inspectionLabels } from '../text';
+import { confirmDemolition } from './demolition';
+import { FixSection, TrackPrompt } from './guidanceSections';
 import { ProductionSection, TransportLinksSection, WorkforceSection, type BuildingSection } from './buildingSections';
 import { CatchmentSection, HarbourCargoSection, PlatformNote } from './reachSections';
 import { ResidentsSection } from './residentsSection';
@@ -66,6 +69,13 @@ export class BuildingInspector implements Inspector {
   private sectionsFor(building: Building, data: GameData): BuildingSection[] {
     const definition = data.buildings[building.kind];
     const sections: BuildingSection[] = [];
+    // What to do next comes first, where the player looks.
+    if (definition.production !== null) {
+      sections.push(new FixSection(this.context));
+    }
+    if (building.kind === 'station') {
+      sections.push(new TrackPrompt(this.context));
+    }
     if (definition.production !== null) {
       sections.push(new ProductionSection(data, building));
     }
@@ -137,23 +147,9 @@ export class BuildingInspector implements Inspector {
       glyph: 'demolish',
       style: 'destructive',
       testId: 'demolish',
-      onPress: () => void this.confirmDemolition(kind),
+      onPress: () => void confirmDemolition(this.context.session, this.context.modals, this.buildingId),
     });
     return actions;
-  }
-
-  private async confirmDemolition(kind: BuildingKind): Promise<void> {
-    const { session, modals } = this.context;
-    const confirmed = await modals.confirm({
-      title: confirmationText.demolishTitle(session.gameData.buildings[kind].displayName),
-      body: confirmationText.demolishBody,
-      confirmLabel: confirmationText.demolishConfirm,
-      cancelLabel: confirmationText.cancel,
-      isDestructive: true,
-    });
-    if (confirmed) {
-      session.submit({ kind: 'demolishBuilding', buildingId: this.buildingId });
-    }
   }
 }
 

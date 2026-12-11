@@ -6,6 +6,7 @@
 //
 // Address options: ?scenario=game|showcase &seed=N &quality=automatic|low|medium|high
 //                  &focus=column,row,distance &panel=0 (hide this panel, for screenshots)
+//                  &attention=farm,smelter (float attention markers over every building of those kinds)
 
 import { buildingKinds, gameData, type BuildingKind } from '../../game-data';
 import { createNewGame, Simulation } from '../../simulation';
@@ -40,6 +41,11 @@ function applyAddressOptions(worldView: WorldView): void {
   if (quality === 'automatic' || qualityTiers.some((tier) => tier === quality)) {
     worldView.setQualityPreference(quality as QualityPreference);
   }
+  const attentionKinds = parameters.get('attention')?.split(',') ?? [];
+  if (attentionKinds.length > 0) {
+    const marked = Object.values(session.state.buildings).filter((building) => attentionKinds.includes(building.kind));
+    worldView.setAttentionMarkers(marked.map((building) => building.id));
+  }
   const focus = parameters.get('focus')?.split(',').map(Number);
   if (focus !== undefined && focus.length >= 2) {
     worldView.focusOnTile({ column: focus[0] ?? 0, row: focus[1] ?? 0 }, focus[2]);
@@ -73,6 +79,7 @@ function buildPanel(worldView: WorldView): void {
       button('Chart route from selected harbour', () => startConnecting('chartingSeaRoute')),
       button('Browse', () => interaction.returnToBrowsing()),
     ),
+    row(button('Toggle attention marker on selected building', toggleAttentionOnSelected)),
     status,
   );
   let lastOutcome = '';
@@ -87,6 +94,19 @@ function buildPanel(worldView: WorldView): void {
       lastOutcome,
     ].join('\n');
   });
+}
+
+const markedForAttention = new Set<string>();
+
+function toggleAttentionOnSelected(): void {
+  const selection = interaction.selection;
+  if (selection?.kind !== 'building') {
+    return;
+  }
+  if (!markedForAttention.delete(selection.buildingId)) {
+    markedForAttention.add(selection.buildingId);
+  }
+  view.setAttentionMarkers([...markedForAttention]);
 }
 
 function startConnecting(kind: 'layingTrack' | 'chartingSeaRoute'): void {

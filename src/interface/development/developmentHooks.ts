@@ -7,6 +7,7 @@ import { findPlacementRefusal, islandIdFor, type RefusalReason, type TileCoordin
 import type { GameSession, Selection } from '../../session';
 import { refusalMessage } from '../commandFeedback';
 import type { GameInterface } from '../GameInterface';
+import { suggestedSites } from '../guidance/siteSuggestions';
 
 export interface DevelopmentHandle {
   readonly session: GameSession;
@@ -25,6 +26,13 @@ export interface DevelopmentHandle {
   showFirstRunHint(step: number): void;
   /** Moves the camera to the island's centre; the storage bar and build menu follow it. */
   lookAtIsland(islandRole: 'home' | 'iron'): void;
+  /** What the goal card says now, and the kind of its action. */
+  goalAdvice(): { readonly id: string; readonly text: string; readonly tone: string; readonly action: string | null };
+  /**
+   * While placing a building the goal card suggested, does what a tap on the
+   * suggested site (where the camera flew to) would: builds there and inspects it.
+   */
+  tapSuggestedSite(): boolean;
   closeEverything(): void;
 }
 
@@ -85,6 +93,25 @@ export function installDevelopmentHooks(
       }
       // The world view notices the new island within half a second; tell the interface at once.
       interaction.focusIsland(islandId);
+    },
+    goalAdvice: () => {
+      const advice = gameInterface.context.guide.advice;
+      return { id: advice.id, text: advice.text, tone: advice.tone, action: advice.action?.kind ?? null };
+    },
+    tapSuggestedSite: () => {
+      const action = gameInterface.context.guide.advice.action;
+      const mode = interaction.mode;
+      if (action === null || action.kind !== 'build' || mode.kind !== 'placingBuilding' || mode.buildingKind !== action.buildingKind) {
+        return false;
+      }
+      const [site] = suggestedSites(session.state, gameData, action);
+      const result = site === undefined ? null : session.submit({ kind: 'placeBuilding', buildingKind: action.buildingKind, tile: site });
+      if (result === null || !result.succeeded || result.createdId === null) {
+        return false;
+      }
+      interaction.returnToBrowsing();
+      interaction.select({ kind: 'building', buildingId: result.createdId });
+      return true;
     },
     closeEverything: () => {
       gameInterface.context.modals.close();

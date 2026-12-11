@@ -1,0 +1,109 @@
+// A player who does nothing but what the goal card says. Once a second it
+// reads the advice and, if the advice has an action, carries it out the way
+// the interface would on a tap: a build goes on the first suggested site
+// that is accepted (the site the camera flies to), track and sea routes are
+// laid between the named places, the ship is loaded as asked, and a building
+// offered for demolition is demolished. Advice with no action is waited out.
+//
+// If this player gets stuck, a new player following the goal card would too.
+
+import { gameData } from '../../src/game-data';
+import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
+import type { Advice, GuidanceAction } from '../../src/interface/guidance/adviceTypes';
+import { suggestedSites } from '../../src/interface/guidance/siteSuggestions';
+import type { PlaythroughGame } from '../playthrough/playthroughGame';
+
+export interface GuidedRecord {
+  /** Game time at which each milestone completed, by id. */
+  readonly completedAtSeconds: ReadonlyMap<string, number>;
+  /** Everything the player did, in order, for reading when a test fails. */
+  readonly log: readonly string[];
+  /** The longest stretch, in seconds, for which the same advice could not be acted on. */
+  readonly longestStuckSeconds: number;
+  readonly stuckOn: string;
+}
+
+export function followTheGoalCard(game: PlaythroughGame, timeLimitSeconds: number): GuidedRecord {
+  const completedAtSeconds = new Map<string, number>();
+  const log: string[] = [];
+  let stuckSince: number | null = null;
+  let stuckOnText = '';
+  let longestStuckSeconds = 0;
+  let longestStuckOn = '';
+  let previousAdviceText = '';
+  while (game.elapsedSeconds < timeLimitSeconds && game.currentMilestoneId() !== null) {
+    const advice = adviseOnCurrentGoal(game.state, gameData);
+    const outcome = carryOut(game, advice);
+    if (outcome !== null) {
+      log.push(`${clock(game.elapsedSeconds)} ${advice.id}: ${outcome}`);
+    } else if (advice.text !== previousAdviceText) {
+      log.push(`${clock(game.elapsedSeconds)} (${advice.tone}) ${advice.text}`);
+    }
+    previousAdviceText = advice.text;
+    const isStuck = advice.action !== null && outcome === null;
+    if (isStuck && stuckOnText === advice.text) {
+      const stuckFor = game.elapsedSeconds - (stuckSince ?? game.elapsedSeconds);
+      if (stuckFor > longestStuckSeconds) {
+        longestStuckSeconds = stuckFor;
+        longestStuckOn = advice.text;
+      }
+    } else {
+      stuckSince = isStuck ? game.elapsedSeconds : null;
+      stuckOnText = isStuck ? advice.text : '';
+    }
+    game.waitOneSecond();
+    for (const milestoneId of game.state.progression.completedMilestoneIds) {
+      if (!completedAtSeconds.has(milestoneId)) {
+        completedAtSeconds.set(milestoneId, game.elapsedSeconds);
+        log.push(`${clock(game.elapsedSeconds)} *** ${milestoneId} reached`);
+      }
+    }
+  }
+  return { completedAtSeconds, log, longestStuckSeconds, stuckOn: longestStuckOn };
+}
+
+/** What the tap did, or null if it did nothing. */
+function carryOut(game: PlaythroughGame, advice: Advice): string | null {
+  const action = advice.action;
+  if (action === null) {
+    return null;
+  }
+  return actionHandlers[action.kind](game, action as never);
+}
+
+type Handlers = { readonly [Kind in GuidanceAction['kind']]: (game: PlaythroughGame, action: Extract<GuidanceAction, { kind: Kind }>) => string | null };
+
+const actionHandlers: Handlers = {
+  build: (game, action) => {
+    for (const site of suggestedSites(game.state, gameData, action)) {
+      const result = game.place(action.buildingKind, site);
+      if (result.succeeded) {
+        return `built a ${action.buildingKind} at ${site.column},${site.row}`;
+      }
+      if (result.refusal.reason === 'cannotAfford') {
+        return null;
+      }
+    }
+    return null;
+  },
+  connectStations: (game, action) => submitted(game, { kind: 'connectStations', fromStationId: action.fromStationId, toStationId: action.toStationId }, 'laid track'),
+  chartSeaRoute: (game, action) =>
+    submitted(game, { kind: 'createSeaRoute', originHarbourId: action.fromHarbourId, destinationHarbourId: action.toHarbourId }, 'opened a sea route'),
+  loadShip: (game, action) =>
+    submitted(
+      game,
+      { kind: 'setSeaRouteManifest', seaRouteId: action.seaRouteId, direction: action.direction, resources: action.resources },
+      `loaded ${action.resources.join(', ')} ${action.direction}`,
+    ),
+  demolish: (game, action) => submitted(game, { kind: 'demolishBuilding', buildingId: action.buildingId }, `demolished ${action.buildingId}`),
+  inspect: () => null,
+};
+
+function submitted(game: PlaythroughGame, command: Parameters<PlaythroughGame['simulation']['submit']>[0], didWhat: string): string | null {
+  const result = game.simulation.submit(command);
+  return result.succeeded ? didWhat : null;
+}
+
+function clock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+}

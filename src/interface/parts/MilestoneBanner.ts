@@ -1,12 +1,23 @@
-// The one goal on screen: the current milestone's title, its one-line
-// description and a progress bar. Once the chain is complete it says so.
+// The goal card, always on screen: which goal this is, its title and one
+// line about it, a progress bar, the foreman's advice for the next step (a
+// tap carries it out, or takes the player to what is stuck), and what the
+// goal unlocks. Once every goal is reached it says so.
 
+import type { MilestoneDefinition } from '../../game-data';
 import { currentMilestone } from '../../simulation';
-import { element, setFraction, setTextIfChanged } from '../dom/elements';
+import { buildingPictureUrl } from '../art';
+import { element, iconImage, replaceChildrenIfChanged, setFraction, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
+import type { Advice } from '../guidance/adviceTypes';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
-import { milestoneText } from '../text';
+import { guidanceText, milestoneText, milestoneWords } from '../text';
+
+const adviceHeadings: Readonly<Record<Advice['tone'], string>> = {
+  step: guidanceText.heading,
+  problem: guidanceText.problemHeading,
+  waiting: guidanceText.waitingHeading,
+};
 
 export class MilestoneBanner implements LivePart {
   readonly element = element('section', 'panel milestone-banner');
@@ -15,45 +26,105 @@ export class MilestoneBanner implements LivePart {
   private readonly description = element('p', 'milestone-banner__description');
   private readonly progressBar = element('div', 'progress-bar milestone-banner__bar');
   private readonly progressLabel = element('span', 'milestone-banner__count');
+  private readonly adviceHeading = element('span', 'goal-advice__heading');
+  private readonly adviceText = element('span', 'goal-advice__text');
+  private readonly adviceButton: HTMLButtonElement;
+  private readonly unlocks = element('div', 'milestone-banner__unlocks');
+  private shownAdvice: Advice | null = null;
 
   constructor(private readonly context: InterfaceContext) {
     shieldMapFromPointerEvents(this.element);
     this.element.dataset.testid = 'milestone-banner';
     this.progressBar.append(element('span', 'progress-bar__fill'));
+    this.adviceButton = element(
+      'button',
+      'goal-advice',
+      element('span', 'goal-advice__words', this.adviceHeading, this.adviceText),
+      element('span', 'goal-advice__arrow', glyph('arrow')),
+    );
+    this.adviceButton.type = 'button';
+    this.adviceButton.dataset.testid = 'goal-advice';
+    this.adviceButton.addEventListener('click', () => this.followAdvice());
     this.element.append(
-      element('div', 'milestone-banner__medal', glyph('star')),
       element(
         'div',
-        'milestone-banner__text',
-        element('div', 'milestone-banner__heading', this.stepLabel, this.progressLabel),
-        this.title,
-        this.description,
-        this.progressBar,
+        'milestone-banner__summary',
+        element('div', 'milestone-banner__medal', glyph('star')),
+        element(
+          'div',
+          'milestone-banner__text',
+          element('div', 'milestone-banner__heading', this.stepLabel, this.progressLabel),
+          this.title,
+          this.description,
+          this.progressBar,
+        ),
       ),
+      this.adviceButton,
+      this.unlocks,
     );
   }
 
   refresh(): void {
     const { state, gameData } = this.context.session;
     const milestone = currentMilestone(state, gameData);
-    const completedCount = state.progression.completedMilestoneIds.length;
+    this.refreshAdvice();
     if (milestone === null) {
-      setTextIfChanged(this.stepLabel, milestoneText.heading);
+      setTextIfChanged(this.stepLabel, '');
       setTextIfChanged(this.title, milestoneText.allComplete);
       setTextIfChanged(this.description, milestoneText.allCompleteDescription);
       setTextIfChanged(this.progressLabel, '');
       setFraction(this.progressBar, 1);
+      setVisible(this.unlocks, false);
       return;
     }
     const progress = state.progression.currentMilestoneProgress ?? { achieved: 0, required: 1 };
+    const completedCount = state.progression.completedMilestoneIds.length;
+    const words = milestoneWords[milestone.id];
     setTextIfChanged(this.stepLabel, milestoneText.step(completedCount + 1, gameData.milestones.length));
-    setTextIfChanged(this.title, milestone.title);
-    setTextIfChanged(this.description, milestone.description);
+    setTextIfChanged(this.title, words.title);
+    setTextIfChanged(this.description, words.description(progress.required));
     const isYesOrNo = progress.required === 1;
-    setTextIfChanged(
-      this.progressLabel,
-      isYesOrNo ? '' : milestoneText.progress(Math.floor(progress.achieved), progress.required),
-    );
+    setTextIfChanged(this.progressLabel, isYesOrNo ? '' : milestoneText.progress(Math.floor(progress.achieved), progress.required));
     setFraction(this.progressBar, progress.achieved / progress.required);
+    this.refreshUnlocks(milestone);
+  }
+
+  private refreshAdvice(): void {
+    const advice = this.context.guide.advice;
+    this.shownAdvice = advice;
+    const hasNothingToShow = advice.action === null && advice.subjectId === null;
+    this.adviceButton.className = `goal-advice goal-advice--${advice.tone}`;
+    this.adviceButton.disabled = hasNothingToShow;
+    this.adviceButton.dataset.adviceId = advice.id;
+    setTextIfChanged(this.adviceHeading, adviceHeadings[advice.tone]);
+    setTextIfChanged(this.adviceText, advice.text);
+  }
+
+  private refreshUnlocks(milestone: MilestoneDefinition): void {
+    const data = this.context.session.gameData;
+    setVisible(this.unlocks, true);
+    replaceChildrenIfChanged(this.unlocks, milestone.id, () => {
+      const label = element('span', 'milestone-banner__unlocks-label', milestoneText.unlocks);
+      if (milestone.unlocksBuildings.length === 0) {
+        return [label, element('span', 'milestone-banner__unlock', milestoneText.unlocksNothing)];
+      }
+      return [
+        label,
+        ...milestone.unlocksBuildings.map((kind) =>
+          element(
+            'span',
+            'milestone-banner__unlock',
+            iconImage(buildingPictureUrl(kind), 'milestone-banner__unlock-picture'),
+            data.buildings[kind].displayName,
+          ),
+        ),
+      ];
+    });
+  }
+
+  private followAdvice(): void {
+    if (this.shownAdvice !== null) {
+      this.context.guide.follow(this.shownAdvice);
+    }
   }
 }

@@ -16,7 +16,10 @@ interface CreatedWorld {
 async function boot(): Promise<void> {
   const session = await startSession();
   const world = createWorld(requireElement('world'), session);
-  const gameInterface = mountInterface(requireElement('interface'), session, { startNewGame: () => startNewGame(session) });
+  const gameInterface = mountInterface(requireElement('interface'), session, {
+    startNewGame: () => startNewGame(session),
+    focusCameraOn: (tile) => world.worldView?.focusOnTile(tile),
+  });
   if (import.meta.env.DEV) {
     await installDevelopmentHooks(gameInterface, world);
   }

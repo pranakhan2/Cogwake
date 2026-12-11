@@ -1,5 +1,11 @@
 // The milestone chain of the vertical slice. One milestone is shown at a time,
 // in this order; completing it unlocks the listed buildings.
+//
+// The chain teaches the game in the order it is played: produce something,
+// house and feed the workers who make it, connect places by rail, then
+// expand across the sea to iron. The railway is never locked: stations are
+// available from the first moment, because laying track is the heart of a
+// transport game and the usual cure for a producer the depot cannot reach.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -16,12 +22,13 @@ export type MilestoneId =
 /**
  * What must be true for a milestone to complete. Each condition has a
  * measurable amount so the interface can show a progress indicator.
+ *
+ * Counted conditions (goods delivered, cargo carried) count only what
+ * happens while the milestone is the current one, so nothing done earlier
+ * completes a milestone the moment it appears.
  */
 export type MilestoneCondition =
-  /**
-   * At least `amount` units of `resource` have been brought into storehouses
-   * since the game began (the starting stock does not count).
-   */
+  /** At least `amount` units of `resource` brought into storehouses while this milestone is current. */
   | {
       readonly kind: 'resourceDeliveredToStorehouses';
       readonly resource: ResourceKind;
@@ -29,9 +36,9 @@ export type MilestoneCondition =
     }
   /** The combined storehouse contents of any one island reach `amount`. */
   | { readonly kind: 'resourceStoredOnOneIsland'; readonly resource: ResourceKind; readonly amount: number }
-  /** At least `workerCount` workers live in cottages whose residents are fed. */
-  | { readonly kind: 'workersHousedAndFed'; readonly workerCount: number }
-  /** Trains have delivered at least `cargoUnits` units of goods, in total. */
+  /** Cottages eat at least `meals` units of food while this milestone is current. */
+  | { readonly kind: 'mealsEatenInCottages'; readonly meals: number }
+  /** Trains deliver at least `cargoUnits` units of goods while this milestone is current. */
   | { readonly kind: 'cargoDeliveredByTrain'; readonly cargoUnits: number }
   /** A sea route links a harbour on the home island with one on `island`. */
   | { readonly kind: 'seaRouteToIsland'; readonly island: IslandRole }
@@ -44,8 +51,7 @@ export type MilestoneCondition =
 
 export interface MilestoneDefinition {
   readonly id: MilestoneId;
-  readonly title: string;
-  readonly description: string;
+  /** Player-facing words (title and description) live in the interface's text catalogue. */
   readonly condition: MilestoneCondition;
   readonly unlocksBuildings: readonly BuildingKind[];
 }
@@ -56,51 +62,42 @@ export const initiallyUnlockedBuildings: readonly BuildingKind[] = [
   'cottage',
   'lumberCamp',
   'farm',
+  'station',
 ];
 
 export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   {
     id: 'firstTimber',
-    title: 'First timber',
-    description: 'Store 20 wood in the depot.',
     // Counts delivered wood, because the starting stock alone would complete it.
     condition: { kind: 'resourceDeliveredToStorehouses', resource: 'wood', amount: 20 },
     unlocksBuildings: ['quarry'],
   },
   {
     id: 'aRoofAndAMeal',
-    title: 'A roof and a meal',
-    description: 'House 12 workers and keep them fed.',
-    // Three cottages: the two that staff the first lumber camp and farm are not enough on their own.
-    condition: { kind: 'workersHousedAndFed', workerCount: 12 },
-    unlocksBuildings: ['station'],
+    // Counted in meals, so it always takes a few minutes of a farm feeding cottages, and every
+    // cottage housed and fed brings it closer: three cottages manage it in about four minutes.
+    condition: { kind: 'mealsEatenInCottages', meals: 24 },
+    unlocksBuildings: [],
   },
   {
     id: 'ironHorse',
-    title: 'Iron horse',
-    description: 'Complete a train line carrying cargo.',
-    condition: { kind: 'cargoDeliveredByTrain', cargoUnits: 1 },
+    // Enough cargo that the first line runs for a few minutes of round trips, not just exists.
+    condition: { kind: 'cargoDeliveredByTrain', cargoUnits: 20 },
     unlocksBuildings: ['harbour'],
   },
   {
     id: 'setSail',
-    title: 'Set sail',
-    description: 'Build a harbour and open a sea route to the iron island.',
     condition: { kind: 'seaRouteToIsland', island: 'iron' },
     unlocksBuildings: ['ironMine'],
   },
   {
     id: 'foothold',
-    title: 'Foothold',
-    description: 'Operate an iron mine on the iron island.',
     condition: { kind: 'buildingProducedOnIsland', building: 'ironMine', island: 'iron' },
     unlocksBuildings: ['smelter'],
   },
   {
     id: 'firstPour',
-    title: 'First pour',
-    description: 'Store 20 iron. Rumour has it the skies are next...',
-    condition: { kind: 'resourceStoredOnOneIsland', resource: 'iron', amount: 20 },
+    condition: { kind: 'resourceStoredOnOneIsland', resource: 'iron', amount: 15 },
     unlocksBuildings: [],
   },
 ];

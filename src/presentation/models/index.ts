@@ -16,15 +16,24 @@ export { createWagonModel } from './vehicles/wagon';
 /** Centre-to-centre distance between a train's left and right wheels; rails should match it. */
 export { railwayWheelGauge } from './vehicles/railwayWheels';
 export { createSteamshipModel } from './vehicles/steamship';
-export { createWorkerModel } from './people/worker';
+export { createWorkerModel, workerFigure } from './people/worker';
+export type { WorkerModel } from './people/worker';
 
 export { createTreeScenery, treeVariants } from './scenery/trees';
 export type { TreeVariant } from './scenery/trees';
 export { createRockScenery, createIronOreOutcropScenery, rockVariants } from './scenery/rocks';
 export type { RockVariant } from './scenery/rocks';
-export { createCropPatchScenery, cropPatchSize } from './scenery/cropPatch';
+export { createCropFieldScenery, cropFieldSize, cropVariants } from './scenery/cropField';
+export type { CropVariant } from './scenery/cropField';
+export { createPlantScenery, plantVariants } from './scenery/meadowPlants';
+export type { PlantVariant } from './scenery/meadowPlants';
+export { createShoreScenery, shoreVariants } from './scenery/shoreline';
+export type { ShoreVariant } from './scenery/shoreline';
 /** Call once per frame so trees and crops sway; they share one wind. */
 export { advanceSceneryWind } from './scenery/sceneryMaterials';
+
+/** The floating brass emblem that points at a building needing the player's help. */
+export { createAttentionMarkerObject, attentionMarkerPointDepth } from './markers/attentionMarker';
 
 /** Brightens every gaslit window together as evening falls. */
 export { setWindowGlowStrength } from './materials';

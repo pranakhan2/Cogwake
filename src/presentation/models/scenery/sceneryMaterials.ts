@@ -45,6 +45,36 @@ swayingSceneryMaterial.onBeforeCompile = (shader) => {
     );
 };
 
+/** How far the free end of a flag swings either way, as a share of its length from the mast. */
+const flagFlutterReach = 0.28;
+
+/**
+ * Flags: cloth that ripples in waves running out from the mast, more the
+ * further it is from the mast. A flag mesh has its origin at the mast top
+ * and the cloth along +x, so x is the distance from the mast.
+ */
+export const flutteringFlagMaterial = new MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.85,
+  metalness: 0,
+  flatShading: true,
+});
+
+flutteringFlagMaterial.onBeforeCompile = (shader) => {
+  shader.uniforms['windTime'] = windTime;
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\nuniform float windTime;`)
+    .replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+      float fromMast = max(position.x, 0.0);
+      float flagPhase = modelMatrix[3].x * 3.1 + modelMatrix[3].z * 1.7;
+      float ripple = sin(windTime * 7.0 - fromMast * 60.0 + flagPhase);
+      transformed.z += ripple * fromMast * ${flagFlutterReach.toFixed(2)};
+      transformed.y += cos(windTime * 3.1 + flagPhase) * fromMast * 0.08;`,
+    );
+};
+
 /** Moves the breeze along; call once per frame from the world. */
 export function advanceSceneryWind(deltaSeconds: number): void {
   windTime.value += deltaSeconds;

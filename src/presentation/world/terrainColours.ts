@@ -1,7 +1,9 @@
 // The colour of the ground at every sample: grass, forest floor, rock, soil
 // and ore blended by their weights, sand along the coast, darker wet sand at
 // the waterline, bare rock on steep slopes, and a little noise so no two
-// patches of grass are quite the same green.
+// patches of grass are quite the same green. Hollows are shaded a touch
+// darker and crests a touch lighter, which makes gentle relief read even
+// from far out where the sun alone barely shows it.
 
 import { Color } from 'three';
 import type { GroundField } from './GroundField';
@@ -44,6 +46,7 @@ export function computeGroundColours(field: GroundField, seed: number): Float32A
     } else {
       seabedColour(seed, x, z, -coastDistance, colour);
     }
+    colour.multiplyScalar(reliefShade(field, x, z));
     colours[index * 3] = colour.r;
     colours[index * 3 + 1] = colour.g;
     colours[index * 3 + 2] = colour.b;
@@ -83,6 +86,27 @@ function applyColourVariation(colour: Color, seed: number, x: number, z: number)
   const broad = layeredNoise(seed + 1103, x, z, 6, 2) * 0.09;
   const fine = layeredNoise(seed + 1201, x, z, 0.7, 2) * 0.05;
   colour.multiplyScalar(1 + broad + fine);
+}
+
+/** How much brighter or darker the ground is for the shape around it: hollows shaded, crests lit. */
+const reliefShadeStrength = 0.9;
+const reliefShadeReachTiles = 0.8;
+const darkestHollowShade = 0.86;
+const brightestCrestShade = 1.07;
+
+function reliefShade(field: GroundField, x: number, z: number): number {
+  const reach = reliefShadeReachTiles;
+  const around = [
+    field.groundHeightAt(x + reach, z),
+    field.groundHeightAt(x - reach, z),
+    field.groundHeightAt(x, z + reach),
+    field.groundHeightAt(x, z - reach),
+  ];
+  const averageAround = around.reduce((total, height) => total + height, 0) / around.length;
+  // Positive on a crest (higher than its surroundings), negative in a hollow.
+  const crestHeight = field.groundHeightAt(x, z) - averageAround;
+  const shade = 1 + (crestHeight / reach) * reliefShadeStrength;
+  return Math.min(Math.max(shade, darkestHollowShade), brightestCrestShade);
 }
 
 /** 0 on gentle ground, rising to 1 where the slope is steep enough to bare the rock. */

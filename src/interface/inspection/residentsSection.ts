@@ -7,7 +7,7 @@ import { currentMilestone, type Building, type GameState } from '../../simulatio
 import { element, setTextIfChanged } from '../dom/elements';
 import { foodSourcesInReach } from '../queries/foodSupply';
 import { listOfBuildingNames } from '../queries/names';
-import { foodText, inspectionLabels, workSpeedWords } from '../text';
+import { foodText, inspectionLabels, milestoneWords, workSpeedWords } from '../text';
 import type { BuildingSection } from './buildingSections';
 import { inspectorSection, StatusLine } from './Inspector';
 
@@ -59,10 +59,10 @@ export class ResidentsSection implements BuildingSection {
 
   private updateMilestoneNote(state: GameState): void {
     const milestone = currentMilestone(state, this.data);
-    const isHousingMilestone = milestone?.condition.kind === 'workersHousedAndFed';
-    this.milestoneNote.hidden = !isHousingMilestone;
-    if (milestone !== null && isHousingMilestone) {
-      setTextIfChanged(this.milestoneNote, foodText.countsTowardMilestone(milestone.title));
+    const isMealsMilestone = milestone?.condition.kind === 'mealsEatenInCottages';
+    this.milestoneNote.hidden = !isMealsMilestone;
+    if (milestone !== null && isMealsMilestone) {
+      setTextIfChanged(this.milestoneNote, foodText.countsTowardMilestone(milestoneWords[milestone.id].title));
     }
   }
 }

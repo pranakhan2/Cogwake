@@ -48,6 +48,25 @@ describe('saving and loading', () => {
     expect(loadGameFromJson('[1, 2, 3]')).toEqual({ loaded: false, problem: 'notASaveFile' });
   });
 
+  it('upgrades a version 1 save, counting the current milestone from the moment it is loaded', () => {
+    const state = gameInProgress();
+    state.progression.completedMilestoneIds = ['firstTimber'];
+    state.statistics.resourcesDeliveredToStorehouses = { wood: 31 };
+    const { countsWhenMilestoneBegan: _droppedInVersionTwo, ...versionOneProgression } = state.progression;
+    const { mealsEatenInCottages: _alsoAddedInVersionTwo, ...versionOneStatistics } = state.statistics;
+    const versionOneState = { ...state, progression: versionOneProgression, statistics: versionOneStatistics };
+    const versionOneSave = JSON.stringify({ saveFormatVersion: 1, state: versionOneState });
+    const loaded = loadGameFromJson(versionOneSave);
+    if (!loaded.loaded) {
+      throw new Error('load failed');
+    }
+    expect(loaded.state.progression.countsWhenMilestoneBegan).toEqual({
+      resourcesDeliveredToStorehouses: { wood: 31 },
+      cargoUnitsDeliveredByTrain: 0,
+      mealsEatenInCottages: 0,
+    });
+  });
+
   it('refuses a save from an unknown format version', () => {
     const saved = JSON.parse(saveGameToJson(gameInProgress())) as Record<string, unknown>;
     saved.saveFormatVersion = currentSaveFormatVersion + 1;

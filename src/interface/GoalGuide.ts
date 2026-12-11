@@ -1,0 +1,131 @@
+// The goal guidance as the interface uses it: the advice for the current
+// goal, worked out about once a second (finding the best site for a building
+// looks at the whole island, which is too much to do every refresh), and
+// carrying out the advice when the player taps it, the way they would by
+// hand: the camera flies to the place, then the build, track, route or
+// question follows.
+
+import type { Building, TileCoordinate } from '../simulation';
+import type { GameSession } from '../session';
+import { adviseOnCurrentGoal } from './guidance/goalGuidance';
+import { adviceForProducer } from './guidance/producerAdvice';
+import { suggestedSites } from './guidance/siteSuggestions';
+import type { Advice, GuidanceAction } from './guidance/adviceTypes';
+import { confirmDemolition } from './inspection/demolition';
+import type { ModalLayer } from './parts/ModalLayer';
+
+/** Advice changes slowly; once a second keeps it current at little cost. */
+const adviceLifetimeMilliseconds = 1000;
+
+/** Moves the camera to a tile; does nothing where there is no 3D world. */
+export type CameraFocus = (tile: TileCoordinate) => void;
+
+export class GoalGuide {
+  private remembered: Advice | null = null;
+  private rememberedAt = 0;
+  /** Progress when the advice was worked out: waiting advice quotes it, so it must not lag behind the bar. */
+  private rememberedProgress = 0;
+
+  constructor(
+    private readonly session: GameSession,
+    private readonly modals: ModalLayer,
+    private readonly focusCamera: CameraFocus,
+  ) {
+    // Anything the player does can change the best next step, so work it out afresh.
+    session.commandSucceeded.add(() => this.forget());
+    session.milestoneCompleted.add(() => this.forget());
+  }
+
+  /** The one piece of advice for the current goal. */
+  get advice(): Advice {
+    const now = performance.now();
+    const progress = Math.floor(this.session.state.progression.currentMilestoneProgress?.achieved ?? 0);
+    if (this.remembered === null || now - this.rememberedAt > adviceLifetimeMilliseconds || progress !== this.rememberedProgress) {
+      this.remembered = adviseOnCurrentGoal(this.session.state, this.session.gameData);
+      this.rememberedAt = now;
+      this.rememberedProgress = progress;
+    }
+    return this.remembered;
+  }
+
+  /** What keeps this producer from delivering and how to fix it, or null when it is fine. */
+  adviceForBuilding(building: Building): Advice | null {
+    return adviceForProducer(this.session.state, this.session.gameData, building);
+  }
+
+  /** Brings the camera to the building, if it still stands. */
+  showBuilding(buildingId: string): void {
+    const building = this.session.state.buildings[buildingId];
+    if (building !== undefined) {
+      this.focusCamera(building.tile);
+    }
+  }
+
+  /** What a tap on the advice does: show its subject, then carry out its action. */
+  follow(advice: Advice): void {
+    const interaction = this.session.interaction;
+    if (advice.subjectId !== null) {
+      this.showBuilding(advice.subjectId);
+    }
+    if (advice.action === null) {
+      if (advice.subjectId !== null) {
+        interaction.select({ kind: 'building', buildingId: advice.subjectId });
+      }
+      return;
+    }
+    this.carryOut(advice.action);
+    this.forget();
+  }
+
+  private carryOut(action: GuidanceAction): void {
+    const { session } = this;
+    const interaction = session.interaction;
+    switch (action.kind) {
+      case 'build': {
+        const [bestSite] = suggestedSites(session.state, session.gameData, action);
+        if (bestSite !== undefined) {
+          this.focusCamera(bestSite);
+        }
+        interaction.select(null);
+        interaction.setMode(
+          bestSite === undefined
+            ? { kind: 'placingBuilding', buildingKind: action.buildingKind }
+            : { kind: 'placingBuilding', buildingKind: action.buildingKind, suggestedTile: bestSite },
+        );
+        return;
+      }
+      case 'connectStations':
+        this.showBuilding(action.fromStationId);
+        session.submit({ kind: 'connectStations', fromStationId: action.fromStationId, toStationId: action.toStationId });
+        interaction.select({ kind: 'building', buildingId: action.fromStationId });
+        return;
+      case 'chartSeaRoute':
+        this.showBuilding(action.fromHarbourId);
+        session.submit({ kind: 'createSeaRoute', originHarbourId: action.fromHarbourId, destinationHarbourId: action.toHarbourId });
+        interaction.select({ kind: 'building', buildingId: action.fromHarbourId });
+        return;
+      case 'loadShip':
+        session.submit({
+          kind: 'setSeaRouteManifest',
+          seaRouteId: action.seaRouteId,
+          direction: action.direction,
+          resources: action.resources,
+        });
+        interaction.select({ kind: 'ship', seaRouteId: action.seaRouteId });
+        return;
+      case 'inspect':
+        this.showBuilding(action.buildingId);
+        interaction.select({ kind: 'building', buildingId: action.buildingId });
+        return;
+      case 'demolish':
+        this.showBuilding(action.buildingId);
+        interaction.select({ kind: 'building', buildingId: action.buildingId });
+        void confirmDemolition(session, this.modals, action.buildingId);
+        return;
+    }
+  }
+
+  private forget(): void {
+    this.remembered = null;
+  }
+}

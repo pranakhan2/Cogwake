@@ -3,9 +3,10 @@
 // it moves the models to the state blended between ticks; when buildings,
 // track, lines or routes are added or removed it adds and removes models.
 
-import { Group, type Object3D } from 'three';
-import type { GameState } from '../../simulation';
+import { Group, Vector3, type Object3D } from 'three';
+import type { BuildingId, GameState } from '../../simulation';
 import type { Selection } from '../../session/InteractionState';
+import { AttentionMarkers } from './AttentionMarkers';
 import { BuildingViews } from './BuildingViews';
 import { ShipViews } from './ShipViews';
 import { TrackLayer, createTrackBedHeight } from './TrackLayer';
@@ -20,6 +21,9 @@ export class EntityLayer {
   private readonly trains: TrainViews;
   private readonly ships = new ShipViews();
   private readonly workers: WorkerViews;
+  private readonly attentionMarkers = new AttentionMarkers();
+  private readonly cameraPosition = new Vector3();
+  private cameraDistanceTiles = 0;
 
   constructor(groundHeightAt: (x: number, z: number) => number) {
     this.object.name = 'entities';
@@ -28,7 +32,7 @@ export class EntityLayer {
     this.track = new TrackLayer(this.trackBedHeightAt, groundHeightAt);
     this.trains = new TrainViews(this.trackBedHeightAt);
     this.workers = new WorkerViews(groundHeightAt);
-    this.object.add(this.buildings.object, this.track.object, this.trains.object, this.ships.object, this.workers.object);
+    this.object.add(this.buildings.object, this.buildings.effects, this.track.object, this.trains.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object);
   }
 
   /** Adds and removes models to match the state. Cheap enough to call whenever the structure changes. */
@@ -40,11 +44,25 @@ export class EntityLayer {
     this.workers.synchronise(state);
   }
 
+  /** Where the camera is, for markers that face it or only show from far away. */
+  setViewpoint(cameraPosition: Vector3, cameraDistanceTiles: number): void {
+    this.cameraPosition.copy(cameraPosition);
+    this.cameraDistanceTiles = cameraDistanceTiles;
+    this.workers.setCameraDistance(cameraDistanceTiles);
+  }
+
+  /** Floats a brass emblem over each of these buildings, and over no others. */
+  setAttentionMarkers(buildingIds: readonly BuildingId[]): void {
+    this.attentionMarkers.setBuildings(buildingIds);
+  }
+
   update(state: GameState, tickProgress: number, deltaSeconds: number): void {
     this.buildings.animate(state, deltaSeconds);
     this.trains.update(state, tickProgress, deltaSeconds);
     this.ships.update(state, tickProgress, deltaSeconds);
     this.workers.update(state, tickProgress, deltaSeconds);
+    const modelOfBuilding = (buildingId: BuildingId) => this.buildings.modelObjectOf(buildingId);
+    this.attentionMarkers.update(state, modelOfBuilding, this.cameraPosition, this.cameraDistanceTiles, deltaSeconds);
   }
 
   /** The model showing a selected thing, or null if it is gone or out of sight (a worker indoors). */
@@ -87,6 +105,7 @@ export class EntityLayer {
     this.trains.dispose();
     this.ships.dispose();
     this.workers.dispose();
+    this.attentionMarkers.dispose();
   }
 }
 

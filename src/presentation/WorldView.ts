@@ -4,7 +4,7 @@
 // creates one with `createWorldView` and talks to it through `WorldView`.
 
 import { ACESFilmicToneMapping, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, type Texture } from 'three';
-import type { TileCoordinate } from '../simulation';
+import type { BuildingId, TileCoordinate } from '../simulation';
 import type { GameSession } from '../session/GameSession';
 import type { InteractionState } from '../session/InteractionState';
 import { Signal } from '../session/Signal';
@@ -15,7 +15,7 @@ import { EntityLayer } from './entities/EntityLayer';
 import { FrameDiagnostics, type FrameDiagnosticsReadout } from './FrameDiagnostics';
 import { MapInteraction } from './interaction/MapInteraction';
 import { homeTileOf, IslandFocusTracker } from './islandFocus';
-import { occupiedTileIndices, structureFingerprint } from './structureFingerprint';
+import { buildingFrontageTileIndices, occupiedTileIndices, structureFingerprint } from './structureFingerprint';
 import { addVignette } from './vignette';
 import { atmosphere } from './world/atmosphere';
 import { PostProcessing } from './world/PostProcessing';
@@ -44,6 +44,13 @@ export interface WorldView {
    * labels to things in the world.
    */
   screenPositionOf(x: number, y: number, z: number): { readonly left: number; readonly top: number } | null;
+  /**
+   * Floats a gentle brass marker over each of these buildings, to point the
+   * player at buildings that need their help. Each call replaces the whole
+   * set: markers over buildings left out shrink away, and an empty list
+   * clears them all. Ids of buildings that do not exist are ignored.
+   */
+  setAttentionMarkers(buildingIds: readonly BuildingId[]): void;
   /** Stops the frame loop, removes the canvas and frees everything on the GPU. */
   dispose(): void;
 }
@@ -154,6 +161,10 @@ class WorldViewRenderer implements WorldView {
     return { left: ((projected.x + 1) / 2) * this.viewportPixels.x, top: ((1 - projected.y) / 2) * this.viewportPixels.y };
   }
 
+  setAttentionMarkers(buildingIds: readonly BuildingId[]): void {
+    this.entities.setAttentionMarkers(buildingIds);
+  }
+
   setQualityPreference(preference: QualityPreference): void {
     this.preference = preference;
     this.tier = preference === 'automatic' ? guessQualityTierForDevice() : preference;
@@ -188,6 +199,7 @@ class WorldViewRenderer implements WorldView {
     const state = this.session.state;
     this.synchroniseStructure();
     this.rig.update(deltaSeconds);
+    this.entities.setViewpoint(this.rig.camera.position, this.rig.distanceTiles);
     this.entities.update(state, this.session.tickProgress, deltaSeconds);
     this.mapInteraction.advance(deltaSeconds);
     this.environment.advance(deltaSeconds, this.elapsedSeconds, this.rig.camera, this.rig.distanceTiles);
@@ -208,7 +220,7 @@ class WorldViewRenderer implements WorldView {
     if (fingerprint !== this.lastFingerprint) {
       this.lastFingerprint = fingerprint;
       this.entities.synchronise(state);
-      this.environment.refreshScenery(occupiedTileIndices(state), qualitySettings[this.tier].sceneryDensity);
+      this.environment.refreshScenery(occupiedTileIndices(state), buildingFrontageTileIndices(state), qualitySettings[this.tier].sceneryDensity);
     }
   }
 
@@ -248,7 +260,8 @@ class WorldViewRenderer implements WorldView {
 
   private lookAtHomeDepot(): void {
     const tile = homeTileOf(this.session.state);
-    this.rig.lookAt(tile.column, tile.row);
+    const screenShortSide = Math.min(this.container.clientWidth || window.innerWidth, this.container.clientHeight || window.innerHeight);
+    this.rig.frameStartingView(tile.column, tile.row, screenShortSide);
     this.rig.update(0);
   }
 }

@@ -6,7 +6,7 @@ import { Color, Vector3, type BufferGeometry } from 'three';
 import type { TileCoordinate } from '../../simulation';
 import { railwayWheelGauge } from '../models';
 import { FlatMeshBuilder } from './FlatMeshBuilder';
-import { pathLengthTiles, samplePath, type PathPoint } from './routePath';
+import { RoutePath, type PathPoint } from './routePath';
 
 /** Heights above the track bed (see trackBedHeightAt). Trains ride on the rail top. */
 export const railTopAboveBed = 0.085;
@@ -56,7 +56,8 @@ export function buildTrackGeometries(
   terminusExtensions: TerminusExtensions,
 ): TrackGeometries {
   const { atStartTiles, atEndTiles } = terminusExtensions;
-  const samples = samplePath(tiles, sampleStepTiles, atStartTiles, atEndTiles);
+  const path = new RoutePath(tiles);
+  const samples = path.sample(sampleStepTiles, atStartTiles, atEndTiles);
   const bed = new FlatMeshBuilder();
   const rails = new FlatMeshBuilder();
   const heightOf = (point: PathPoint) => bedHeightAt(point.x, point.z) + lift;
@@ -71,7 +72,7 @@ export function buildTrackGeometries(
       addRailStretch(rails, from, to, heightOf, railOffset);
     }
   }
-  addSleepers(bed, tiles, heightOf, terminusExtensions);
+  addSleepers(bed, path, heightOf, terminusExtensions);
   return { bed: bed.build(), rails: rails.build() };
 }
 
@@ -136,13 +137,13 @@ function addRailStretch(
 
 function addSleepers(
   builder: FlatMeshBuilder,
-  tiles: readonly TileCoordinate[],
+  path: RoutePath,
   heightOf: (point: PathPoint) => number,
   extensions: TerminusExtensions,
 ): void {
-  const length = pathLengthTiles(tiles) + extensions.atStartTiles + extensions.atEndTiles;
+  const length = path.arcLengthTiles + extensions.atStartTiles + extensions.atEndTiles;
   const sleeperCount = Math.max(1, Math.round(length / sleeperSpacingTiles));
-  for (const point of samplePath(tiles, length / sleeperCount, extensions.atStartTiles, extensions.atEndTiles)) {
+  for (const point of path.sample(length / sleeperCount, extensions.atStartTiles, extensions.atEndTiles)) {
     const sleeperHeight = sleeperTopAboveBed - ballastTopAboveBed + 0.01;
     const centre = new Vector3(point.x, heightOf(point) + sleeperTopAboveBed - sleeperHeight / 2, point.z);
     // A sleeper lies across the track: its long side runs sideways.

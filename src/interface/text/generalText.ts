@@ -1,7 +1,6 @@
-// Labels for the top bar, menus, milestone messages, mode hints and the
-// first-run hints.
+// Labels for the top bar, menus, the build menu, mode hints, success toasts
+// and the first-run hints. Milestone and goal-card words live in goalText.
 
-import type { BuildingKind } from '../../game-data';
 import type { QualityPreference } from '../../session';
 
 export const topBarText = {
@@ -22,12 +21,12 @@ export const menuText = {
   quality: 'Graphics',
   about: 'About',
   newGameTitle: 'Start a new game?',
-  newGameBody: 'Your current island and everything on it will be lost. A new world is drawn from a fresh seed.',
+  newGameBody: 'Your islands and everything on them will be left behind. A fresh world is drawn up from a new seed.',
   newGameConfirm: 'Start afresh',
   newGameCancel: 'Keep playing',
   aboutTitle: 'About Cogwake',
   aboutBody:
-    'A small railway company in a brass-and-steam ocean world. Gather goods, house and feed your workers, and lay trains and sea routes to carry everything where it is needed. There is no money and no timer: a mistake only slows you down.',
+    'A small railway company in a world of brass, steam and sea. Gather goods, house and feed your workers, and run trains and ships to carry it all where it is needed. No money, no timer: a mistake only slows you down, and demolishing refunds everything.',
   aboutSeed: (seed: number) => `World seed ${seed}`,
   close: 'Close',
 } as const;
@@ -39,47 +38,32 @@ export const qualityNames: Readonly<Record<QualityPreference, string>> = {
   high: 'High',
 };
 
-export const milestoneText = {
-  heading: 'Milestone',
-  step: (number: number, total: number) => `Milestone ${number} of ${total}`,
-  progress: (achieved: number, required: number) => `${achieved} / ${required}`,
-  completedHeading: 'Milestone reached',
-  unlocked: (names: string) => `Unlocked: ${names}`,
-  nothingUnlocked: 'The way ahead is open.',
-  finaleTitle: 'The first pour!',
-  finaleBody:
-    'Iron flows on your islands. Your little railway company has grown into something to be proud of. Rumour has it the skies are next…',
-  finaleKeepPlaying: 'Keep building',
-  allComplete: 'All milestones reached',
-  allCompleteDescription: 'Keep building. The skies are next…',
-} as const;
-
 export const buildMenuText = {
   open: 'Build',
   title: 'Build',
   close: 'Close',
   free: 'Free',
   missing: (list: string) => `Needs ${list} more`,
-  lockedCount: (count: number) => (count === 1 ? '1 more to unlock' : `${count} more to unlock`),
-  startHere: 'Start here',
+  nextStep: 'Next step',
+  locked: 'Locked',
 } as const;
 
 export const modeHintText = {
-  placing: (buildingName: string) => `Placing a ${buildingName.toLowerCase()}`,
+  placing: (buildingName: string) => `Placing ${buildingName.toLowerCase()}`,
   layingTrack: 'Laying track',
-  layingTrackHint: 'Tap another station on this island to run a line to it. Track goes around buildings, never over them.',
+  layingTrackHint: 'Tap another station on this island. The rails find their own way round buildings.',
   chartingSeaRoute: 'Charting a sea route',
-  chartingSeaRouteHint: 'Tap a harbour on another island to send a ship there.',
+  chartingSeaRouteHint: 'Tap a harbour on another island and a ship will set off.',
   cancel: 'Cancel',
 } as const;
 
 export const successText = {
-  built: (buildingName: string) => `${buildingName} built`,
-  trainLineLaid: 'Track laid. A train is on its way.',
-  seaRouteOpened: 'Sea route opened. Now choose what the ship carries, or it sails empty.',
-  demolished: 'Demolished. Its materials went back into store.',
-  trainLineRemoved: 'Train line removed.',
-  seaRouteRemoved: 'Sea route removed.',
+  built: (buildingName: string) => `${buildingName} built. Lovely job.`,
+  trainLineLaid: 'Track laid. A train is puffing over now.',
+  seaRouteOpened: 'Sea route open. Tell the ship what to carry, or it sails with an empty hold.',
+  demolished: 'Down it comes. Every scrap went back into store.',
+  trainLineRemoved: 'Line taken up. The train has gone to the sheds.',
+  seaRouteRemoved: 'Route closed. The ship is off to a well-earned rest.',
 } as const;
 
 /** One hint per step of the first-run sequence; each is dismissed with its button. */
@@ -93,26 +77,23 @@ export interface FirstRunHint {
 
 export const firstRunHints: readonly FirstRunHint[] = [
   {
-    title: 'Welcome to Cogwake',
-    body: 'Your current goal is always shown here, with how far along you are.',
+    title: 'Welcome aboard',
+    body: 'This card is your foreman. It shows the goal and the next step. Tap the step and it takes you there.',
     button: 'Next',
     pointsAt: 'milestone',
   },
   {
-    title: 'Everything is paid in goods',
-    body: 'These are the island’s stores. New buildings are paid from them.',
+    title: 'We pay in goods',
+    body: 'These are the island’s stores. Every new building is paid for from them, and knocking one down refunds it all.',
     button: 'Next',
     pointsAt: 'storage',
   },
   {
-    title: 'Start with timber',
-    body: 'Open Build and place a lumber camp beside the forest, close enough to the depot that it collects the wood. A cottage within a short walk gives it workers.',
-    button: 'Got it',
+    title: 'Off you go',
+    body: 'Everything you can build is in here. Locked buildings say which goal opens them.',
+    button: 'Let’s build',
     pointsAt: 'buildButton',
   },
 ];
 
 export const firstRunSkip = 'Skip';
-
-/** The build menu marks this building "Start here" until the first milestone is reached. */
-export const recommendedBuilding: BuildingKind = 'lumberCamp';

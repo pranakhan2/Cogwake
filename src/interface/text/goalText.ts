@@ -1,0 +1,57 @@
+// The goal card and milestone celebrations: each milestone's title and
+// one-line description in the company foreman's voice, and the card's own
+// labels. Counts come from game data and are passed in, so the words never
+// disagree with the rules.
+
+import type { MilestoneId } from '../../game-data';
+
+export interface MilestoneWords {
+  readonly title: string;
+  /** One short line; `required` is the amount the condition asks for. */
+  readonly description: (required: number) => string;
+}
+
+export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
+  firstTimber: {
+    title: 'First timber',
+    description: (required) => `Get ${required} wood into the depot. Every railway starts with a plank.`,
+  },
+  aRoofAndAMeal: {
+    title: 'A roof and a meal',
+    description: (required) => `Serve ${required} hot meals in your cottages. Fed workers work twice as hard.`,
+  },
+  ironHorse: {
+    title: 'The iron horse',
+    description: (required) => `Haul ${required} loads by train. Two stations and some track will do it.`,
+  },
+  setSail: {
+    title: 'Set sail',
+    description: () => 'Open a sea route to the iron island: a harbour on each shore, then chart the course.',
+  },
+  foothold: {
+    title: 'A foothold',
+    description: () => 'Dig the first iron ore on the iron island. Miners need a roof and food shipped over.',
+  },
+  firstPour: {
+    title: 'The first pour',
+    description: (required) => `Store ${required} iron on one island. A smelter turns ore and wood into iron.`,
+  },
+};
+
+export const milestoneText = {
+  step: (number: number, total: number) => `Goal ${number} of ${total}`,
+  progress: (achieved: number, required: number) => `${achieved} / ${required}`,
+  unlocks: 'Unlocks',
+  unlocksNothing: 'Bragging rights',
+  completedHeading: 'Goal reached',
+  unlocked: (names: string) => `New in the build menu: ${names}`,
+  nothingUnlocked: 'Splendid work. On to the next one.',
+  finaleTitle: 'The first pour',
+  finaleBody:
+    'Molten iron, made on your own islands. The company is very proud of you. Rumour has it the skies are next…',
+  finaleKeepPlaying: 'Keep building',
+  allComplete: 'Every goal reached',
+  allCompleteDescription: 'The islands are yours. Build as you please; the skies can wait.',
+  /** Said on a locked build card: which goal opens it. */
+  unlockedBy: (goalNumber: number, title: string) => `Unlocks with goal ${goalNumber}: ${title}`,
+} as const;

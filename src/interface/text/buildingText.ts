@@ -1,30 +1,32 @@
 // What each building is for, in one line, for the build menu and the
-// inspection panel. Names come from game data (`displayName`); the game data
-// has no player-facing purpose text, so it lives here.
+// inspection panel, and where it may stand, for the hint shown while placing
+// it. Names come from game data (`displayName`); the game data has no
+// player-facing purpose text, so it lives here.
 
 import type { BuildingKind } from '../../game-data';
 
 export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
-  depot: 'Stores goods. What the island stores pays for new buildings.',
-  harbour: 'A storehouse on the shore where ships dock. Can be paid for from any island.',
-  station: 'A train stop. Serves the buildings around it.',
-  cottage: 'Home for 4 workers. Needs food from a nearby store.',
-  lumberCamp: 'Fells trees for wood. Build on or next to forest.',
-  quarry: 'Cuts stone. Build on or next to rock.',
-  farm: 'Grows food for your workers. Build on fertile soil.',
-  ironMine: 'Digs iron ore. Build on an ore deposit.',
-  smelter: 'Turns iron ore and wood into iron.',
+  depot: 'The island’s strongroom. Whatever it holds pays for new buildings.',
+  harbour: 'A storehouse on the shore where ships dock. Any island can pay for one.',
+  station: 'Where trains stop. Picks up from and delivers to everything nearby.',
+  cottage: 'Home for 4 workers. They fetch food from a store within a short walk.',
+  lumberCamp: 'Fells trees for wood. Goes on or beside forest.',
+  quarry: 'Cuts stone. Goes on or beside rock.',
+  farm: 'Grows food to keep workers cheerful. Goes on fertile soil.',
+  ironMine: 'Digs iron ore. Goes on an ore deposit.',
+  smelter: 'Turns iron ore and wood into iron. Hot work.',
 };
 
-/** Where a building may stand, for the hint shown while placing it. */
-export const buildingPlacementHints: Readonly<Record<BuildingKind, string>> = {
-  depot: 'Tap a highlighted tile on land.',
-  harbour: 'Tap a highlighted shore tile beside open sea.',
-  station: 'Tap a highlighted tile near the buildings it should serve.',
-  cottage: 'Tap a highlighted tile within walking distance of work.',
-  lumberCamp: 'Tap a highlighted tile on or next to forest.',
-  quarry: 'Tap a highlighted tile on or next to rock.',
-  farm: 'Tap a highlighted tile of fertile soil.',
-  ironMine: 'Tap a highlighted ore deposit.',
-  smelter: 'Tap a highlighted tile on grass or rock.',
+/** Where a building may stand, for the hint shown while placing it; `reachTiles` is a storehouse's reach. */
+export const buildingPlacementHints: Readonly<Record<BuildingKind, (reachTiles: number) => string>> = {
+  depot: () => 'Tap a highlighted tile on land.',
+  harbour: () => 'Tap a highlighted shore tile beside open sea.',
+  station: (reachTiles) => `Tap a highlighted tile. It serves everything within ${reachTiles} tiles.`,
+  cottage: () => 'Tap a highlighted tile a short walk from work and food.',
+  lumberCamp: (reachTiles) =>
+    `Tap beside forest, within ${reachTiles} tiles of the depot, so its wood gets collected.`,
+  quarry: (reachTiles) => `Tap beside rock, within ${reachTiles} tiles of a depot or station.`,
+  farm: (reachTiles) => `Tap on fertile soil, within ${reachTiles} tiles of the depot.`,
+  ironMine: (reachTiles) => `Tap an ore deposit, within ${reachTiles} tiles of a harbour or station.`,
+  smelter: (reachTiles) => `Tap within ${reachTiles} tiles of the store that holds the ore and wood.`,
 };

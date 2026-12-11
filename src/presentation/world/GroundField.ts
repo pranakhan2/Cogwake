@@ -17,11 +17,14 @@ const samplesPerTile = 3;
 /** Beaches: how high the ground climbs within the first tile from the water's edge. */
 const beachTopHeight = 0.1;
 /** Inland: the broad rise towards an island's middle, reached this far from the coast. */
-const inlandRiseHeight = 0.32;
-const inlandRiseDistanceTiles = 6;
+const inlandRiseHeight = 0.5;
+const inlandRiseDistanceTiles = 7;
+/** Broad, low hills a few tiles across, so an island has a shape even seen from far out. */
+const broadHillHeight = 0.3;
+const broadHillSizeTiles = 9;
 /** Rolling relief on ordinary land; kept low so buildings and track sit well. */
-const gentleReliefHeight = 0.2;
-const forestExtraReliefHeight = 0.06;
+const gentleReliefHeight = 0.22;
+const forestExtraReliefHeight = 0.12;
 /** Rock stands proud of the land around it, with craggy crests. */
 const rockBaseHeight = 0.28;
 const rockCragHeight = 0.6;
@@ -87,9 +90,10 @@ function landHeight(seed: number, x: number, z: number, coastDistance: number, w
   // Relief only ever lifts the land, so no hollow inland can dip below the sea.
   const reliefFraction = 0.5 + 0.5 * layeredNoise(seed + 401, x, z, 5);
   const relief = reliefFraction * (gentleReliefHeight + forestExtraReliefHeight * weights.forestFloor);
+  const broadHills = broadHillHeight * Math.max(layeredNoise(seed + 409, x, z, broadHillSizeTiles, 2), 0);
   const crag = weights.rock * (rockBaseHeight + rockCragHeight * ridgedNoise(seed + 503, x, z, 2.2));
   const oreMound = weights.ore * oreMoundHeight * (0.5 + 0.5 * layeredNoise(seed + 601, x, z, 1.5));
-  return beach + inland + (relief + crag + oreMound) * awayFromBeach;
+  return beach + inland + (relief + broadHills + crag + oreMound) * awayFromBeach;
 }
 
 function seaFloorHeight(seed: number, x: number, z: number, distanceOutToSea: number): number {

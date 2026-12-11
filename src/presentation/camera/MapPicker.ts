@@ -33,18 +33,23 @@ export class MapPicker {
 
   /** The selection under a screen point (normalised device coordinates), or the tile there if nothing else. */
   pick(screenPoint: Vector2): Selection | null {
+    const thing = this.thingAt(screenPoint);
+    if (thing !== null) {
+      return thing;
+    }
+    const tile = this.tileAt(screenPoint);
+    return tile === null ? null : { kind: 'tile', tile };
+  }
+
+  /** The building, vehicle or worker under a screen point, or null if there is only ground. */
+  thingAt(screenPoint: Vector2): Selection | null {
     const nearbyMover = this.nearestSmallMovingThing(screenPoint);
     if (nearbyMover !== null) {
       return nearbyMover;
     }
     this.raycaster.setFromCamera(screenPoint, this.sources.camera);
     const [buildingHit] = this.raycaster.intersectObject(this.sources.buildingObjects, true);
-    const building = selectionOf(buildingHit?.object ?? null);
-    if (building !== null) {
-      return building;
-    }
-    const tile = this.tileAt(screenPoint);
-    return tile === null ? null : { kind: 'tile', tile };
+    return selectionOf(buildingHit?.object ?? null);
   }
 
   /** Where the view ray through a screen point first meets the ground or the sea surface. */

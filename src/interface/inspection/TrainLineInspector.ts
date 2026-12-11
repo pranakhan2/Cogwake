@@ -15,7 +15,7 @@ import { glyph } from '../dom/glyphs';
 import { KeyedList } from '../dom/KeyedList';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName } from '../queries/names';
-import { confirmationText, inspectionLabels, railwayText } from '../text';
+import { confirmationText, inspectionLabels, milestoneWords, railwayText } from '../text';
 import { inspectorActions, inspectorSection, InspectorHeading, type Inspector } from './Inspector';
 import { StorageRows, type StorageRow } from './StorageRows';
 
@@ -94,16 +94,13 @@ export class TrainLineInspector implements Inspector {
     return true;
   }
 
-  /** While the railway milestone waits for its first delivery, say that is all it needs. */
+  /** While the railway goal is current, say that every load this train delivers counts toward it. */
   private updateMilestoneNote(state: GameState): void {
     const milestone = currentMilestone(state, this.context.session.gameData);
-    const isWaitingForCargo =
-      milestone !== null &&
-      milestone.condition.kind === 'cargoDeliveredByTrain' &&
-      state.statistics.cargoUnitsDeliveredByTrain < milestone.condition.cargoUnits;
-    this.milestoneNote.hidden = !isWaitingForCargo;
-    if (milestone !== null && isWaitingForCargo) {
-      setTextIfChanged(this.milestoneNote, railwayText.milestoneWaitsForCargo(milestone.title));
+    const countsTowardGoal = milestone !== null && milestone.condition.kind === 'cargoDeliveredByTrain';
+    this.milestoneNote.hidden = !countsTowardGoal;
+    if (milestone !== null && countsTowardGoal) {
+      setTextIfChanged(this.milestoneNote, railwayText.milestoneWaitsForCargo(milestoneWords[milestone.id].title));
     }
   }
 

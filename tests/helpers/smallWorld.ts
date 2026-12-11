@@ -9,6 +9,7 @@ import type { Building, GameState, Island, Tile, Worker } from '../../src/simula
 import type { SimulationSystem } from '../../src/simulation/SimulationSystem';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { requireValue } from './testWorld';
+import { emptyStatistics } from '../../src/simulation/statistics';
 
 export interface SmallWorldOptions {
   readonly widthTiles?: number;
@@ -54,8 +55,12 @@ export function createSmallWorld(options: SmallWorldOptions = {}): GameState {
     trackSegments: {},
     trainLines: {},
     seaRoutes: {},
-    progression: { completedMilestoneIds: [], currentMilestoneProgress: null },
-    statistics: { resourcesDeliveredToStorehouses: {}, cargoUnitsDeliveredByTrain: 0 },
+    progression: {
+      completedMilestoneIds: [],
+      currentMilestoneProgress: null,
+      countsWhenMilestoneBegan: emptyStatistics(),
+    },
+    statistics: emptyStatistics(),
   };
 }
 

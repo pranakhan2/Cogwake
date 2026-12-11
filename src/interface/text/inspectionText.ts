@@ -4,9 +4,9 @@
 import type { ProductionStall } from '../../simulation';
 
 export const stallExplanations: Readonly<Record<ProductionStall, string>> = {
-  noWorkersOnSite: 'No workers have this job yet.',
-  missingInputs: 'Waiting for materials to be delivered.',
-  outputStorageFull: 'Its store is full. Goods need collecting before work goes on.',
+  noWorkersOnSite: 'Nobody on site. Work starts when someone turns up.',
+  missingInputs: 'Waiting for materials to arrive.',
+  outputStorageFull: 'Its store is full. Work resumes once the goods are collected.',
 };
 
 export const workerActivityText = {
@@ -19,7 +19,7 @@ export const workerActivityText = {
   waitingForTrainHome: 'Waiting for a train home',
   ridingTrainToWork: 'Riding the train to work',
   ridingTrainHome: 'Riding the train home',
-  idle: 'Standing about, about to head home',
+  idle: 'Leaning on a shovel, about to head home',
 } as const;
 
 export const inspectionLabels = {
@@ -73,18 +73,23 @@ export const inspectionLabels = {
   removeSeaRoute: 'Remove route',
   demolish: 'Demolish',
   layTrack: 'Lay track from here',
+  layTrackTo: (stationName: string) => `Lay track to ${stationName}`,
+  trackPromptTitle: 'Next: lay track',
+  trackPromptBody: 'A train runs between two stations. Tap one below, or Lay track from here and pick a station on the map.',
+  trackPromptNoPartner: 'A railway needs two stations. Build another where the goods are waiting (or by the depot), then lay track between them.',
+  fixTitle: 'How to fix it',
   chartSeaRoute: 'Chart sea route from here',
 } as const;
 
 export const confirmationText = {
   demolishTitle: (name: string) => `Demolish this ${name.toLowerCase()}?`,
-  demolishBody: 'You get back everything it cost, plus its stored goods if the island has room.',
+  demolishBody: 'You get back everything it cost, plus its stored goods if the island has room. No hard feelings.',
   demolishConfirm: 'Demolish',
   removeTrainLineTitle: 'Remove this train line?',
   removeTrainLineBody: 'The track and train go. Cargo aboard goes into the island’s stores where it fits.',
   removeTrainLineConfirm: 'Remove line',
   removeSeaRouteTitle: 'Remove this sea route?',
-  removeSeaRouteBody: 'The ship is retired and any cargo in its hold is lost.',
+  removeSeaRouteBody: 'The ship retires, and anything in its hold goes overboard.',
   removeSeaRouteConfirm: 'Remove route',
   cancel: 'Keep it',
 } as const;

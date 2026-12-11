@@ -7,6 +7,7 @@ import { Group } from 'three';
 import { ModelAssembly } from '../assembly/ModelAssembly';
 import { createGameModel } from '../assembly/createGameModel';
 import { placed } from '../assembly/placement';
+import type { Vec3 } from '../assembly/placement';
 import { SwingingPart } from '../animation/SwingingPart';
 import type { GameModel } from '../GameModel';
 import { palette } from '../materials';
@@ -17,7 +18,7 @@ import { addCrane } from '../parts/crane';
 import { addDoor } from '../parts/door';
 import { addGasLamp } from '../parts/gasLamp';
 import { addPorthole } from '../parts/porthole';
-import { addFlag } from '../parts/flag';
+import { createFlag } from '../parts/flag';
 
 const quayHeight = 0.07;
 const quayBackZ = -0.45;
@@ -31,7 +32,7 @@ export function createHarbourModel(): GameModel {
   const harbour = new ModelAssembly({ groundShadeHeight: 0.1, seed: 9 });
   addStoneQuay(harbour);
   addTimberPier(harbour);
-  addHarbourOffice(harbour);
+  const flagMastTop = addHarbourOffice(harbour);
   addBollards(harbour);
   addCrate(harbour, [-0.12, quayHeight, -0.02], 0.09, 0.2);
   addCrate(harbour, [-0.22, quayHeight, 0.0], 0.08, -0.4, palette.timber);
@@ -47,7 +48,7 @@ export function createHarbourModel(): GameModel {
 
   const object = new Group();
   object.name = 'harbour';
-  object.add(harbour.buildGroup('harbour quay'), crane.slewingPart);
+  object.add(harbour.buildGroup('harbour quay'), crane.slewingPart, createFlag({ mastTop: flagMastTop, width: 0.11, height: 0.065 }));
   return createGameModel({ object, animators: [new SwingingPart(crane.slewingPart, 'y', 0.6, 7)], spinUpRate: 0.8 });
 }
 
@@ -78,7 +79,8 @@ function addTimberPier(harbour: ModelAssembly): void {
   }
 }
 
-function addHarbourOffice(harbour: ModelAssembly): void {
+/** Returns the top of the flagpole on the dome. */
+function addHarbourOffice(harbour: ModelAssembly): Vec3 {
   const centreX = -0.2;
   const centreZ = -0.25;
   const size = 0.3;
@@ -91,13 +93,13 @@ function addHarbourOffice(harbour: ModelAssembly): void {
   const domeTop = wallsBase + wallHeight + 0.07 + size * 0.46;
   harbour.add(placed(createColumnGeometry(0.02, 0.03, 0.012, 6), { at: [centreX, domeTop - 0.01, centreZ] }), palette.brass, 'metal');
   harbour.add(createRodGeometry([centreX, domeTop, centreZ], [centreX, domeTop + 0.2, centreZ], 0.005, 4), palette.ironDark);
-  addFlag(harbour, { mastTop: [centreX, domeTop + 0.2, centreZ], width: 0.11, height: 0.065 });
 
   const frontZ = centreZ + size / 2;
   addDoor(harbour, { at: [centreX - 0.06, wallsBase, frontZ], facing: 'front', width: 0.075, height: 0.16, colour: palette.patinaTeal });
   addPorthole(harbour, { at: [centreX + 0.07, wallsBase + 0.14, frontZ], facing: 'front', radius: 0.04, hasRivets: true });
   addPorthole(harbour, { at: [centreX - size / 2, wallsBase + 0.14, centreZ], facing: 'left', radius: 0.04, hasRivets: true });
   addPorthole(harbour, { at: [centreX + size / 2, wallsBase + 0.14, centreZ], facing: 'right', radius: 0.04, hasRivets: true });
+  return [centreX, domeTop + 0.2, centreZ];
 }
 
 function addBollards(harbour: ModelAssembly): void {

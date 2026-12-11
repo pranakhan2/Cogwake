@@ -6,7 +6,7 @@ import { buildingPictureUrl } from '../art';
 import { button, element, iconImage } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import type { InterfaceContext } from '../InterfaceContext';
-import { milestoneText } from '../text';
+import { milestoneText, milestoneWords } from '../text';
 
 const celebrationLifetimeMilliseconds = 5200;
 const leavingAnimationMilliseconds = 300;
@@ -75,7 +75,7 @@ export class MilestoneCelebration {
         'span',
         'celebration-card__text',
         element('span', 'celebration-card__heading', milestoneText.completedHeading),
-        element('span', 'celebration-card__title', milestone.title),
+        element('span', 'celebration-card__title', milestoneWords[milestone.id].title),
         element(
           'span',
           'celebration-card__unlocked',

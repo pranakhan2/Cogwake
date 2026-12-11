@@ -4,8 +4,13 @@
 // an upgrade step here for older saves.
 
 import type { GameState } from '../GameState';
+import { copyOfStatistics, emptyStatistics } from '../statistics';
 
-export const currentSaveFormatVersion = 1;
+/**
+ * Version 2 added progression.countsWhenMilestoneBegan, from which counted
+ * milestones measure, and statistics.mealsEatenInCottages.
+ */
+export const currentSaveFormatVersion = 2;
 
 interface SaveFile {
   readonly saveFormatVersion: number;
@@ -33,10 +38,25 @@ export function loadGameFromJson(json: string): LoadResult {
   if (!isRecord(parsed) || typeof parsed.saveFormatVersion !== 'number' || !looksLikeGameState(parsed.state)) {
     return { loaded: false, problem: 'notASaveFile' };
   }
+  if (parsed.saveFormatVersion === 1) {
+    return { loaded: true, state: upgradeFromVersionOne(parsed.state) };
+  }
   if (parsed.saveFormatVersion !== currentSaveFormatVersion) {
     return { loaded: false, problem: 'unsupportedVersion' };
   }
   return { loaded: true, state: parsed.state };
+}
+
+/**
+ * A version 1 game counted every milestone from the start of the game. The
+ * first milestone still does; a later one starts counting from the moment
+ * the save is loaded, which costs the player a little progress at most.
+ */
+function upgradeFromVersionOne(state: GameState): GameState {
+  const statistics = { ...emptyStatistics(), ...state.statistics };
+  const isOnFirstMilestone = state.progression.completedMilestoneIds.length === 0;
+  const countsWhenMilestoneBegan = isOnFirstMilestone ? emptyStatistics() : copyOfStatistics(statistics);
+  return { ...state, statistics, progression: { ...state.progression, countsWhenMilestoneBegan } };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

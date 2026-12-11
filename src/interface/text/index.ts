@@ -4,6 +4,9 @@
 
 export * from './buildingText';
 export * from './generalText';
+export * from './goalText';
 export * from './inspectionText';
 export * from './refusalMessages';
 export * from './explanationText';
+export * from './guidanceText';
+export * from './listWords';

@@ -130,11 +130,15 @@ interface Lump {
   readonly radius: number;
 }
 
+/** Crown lumps this small read as round with the coarser ball; finer ones would only add triangles, twice over in the shadow pass. */
+const smallLumpRadius = 0.14;
+
 function addCrown(tree: ModelAssembly, random: SeededRandom, lumps: readonly Lump[], baseColour: Color): void {
   lumps.forEach((lump, index) => {
+    const detail = lump.radius <= smallLumpRadius ? 0 : 1;
     // Upper lumps catch more sun and are a touch lighter.
     const colour = mixOf(baseColour, index % 2 === 0 ? palette.foliageLight : palette.foliageDark, random.between(0.05, 0.35));
-    const leaves = createLumpyBallGeometry({ radius: lump.radius, lumpiness: 0.16, seed: index * 17 + 3, detail: 1 });
+    const leaves = createLumpyBallGeometry({ radius: lump.radius, lumpiness: 0.16, seed: index * 17 + 3, detail });
     tree.add(placed(leaves, { at: lump.at, turn: [random.around(0.4), random.between(0, 6.3), 0], scale: [1, 0.88, 1] }), colour);
   });
 }

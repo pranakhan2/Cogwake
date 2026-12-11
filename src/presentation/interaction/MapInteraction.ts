@@ -1,8 +1,11 @@
 // Routes the map's gestures to whichever interaction mode the player is in
 // (browsing, placing a building, laying a line, charting a sea route), and
 // swaps the mode's markers over whenever the interface changes the mode.
+// While browsing it rings the selected thing, and with a mouse, faintly
+// rings whatever the pointer is over too.
 
 import type { Vector2 } from 'three';
+import type { Selection } from '../../session/InteractionState';
 import type { InteractionMode } from '../../session/InteractionState';
 import type { MapGestureListener } from '../camera/MapGestures';
 import { BrowsingMode } from './BrowsingMode';
@@ -15,9 +18,14 @@ export class MapInteraction implements MapGestureListener {
   private handler: InteractionModeHandler;
   private readonly stopListening: () => void;
   private readonly selectionMarker: SelectionMarker;
+  private readonly hoverMarker: SelectionMarker;
+  /** Where the mouse pointer last moved to, until it has been looked up. */
+  private pendingHoverPoint: Vector2 | null = null;
+  private hovered: Selection | null = null;
 
   constructor(private readonly context: InteractionContext) {
-    this.selectionMarker = new SelectionMarker(context.markerParent, context.groundHeightAt);
+    this.selectionMarker = new SelectionMarker(context.markerParent, context.groundHeightAt, 'selection');
+    this.hoverMarker = new SelectionMarker(context.markerParent, context.groundHeightAt, 'hover');
     this.handler = this.createHandler(context.interaction.mode);
     this.stopListening = context.interaction.modeChanged.add(() => this.switchMode(context.interaction.mode));
   }
@@ -28,6 +36,7 @@ export class MapInteraction implements MapGestureListener {
 
   hover(screenPoint: Vector2): void {
     this.handler.hover(screenPoint);
+    this.pendingHoverPoint = screenPoint.clone();
   }
 
   claimDrag(startScreenPoint: Vector2): boolean {
@@ -51,6 +60,7 @@ export class MapInteraction implements MapGestureListener {
     this.stopListening();
     this.handler.dispose();
     this.selectionMarker.dispose();
+    this.hoverMarker.dispose();
   }
 
   /** Rings the selected thing while browsing; other modes have markers of their own. */
@@ -58,11 +68,27 @@ export class MapInteraction implements MapGestureListener {
     const { interaction, objectForSelection } = this.context;
     const selection = interaction.selection;
     const isBrowsing = interaction.mode.kind === 'browsing';
+    this.markHovered(isBrowsing, selection, deltaSeconds);
     if (!isBrowsing || selection === null || selection.kind === 'tile') {
       this.selectionMarker.follow(null, 'building', deltaSeconds);
       return;
     }
     this.selectionMarker.follow(objectForSelection(selection), selection.kind, deltaSeconds);
+  }
+
+  /** Looks up what the pointer is over at most once a frame, and rings it unless it is already selected. */
+  private markHovered(isBrowsing: boolean, selection: Selection | null, deltaSeconds: number): void {
+    if (this.pendingHoverPoint !== null) {
+      this.hovered = isBrowsing ? this.context.picker.thingAt(this.pendingHoverPoint) : null;
+      this.pendingHoverPoint = null;
+    }
+    const hovered = this.hovered;
+    const isAlreadySelected = hovered !== null && JSON.stringify(hovered) === JSON.stringify(selection);
+    if (!isBrowsing || hovered === null || hovered.kind === 'tile' || isAlreadySelected) {
+      this.hoverMarker.follow(null, 'building', deltaSeconds);
+      return;
+    }
+    this.hoverMarker.follow(this.context.objectForSelection(hovered), hovered.kind, deltaSeconds);
   }
 
   private switchMode(mode: InteractionMode): void {
