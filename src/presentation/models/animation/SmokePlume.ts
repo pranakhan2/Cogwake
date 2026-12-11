@@ -106,7 +106,7 @@ export class SmokePlume implements Animator {
     const radius = this.options.puffRadius * (this.puffSize[puff] ?? 1);
     const risen = 1 - Math.pow(1 - lifeFraction, 1.7);
     const drift = lifeFraction * lifeFraction;
-    const wobble = Math.sin(this.elapsedSeconds * 1.3 + (this.puffWobblePhase[puff] ?? 0)) * radius * 0.4 * lifeFraction;
+    const wobble = Math.sin(this.elapsedSeconds * 1.3 + (this.puffWobblePhase[puff] ?? 0)) * radius * 0.6 * lifeFraction;
     const windDistance = this.options.riseHeight * windDriftDistancePerRise * drift;
     const trailDistance = (this.options.trailBehindDistance ?? 0) * this.trailFraction * lifeFraction;
 
@@ -115,9 +115,9 @@ export class SmokePlume implements Animator {
       vent[1] + this.options.riseHeight * risen,
       vent[2] + windInModelSpace.z * windDistance + (this.puffSideways[puff * 2 + 1] ?? 0) * radius * lifeFraction - trailDistance,
     );
-    const swell = 0.35 + 0.95 * lifeFraction;
-    const fadeIn = MathUtils.smoothstep(lifeFraction, 0, 0.12);
-    const fadeOut = 1 - MathUtils.smoothstep(lifeFraction, 0.6, 1);
+    const swell = 0.55 + 0.85 * lifeFraction;
+    const fadeIn = MathUtils.smoothstep(lifeFraction, 0, 0.06);
+    const fadeOut = 1 - MathUtils.smoothstep(lifeFraction, 0.55, 1);
     const size = radius * swell * fadeIn * fadeOut;
     puffRotation.identity();
     this.mesh.setMatrixAt(puff, puffMatrix.compose(puffPosition, puffRotation, puffScale.set(size, size * 0.9, size)));
@@ -150,8 +150,8 @@ export class SmokePlume implements Animator {
       // Golden-ratio steps spread values evenly without a random source.
       const spread = (puff * 0.618034) % 1;
       this.puffWobblePhase[puff] = spread * Math.PI * 2;
-      this.puffSideways[puff * 2] = Math.cos(spread * 11) * 0.5;
-      this.puffSideways[puff * 2 + 1] = Math.sin(spread * 11) * 0.5;
+      this.puffSideways[puff * 2] = Math.cos(spread * 11) * 0.9;
+      this.puffSideways[puff * 2 + 1] = Math.sin(spread * 11) * 0.9;
       this.puffSize[puff] = 0.8 + 0.4 * ((puff * 0.414214) % 1);
     }
   }

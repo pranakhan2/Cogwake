@@ -1,0 +1,163 @@
+// The inspector for a train line: its stops in order (marking where the
+// train is heading), the cargo and passengers aboard, and removing the line.
+
+import type { GameData } from '../../game-data';
+import type { BuildingId, GameState, TrainLine, TrainLineId } from '../../simulation';
+import { element, setTextIfChanged } from '../dom/elements';
+import { glyph } from '../dom/glyphs';
+import { KeyedList } from '../dom/KeyedList';
+import type { InterfaceContext } from '../InterfaceContext';
+import { buildingName } from '../queries/names';
+import { confirmationText, inspectionLabels } from '../text';
+import { inspectorActions, inspectorSection, InspectorHeading, type Inspector } from './Inspector';
+import { StorageRows, type StorageRow } from './StorageRows';
+
+interface StopEntry {
+  readonly stationId: BuildingId;
+  readonly name: string;
+  readonly isTrainHeadingHere: boolean;
+}
+
+export class TrainLineInspector implements Inspector {
+  readonly element: HTMLElement;
+  private readonly heading = new InspectorHeading(glyph('track'));
+  private readonly stops: KeyedList<StopEntry>;
+  private readonly cargo: StorageRows;
+  private readonly cargoTotal = element('p', 'inspector-footnote');
+  private readonly passengers = element('p', 'inspector-text');
+
+  constructor(
+    private readonly context: InterfaceContext,
+    private readonly trainLineId: TrainLineId,
+  ) {
+    const session = context.session;
+    this.cargo = new StorageRows(session.gameData, inspectionLabels.noCargo);
+    this.stops = new KeyedList(element('ol', 'stop-list'), (stop) => stop.stationId, (stop) => this.createStopRow(stop.stationId));
+    this.element = element(
+      'div',
+      'inspector train-line-inspector',
+      this.heading.element,
+      inspectorSection(inspectionLabels.stops, this.stops.container),
+      inspectorSection(inspectionLabels.cargoAboard, this.cargo.element, this.cargoTotal),
+      inspectorSection(inspectionLabels.passengers, this.passengers),
+      inspectorActions([
+        {
+          label: inspectionLabels.removeTrainLine,
+          glyph: 'demolish',
+          style: 'destructive',
+          testId: 'remove-train-line',
+          onPress: () => void this.confirmRemoval(),
+        },
+      ]),
+    );
+  }
+
+  refresh(): boolean {
+    const { state, gameData } = this.context.session;
+    const line = state.trainLines[this.trainLineId];
+    if (line === undefined) {
+      return false;
+    }
+    const train = line.train;
+    const headingToId = stopTrainIsHeadingTo(state, line);
+    const headingToName = buildingName(state, gameData, headingToId);
+    this.heading.set(
+      inspectionLabels.trainLineName(line.stopStationIds.length),
+      train.stoppedAt === null
+        ? inspectionLabels.trainStatusMoving(headingToName)
+        : inspectionLabels.trainStatusStopped(headingToName),
+    );
+    this.stops.update(
+      line.stopStationIds.map((stationId) => ({
+        stationId,
+        name: buildingName(state, gameData, stationId),
+        isTrainHeadingHere: stationId === headingToId,
+      })),
+    );
+    this.cargo.update(cargoRows(line, state, gameData));
+    const cargoUnits = train.cargo.reduce((total, load) => total + load.amount, 0);
+    setTextIfChanged(this.cargoTotal, inspectionLabels.holdLoad(cargoUnits, gameData.vehicles.train.cargoCapacityUnits));
+    setTextIfChanged(
+      this.passengers,
+      inspectionLabels.passengerCount(train.passengerWorkerIds.length, gameData.vehicles.train.passengerCapacity),
+    );
+    return true;
+  }
+
+  private createStopRow(stationId: BuildingId) {
+    const name = element('span', 'stop-list__name');
+    const row = element('li', 'stop-list__stop', element('span', 'stop-list__marker'), name);
+    row.addEventListener('click', (event) => {
+      event.stopPropagation();
+      this.context.session.interaction.select({ kind: 'building', buildingId: stationId });
+    });
+    return {
+      element: row,
+      update: (stop: StopEntry) => {
+        setTextIfChanged(name, stop.name);
+        row.classList.toggle('is-next', stop.isTrainHeadingHere);
+      },
+    };
+  }
+
+  private async confirmRemoval(): Promise<void> {
+    const { session, modals } = this.context;
+    const confirmed = await modals.confirm({
+      title: confirmationText.removeTrainLineTitle,
+      body: confirmationText.removeTrainLineBody,
+      confirmLabel: confirmationText.removeTrainLineConfirm,
+      cancelLabel: confirmationText.cancel,
+      isDestructive: true,
+    });
+    if (confirmed) {
+      session.submit({ kind: 'removeTrainLine', trainLineId: this.trainLineId });
+    }
+  }
+}
+
+/** Cargo grouped by resource and destination stop: "12 wood → Station 2". */
+function cargoRows(line: TrainLine, state: GameState, data: GameData): StorageRow[] {
+  const rows = new Map<string, StorageRow>();
+  for (const load of line.train.cargo) {
+    const key = `${load.resource}:${load.destinationStationId}`;
+    const previous = rows.get(key);
+    rows.set(key, {
+      resource: load.resource,
+      amount: (previous?.amount ?? 0) + load.amount,
+      capacity: null,
+      note: ` → ${buildingName(state, data, load.destinationStationId)}`,
+    });
+  }
+  return [...rows.values()];
+}
+
+/** The stop the train is standing at, or else the next one it will reach in its travel direction. */
+function stopTrainIsHeadingTo(state: GameState, line: TrainLine): BuildingId {
+  const train = line.train;
+  if (train.stoppedAt !== null) {
+    return train.stoppedAt.stationId;
+  }
+  const stopDistances = distancesOfStopsAlongRoute(state, line);
+  const stopsInTravelOrder = line.stopStationIds.map((stationId, index) => ({ stationId, distance: stopDistances[index] ?? 0 }));
+  if (train.travelDirection === 'towardsFirstStop') {
+    stopsInTravelOrder.reverse();
+  }
+  const isAhead = (distance: number) =>
+    train.travelDirection === 'towardsLastStop'
+      ? distance > train.distanceAlongRouteTiles
+      : distance < train.distanceAlongRouteTiles;
+  const next = stopsInTravelOrder.find((stop) => isAhead(stop.distance)) ?? stopsInTravelOrder[stopsInTravelOrder.length - 1];
+  return next?.stationId ?? line.stopStationIds[0] ?? '';
+}
+
+/** Each stop's distance from the first stop along the line's track, in tiles. */
+function distancesOfStopsAlongRoute(state: GameState, line: TrainLine): number[] {
+  const distances = [0];
+  let distance = 0;
+  for (const segmentId of line.trackSegmentIds) {
+    // Track takes edge steps only, so consecutive tiles are one tile apart.
+    distance += Math.max(0, (state.trackSegments[segmentId]?.tiles.length ?? 1) - 1);
+    distances.push(distance);
+  }
+  return distances;
+}

@@ -1,0 +1,70 @@
+// The inspector for one worker: home, job and what they are doing now. Home
+// and job are links that inspect those buildings.
+
+import type { BuildingId, WorkerId } from '../../simulation';
+import { workerIconUrl } from '../art';
+import { element, iconImage, setTextIfChanged } from '../dom/elements';
+import type { InterfaceContext } from '../InterfaceContext';
+import { buildingName } from '../queries/names';
+import { describeWorkerActivity } from '../queries/workerActivity';
+import { inspectionLabels } from '../text';
+import { inspectorSection, InspectorHeading, StatusLine, type Inspector } from './Inspector';
+
+export class WorkerInspector implements Inspector {
+  readonly element: HTMLElement;
+  private readonly heading = new InspectorHeading(iconImage(workerIconUrl, 'inspector-heading__image'));
+  private readonly homeLink: HTMLButtonElement;
+  private readonly jobLink: HTMLButtonElement;
+  private readonly unemployedNote = element('p', 'inspector-text', inspectionLabels.unemployed);
+  private readonly hunger = new StatusLine();
+  private homeId: BuildingId | null = null;
+  private workplaceId: BuildingId | null = null;
+
+  constructor(
+    private readonly context: InterfaceContext,
+    private readonly workerId: WorkerId,
+  ) {
+    this.homeLink = this.buildingLink(() => this.homeId);
+    this.jobLink = this.buildingLink(() => this.workplaceId);
+    this.element = element(
+      'div',
+      'inspector worker-inspector',
+      this.heading.element,
+      inspectorSection(inspectionLabels.home, this.homeLink, this.hunger.element),
+      inspectorSection(inspectionLabels.job, this.jobLink, this.unemployedNote),
+    );
+  }
+
+  refresh(): boolean {
+    const { state, gameData } = this.context.session;
+    const worker = state.workers[this.workerId];
+    if (worker === undefined) {
+      return false;
+    }
+    this.homeId = worker.homeId;
+    this.workplaceId = worker.workplaceId;
+    this.heading.set(inspectionLabels.workerTitle, describeWorkerActivity(worker));
+    setTextIfChanged(this.homeLink, buildingName(state, gameData, worker.homeId));
+    const isFed = state.buildings[worker.homeId]?.housing?.residentsAreFed ?? false;
+    this.hunger.set(isFed ? inspectionLabels.fed : inspectionLabels.hungry, isFed ? 'good' : 'warning');
+    this.jobLink.hidden = worker.workplaceId === null;
+    this.unemployedNote.hidden = worker.workplaceId !== null;
+    if (worker.workplaceId !== null) {
+      setTextIfChanged(this.jobLink, buildingName(state, gameData, worker.workplaceId));
+    }
+    return true;
+  }
+
+  private buildingLink(target: () => BuildingId | null): HTMLButtonElement {
+    const link = element('button', 'link-button');
+    link.type = 'button';
+    link.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const buildingId = target();
+      if (buildingId !== null) {
+        this.context.session.interaction.select({ kind: 'building', buildingId });
+      }
+    });
+    return link;
+  }
+}

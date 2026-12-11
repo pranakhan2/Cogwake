@@ -27,7 +27,7 @@ export class BuildMenu implements LivePart {
   private readonly tray = element('section', 'panel build-tray');
   private readonly cards: KeyedList<BuildCardState>;
   private readonly lockedNote = element('div', 'build-card build-card--locked');
-  private isOpen = false;
+  private trayOpen = false;
 
   constructor(private readonly context: InterfaceContext) {
     shieldMapFromPointerEvents(this.tray);
@@ -47,11 +47,22 @@ export class BuildMenu implements LivePart {
     this.tray.hidden = true;
     this.element.append(this.tray, this.openButton);
 
-    context.session.interaction.modeChanged.add(() => this.refresh());
+    const interaction = context.session.interaction;
+    interaction.modeChanged.add(() => this.refresh());
+    // The tray and the inspection panel would crowd a phone screen, so selecting something closes the tray.
+    interaction.selectionChanged.add(() => {
+      if (interaction.selection !== null) {
+        this.close();
+      }
+    });
+  }
+
+  get isOpen(): boolean {
+    return this.trayOpen;
   }
 
   toggle(): void {
-    if (this.isOpen) {
+    if (this.trayOpen) {
       this.close();
     } else {
       this.open();
@@ -62,23 +73,23 @@ export class BuildMenu implements LivePart {
     const interaction = this.context.session.interaction;
     interaction.returnToBrowsing();
     interaction.select(null);
-    this.isOpen = true;
+    this.trayOpen = true;
     this.refresh();
   }
 
   close(): void {
-    this.isOpen = false;
+    this.trayOpen = false;
     this.refresh();
   }
 
   refresh(): void {
     const isBrowsing = this.context.session.interaction.mode.kind === 'browsing';
     if (!isBrowsing) {
-      this.isOpen = false;
+      this.trayOpen = false;
     }
-    setVisible(this.tray, this.isOpen);
-    setVisible(this.openButton, isBrowsing && !this.isOpen);
-    if (this.isOpen) {
+    setVisible(this.tray, this.trayOpen);
+    setVisible(this.openButton, isBrowsing && !this.trayOpen);
+    if (this.trayOpen) {
       this.refreshCards();
     }
   }
@@ -166,7 +177,7 @@ export class BuildMenu implements LivePart {
       this.context.toasts.show(buildMenuText.missing(describeAmounts(missing, session.gameData)), 'refusal');
       return;
     }
-    this.isOpen = false;
+    this.trayOpen = false;
     session.interaction.select(null);
     session.interaction.setMode({ kind: 'placingBuilding', buildingKind: kind });
   }

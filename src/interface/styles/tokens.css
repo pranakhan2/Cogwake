@@ -1,0 +1,47 @@
+/* Design tokens for the interface: palette (from docs/ART_GUIDE.md), type,
+   sizes and depth. Everything else refers to these by name. */
+
+.game-interface {
+  /* Palette */
+  --cream: #f1e4c6;
+  --cream-light: #fbf4e2;
+  --cream-shade: #e6d5ae;
+  --ink: #2b1d14;
+  --ink-soft: #5e4a38;
+  --ink-faint: rgba(43, 29, 20, 0.12);
+  --brass: #c8a04a;
+  --brass-light: #e6c878;
+  --brass-dark: #8f6d2a;
+  --copper: #b5653a;
+  --copper-dark: #7d3f22;
+  --patina: #4fa39a;
+  --patina-dark: #2f7a72;
+  --iron: #4a4f57;
+  --iron-dark: #2e3238;
+  --gaslight: #ffd27a;
+  --good: #3f7f5a;
+  --warning: #a8512a;
+
+  /* Type: local fonts only. Headings in a bookish serif, the rest in the system face. */
+  --heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --body-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Sizes. The whole interface scales with the root font size, from a landscape phone up to a desktop. */
+  font-size: clamp(13.5px, calc(9.5px + 0.95vmin), 18px);
+  --touch: max(44px, 2.9em);
+  --gap: max(8px, 0.6em);
+  --radius: 14px;
+  --edge-top: max(var(--gap), env(safe-area-inset-top));
+  --edge-right: max(var(--gap), env(safe-area-inset-right));
+  --edge-bottom: max(var(--gap), env(safe-area-inset-bottom));
+  --edge-left: max(var(--gap), env(safe-area-inset-left));
+  --panel-width: min(25em, 40vw);
+  /* Height of the top row (storage bar, time controls); panels below it start here. */
+  --top-row-height: calc(var(--touch) + 1.5em);
+
+  /* Depth */
+  --panel-shadow: inset 0 0 0 2px rgba(255, 250, 235, 0.65), 0 10px 28px -10px rgba(36, 22, 10, 0.55),
+    0 2px 5px rgba(36, 22, 10, 0.2);
+  --button-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 3px rgba(36, 22, 10, 0.25);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}

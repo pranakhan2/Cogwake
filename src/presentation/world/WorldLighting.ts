@@ -17,8 +17,10 @@ import {
 } from 'three';
 import { atmosphere } from './atmosphere';
 
-/** How far the sun sits from the area it lights; only the direction matters. */
-const sunDistance = 60;
+/** How far the sun sits from the map's middle; only the direction matters. */
+const sunDistance = 80;
+/** Deep enough to hold every shadow caster on the map seen from the sun. */
+const shadowDepthRange = 260;
 /** View rays that miss the ground (above the horizon) are cut off this far away. */
 const farthestShadowedDistance = 70;
 /** Extra room around the visible ground so things just off screen still cast shadows into view. */
@@ -32,8 +34,17 @@ export class WorldLighting {
   private readonly groundPlane = new Plane(new Vector3(0, 1, 0), 0);
   private readonly lightView = new Matrix4();
 
-  constructor(scene: Scene) {
+  /**
+   * The sun stays put above `mapCentre`; only its shadow window moves. With
+   * the light fixed, the window can be snapped to whole texels, which stops
+   * shadow edges shimmering as the camera pans.
+   */
+  constructor(scene: Scene, mapCentre: Vector3) {
     this.sun = new DirectionalLight(atmosphere.sunColour, atmosphere.sunIntensity);
+    const sunPosition = mapCentre.clone().addScaledVector(atmosphere.towardsSun, sunDistance);
+    this.sun.position.copy(sunPosition);
+    this.sun.target.position.copy(mapCentre);
+    this.lightView.lookAt(sunPosition, mapCentre, new Vector3(0, 1, 0)).setPosition(sunPosition).invert();
     this.sun.castShadow = true;
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.02;
@@ -60,16 +71,6 @@ export class WorldLighting {
   /** Fits the shadow camera around the ground the view camera sees. */
   fitShadowsToView(camera: PerspectiveCamera): void {
     const groundCorners = this.visibleGroundCorners(camera);
-    const centre = new Vector3();
-    groundCorners.forEach((corner) => centre.add(corner));
-    centre.divideScalar(groundCorners.length);
-
-    const sunPosition = centre.clone().addScaledVector(atmosphere.towardsSun, sunDistance);
-    this.sun.position.copy(sunPosition);
-    this.sun.target.position.copy(centre);
-    this.sun.target.updateMatrixWorld();
-    this.lightView.lookAt(sunPosition, centre, new Vector3(0, 1, 0)).setPosition(sunPosition).invert();
-
     let minimum = new Vector2(Infinity, Infinity);
     let maximum = new Vector2(-Infinity, -Infinity);
     for (const corner of groundCorners) {
@@ -82,7 +83,6 @@ export class WorldLighting {
     const shadowCamera = this.sun.shadow.camera;
     const halfSize = Math.max(maximum.x - minimum.x, maximum.y - minimum.y) / 2 + shadowMarginTiles;
     const middle = minimum.clone().add(maximum).multiplyScalar(0.5);
-    // Snap to whole shadow-map texels so shadow edges do not shimmer as the camera pans.
     const texelSize = (halfSize * 2) / this.sun.shadow.mapSize.x;
     middle.set(Math.round(middle.x / texelSize) * texelSize, Math.round(middle.y / texelSize) * texelSize);
     shadowCamera.left = middle.x - halfSize;
@@ -90,7 +90,7 @@ export class WorldLighting {
     shadowCamera.bottom = middle.y - halfSize;
     shadowCamera.top = middle.y + halfSize;
     shadowCamera.near = 1;
-    shadowCamera.far = sunDistance * 2 + tallestShadowCasterHeight * 4;
+    shadowCamera.far = shadowDepthRange;
     shadowCamera.updateProjectionMatrix();
   }
 

@@ -5,10 +5,10 @@
 
 import { BoxGeometry, ConeGeometry, Group, Mesh, MeshStandardMaterial } from 'three';
 import type { BufferGeometry, Material } from 'three';
-import type { BuildingKind } from '../../game-data/buildings';
 import type { GameModel } from './GameModel';
 
 export type { GameModel } from './GameModel';
+export { createBuildingModel } from './buildings/createBuildingModel';
 
 /** Scenery drawn in hundreds: one merged geometry plus one material, ready for InstancedMesh. */
 export interface InstancedSceneryModel {
@@ -44,10 +44,6 @@ function createPlaceholderScenery(height: number): InstancedSceneryModel {
   const geometry = new ConeGeometry(height / 3, height, 6);
   geometry.translate(0, height / 2, 0);
   return { geometry, material: placeholderMaterial, dispose: () => geometry.dispose() };
-}
-
-export function createBuildingModel(kind: BuildingKind): GameModel {
-  return createPlaceholderModel(0.9, kind === 'smelter' ? 1.6 : 0.8, 0.9);
 }
 
 export function createLocomotiveModel(): GameModel {
