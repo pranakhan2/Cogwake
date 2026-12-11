@@ -5,6 +5,9 @@ import type { Building, GameState, Island, TileCoordinate } from '../../src/simu
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { allCoordinatesOf, allNeighboursOf, edgeNeighboursOf, tileAt } from '../../src/simulation/world/tileMap';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
+import { completeConstruction } from '../../src/simulation/economy/constructionSystem';
+import { placeBuilding } from '../../src/simulation/commands/placeBuilding';
+import type { BuildingKind } from '../../src/game-data';
 
 export const testSeed = 1234;
 
@@ -68,4 +71,17 @@ export function requireValue<Value>(value: Value | undefined | null, description
     throw new Error(`Test setup could not find ${description}`);
   }
   return value;
+}
+
+/** Skips the wait for a construction site: it becomes the finished building at once. */
+export function finishConstruction(state: GameState, building: Building, data: GameData = gameData): Building {
+  completeConstruction(state, data, building);
+  return building;
+}
+
+/** Places the building through the placeBuilding command (paying for it) and finishes it at once. */
+export function placeFinished(state: GameState, buildingKind: BuildingKind, tile: TileCoordinate, data: GameData = gameData): Building {
+  const result = placeBuilding(state, data, { kind: 'placeBuilding', buildingKind, tile });
+  const site = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, buildingKind);
+  return finishConstruction(state, site, data);
 }

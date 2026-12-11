@@ -62,6 +62,7 @@ function addBuilding(state: GameState, data: GameData, kind: BuildingKind, tile:
     assignedWorkerIds: [],
     production: definition.production === null ? null : { progressSeconds: 0, inputsTakenForCurrentCycle: false, completedCycles: 3, stall: null },
     housing: definition.housing === null ? null : { residentWorkerIds: [], fedSecondsRemaining: 60, residentsAreFed: true },
+    construction: null,
   };
   state.buildings[building.id] = building;
   mapTile.buildingId = building.id;

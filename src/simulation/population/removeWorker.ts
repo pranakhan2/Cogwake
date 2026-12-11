@@ -2,6 +2,7 @@
 
 import type { WorkerId } from '../entityIds';
 import type { GameState } from '../GameState';
+import { removeFromWorkforce } from './leaveJob';
 
 export function removeWorker(state: GameState, workerId: WorkerId): void {
   const worker = state.workers[workerId];
@@ -15,7 +16,7 @@ export function removeWorker(state: GameState, workerId: WorkerId): void {
   if (worker.workplaceId !== null) {
     const workplace = state.buildings[worker.workplaceId];
     if (workplace) {
-      workplace.assignedWorkerIds = workplace.assignedWorkerIds.filter((id) => id !== workerId);
+      removeFromWorkforce(workplace, workerId);
     }
   }
   for (const trainLine of Object.values(state.trainLines)) {

@@ -1,4 +1,4 @@
-// Production system: advances every producer that has workers on site
+// Production system: advances every complete producer that has workers on site
 // (activity 'atWork' at it). Each tick adds tickSeconds × (workers on site ÷
 // worker posts), slowed by hungryWorkSpeedFactor for hungry workers, to
 // production.progressSeconds. Takes a cycle's inputs from the building's own
@@ -15,6 +15,7 @@ import { secondsPerTick } from '../SimulationSystem';
 import type { Worker } from '../population/workerState';
 import type { Building, ProductionStall, ProductionState } from './buildingState';
 import { freeSpaceFor, storeInBuilding, takeFromBuilding } from './buildingStorage';
+import { isComplete } from './constructionSites';
 import { covers, positiveEntriesOf } from './resourceAmounts';
 
 /** Absorbs floating-point error so a 15-second cycle takes exactly 150 ticks of 0.1 s. */
@@ -23,7 +24,7 @@ const cycleCompletionTolerance = 1e-9;
 export function advanceProduction(state: GameState, data: GameData): void {
   for (const building of Object.values(state.buildings)) {
     const recipe = data.buildings[building.kind].production;
-    if (building.production !== null && recipe !== null) {
+    if (building.production !== null && recipe !== null && isComplete(building)) {
       advanceProducer(state, data, building, building.production, recipe);
     }
   }

@@ -5,10 +5,12 @@
 // always keeps at least one storehouse, so the player can never be left
 // unable to pay for anything. Demolition refunds the full construction cost
 // and the building's stored goods into the island's remaining storehouses;
-// whatever does not fit is lost.
+// whatever does not fit is lost. Demolishing a construction site refunds
+// its cost the same way and lets its builders go.
 
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
+import { isComplete } from '../economy/constructionSites';
 import { storehousesOnIsland, storeOnIsland } from '../economy/islandStorage';
 import { addAmounts } from '../economy/resourceAmounts';
 import type { GameState } from '../GameState';
@@ -41,7 +43,7 @@ function findDemolitionRefusal(state: GameState, data: GameData, building: Build
   if (seaRoutesUsingHarbour(state, building.id).length > 0) {
     return { reason: 'harbourServesSeaRoute' };
   }
-  const isStorehouse = data.buildings[building.kind].isStorehouse;
+  const isStorehouse = data.buildings[building.kind].isStorehouse && isComplete(building);
   if (isStorehouse && storehousesOnIsland(state, data, building.islandId).length === 1) {
     return { reason: 'lastStorehouseOnIsland' };
   }

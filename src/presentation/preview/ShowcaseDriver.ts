@@ -15,6 +15,8 @@ export class ShowcaseDriver implements WorldDriver {
   private readonly commandRunner: Simulation;
   private unspentTicks = 0;
   private readonly walkDirections = new Map<string, number>();
+  /** Extra work done every tick, such as the preview's construction run. */
+  onTick: ((tickSeconds: number) => void) | null = null;
 
   constructor(private readonly showcase: Showcase, readonly gameData: GameData) {
     this.commandRunner = new Simulation(showcase.state, gameData);
@@ -51,6 +53,7 @@ export class ShowcaseDriver implements WorldDriver {
       this.moveShip(route, tickSeconds);
     }
     this.moveWalkers(tickSeconds);
+    this.onTick?.(tickSeconds);
     this.state.tick += 1;
   }
 

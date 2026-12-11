@@ -26,6 +26,11 @@ function withArticle(name: string): string {
   return /^[aeiou]/.test(lowerCase) ? `an ${lowerCase}` : `a ${lowerCase}`;
 }
 
+/** "the lumber camp", but "Cottage No. 12" as it stands: a numbered name is already particular. */
+export function theBuildingWords(name: string): string {
+  return /No\. /.test(name) ? name : `the ${name.toLowerCase()}`;
+}
+
 export const guidanceText = {
   heading: 'Next up',
   problemHeading: 'Hitch',
@@ -73,6 +78,22 @@ export const guidanceText = {
   storesOutOfFood: 'The pantry shelves are bare. Build a farm the depot can reach.',
   shipFoodOverseas: "The iron island's pantry is bare. Tap to put food on the ship's load.",
   foodOnTheShip: 'The iron island is out of food until the ship docks. A busy farm at home keeps it coming.',
+
+  // Construction
+  constructionUnderWay: (theBuilding: string, secondsToGo: number) =>
+    `The crew is still raising ${theBuilding}: about ${secondsToGo} seconds to go.`,
+  constructionByPioneers: (theBuilding: string, secondsToGo: number) =>
+    `The company's pioneers are raising ${theBuilding}: about ${secondsToGo} seconds to go.`,
+  constructionByCompanyCrewAlone: (theBuilding: string, secondsToGo: number) =>
+    `Nobody is free to build ${theBuilding}, so the company crew plods on alone: about ${secondsToGo} seconds. Free hands would hurry it along.`,
+  staffWhileItRises: (workplaceName: string) =>
+    `${workplaceName} is going up, but nobody will be free to work it. Build a cottage a short walk away while the crew finishes.`,
+
+  // Population
+  morePeopleThanPosts: (count: number, producerName: string) =>
+    `${count} people have no work: every post is taken. Build ${withArticle(producerName)} by the stores to put them to use.`,
+  morePostsThanPeople: (count: number, workplaceName: string) =>
+    `${count} posts stand empty with nobody coming to fill them. Build a cottage a short walk from ${workplaceName}.`,
 
   // Shortfalls
   savingUp: (buildingName: string, amount: number, goods: string) =>

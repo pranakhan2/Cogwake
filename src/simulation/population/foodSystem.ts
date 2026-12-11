@@ -13,6 +13,7 @@
 import type { GameData, HousingDefinition } from '../../game-data';
 import type { Building, HousingState } from '../economy/buildingState';
 import { freeSpaceFor, storeInBuilding, takeFromBuilding } from '../economy/buildingStorage';
+import { isComplete } from '../economy/constructionSites';
 import { amountOf } from '../economy/resourceAmounts';
 import type { GameState } from '../GameState';
 import { secondsPerTick } from '../SimulationSystem';
@@ -23,7 +24,7 @@ const secondsPerMinute = 60;
 export function feedCottages(state: GameState, data: GameData): void {
   for (const building of Object.values(state.buildings)) {
     const housingDefinition = data.buildings[building.kind].housing;
-    if (building.housing !== null && housingDefinition !== null) {
+    if (building.housing !== null && housingDefinition !== null && isComplete(building)) {
       refillPantry(state, data, building);
       eat(state, data, building, building.housing, housingDefinition);
     }
@@ -63,9 +64,9 @@ function foodSourcesWithinWalkingRange(state: GameState, data: GameData, cottage
     .map((candidate) => candidate.source);
 }
 
-/** Where a cottage may fetch food from: any storehouse, or a station platform. */
+/** Where a cottage may fetch food from: any complete storehouse, or a complete station's platform. */
 export function isFoodSource(data: GameData, building: Building): boolean {
-  return data.buildings[building.kind].isStorehouse || building.kind === 'station';
+  return isComplete(building) && (data.buildings[building.kind].isStorehouse || building.kind === 'station');
 }
 
 function eat(state: GameState, data: GameData, cottage: Building, housing: HousingState, definition: HousingDefinition): void {

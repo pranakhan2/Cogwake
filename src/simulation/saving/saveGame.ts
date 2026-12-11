@@ -9,8 +9,9 @@ import { copyOfStatistics, emptyStatistics } from '../statistics';
 /**
  * Version 2 added progression.countsWhenMilestoneBegan, from which counted
  * milestones measure, and statistics.mealsEatenInCottages.
+ * Version 3 added building.construction: buildings take time to build.
  */
-export const currentSaveFormatVersion = 2;
+export const currentSaveFormatVersion = 3;
 
 interface SaveFile {
   readonly saveFormatVersion: number;
@@ -38,13 +39,13 @@ export function loadGameFromJson(json: string): LoadResult {
   if (!isRecord(parsed) || typeof parsed.saveFormatVersion !== 'number' || !looksLikeGameState(parsed.state)) {
     return { loaded: false, problem: 'notASaveFile' };
   }
-  if (parsed.saveFormatVersion === 1) {
-    return { loaded: true, state: upgradeFromVersionOne(parsed.state) };
-  }
-  if (parsed.saveFormatVersion !== currentSaveFormatVersion) {
+  const version = parsed.saveFormatVersion;
+  if (!Number.isInteger(version) || version < 1 || version > currentSaveFormatVersion) {
     return { loaded: false, problem: 'unsupportedVersion' };
   }
-  return { loaded: true, state: parsed.state };
+  const fromVersionTwo = version === 1 ? upgradeFromVersionOne(parsed.state) : parsed.state;
+  const fromVersionThree = version <= 2 ? upgradeFromVersionTwo(fromVersionTwo) : fromVersionTwo;
+  return { loaded: true, state: fromVersionThree };
 }
 
 /**
@@ -57,6 +58,14 @@ function upgradeFromVersionOne(state: GameState): GameState {
   const isOnFirstMilestone = state.progression.completedMilestoneIds.length === 0;
   const countsWhenMilestoneBegan = isOnFirstMilestone ? emptyStatistics() : copyOfStatistics(statistics);
   return { ...state, statistics, progression: { ...state.progression, countsWhenMilestoneBegan } };
+}
+
+/** Before version 3 every building stood complete the moment it was placed, so every one is complete. */
+function upgradeFromVersionTwo(state: GameState): GameState {
+  const buildings = Object.fromEntries(
+    Object.entries(state.buildings).map(([buildingId, building]) => [buildingId, { ...building, construction: null }]),
+  );
+  return { ...state, buildings };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

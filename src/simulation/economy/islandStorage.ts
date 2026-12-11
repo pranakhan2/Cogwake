@@ -1,17 +1,19 @@
 // The island storage rule: what an island can spend on construction is the
-// combined contents of its storehouses (depots and harbours).
+// combined contents of its storehouses (depots and harbours). A storehouse
+// still under construction holds nothing and does not count.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import type { Building } from './buildingState';
 import { storeInBuilding, takeFromBuilding } from './buildingStorage';
+import { isComplete } from './constructionSites';
 import { addAmounts, isNothing, positiveEntriesOf } from './resourceAmounts';
 
-/** The island's depots and harbours, oldest first. */
+/** The island's complete depots and harbours, oldest first. */
 export function storehousesOnIsland(state: GameState, data: GameData, islandId: IslandId): Building[] {
   return Object.values(state.buildings).filter(
-    (building) => building.islandId === islandId && data.buildings[building.kind].isStorehouse,
+    (building) => building.islandId === islandId && data.buildings[building.kind].isStorehouse && isComplete(building),
   );
 }
 

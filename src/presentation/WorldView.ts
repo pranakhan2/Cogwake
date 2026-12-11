@@ -97,6 +97,8 @@ class WorldViewRenderer implements WorldView {
     this.renderer.outputColorSpace = SRGBColorSpace;
     this.renderer.toneMapping = ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
+    // Construction sites reveal their building from the ground up with a clipping plane of their own.
+    this.renderer.localClippingEnabled = true;
     this.renderer.domElement.style.display = 'block';
     container.appendChild(this.renderer.domElement);
     this.removeVignette = addVignette(container);

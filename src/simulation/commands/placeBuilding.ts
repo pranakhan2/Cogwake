@@ -1,7 +1,9 @@
-// The placeBuilding command: check the placement rules, pay, then build.
+// The placeBuilding command: check the placement rules, pay, then open a
+// construction site. The island's workers raise it over time (see
+// economy/constructionSystem).
 
 import type { GameData } from '../../game-data';
-import { constructBuilding } from '../economy/constructBuilding';
+import { openConstructionSite } from '../economy/constructBuilding';
 import { findConstructionPayer } from '../economy/constructionPayment';
 import { takeFromIslandStorage } from '../economy/islandStorage';
 import type { GameState } from '../GameState';
@@ -20,6 +22,6 @@ export function placeBuilding(state: GameState, data: GameData, command: PlaceBu
   if (payer.canPay) {
     takeFromIslandStorage(state, data, payer.payingIslandId, data.buildings[command.buildingKind].constructionCost);
   }
-  const building = constructBuilding(state, data, command.buildingKind, command.tile);
-  return succeeded(building.id);
+  const site = openConstructionSite(state, data, command.buildingKind, command.tile);
+  return succeeded(site.id);
 }

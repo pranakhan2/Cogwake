@@ -31,7 +31,7 @@ export class EntityLayer {
     this.buildings = new BuildingViews(groundHeightAt);
     this.track = new TrackLayer(this.trackBedHeightAt, groundHeightAt);
     this.trains = new TrainViews(this.trackBedHeightAt);
-    this.workers = new WorkerViews(groundHeightAt);
+    this.workers = new WorkerViews(groundHeightAt, (buildingId) => this.buildings.constructionSiteOf(buildingId));
     this.object.add(this.buildings.object, this.buildings.effects, this.track.object, this.trains.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object);
   }
 
@@ -49,6 +49,7 @@ export class EntityLayer {
     this.cameraPosition.copy(cameraPosition);
     this.cameraDistanceTiles = cameraDistanceTiles;
     this.workers.setCameraDistance(cameraDistanceTiles);
+    this.buildings.setCameraDistance(cameraDistanceTiles);
   }
 
   /** Floats a brass emblem over each of these buildings, and over no others. */

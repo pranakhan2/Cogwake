@@ -5,12 +5,14 @@
 // into the walk; WorkerViews tells the figure how fast it is really moving
 // over the ground, so the feet keep pace with it instead of sliding.
 // Successive workers wear different outfits. Every worker in one outfit
-// shares one geometry, and each worker is a single draw call.
+// shares one geometry, and each worker is a single draw call. On a building
+// site a worker can hammer or carry (see WorkingArms).
 
 import { BufferAttribute, Color, Group, Mesh } from 'three';
 import type { BufferGeometry } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { StrideGait } from '../animation/StrideGait';
+import { WorkingArms, type ArmWork } from '../animation/WorkingArms';
 import { ModelAssembly, mixOf } from '../assembly/ModelAssembly';
 import { createGameModel, sharedGeometryFlag } from '../assembly/createGameModel';
 import { placed } from '../assembly/placement';
@@ -34,6 +36,10 @@ export const workerFigure = {
   shoulderHeight: 0.106,
   headCentreHeight: 0.124,
   headRadius: 0.02,
+  /** How far each shoulder is from the middle of the body, sideways. */
+  shoulderSideways: 0.026,
+  /** From shoulder to the middle of the hand. */
+  armReach: 0.045,
 } as const;
 
 /** A worker the world can tell how fast it is walking. */
@@ -42,6 +48,12 @@ export interface WorkerModel extends GameModel {
   setGroundSpeed(tilesPerSecond: number): void;
   /** The colour of the worker's coat, for markers that stand in for the figure from far away. */
   readonly coatColour: Color;
+  /** What the arms are doing: swinging with the walk, hammering or carrying. */
+  setArmWork(work: ArmWork): void;
+  /** How far the hammering arm (on the figure's +x side) is raised forward, in radians. */
+  hammerArmRaisedRadians(): number;
+  /** Counts up by one each time a hammer blow lands. */
+  strikesLanded(): number;
 }
 
 interface Outfit {
@@ -84,8 +96,17 @@ export function createWorkerModel(): WorkerModel {
   object.name = 'worker';
   object.add(body);
   const gait = new StrideGait(body, stride, workerFigure.hipHeight);
-  const model = createGameModel({ object, animators: [gait], spinUpRate: 6, ownedMaterials: [material, shadowMaterial] });
-  return { ...model, coatColour: outfit.coat, setGroundSpeed: (tilesPerSecond) => gait.setGroundSpeed(tilesPerSecond) };
+  const goldenRatioFraction = 0.618;
+  const arms = new WorkingArms(stride, (workersMade * goldenRatioFraction) % 1);
+  const model = createGameModel({ object, animators: [gait, arms], spinUpRate: 6, ownedMaterials: [material, shadowMaterial] });
+  return {
+    ...model,
+    coatColour: outfit.coat,
+    setGroundSpeed: (tilesPerSecond) => gait.setGroundSpeed(tilesPerSecond),
+    setArmWork: (work) => arms.setWork(work),
+    hammerArmRaisedRadians: () => arms.hammerArmRaisedRadians,
+    strikesLanded: () => arms.strikesLanded,
+  };
 }
 
 function geometryFor(outfit: Outfit): BufferGeometry {
@@ -128,7 +149,7 @@ function addLeg(worker: ModelAssembly, outfit: Outfit, side: number): void {
 }
 
 function addArm(worker: ModelAssembly, outfit: Outfit, side: number): void {
-  const shoulderX = side * 0.026;
+  const shoulderX = side * workerFigure.shoulderSideways;
   const handAt: [number, number, number] = [side * 0.031, 0.062, 0.004];
   worker.add(createRodGeometry([shoulderX, workerFigure.shoulderHeight - 0.002, 0], handAt, 0.0075, 5), outfit.coat);
   worker.add(placed(createBallGeometry(0.0078, 0), { at: [handAt[0], handAt[1] - 0.003, handAt[2]] }), palette.skin);

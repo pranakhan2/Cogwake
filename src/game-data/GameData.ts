@@ -1,6 +1,7 @@
 // Bundles every definition and balance number into one object that the
 // simulation systems receive, so tests can pass in altered data.
 
+import { constructionSettings, type ConstructionSettings } from './construction';
 import { buildingDefinitions, buildingKinds, type BuildingDefinition, type BuildingKind } from './buildings';
 import { islandDefinitions, type IslandDefinition, type IslandRole } from './islands';
 import {
@@ -25,6 +26,7 @@ export interface GameData {
   readonly islands: Readonly<Record<IslandRole, IslandDefinition>>;
   readonly vehicles: VehicleDefinitions;
   readonly workers: WorkerSettings;
+  readonly construction: ConstructionSettings;
   /** In chain order; the first one not yet completed is the current milestone. */
   readonly milestones: readonly MilestoneDefinition[];
   readonly initiallyUnlockedBuildings: readonly BuildingKind[];
@@ -42,6 +44,7 @@ export const gameData: GameData = {
   islands: islandDefinitions,
   vehicles: vehicleDefinitions,
   workers: workerSettings,
+  construction: constructionSettings,
   milestones: milestoneDefinitions,
   initiallyUnlockedBuildings,
   homeDepotStartingStock,

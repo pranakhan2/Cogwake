@@ -67,6 +67,21 @@ describe('saving and loading', () => {
     });
   });
 
+  it('upgrades a version 2 save, where every building already stands complete', () => {
+    const state = gameInProgress();
+    const versionTwoBuildings = Object.fromEntries(
+      Object.entries(state.buildings).map(([buildingId, { construction: _addedInVersionThree, ...building }]) => [buildingId, building]),
+    );
+    const versionTwoSave = JSON.stringify({ saveFormatVersion: 2, state: { ...state, buildings: versionTwoBuildings } });
+    const loaded = loadGameFromJson(versionTwoSave);
+    if (!loaded.loaded) {
+      throw new Error('load failed');
+    }
+    expect(Object.values(loaded.state.buildings).map((building) => building.construction)).toEqual(
+      Object.values(state.buildings).map(() => null),
+    );
+  });
+
   it('refuses a save from an unknown format version', () => {
     const saved = JSON.parse(saveGameToJson(gameInProgress())) as Record<string, unknown>;
     saved.saveFormatVersion = currentSaveFormatVersion + 1;

@@ -1,7 +1,8 @@
 // The createSeaRoute command: the player dragged from one harbour to another.
 //
 // Rules: both ends must be harbours, on different islands, not already linked
-// by a route (in either direction). The water path runs over ocean tiles in
+// by a route (in either direction), and both complete, not construction
+// sites. The water path runs over ocean tiles in
 // edge steps along the gentlest path (see gentlestPathSearch), from an ocean
 // tile beside the origin harbour to one beside the destination harbour. The
 // new route's ship is docked at the origin, about to sail outbound, with
@@ -9,6 +10,7 @@
 
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
+import { isUnderConstruction } from '../economy/constructionSites';
 import {
   type CommandResult,
   type CreateSeaRouteCommand,
@@ -53,6 +55,9 @@ function findSeaRouteRefusal(state: GameState, command: CreateSeaRouteCommand): 
   }
   if (origin.islandId === destination.islandId) {
     return { reason: 'harboursOnSameIsland' };
+  }
+  if (isUnderConstruction(origin) || isUnderConstruction(destination)) {
+    return { reason: 'stillUnderConstruction' };
   }
   const alreadyLinked = seaRoutesUsingHarbour(state, origin.id).some(
     (route) => route.originHarbourId === destination.id || route.destinationHarbourId === destination.id,

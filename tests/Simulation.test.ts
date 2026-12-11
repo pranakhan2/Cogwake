@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { gameData, type GameData } from '../src/game-data';
-import { placeBuilding } from '../src/simulation/commands/placeBuilding';
 import { Simulation, simulationSystemsInOrder } from '../src/simulation/Simulation';
 import { createNewGame } from '../src/simulation/world/createNewGame';
 import {
@@ -8,6 +7,7 @@ import {
   findFreeTileOfTerrain,
   homeDepot,
   homeIsland,
+  placeFinished,
   requireValue,
   testSeed,
 } from './helpers/testWorld';
@@ -69,12 +69,7 @@ describe('Simulation tick accounting', () => {
 
   it('remembers where each worker was one tick ago, for smooth drawing', () => {
     const state = createGameWithEverythingUnlocked();
-    const result = placeBuilding(state, gameData, {
-      kind: 'placeBuilding',
-      buildingKind: 'cottage',
-      tile: findFreeTileOfTerrain(state, homeIsland(state), 'grass'),
-    });
-    const cottage = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, 'cottage');
+    const cottage = placeFinished(state, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
     const worker = requireValue(state.workers[cottage.housing?.residentWorkerIds[0] ?? ''], 'worker');
     const simulation = new Simulation(state);
     worker.position = { column: 10.5, row: 7.25 };
@@ -112,6 +107,7 @@ describe('Simulation system order', () => {
     expect(simulationSystemsInOrder.map((system) => system.name)).toEqual([
       'assignJobs',
       'advanceCommuting',
+      'advanceConstruction',
       'advanceProduction',
       'deliverWithinCatchments',
       'feedCottages',

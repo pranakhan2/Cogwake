@@ -14,6 +14,7 @@ import {
   homeIsland,
   ironIsland,
   isNextTo,
+  placeFinished,
   requireValue,
   setStorage,
   terrainAt,
@@ -144,11 +145,7 @@ describe('placeBuilding', () => {
   it('counts depots and harbours together as island storage', () => {
     const state = createGameWithEverythingUnlocked();
     const island = homeIsland(state);
-    const harbourResult = place(state, 'harbour', harbourSiteOn(state, island));
-    const harbour = requireValue(
-      harbourResult.succeeded && harbourResult.createdId !== null ? state.buildings[harbourResult.createdId] : null,
-      'harbour',
-    );
+    const harbour = placeFinished(state, 'harbour', harbourSiteOn(state, island));
     setStorage(homeDepot(state), { wood: 15, stone: 5 });
     setStorage(harbour, { wood: 10, stone: 20 });
     const result = place(state, 'smelter', findFreeTileOfTerrain(state, island, 'grass'));
@@ -181,10 +178,22 @@ describe('placeBuilding', () => {
     });
   });
 
-  it('moves a cottage\'s residents in as soon as it is built, unemployed and at home', () => {
+  it('opens a construction site that provides nothing until it is built', () => {
     const state = createGameWithEverythingUnlocked();
     const result = place(state, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
-    const cottage = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, 'cottage');
+    const site = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, 'cottage');
+    expect(site.construction).toEqual({
+      workDoneSeconds: 0,
+      workRequiredSeconds: gameData.buildings.cottage.constructionWorkSeconds,
+      builderWorkerIds: [],
+    });
+    expect(site.housing?.residentWorkerIds).toEqual([]);
+    expect(Object.keys(state.workers)).toHaveLength(0);
+  });
+
+  it('moves a cottage\'s residents in as soon as it is built, unemployed and at home', () => {
+    const state = createGameWithEverythingUnlocked();
+    const cottage = placeFinished(state, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
     const residents = (cottage.housing?.residentWorkerIds ?? []).map((id) => requireValue(state.workers[id], id));
     expect(residents).toHaveLength(gameData.buildings.cottage.housing?.residentCount ?? -1);
     for (const resident of residents) {

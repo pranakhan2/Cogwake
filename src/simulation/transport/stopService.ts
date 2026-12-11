@@ -22,6 +22,7 @@
 import type { GameData, ResourceKind } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { freeSpaceFor } from '../economy/buildingStorage';
+import { isComplete } from '../economy/constructionSites';
 import { amountOf } from '../economy/resourceAmounts';
 import type { GameState } from '../GameState';
 import { chebyshevDistanceTiles } from '../world/tileMap';
@@ -105,12 +106,17 @@ export function consumerTargetAtStop(
   return Math.min(wanted, receivingCapacity);
 }
 
-/** Buildings on the station's island within `radiusTiles`, the station itself excluded, nearest first. */
+/**
+ * Complete buildings on the station's island within `radiusTiles`, the
+ * station itself excluded, nearest first. Construction sites neither store
+ * nor consume anything.
+ */
 function buildingsAround(state: GameState, station: Building, radiusTiles: number): Building[] {
   return Object.values(state.buildings)
     .filter(
       (building) =>
         building.id !== station.id &&
+        isComplete(building) &&
         building.islandId === station.islandId &&
         chebyshevDistanceTiles(building.tile, station.tile) <= radiusTiles,
     )

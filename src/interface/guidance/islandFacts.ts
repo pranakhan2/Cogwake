@@ -63,9 +63,14 @@ export function isStationOnALine(state: GameState, station: Building): boolean {
   return trainLinesStoppingAt(state, station.id).length > 0;
 }
 
-/** A cottage whose residents are hungry and who cannot walk to any depot, harbour or station. */
+/**
+ * A cottage whose residents are hungry and who cannot walk to any depot,
+ * harbour or station, finished or still being built (one going up nearby
+ * will feed them). A cottage still under construction has nobody to feed.
+ */
 export function isHungryWithNoFoodInReach(state: GameState, data: GameData, cottage: Building): boolean {
-  return cottage.housing?.residentsAreFed === false && foodSourcesInReach(state, data, cottage).length === 0;
+  const hasResidents = (cottage.housing?.residentWorkerIds.length ?? 0) > 0;
+  return hasResidents && cottage.housing?.residentsAreFed === false && foodSourcesInReach(state, data, cottage, 'evenIfUnfinished').length === 0;
 }
 
 export function workersHousedOn(state: GameState, islandId: IslandId): number {

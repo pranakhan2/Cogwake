@@ -1,17 +1,28 @@
 // Advice about the buildings that make things happen: a producer whose goods
 // nobody collects (link it by rail), a workplace nobody works at (a cottage
 // nearby), a cottage too far from any food, an island out of food. Each
-// names the building, so a tap brings the camera to it.
+// names the building, so a tap brings the camera to it. A building still
+// under construction is waited for, unless nobody will be free to work it
+// when it is done, in which case a cottage can go up alongside it.
 
 import type { GameData } from '../../game-data';
-import { trainLinesStoppingAt, type Building, type GameState } from '../../simulation';
-import { stationsServing } from '../queries/catchment';
+import {
+  isUnderConstruction,
+  trainLinesStoppingAt,
+  walkingDistanceTo,
+  walkingReachFrom,
+  type Building,
+  type GameState,
+} from '../../simulation';
+import { stationsCovering } from '../queries/catchment';
 import { buildingName } from '../queries/names';
+import { populationFiguresOf, postsBeyondHands } from '../queries/population';
 import { whyPostsAreEmpty } from '../queries/staffing';
 import { guidanceText, resourceWords } from '../text';
 import { buildOrSaveUp, problem, step, type AdviceWith, type BuildAction } from './adviceBuilders';
 import { adviceToShipIn } from './shippingAdvice';
 import type { Advice } from './adviceTypes';
+import { adviceWhileUnderConstruction } from './constructionAdvice';
 import {
   buildingsOfKind,
   hasWorkersAssigned,
@@ -24,7 +35,11 @@ import {
   workingProducers,
 } from './islandFacts';
 
-/** What stops the producer from delivering, and its fix; null if it is collected and staffed. */
+/**
+ * What stops the producer from delivering, and its fix; null if it is
+ * collected and staffed. A producer still being built has no workers yet, so
+ * for one of those it is the wait for the crew, or a cottage to staff it.
+ */
 export function adviceForProducer(state: GameState, data: GameData, producer: Building): Advice | null {
   if (!isCollected(state, data, producer)) {
     return adviceToLinkByRail(state, data, producer);
@@ -43,10 +58,10 @@ export function adviceToLinkByRail(state: GameState, data: GameData, target: Bui
   }
   const targetName = buildingName(state, data, target.id);
   // A station that also reaches the storehouse would hand the goods over itself and leave the train idle.
-  const reaches = (station: Building, building: Building) => stationsServing(state, data, building).some((other) => other.id === station.id);
+  const reaches = (station: Building, building: Building) => stationsCovering(state, data, building).some((other) => other.id === station.id);
   const targetStation = preferStationsOnALine(
     state,
-    stationsServing(state, data, target).filter((station) => !reaches(station, storehouse)),
+    stationsCovering(state, data, target).filter((station) => !reaches(station, storehouse)),
   )[0];
   if (targetStation === undefined) {
     const text =
@@ -64,7 +79,7 @@ export function adviceToLinkByRail(state: GameState, data: GameData, target: Bui
       }),
     );
   }
-  const storehouseStation = preferStationsOnALine(state, stationsServing(state, data, storehouse)).find(
+  const storehouseStation = preferStationsOnALine(state, stationsCovering(state, data, storehouse)).find(
     (station) => station.id !== targetStation.id && !reaches(station, target),
   );
   if (storehouseStation === undefined) {
@@ -87,6 +102,11 @@ export function adviceToLinkByRail(state: GameState, data: GameData, target: Bui
   if (areOnTheSameLine(state, targetStation, storehouseStation)) {
     return null;
   }
+  // Track can only be laid once both stations stand.
+  const risingStation = [targetStation, storehouseStation].find((station) => isUnderConstruction(station));
+  if (risingStation !== undefined) {
+    return adviceWhileUnderConstruction(state, data, risingStation);
+  }
   const extendsALine = isEndOfALine(state, storehouseStation) && !isStationOnALine(state, targetStation);
   const [from, to] = extendsALine ? [storehouseStation, targetStation] : [targetStation, storehouseStation];
   return step(
@@ -104,24 +124,35 @@ function problemOrStep(target: Building, text: string, action: BuildAction): Adv
     : step('buildStationAtProducer', text, action, target.id);
 }
 
-/** A cottage within a short walk of the workplace (and of food, where it can be). */
+/**
+ * A cottage within a short walk of the workplace (and of food, where it can
+ * be). If one is already going up within walking range, or the workplace is
+ * still being built and hands will be free for it, the advice is to wait.
+ */
 export function adviceToStaff(state: GameState, data: GameData, workplace: Building): Advice {
+  const risingCottage = cottageSiteWithinWalkOf(state, data, workplace);
+  if (isUnderConstruction(workplace)) {
+    const handsWillBeFree = postsBeyondHands(populationFiguresOf(state, data, workplace.islandId)) <= 0;
+    if (risingCottage !== null || handsWillBeFree || crewCanStaff(data, workplace)) {
+      return adviceWhileUnderConstruction(state, data, workplace);
+    }
+  } else if (risingCottage !== null) {
+    return adviceWhileUnderConstruction(state, data, risingCottage);
+  }
   const name = buildingName(state, data, workplace.id);
-  const reason = whyPostsAreEmpty(state, data, workplace);
-  const text =
-    reason === 'everyoneEmployed'
-      ? guidanceText.everyoneBusy(name)
-      : reason === 'nobodyCanReach'
-        ? guidanceText.nobodyCanReach(name)
-        : guidanceText.needsWorkers(name);
+  const text = isUnderConstruction(workplace) ? guidanceText.staffWhileItRises(name) : staffingProblemText(state, data, workplace, name);
+  return buildOrSaveUp(state, data, problem('nobodyWorksThere', text, cottageToStaff(state, data, workplace), workplace.id));
+}
+
+/** A cottage within a short walk of the workplace, and of food where it can be. */
+export function cottageToStaff(state: GameState, data: GameData, workplace: Building): BuildAction {
   const foodSource = nearestFoodSource(state, data, workplace);
-  const action: BuildAction = {
+  return {
     kind: 'build',
     buildingKind: 'cottage',
     islandId: workplace.islandId,
     purpose: { kind: 'withinWalkOf', buildingIds: foodSource === null ? [workplace.id] : [workplace.id, foodSource.id] },
   };
-  return buildOrSaveUp(state, data, problem('nobodyWorksThere', text, action, workplace.id));
 }
 
 /** A cottage nobody can feed, or an island whose stores have run dry. Null when everyone can eat. */
@@ -137,7 +168,9 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
       unreachable.id,
     );
   }
-  const someoneHungry = buildingsOfKind(state, islandId, 'cottage').some((cottage) => cottage.housing?.residentsAreFed === false);
+  const someoneHungry = buildingsOfKind(state, islandId, 'cottage').some(
+    (cottage) => (cottage.housing?.residentWorkerIds.length ?? 0) > 0 && cottage.housing?.residentsAreFed === false,
+  );
   const isOutOfFood = storedOnIsland(state, data, islandId, 'food') < 1;
   if (!someoneHungry || !isOutOfFood || workingProducers(state, data, islandId, 'farm').length > 0) {
     return null;
@@ -164,6 +197,29 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
     purpose: { kind: 'collectedBy', serverIds: [storehouse.id] },
   };
   return buildOrSaveUp(state, data, problem('storesOutOfFood', guidanceText.storesOutOfFood, action, null));
+}
+
+function staffingProblemText(state: GameState, data: GameData, workplace: Building, name: string): string {
+  const reason = whyPostsAreEmpty(state, data, workplace);
+  if (reason === 'everyoneEmployed') {
+    return guidanceText.everyoneBusy(name);
+  }
+  return reason === 'nobodyCanReach' ? guidanceText.nobodyCanReach(name) : guidanceText.needsWorkers(name);
+}
+
+/** Its builders stay on as its first workers, so a crew as big as its posts staffs it. */
+function crewCanStaff(data: GameData, site: Building): boolean {
+  return (site.construction?.builderWorkerIds.length ?? 0) >= data.buildings[site.kind].workerPosts;
+}
+
+/** A cottage under construction whose residents will be able to walk to the workplace. */
+function cottageSiteWithinWalkOf(state: GameState, data: GameData, workplace: Building): Building | null {
+  const risingCottages = buildingsOfKind(state, workplace.islandId, 'cottage').filter((cottage) => isUnderConstruction(cottage));
+  if (risingCottages.length === 0) {
+    return null;
+  }
+  const reach = walkingReachFrom(state, workplace.islandId, workplace.tile, data.workers.walkingRangeTiles);
+  return risingCottages.find((cottage) => walkingDistanceTo(reach, cottage.tile) !== null) ?? null;
 }
 
 function producedWords(data: GameData, producer: Building): string {

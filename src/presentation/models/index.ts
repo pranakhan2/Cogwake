@@ -18,6 +18,7 @@ export { railwayWheelGauge } from './vehicles/railwayWheels';
 export { createSteamshipModel } from './vehicles/steamship';
 export { createWorkerModel, workerFigure } from './people/worker';
 export type { WorkerModel } from './people/worker';
+export type { ArmWork } from './animation/WorkingArms';
 
 export { createTreeScenery, treeVariants } from './scenery/trees';
 export type { TreeVariant } from './scenery/trees';

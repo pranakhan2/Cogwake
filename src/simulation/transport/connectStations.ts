@@ -4,11 +4,13 @@
 // line to a station on no line extends that line; any other drag creates a
 // new line with its own train, stopped at the first stop. Both stations must
 // stand on the same island, and no line may already serve both. Track is
-// routed automatically (see trackRouting for where it may run). If the drag
+// routed automatically (see trackRouting for where it may run). A station
+// still under construction cannot be connected until it is built. If the drag
 // starts at an end stop of several lines, the oldest of them is extended.
 
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
+import { isUnderConstruction } from '../economy/constructionSites';
 import {
   type CommandResult,
   type ConnectStationsCommand,
@@ -53,6 +55,9 @@ function findConnectionRefusal(state: GameState, command: ConnectStationsCommand
   }
   if (fromStation.id === toStation.id) {
     return { reason: 'sameStation' };
+  }
+  if (isUnderConstruction(fromStation) || isUnderConstruction(toStation)) {
+    return { reason: 'stillUnderConstruction' };
   }
   if (fromStation.islandId !== toStation.islandId) {
     return { reason: 'stationsOnDifferentIslands' };

@@ -22,6 +22,7 @@ export const refusalMessages: Readonly<Record<RefusalReason, string>> = {
   sameStation: 'That is the station you started from. Pick a different one.',
   stationsOnDifferentIslands: 'Trains are poor swimmers. Use harbours and a ship to cross the sea.',
   stationAlreadyOnLine: 'A train line already joins those two stations.',
+  stillUnderConstruction: 'Still under scaffolding. Lay the link once the crew has finished it.',
   noTrackRoute: 'The rails cannot find a way through: buildings are in the way. Try stations with clear land between them.',
   trainLineNotFound: 'That train line is no longer there.',
   notAHarbour: 'Sea routes run between two harbours. Tap a harbour.',

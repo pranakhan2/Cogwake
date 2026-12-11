@@ -9,6 +9,7 @@
 
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
+import { isComplete } from '../economy/constructionSites';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { trackDistanceBetweenStopsTiles, trainLinesStoppingAt } from '../transport/transportQueries';
@@ -171,7 +172,7 @@ export class JourneyPlanner {
 
   private stationsOnIsland(islandId: IslandId): Building[] {
     return Object.values(this.state.buildings).filter(
-      (building) => building.kind === 'station' && building.islandId === islandId,
+      (building) => building.kind === 'station' && building.islandId === islandId && isComplete(building),
     );
   }
 

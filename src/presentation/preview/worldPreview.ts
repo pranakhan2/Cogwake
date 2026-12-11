@@ -7,6 +7,9 @@
 // Address options: ?scenario=game|showcase &seed=N &quality=automatic|low|medium|high
 //                  &focus=column,row,distance &panel=0 (hide this panel, for screenshots)
 //                  &attention=farm,smelter (float attention markers over every building of those kinds)
+//                  &construction=0.5|run (showcase only: every building but the depot is a construction
+//                  site, held at that share of the work or run from 0 to 100% again and again)
+//                  &sites=N (only the first N buildings after the depot become sites)
 
 import { buildingKinds, gameData, type BuildingKind } from '../../game-data';
 import { createNewGame, Simulation } from '../../simulation';
@@ -15,6 +18,7 @@ import { InteractionState } from '../../session/InteractionState';
 import type { WorldDriver } from '../../session/WorldDriver';
 import { createWorldView, qualityTiers, type QualityPreference, type WorldView } from '..';
 import { ShowcaseDriver } from './ShowcaseDriver';
+import { ShowcaseConstruction } from './showcaseConstruction';
 import { createShowcase } from './showcaseState';
 
 const defaultSeed = 7;
@@ -22,9 +26,12 @@ const parameters = new URLSearchParams(window.location.search);
 const scenario = parameters.get('scenario') === 'game' ? 'game' : 'showcase';
 const seed = Number(parameters.get('seed') ?? defaultSeed);
 
-const driver: WorldDriver = scenario === 'game'
-  ? new Simulation(createNewGame(seed, gameData), gameData)
-  : new ShowcaseDriver(createShowcase(seed, gameData), gameData);
+/** Seconds a construction run takes from nothing to finished. */
+const constructionRunSeconds = 24;
+
+const showcaseDriver = scenario === 'showcase' ? new ShowcaseDriver(createShowcase(seed, gameData), gameData) : null;
+const driver: WorldDriver = showcaseDriver ?? new Simulation(createNewGame(seed, gameData), gameData);
+const construction = startShowcaseConstruction();
 const session = new GameSession(driver, false);
 const interaction = new InteractionState();
 const container = document.getElementById('world');
@@ -34,7 +41,24 @@ if (container === null) {
 const view = createWorldView(container, session, interaction);
 applyAddressOptions(view);
 buildPanel(view);
-Object.assign(window, { cogwakePreview: { view, session, interaction, gameData } });
+Object.assign(window, { cogwakePreview: { view, session, interaction, gameData, construction } });
+
+/** Turns the showcase's buildings into construction sites when the address asks for it. */
+function startShowcaseConstruction(): ShowcaseConstruction | null {
+  const asked = parameters.get('construction');
+  if (showcaseDriver === null || asked === null) {
+    return null;
+  }
+  const siteCount = Number(parameters.get('sites') ?? Infinity);
+  const sites = new ShowcaseConstruction(showcaseDriver.state, siteCount);
+  showcaseDriver.onTick = (tickSeconds) => sites.tick(tickSeconds);
+  if (asked === 'run') {
+    sites.run(constructionRunSeconds);
+  } else {
+    sites.hold(Number(asked));
+  }
+  return sites;
+}
 
 function applyAddressOptions(worldView: WorldView): void {
   const quality = parameters.get('quality');
@@ -80,6 +104,7 @@ function buildPanel(worldView: WorldView): void {
       button('Browse', () => interaction.returnToBrowsing()),
     ),
     row(button('Toggle attention marker on selected building', toggleAttentionOnSelected)),
+    ...constructionControls(),
     status,
   );
   let lastOutcome = '';
@@ -94,6 +119,16 @@ function buildPanel(worldView: WorldView): void {
       lastOutcome,
     ].join('\n');
   });
+}
+
+/** A slider holding every site at a share of its work, and a button to run them from 0 to 100%. */
+function constructionControls(): HTMLElement[] {
+  if (construction === null) {
+    return showcaseDriver === null ? [] : [row(link('Show construction sites', `?scenario=showcase&seed=${seed}&construction=run`))];
+  }
+  const slider = element('input', { type: 'range', min: '0', max: '100', value: '50' }) as HTMLInputElement;
+  slider.oninput = () => construction.hold(Number(slider.value) / 100);
+  return [row(element('span', {}, 'Construction'), slider, button('Run 0→100%', () => construction.run(constructionRunSeconds)))];
 }
 
 const markedForAttention = new Set<string>();

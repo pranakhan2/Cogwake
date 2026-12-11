@@ -10,3 +10,4 @@ export * from './refusalMessages';
 export * from './explanationText';
 export * from './guidanceText';
 export * from './listWords';
+export * from './populationText';

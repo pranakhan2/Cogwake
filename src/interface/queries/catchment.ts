@@ -5,6 +5,7 @@
 import type { GameData } from '../../game-data';
 import {
   buildingsServing,
+  chebyshevDistanceTiles,
   isStationWithTrainService,
   type Building,
   type GameState,
@@ -34,4 +35,23 @@ export function collectorsOf(state: GameState, data: GameData, producer: Buildin
 /** Stations whose catchment covers the building, nearest first. */
 export function stationsServing(state: GameState, data: GameData, building: Building): Building[] {
   return buildingsServing(state, data, building).filter((server) => server.kind === 'station');
+}
+
+/**
+ * Stations whose catchment would cover the building, finished or still being
+ * built, nearest first: a station under construction already has its place
+ * in the plan, so the guidance waits for it rather than asking for another.
+ */
+export function stationsCovering(state: GameState, data: GameData, building: Building): Building[] {
+  const radiusTiles = data.buildings.station.catchmentRadiusTiles ?? 0;
+  const distanceTo = (station: Building) => chebyshevDistanceTiles(station.tile, building.tile);
+  return Object.values(state.buildings)
+    .filter(
+      (station) =>
+        station.kind === 'station' &&
+        station.id !== building.id &&
+        station.islandId === building.islandId &&
+        distanceTo(station) <= radiusTiles,
+    )
+    .sort((first, second) => distanceTo(first) - distanceTo(second));
 }

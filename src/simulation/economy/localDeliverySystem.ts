@@ -19,13 +19,14 @@ import type { GameState } from '../GameState';
 import type { Building } from './buildingState';
 import { freeSpaceFor, storeInBuilding, takeFromBuilding } from './buildingStorage';
 import { buildingsServing, isStationWithTrainService, isStorehouse } from './catchment';
+import { isUnderConstruction } from './constructionSites';
 import { recordDeliveryToStorehouse } from './deliveryStatistics';
 import { amountOf, positiveEntriesOf } from './resourceAmounts';
 
 export function deliverWithinCatchments(state: GameState, data: GameData): void {
   for (const building of Object.values(state.buildings)) {
     const recipe = data.buildings[building.kind].production;
-    if (recipe === null) {
+    if (recipe === null || isUnderConstruction(building)) {
       continue;
     }
     const servers = buildingsServing(state, data, building);

@@ -1,7 +1,8 @@
 // The little drop a newly placed building makes: it falls the last short way
 // onto its plot, squashes a touch as it lands and springs back upright,
 // raising a puff of dust. Half a second of weight that makes placing a
-// building feel satisfying.
+// building feel satisfying. A building finished on its construction site
+// is already standing, so it skips the fall and only squashes and springs.
 
 import type { Object3D } from 'three';
 
@@ -17,7 +18,9 @@ export class PlacementSettle {
   private hasLanded = false;
 
   /** `onLanding` is called once, the moment the building touches the ground. */
-  constructor(private readonly onLanding: () => void) {}
+  constructor(private readonly onLanding: () => void, startsOnTheGround = false) {
+    this.elapsedSeconds = startsOnTheGround ? fallSeconds : 0;
+  }
 
   get isFinished(): boolean {
     return this.elapsedSeconds >= fallSeconds + springSeconds;

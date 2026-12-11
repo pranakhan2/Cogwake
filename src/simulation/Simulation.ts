@@ -5,6 +5,7 @@
 import { gameData as defaultGameData, type GameData } from '../game-data';
 import type { Command, CommandResult } from './commands/commandTypes';
 import { executeCommand } from './commands/executeCommand';
+import { advanceConstruction } from './economy/constructionSystem';
 import { deliverWithinCatchments } from './economy/localDeliverySystem';
 import { advanceProduction } from './economy/productionSystem';
 import type { GameState } from './GameState';
@@ -19,23 +20,26 @@ import { advanceTrains } from './transport/trainSystem';
 /**
  * The systems run once per tick, in this order:
  *
- * 1. Job assignment — unemployed workers find a reachable vacancy.
+ * 1. Job assignment — unemployed workers find a reachable vacancy, or else
+ *    a construction site to build.
  * 2. Commuting — workers rest, work shifts, walk and wait for trains.
- * 3. Production — producers with workers on site make progress.
- * 4. Local delivery — goods move between buildings and the storehouses and
+ * 3. Construction — sites rise; finished ones become working buildings.
+ * 4. Production — producers with workers on site make progress.
+ * 5. Local delivery — goods move between buildings and the storehouses and
  *    stations whose catchment they lie in.
- * 5. Food — cottages refill their pantries and eat.
- * 6. Trains — trains move, load and unload cargo and passengers.
- * 7. Ships — ships sail, load and unload cargo.
- * 8. Milestones — check the current milestone against the tick's results.
+ * 6. Food — cottages refill their pantries and eat.
+ * 7. Trains — trains move, load and unload cargo and passengers.
+ * 8. Ships — ships sail, load and unload cargo.
+ * 9. Milestones — check the current milestone against the tick's results.
  *
- * Workers settle where they are before anything is produced; goods produced
+ * Workers settle where they are before anything is built or produced; goods produced
  * this tick are collected and carried in the same tick; milestones see the
  * finished tick.
  */
 export const simulationSystemsInOrder: readonly SimulationSystem[] = [
   assignJobs,
   advanceCommuting,
+  advanceConstruction,
   advanceProduction,
   deliverWithinCatchments,
   feedCottages,

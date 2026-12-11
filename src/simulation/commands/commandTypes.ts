@@ -102,6 +102,7 @@ export type RefusalReason =
   | 'sameStation'
   | 'stationsOnDifferentIslands'
   | 'stationAlreadyOnLine' // Both stations are already stops of that line.
+  | 'stillUnderConstruction' // A station or harbour that is still a construction site cannot be linked yet.
   | 'noTrackRoute' // No land route for track between the stations.
   | 'trainLineNotFound'
   // Sea routes

@@ -7,12 +7,16 @@
 // spot through bright coats, a soft patch of shade at their feet and, once
 // the camera is far out, a small dot floating over each of them. They ease
 // into and out of motion, turn smoothly, and stride at the pace they are
-// really covering the ground.
+// really covering the ground. Builders at work on a construction site
+// stand round it hammering, carry planks or climb its scaffolding (see
+// ConstructionCrews).
 
 import { Group, Vector3 } from 'three';
-import type { GameState, Worker } from '../../simulation';
+import type { BuildingId, GameState, Worker } from '../../simulation';
 import { createWorkerModel, type WorkerModel } from '../models';
 import { hashToFraction } from '../world/seededNoise';
+import { ConstructionCrews } from './construction/ConstructionCrews';
+import type { ConstructionSite } from './construction/ConstructionSite';
 import { ContactShadows } from './ContactShadows';
 import { LocatorDots, locatorDotHeightTiles } from './LocatorDots';
 import { MotionSmoother, yawFacing } from './MotionSmoother';
@@ -45,11 +49,17 @@ export class WorkerViews {
   private readonly views = new Map<string, WorkerView>();
   private readonly contactShadows = new ContactShadows(startingCrowdCapacity);
   private readonly locatorDots = new LocatorDots(startingCrowdCapacity);
+  private readonly crews: ConstructionCrews;
+  private readonly builderTarget = new Vector3();
 
-  constructor(private readonly groundHeightAt: (x: number, z: number) => number) {
+  constructor(
+    private readonly groundHeightAt: (x: number, z: number) => number,
+    constructionSiteOf: (buildingId: BuildingId) => ConstructionSite | null,
+  ) {
     this.object.name = 'workers';
     this.crowdMarkers.name = 'worker markers';
-    this.crowdMarkers.add(this.contactShadows.object, this.locatorDots.points);
+    this.crews = new ConstructionCrews(constructionSiteOf, groundHeightAt);
+    this.crowdMarkers.add(this.contactShadows.object, this.locatorDots.points, this.crews.object);
   }
 
   synchronise(state: GameState): void {
@@ -66,6 +76,7 @@ export class WorkerViews {
   update(state: GameState, tickProgress: number, deltaSeconds: number): void {
     this.contactShadows.clear();
     this.locatorDots.clear();
+    this.crews.beginFrame(state, deltaSeconds);
     for (const [workerId, view] of this.views) {
       const worker = state.workers[workerId];
       if (worker !== undefined) {
@@ -74,12 +85,14 @@ export class WorkerViews {
     }
     this.contactShadows.finish();
     this.locatorDots.finish();
+    this.crews.endFrame(deltaSeconds);
   }
 
   dispose(): void {
     disposeAll(this.views, this.object);
     this.contactShadows.dispose();
     this.locatorDots.dispose();
+    this.crews.dispose();
   }
 
   private createView(worker: Worker): WorkerView {
@@ -101,20 +114,23 @@ export class WorkerViews {
 
   private placeWorker(worker: Worker, view: WorkerView, tickProgress: number, deltaSeconds: number): void {
     const activity = worker.activity.kind;
-    const isVisible = activity === 'walking' || activity === 'waitingForTrain' || activity === 'idle';
+    const builderStation = this.crews.stationOf(worker, this.builderTarget);
+    const isVisible = builderStation !== null || activity === 'walking' || activity === 'waitingForTrain' || activity === 'idle';
     const wasVisible = view.model.object.visible;
     view.model.object.visible = isVisible;
     if (!isVisible) {
       return;
     }
-    const target = this.targetPosition(worker, view, tickProgress);
+    const target = builderStation !== null ? this.builderTarget : this.targetPosition(worker, view, tickProgress);
     if (!wasVisible) {
       // Stepping out of a door: start there, standing, rather than walking in from where the figure was last seen.
       view.follower.jumpTo(target);
     }
     const position = view.follower.follow(target, deltaSeconds);
     const groundSpeed = view.follower.groundSpeed;
-    if (activity === 'waitingForTrain' && groundSpeed < slowestTurningSpeedTilesPerSecond) {
+    if (builderStation !== null && !builderStation.facesWalkingDirection) {
+      view.facingYaw = this.crews.standingYawOf(worker, builderStation);
+    } else if (activity === 'waitingForTrain' && groundSpeed < slowestTurningSpeedTilesPerSecond) {
       // Waiting workers look towards the middle of the platform, where the train will stop.
       view.facingYaw = yawFacing(-Math.cos(view.huddleAngle), -Math.sin(view.huddleAngle));
     } else if (groundSpeed > slowestTurningSpeedTilesPerSecond) {
@@ -123,7 +139,11 @@ export class WorkerViews {
     view.model.object.position.copy(position);
     view.model.object.rotation.y = view.turning.smoothYaw(view.facingYaw, deltaSeconds);
     view.model.setGroundSpeed(groundSpeed);
+    view.model.setArmWork(builderStation?.armWork ?? 'none');
     view.model.advanceAnimation(deltaSeconds, activity === 'walking');
+    if (builderStation !== null) {
+      this.crews.showTools(worker, view.model, builderStation);
+    }
     this.contactShadows.add(position.x, position.y, position.z, contactShadowRadiusTiles);
     this.locatorDots.add(position.x, position.y + locatorDotHeightTiles, position.z, view.model.coatColour);
   }

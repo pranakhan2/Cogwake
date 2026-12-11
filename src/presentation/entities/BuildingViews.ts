@@ -1,14 +1,20 @@
 // One model per building, standing on the ground at its tile and animated
 // while the building is at work: producers while producing, cottages while
 // someone is home, storehouses and stations always (a gentle idle bustle).
-// A building placed during play drops onto its plot with a puff of dust;
-// those already standing when the world loads simply appear.
+// A building still under construction is drawn as its construction site,
+// with a brass progress ring over it; a site placed during play springs up
+// with a puff of dust, and when the work is done the scaffolding comes down
+// and the finished building settles with another. Buildings placed already
+// finished drop onto their plot; those standing when the world loads simply appear.
 
 import { Group, type Object3D } from 'three';
 import type { BuildingKind } from '../../game-data';
 import type { Building, GameState, TileCoordinate, TileMap } from '../../simulation';
 import { edgeNeighboursOf, tileAt } from '../../simulation';
 import { createBuildingModel, type GameModel } from '../models';
+import { ConstructionSite } from './construction/ConstructionSite';
+import { constructionFractionOf } from './construction/constructionTimeline';
+import { ProgressRings } from './construction/ProgressRings';
 import { yawFacing } from './MotionSmoother';
 import { DustPuffs } from './DustPuffs';
 import { PlacementSettle } from './PlacementSettle';
@@ -23,6 +29,8 @@ interface BuildingView extends EntityView {
   /** Where the model stands once settled. */
   restingHeight: number;
   settle: PlacementSettle | null;
+  /** Present while the building is under construction, and while its scaffolding comes down. */
+  site: ConstructionSite | null;
 }
 
 export class BuildingViews {
@@ -31,12 +39,13 @@ export class BuildingViews {
   readonly effects = new Group();
   private readonly views = new Map<string, BuildingView>();
   private readonly dust = new DustPuffs();
+  private readonly progressRings = new ProgressRings();
   private hasLoadedWorld = false;
 
   constructor(private readonly groundHeightAt: (x: number, z: number) => number) {
     this.object.name = 'buildings';
     this.effects.name = 'building effects';
-    this.effects.add(this.dust.mesh);
+    this.effects.add(this.dust.mesh, this.progressRings.mesh);
   }
 
   /** Adds and removes models; also turns stations to any track laid through them since. */
@@ -48,13 +57,26 @@ export class BuildingViews {
         view.restingHeight = this.placeModel(state, building, view.model);
       }
     }
+    this.progressRings.ensureCapacity(this.views.size);
     this.hasLoadedWorld = true;
   }
 
+  /** Rings over construction sites grow as the camera pulls back, to stay readable. */
+  setCameraDistance(distanceTiles: number): void {
+    this.progressRings.setCameraDistance(distanceTiles);
+  }
+
   animate(state: GameState, deltaSeconds: number): void {
+    this.progressRings.clear();
     for (const [buildingId, view] of this.views) {
       const building = state.buildings[buildingId];
-      if (building !== undefined) {
+      if (building !== undefined && view.site === null && building.construction !== null) {
+        // Only the development preview starts building work again on a finished building.
+        view.site = new ConstructionSite(view.model, constructionFractionOf(building), true);
+      }
+      if (building !== undefined && view.site !== null) {
+        this.advanceSite(building, view, view.site, deltaSeconds);
+      } else if (building !== undefined) {
         view.model.advanceAnimation(deltaSeconds, isBuildingActive(state, building));
       }
       if (view.settle !== null) {
@@ -62,6 +84,7 @@ export class BuildingViews {
         view.settle = view.settle.isFinished ? null : view.settle;
       }
     }
+    this.progressRings.finish();
     this.dust.advance(deltaSeconds);
   }
 
@@ -70,9 +93,15 @@ export class BuildingViews {
     return this.views.get(buildingId)?.object ?? null;
   }
 
+  /** The construction site of a building still being built, or null. */
+  constructionSiteOf(buildingId: string): ConstructionSite | null {
+    return this.views.get(buildingId)?.site ?? null;
+  }
+
   dispose(): void {
     disposeAll(this.views, this.object);
     this.dust.dispose();
+    this.progressRings.dispose();
   }
 
   private createView(state: GameState, building: Building): BuildingView {
@@ -81,8 +110,41 @@ export class BuildingViews {
     model.object.name = `${building.kind} ${building.id}`;
     markSelectable(model.object, { kind: 'building', buildingId: building.id });
     const { x, z } = model.object.position;
-    const settle = this.hasLoadedWorld ? new PlacementSettle(() => this.dust.burstAt(x, restingHeight, z)) : null;
-    return { object: model.object, model, restingHeight, settle, dispose: () => model.dispose() };
+    const raiseDust = () => this.dust.burstAt(x, restingHeight, z);
+    const isUnderConstruction = building.construction !== null;
+    const site = isUnderConstruction ? new ConstructionSite(model, constructionFractionOf(building), this.hasLoadedWorld) : null;
+    if (this.hasLoadedWorld && isUnderConstruction) {
+      raiseDust();
+    }
+    const settle = this.hasLoadedWorld && !isUnderConstruction ? new PlacementSettle(raiseDust) : null;
+    const view: BuildingView = {
+      object: model.object,
+      model,
+      restingHeight,
+      settle,
+      site,
+      // A site demolished before it is finished takes its scaffolding with it.
+      dispose: () => {
+        view.site?.dispose();
+        model.dispose();
+      },
+    };
+    return view;
+  }
+
+  /** Moves the site on; once the work is done, takes the scaffolding down and settles the finished building. */
+  private advanceSite(building: Building, view: BuildingView, site: ConstructionSite, deltaSeconds: number): void {
+    if (building.construction === null) {
+      site.beginCompletion();
+    }
+    site.update(constructionFractionOf(building), deltaSeconds);
+    const { x, y, z } = view.model.object.position;
+    this.progressRings.add(x, y + site.ringHeight, z, site.progress, site.ringOpacity);
+    if (site.isFinished) {
+      site.dispose();
+      view.site = null;
+      view.settle = new PlacementSettle(() => this.dust.burstAt(x, view.restingHeight, z), true);
+    }
   }
 
   /** Stands the model on its tile, turned the right way; returns the height it stands at. */
