@@ -63,8 +63,10 @@ export function planCircuit(ground: TrackGround, railway: LoopRailway, input: Ci
   const refusals = [...checked.refusals, ...affordabilityRefusals(cost, options)];
   const leavesFrom = isFirstLoop ? null : (input.routeTiles[0] ?? null);
   const rejoinsAt = isFirstLoop ? null : (input.routeTiles[input.routeTiles.length - 1] ?? null);
-  if (refusals.length === 0) {
-    refusals.push(...networkRefusals(railway, plannedTrack, pieces, leavesFrom, settings));
+  // The track as it would be, built once: the network checks and the round time both read it.
+  const trackWithPlan = refusals.length === 0 ? trackWith(plannedTrack, pieces, leavesFrom) : null;
+  if (trackWithPlan !== null) {
+    refusals.push(...networkRefusals(railway, trackWithPlan, pieces, leavesFrom, settings));
   }
   const isBuildable = refusals.length === 0;
   return {
@@ -79,7 +81,7 @@ export function planCircuit(ground: TrackGround, railway: LoopRailway, input: Ci
     steepestClimbLevels: checked.steepestClimbLevels,
     slopeCount: checked.slopeCount,
     bridges: checked.bridges,
-    secondsRound: isBuildable ? secondsRoundCircuit(trackWith(plannedTrack, pieces, leavesFrom), pieces, settings) : null,
+    secondsRound: isBuildable && trackWithPlan !== null ? secondsRoundCircuit(trackWithPlan, pieces, settings) : null,
     refusals,
     isBuildable,
   };
@@ -115,13 +117,12 @@ function trackWith(plannedTrack: Readonly<Record<string, LoopTrackTile>>, pieces
 
 function networkRefusals(
   railway: LoopRailway,
-  plannedTrack: Readonly<Record<string, LoopTrackTile>>,
+  track: Readonly<Record<string, LoopTrackTile>>,
   pieces: readonly PlannedPiece[],
   leavesFrom: TileCoordinate | null,
   settings: LoopRailwaySettings,
 ): CircuitRefusal[] {
   const lastTile = pieces[pieces.length - 1]?.tile ?? { column: 0, row: 0 };
-  const track = trackWith(plannedTrack, pieces, leavesFrom);
   const network = networkOfTrack(track);
   const problem = findTrackProblems(track, network)[0];
   if (problem !== undefined) {

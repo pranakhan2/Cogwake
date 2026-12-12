@@ -18,12 +18,26 @@ railway rules. It is not wired into the game yet. When it is, it replaces
   water tiles, level crossings only square-on, junctions only on plain
   straight track (no curve, bridge, crossing, station or other junction), and
   stations only on plain straight track.
+- **Stations stay clear of junctions.** A station goes only on a plain
+  stretch (the track between two junctions) of at least 7 tiles: what the
+  longest train allowed (6 wagons) touches standing at the platform. So a
+  train at a platform never stands across a junction. Elsewhere the refusal
+  is `tooCloseToJunction`. `legalStationTiles(railway, settings)` lists every
+  tile a station may go on now, for highlighting. Side loops keep to the same
+  rule: a junction is never placed where it, or the two ends of the side loop
+  together, would leave a station less than 7 tiles (the router picks other
+  ends; a plan that would is refused with `junctionNotAllowedHere`). A plain
+  loop with no junctions holds stations anywhere.
 - **The first loop.** On an empty island a drag always becomes a closed loop.
   - If the drag comes back near its start, the loop follows the drag.
   - Otherwise the drag is followed out, and the game finds a different way
     back that keeps the loop round-ish: about a third as wide as it is long,
     and at least 12 tiles. A very short drag makes a square.
-  - Trains run clockwise on the map; the game chooses this.
+  - Trains on a first loop always run clockwise on the map, on every island.
+    The game decides this, whichever way the player drags; nothing else
+    affects it. `routeTiles` and `pieces` of a plan are in travel order, and
+    each piece carries `entryEdge` and `exitEdge`, so arrows can be drawn
+    from them in the preview and from `loopTrackPiecesOf` once built.
 - **Side loops.** All other new track leaves the track at a new diverge and
   rejoins it at a new merge.
   - A drag released in open ground is completed back to the track, rejoining
@@ -41,14 +55,24 @@ railway rules. It is not wired into the game yet. When it is, it replaces
   - The track refund is 75%, bridges included.
   - Stations on it are removed and refunded in full.
   - Circuits being built from it are cancelled and refunded in full.
-  - Trains on it are set down on the nearest clear track, or taken off and
-    refunded in full if there is no room or the cap would be broken.
+  - Trains on it are set down on the nearest clear track. With no clear
+    place just then they are sent on their way (below). They are taken off
+    and refunded only where the smaller network could no longer hold them
+    under the cap.
 - **Unfinished circuits** are paid for, then built step by step (as old
   `trackBuildSteps`). Trains use none of a circuit until its last step is
   finished. It then joins the network all at once.
 - **First train.** When an island's first loop is completed, the company sends
   a free train (goods wagon plus passenger carriage). This happens once per
   island and is never repeated.
+- **Buying trains never waits on a gap.** A train bought when the cap allows
+  it is always sold. If no clear place exists to set it down at that moment,
+  it is kept in `railway.trainsOnTheWay` and set down at the first gap, tried
+  every tick in the order bought; the tick then reports `trainDelivered`. The
+  purchase result says `onTheWay: true`. Trains on the way count towards the
+  cap. A refit to no more wagons keeps the train where it is, doing what it
+  was doing; a longer refit needs a clear place and is otherwise refused with
+  `noRoomRightNow`.
 - **Trains route themselves** by supply and demand. Each station platform
   holds:
   - goods lots, each going either to a named station or to "any station
@@ -73,24 +97,46 @@ railway rules. It is not wired into the game yet. When it is, it replaces
   - Trains keep a following gap of 1 tile.
   - At a diverge, a train takes the exit with the least running time to its
     next call.
+  - A train with a stop ahead claims track only as far as the platform and
+    draws right up to its stop. On arriving it lets go of anything it held
+    beyond, so a standing train never holds a junction.
 - **Safety and no gridlock.**
   - No two trains ever hold the same tile.
   - A train enters a junction only together with its clearance run: the
     junction, plus enough plain track beyond it for the whole train. It
     takes all of this or none of it, so it never stands across a junction
     while moving.
-  - The first train to reserve a merge goes first. Waiting trains move in
-    order of how long they have waited.
-  - A train stopping at a station draws forward until its tail is clear of
-    any junction, while the platform is still under the train. Where the
-    platform sits too close between junctions, the train blocks a junction
-    while it stands.
-  - **Cap:** the trains' total footprint must be less than the shortest
-    circuit. A footprint is the train's length, plus 2 tiles, plus the
-    following gap, plus the longest clearance run. A closed chain of trains
-    waiting on each other needs a whole circuit full of trains, so with the
-    cap no such chain can form. Purchases, refits and circuits that would
-    shorten the shortest circuit are refused when the cap would be broken.
+  - Junctions serve trains in turn. The train that has waited longest for a
+    junction is first in line there, and no other train may take a run from
+    that junction meanwhile. Waiting trains also move first each tick.
+  - A train kept waiting 6 s (`detourAfterWaitingSeconds`) by a train that is
+    itself held up takes any free run on, not only the one towards its call,
+    and finds its way from where that leads. It does not turn aside for a
+    train that is only calling at a station or passing through.
+  - A train at a station stands with the platform under it and its tail
+    clear of every junction (stations need a 7-tile stretch, above).
+  - **Cap** (`trainCapacity.ts` has the full argument). Trains that stood for
+    good would stand on plain stretches, packed up to the end of each
+    stretch, at most `ceil(length + gap) + 1` tiles each. If some stretch still
+    let a clearance run in, the junction before it would have a free run on;
+    so would every junction leading there through short free stretches; and
+    since every tile reaches every other, the waiting trains would have
+    nowhere to stand. So with trains standing for good, every stretch of at
+    least `clear` tiles (the longest train's clearance run) has fewer than
+    `clear` free tiles, and the trains hold at least
+    `track tiles − Σ over stretches of min(length, clear − 1) − junctions`.
+    The cap keeps the trains' total below that, so it cannot happen. With no
+    junctions the trains would have to fill the whole loop. Each train is
+    also counted for room to brake from cruising speed (6 tiles), so a
+    network at the cap still flows; without that margin trains packed to
+    one per 6 tiles never jammed in the tests but crawled from queue to
+    queue. Purchases, refits and circuits that would break the cap are
+    refused (`networkFull`, `trainsWouldNotFit`). Clearance runs that could go
+    round for ever (junctions too close all the way round) allow no trains.
+  - What the argument does not cover: a train can in principle be held up
+    for a long time by a steady stream of trains entering its clearance run
+    through a second junction inside that run. The randomized runs never
+    showed it (see the tests).
 - **Idle trains never block.** A train with nothing to do keeps circulating
   towards the busiest station. It may rest there only while no train is
   within 8 tiles behind it and no train anywhere is held up. Otherwise it
@@ -100,13 +146,16 @@ railway rules. It is not wired into the game yet. When it is, it replaces
 
 - Junctions are limited to plain straight track. The old rule was "straight
   main line", and branches from branches are now allowed.
-- The no-gridlock cap is conservative. Because it uses the longest clearance
-  run, dense clusters of junctions lower capacity a lot. For example: 4
-  two-wagon trains on a 538-tile network whose shortest circuit is 76 tiles,
-  with a longest run of 11.
-- When the cap allows another train, the purchase can still be refused with
-  `noRoomRightNow`, because no clear place exists at that moment.
-  Integration should retry or queue it.
+- The no-gridlock cap is no longer the shortest-circuit rule. On the
+  538-tile test network the old rule allowed 4 two-wagon trains; the new one
+  allows 37 on the same island's 540-tile network (one per 15 tiles), and 32
+  and 49 on the 462- and 657-tile networks of the large-island runs. A single
+  60-tile loop takes 5 one-wagon trains (it took 7 before), because each
+  train is now also counted for its braking room.
+- Laying a short side loop can lower the cap (its junctions cut stretches),
+  so it can be refused with `trainsWouldNotFit` on a busy network.
+- Taking track up checks only the lifted trains against the smaller network's
+  cap; trains elsewhere stay even if the smaller network is now over it.
 - Old platform goods convert to "any station that wants it". Old passengers
   aboard trains come off at their next call, because old trains did not
   record where passengers were going.
@@ -120,8 +169,10 @@ railway rules. It is not wired into the game yet. When it is, it replaces
 | `inputOfPlan` / `layCircuit` | plan or input | the plan again, then `UnfinishedCircuit` + build steps, or a refusal |
 | `circuitBuildSteps`, `finishCircuitStep`, `completeReadyCircuits`, `cancelCircuit` | | steps, events, refund |
 | `previewTrackRemoval` / `removeTrackStretch` | railway, tile | stretch, `cutOff`, stations, trains to move, cancelled circuits, refund; the result adds moved and refunded trains and the total refund |
-| `placeLoopStation`, `removeLoopStation`, `addGoodsToPlatform`, `takeGoodsFromPlatform`, `addWaitingPassengers`, `setStationWants` | | |
-| `buyLoopTrain`, `refitLoopTrain`, `removeLoopTrain`, `loopTrainCost`, `findLoopTrainPurchaseRefusal` | railway, wagons | train and cost, or a refusal |
+| `placeLoopStation`, `findLoopStationRefusal`, `removeLoopStation`, `addGoodsToPlatform`, `takeGoodsFromPlatform`, `addWaitingPassengers`, `setStationWants` | railway, tile, settings | |
+| `legalStationTiles` | railway, settings | every tile a station may go on now |
+| `stationStretchTiles` | settings | plain tiles a station needs about it (7) |
+| `buyLoopTrain`, `refitLoopTrain`, `removeLoopTrain`, `loopTrainCost`, `findLoopTrainPurchaseRefusal` | railway, wagons | train, cost and `onTheWay`, or a refusal; trains on the way are in `railway.trainsOnTheWay` |
 | `advanceLoopRailway` | railway, settings, tick, issueId | `LoopRailwayEvent[]` |
 | `passengerJourney` | railway, tile A, tile B | stations to board and alight at, walking distances, expected wait, ride seconds; or a refusal |
 | `loopRailwayFigures` | railway, settings, tick | track length, circuits, stations, trains, goods/min, passengers/min, average wait, empty share of goods space, busiest stretch, slowdowns, per-train activity |
@@ -179,10 +230,48 @@ Drawing differences:
   would be left with no way back, so they come up too"). Also show the
   stations, trains and circuits being built that are affected, and the
   refund.
-- **Train purchase refusals:**
+- **Train purchases:**
   - `networkFull`: "Lay more track before adding trains."
-  - `noRoomRightNow`: "Waiting for a clear spot on the line…"
+  - `onTheWay: true`: "Your train is on its way and will join the line at
+    the first gap." Show `trainsOnTheWay`; `trainDelivered` says when it
+    arrives.
+  - Refit `noRoomRightNow`: "Waiting for a clear spot on the line…"
+- **Station placement.** While placing a station, highlight
+  `legalStationTiles`. `tooCloseToJunction`: "A long train standing here
+  would block the junction. Try further along."
 - **Figures panel and per-train lines** from `loopRailwayFigures`. Example
   lines: "Fetching 8 wood from Mill Halt for Quarry Halt", "Nothing to do,
   circulating". Slowdowns: steep climb, merge queue, too few trains, and
   unserved station.
+
+## Speed
+
+Measured on a synthetic 52×52 island (2,659 land tiles, rolling hills and a
+lake) with a 538–540-tile network (`previewSpeed.test.ts`);
+timings vary a little between runs and machines.
+
+| | First loop preview, median / worst | Side loop preview, median / worst |
+| --- | --- | --- |
+| First version | 3.84 / 18 ms | 8.96 / 32 ms |
+| Before this round | 2.0 / 13–16 ms | 5.7–5.8 / 11–15 ms |
+| Now | 1.7–2.2 / 6–10 ms | 2.5–3.2 / 4.5–9.5 ms |
+
+What made the difference:
+- The leg search's bound now counts each goal's extra cost (the snap and
+  rejoin penalties), so with hundreds of places to rejoin it heads for the
+  ones worth arriving at instead of fanning out along the track. The bound
+  is also leaned on by 1.25, so a leg can come out at most a quarter dearer
+  than the cheapest.
+- Searches for the way back never enter tiles from which no goal can be
+  reached, and the far point is widened at most twice.
+- A plan builds the track it would make once, not twice.
+
+Caching the route grid was not needed (about 0.25 ms a preview) and was
+left out: a ground object carries no version, so a cache could go stale.
+The stop-explaining search already runs only when the leg stops short.
+
+Ticks: 12 trains on 236 tiles average about 0.09 ms. On the large-island
+runs (`largeIsland.test.ts`: 12 circuits, 10 stations, a train per 20 tiles
+of track, 20 minutes of demand then until everything is delivered), 24
+trains on 462 tiles average 0.19 ms a tick (worst 2–4 ms) and 33 trains on
+657 tiles average 0.28 ms (worst 3–5 ms).

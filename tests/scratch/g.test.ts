@@ -18,6 +18,7 @@ it('g', () => {
   for (const isl of Object.keys(s.islands)) console.log('STORE', isl, JSON.stringify(islandStorageTotals(s, gameData, isl)));
   for (const b of Object.values(s.buildings)) console.log('B', b.id, b.kind, b.islandId.slice(7), JSON.stringify(b.tile), JSON.stringify(b.storage), b.assignedWorkerIds.length, b.housing?.residentWorkerIds.length, JSON.stringify(b.production?.stall), b.construction ? 'site' : '');
   for (const r of Object.values(s.railways)) { console.log('RL', r.mainLine.isLoop, r.mainLine.tiles.length, JSON.stringify(r.firstTrainGrant)); for (const st of Object.values(r.stations)) console.log('S', JSON.stringify(st).slice(0, 200)); for (const t of Object.values(r.trains)) console.log('T', JSON.stringify(t).slice(0, 400)); }
+  console.log('SEA', JSON.stringify(s.seaRoutes).slice(0, 800));
   console.log('ROADS', Object.keys(s.roads.tilesByKey).join(' '));
   console.log('NR', JSON.stringify(s.naturalResources.producers));
   console.log('PROD', JSON.stringify(Object.values(s.buildings).map((b) => [b.id, b.production])));

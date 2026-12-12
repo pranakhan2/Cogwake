@@ -31,6 +31,7 @@ import {
   mainStorehouseOf,
   producerKindsOf,
   stationsOn,
+  storedOnIsland,
   storehousesOf,
   workingProducers,
 } from './islandFacts';
@@ -97,7 +98,8 @@ interface FallbackPurpose {
  * The next best purposes, in order, for a building that must be collected
  * by hubs: reaching the main hub alone; as near the hub as can be, first
  * where the hub's carts still reach (with no seconds in hand), then
- * whatever the reach (the advice to collect it follows once it stands).
+ * whatever the reach, sites carts can get to at all first (they long-haul
+ * its goods; the advice to collect it sooner follows once it stands).
  */
 function fallbackPurposes(state: GameState, data: GameData, purpose: BuildAction['purpose']): FallbackPurpose[] {
   if (purpose.kind !== 'collectedBy') {
@@ -123,7 +125,7 @@ function hasTrainCalling(state: GameState, stationId: string): boolean {
 function adviceForShortage(state: GameState, data: GameData, wantedName: string, islandId: IslandId, resource: ResourceKind, amount: number): Advice {
   const goods = resourceWords(data, resource);
   if (islandId !== homeIslandId) {
-    return shortageOverseas(state, data, islandId, resource, wantedName);
+    return shortageOverseas(state, data, islandId, resource, wantedName, amount);
   }
   if (workingProducers(state, data, islandId, producerKindFor(data, resource)).length > 0) {
     return waiting('savingUp', guidanceText.savingUp(wantedName, amount, goods));
@@ -193,8 +195,11 @@ function adviceToMendOrBuildProducer(
   );
 }
 
-/** Overseas, goods come by ship: make sure the ship loads them, then wait. */
-function shortageOverseas(state: GameState, data: GameData, islandId: IslandId, resource: ResourceKind, wantedName: string): Advice {
+/** Overseas, goods come by ship: make sure the ship loads them, then wait; if home has none to ship, home must make them first. */
+function shortageOverseas(state: GameState, data: GameData, islandId: IslandId, resource: ResourceKind, wantedName: string, amount: number): Advice {
+  if (storedOnIsland(state, data, homeIslandId, resource) < 1) {
+    return adviceForShortage(state, data, wantedName, homeIslandId, resource, amount);
+  }
   const goods = resourceWords(data, resource);
   return adviceToShipIn(state, data, islandId, resource, {
     toLoad: guidanceText.addToShipLoad(goods, wantedName),

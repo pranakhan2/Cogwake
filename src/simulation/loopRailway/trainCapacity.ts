@@ -24,7 +24,8 @@
 // than `clear` free, a shorter one is free at most in full, and junctions are
 // free. The standing trains then hold at least
 //   track tiles - sum over stretches of min(length, clear - 1) - junctions,
-// which the cap keeps them from ever doing. With no junctions the trains
+// which the cap keeps them from ever doing (it counts each train for more
+// than it can hold standing, leaving room to run). With no junctions the trains
 // would have to hold the whole loop. Buying trains, refitting them and laying
 // circuits keep to the cap; taking track up queues any trains beyond it.
 
@@ -40,9 +41,16 @@ export function junctionClearanceTiles(wagonCount: number, settings: LoopRailway
   return Math.floor(trainLengthTiles(wagonCount, settings.track.trains) + settings.trains.followingGapTiles) + 1;
 }
 
-/** The most track a train standing for good can hold: its length and following gap, over whole tiles. */
-function standingTrainTiles(wagonCount: number, settings: LoopRailwaySettings): number {
-  return Math.ceil(trainLengthTiles(wagonCount, settings.track.trains) + settings.trains.followingGapTiles) + 1;
+/**
+ * The track counted for each train: the most it can hold standing for good
+ * (its length and following gap, over whole tiles), which is all the proof
+ * needs, and room to brake from cruising speed, so a network at the cap
+ * still flows instead of crawling from queue to queue.
+ */
+function trackPerTrain(wagonCount: number, settings: LoopRailwaySettings): number {
+  const trains = settings.trains;
+  const standing = Math.ceil(trainLengthTiles(wagonCount, settings.track.trains) + trains.followingGapTiles) + 1;
+  return standing + Math.ceil((trains.cruiseTilesPerSecond * trains.cruiseTilesPerSecond) / (2 * trains.brakingTilesPerSecondSquared));
 }
 
 /** True if trains of these wagon counts can share the network under the cap. */
@@ -58,9 +66,9 @@ export function networkHoldsTrains(network: TrackNetwork, wagonCounts: readonly 
   return trackNeededByTrains(wagonCounts, settings) < trackTrainsMayHold(network, clearTiles);
 }
 
-/** What the trains could hold standing for good, all together. */
+/** The track counted for the trains, all together. */
 export function trackNeededByTrains(wagonCounts: readonly number[], settings: LoopRailwaySettings): number {
-  return wagonCounts.reduce((total, wagonCount) => total + standingTrainTiles(wagonCount, settings), 0);
+  return wagonCounts.reduce((total, wagonCount) => total + trackPerTrain(wagonCount, settings), 0);
 }
 
 /** Track tiles less what may lie free while trains stand: the junctions and up to `clearTiles - 1` tiles of every stretch. */

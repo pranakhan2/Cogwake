@@ -27,7 +27,7 @@ import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from '.
 import { withRoomForASmelter } from './harbourRoom';
 import { homeIslandId, stationsOn, storehousesOf } from './islandFacts';
 import { withoutSitesThatCutOff } from './siteSafety';
-import { isBeyondCartReach, isInCartReach, shortWalkSeconds } from './travelReach';
+import { isBeyondCartReach, isInCartReach, isReachableByCart, shortWalkSeconds } from './travelReach';
 
 type BuildAction = Extract<GuidanceAction, { kind: 'build' }>;
 
@@ -78,8 +78,12 @@ function sitesServingThePurpose(state: GameState, data: GameData, action: BuildA
       return sitesARoadBringsIn(state, data, sites, action, placeTiles(state, purpose.hubIds));
     case 'withinWalkOf':
       return sitesWithinWalkOf(state, data, sites, placeTiles(state, purpose.placeIds));
-    case 'nearTile':
-      return roomiestFirst(state, nearestFirst(sites, purpose.tile));
+    case 'nearTile': {
+      // Sites carts from the tile can get to at all come first: a building nothing can reach strands its goods.
+      const nearest = roomiestFirst(state, nearestFirst(sites, purpose.tile));
+      const isReachable = (site: TileCoordinate) => isReachableByCart(state, data, purpose.tile, site);
+      return [...nearest.filter(isReachable), ...nearest.filter((site) => !isReachable(site))];
+    }
     case 'besideOre':
       return harbourSitesBesideOre(state, data, sites);
   }

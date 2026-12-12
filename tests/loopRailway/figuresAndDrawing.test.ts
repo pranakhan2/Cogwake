@@ -13,7 +13,8 @@ import { trainActivityOf } from '../../src/simulation/loopRailway/trainActivity'
 import { planRound } from '../../src/simulation/loopRailway/dispatcher';
 import { routeTablesOf } from '../../src/simulation/loopRailway/routeTables';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
-import { flatGround, groundFromRows, idIssuer, rectangleRailway, rectangleRing, runTicks, settings, tile, emptyHomeRailway, layFinishedCircuit } from './loopTestGround';
+import { networkOf, shapeOf } from '../../src/simulation/loopRailway/trackNetwork';
+import { drawFinishedCircuit, flatGround, groundFromRows, idIssuer, rectangleRailway, rectangleRing, runTicks, settings, tile, emptyHomeRailway, layFinishedCircuit } from './loopTestGround';
 
 const ground = flatGround(32, 22);
 
@@ -126,6 +127,23 @@ describe('drawing', () => {
     expect(cars[0]?.isLocomotive).toBe(true);
     expect(cars.every((car) => car.position.row === 5 && car.heading.column === 1 && car.pitchRadians === 0)).toBe(true);
     expect((cars[0]?.position.column ?? 0) - (cars[1]?.position.column ?? 0)).toBeCloseTo(settings.track.trains.carSpacingTiles);
+  });
+
+  it('draws a car at the trail\'s end through a merge straight on, not round its side entry', () => {
+    const issueId = idIssuer();
+    const railway = rectangleRailway(ground, 5, 5, 25, 15, issueId);
+    drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
+    const network = networkOf(railway);
+    const merge = network.tiles.find((trackTile, index) => trackTile.tile.row === 5 && shapeOf(network, index) === 'merge')?.tile ?? tile(0, 0);
+    const [train] = Object.values(railway.trains);
+    if (train === undefined) {
+      throw new Error('no train');
+    }
+    // A short trail ending on the merge: what lies behind it must come from the track.
+    train.trail = { tiles: [tile(merge.column + 2, 5), tile(merge.column + 1, 5), merge], frontProgressTiles: 0.2 };
+    const rear = loopTrainCarPlacements(railway, train, settings).at(-1);
+    expect(rear?.position.row).toBeCloseTo(5);
+    expect(rear?.heading).toEqual({ column: 1, row: 0 });
   });
 
   it('tilts cars nose up on a climb', () => {

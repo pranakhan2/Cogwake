@@ -8,25 +8,11 @@ import { inputOfPlan } from '../../src/simulation/loopRailway/circuitWorks';
 import { placeLoopStation, addGoodsToPlatform, addWaitingPassengers, legalStationTiles } from '../../src/simulation/loopRailway/loopStations';
 import { advanceLoopRailway } from '../../src/simulation/loopRailway/loopRailwayTick';
 import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
-import { emptyHomeRailway, groundFromRows, idIssuer, layFinishedCircuit, rectangleRing, seededRandom, settings, tile } from './loopTestGround';
+import { networkOf } from '../../src/simulation/loopRailway/trackNetwork';
+import { networkHoldsTrains } from '../../src/simulation/loopRailway/trainCapacity';
+import { emptyHomeRailway, rollingIsland, idIssuer, layFinishedCircuit, rectangleRing, seededRandom, settings, tile } from './loopTestGround';
 
 const sideTiles = 52;
-
-/** Rolling ground: gentle hills one level up or down, a lake near the middle, ringed by sea. */
-function bigIsland() {
-  const rows: string[] = ['~'.repeat(sideTiles + 2)];
-  for (let row = 0; row < sideTiles; row += 1) {
-    let line = '~';
-    for (let column = 0; column < sideTiles; column += 1) {
-      const inLake = Math.hypot(column - 30, row - 22) < 4;
-      const level = Math.round(1 + Math.sin(column / 7) * Math.cos(row / 9));
-      line += inLake ? '~' : String(level);
-    }
-    rows.push(`${line}~`);
-  }
-  rows.push('~'.repeat(sideTiles + 2));
-  return groundFromRows(rows);
-}
 
 function timeOf(work: () => void): number {
   const started = performance.now();
@@ -40,7 +26,7 @@ function summary(times: readonly number[]): { median: number; worst: number } {
 }
 
 describe('preview speed on a 2,500-tile island', () => {
-  const ground = bigIsland();
+  const ground = rollingIsland(sideTiles);
   const landTiles = ground.map.tiles.filter((mapTile) => mapTile.terrain !== 'ocean').length;
   const random = seededRandom(7);
   const pick = () => tile(1 + Math.floor(random() * sideTiles), 1 + Math.floor(random() * sideTiles));
@@ -78,8 +64,14 @@ describe('preview speed on a 2,500-tile island', () => {
         `first loop preview median ${firstLoops.median.toFixed(2)} ms, worst ${firstLoops.worst.toFixed(2)} ms; ` +
         `side loop preview median ${sideLoops.median.toFixed(2)} ms, worst ${sideLoops.worst.toFixed(2)} ms`,
     );
-    expect(firstLoops.median).toBeLessThan(30);
-    expect(sideLoops.median).toBeLessThan(30);
+    let capForTwoWagons = 0;
+    while (networkHoldsTrains(networkOf(railway), Array.from({ length: capForTwoWagons + 1 }, () => 2), settings)) {
+      capForTwoWagons += 1;
+    }
+    console.log(`the cap allows ${capForTwoWagons} two-wagon trains on this network`);
+    // Measured about 2 ms and 3 ms; the bounds leave room for slower machines.
+    expect(firstLoops.median).toBeLessThan(6);
+    expect(sideLoops.median).toBeLessThan(6);
 
   });
 

@@ -64,8 +64,9 @@ function moveFront(context: MovementContext, train: LoopTrain, distance: number)
   let remaining = distance;
   while (remaining > positionTolerance) {
     const toCentre = 1 - trail.frontProgressTiles;
-    if (remaining <= toCentre) {
-      trail.frontProgressTiles += remaining;
+    // Within rounding of the centre it stays on this tile: a train drawn up at a platform must not take in the tile beyond.
+    if (remaining <= toCentre + positionTolerance) {
+      trail.frontProgressTiles = Math.min(1, trail.frontProgressTiles + remaining);
       break;
     }
     const next = train.reservedTiles.shift();

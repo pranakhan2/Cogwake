@@ -45,16 +45,21 @@ function placementBehindFront(network: TrackNetwork, train: LoopTrain, tilesBehi
   const heightLevel = levelOf(behind) + rise * fromBehind;
   const pitchRadians = Math.atan(rise * terrainHeightSettings.levelHeightWorldUnits);
   if (fromBehind <= 0.5) {
-    const enteredFrom = trail.tiles[pairIndex + 2] ?? neighbourOf(network, behind, 'entries');
+    const enteredFrom = trail.tiles[pairIndex + 2] ?? neighbourInLine(network, behind, ahead, 'entries');
     return { ...railPointInTile(behind, enteredFrom, ahead, fromBehind), heightLevel, pitchRadians };
   }
-  const leadsTo = trail.tiles[pairIndex - 1] ?? neighbourOf(network, ahead, 'exits');
+  const leadsTo = trail.tiles[pairIndex - 1] ?? neighbourInLine(network, ahead, behind, 'exits');
   return { ...railPointInTile(ahead, behind, leadsTo, fromBehind - 1), heightLevel, pitchRadians };
 }
 
-/** The track tile trains come from (or go to, straight on first) beyond the trail's ends. */
-function neighbourOf(network: TrackNetwork, tile: TileCoordinate, way: 'entries' | 'exits'): TileCoordinate | null {
+/**
+ * The track tile trains come from (or go to) beyond the trail's ends: at a
+ * merge or diverge, the one in line with the tile on the train's other side,
+ * so the rails drawn through it run straight on rather than round the side.
+ */
+function neighbourInLine(network: TrackNetwork, tile: TileCoordinate, otherSide: TileCoordinate, way: 'entries' | 'exits'): TileCoordinate | null {
   const index = network.indexByKey.get(tileKey(tile));
-  const neighbour = index === undefined ? undefined : network[way][index]?.[0];
-  return neighbour === undefined ? null : (network.tiles[neighbour]?.tile ?? null);
+  const neighbours = (index === undefined ? [] : (network[way][index] ?? [])).map((neighbour) => network.tiles[neighbour]?.tile).filter((neighbour) => neighbour !== undefined);
+  const inLine = neighbours.find((neighbour) => neighbour.column - tile.column === tile.column - otherSide.column && neighbour.row - tile.row === tile.row - otherSide.row);
+  return inLine ?? neighbours[0] ?? null;
 }

@@ -100,19 +100,42 @@ describe('buying and refitting trains', () => {
     expect(bought.bought && bought.cost).toEqual({
       ...Object.fromEntries(Object.keys({ ...settings.track.trains.locomotiveCost, ...settings.track.wagons.goodsWagon.cost, ...settings.track.wagons.passengerCarriage.cost }).map((resource) => [resource, expect.any(Number)])),
     });
-    let count = Object.keys(railway.trains).length;
-    // A purchase can wait for a clear place on the track ('noRoomRightNow'); trains move on meanwhile.
-    for (let attempt = 0; attempt < 400 && findLoopTrainPurchaseRefusal(railway, ['goodsWagon'], settings) === null; attempt += 1) {
-      runTicks(railway, issueId, attempt * 20, 20);
-      if (buyLoopTrain(railway, ['goodsWagon'], settings, issueId).bought) {
-        count += 1;
-      }
+    // Trains with no clear place just now come on as gaps appear; the cap counts them already.
+    for (let attempt = 0; attempt < 40 && findLoopTrainPurchaseRefusal(railway, ['goodsWagon'], settings) === null; attempt += 1) {
+      expect(buyLoopTrain(railway, ['goodsWagon'], settings, issueId).bought).toBe(true);
     }
-    // On a busy single loop the last train the cap allows may find no clear place to be set down.
+    const sent = Object.keys(railway.trains).length + railway.trainsOnTheWay.length;
+    runTicks(railway, issueId, 1, 3000);
+    expect(railway.trainsOnTheWay).toEqual([]);
+    expect(Object.keys(railway.trains)).toHaveLength(sent);
+    // The 60-tile loop takes five trains: each counts its length, gap and room to brake from cruising.
+    expect(sent).toBeGreaterThanOrEqual(5);
+    expect(tilesHeldTwice(railway)).toEqual([]);
     const bigTrain: WagonKind[] = Array.from({ length: settings.track.trains.maximumWagons }, () => 'goodsWagon');
-    expect(count).toBeGreaterThanOrEqual(7);
     expect(findLoopTrainPurchaseRefusal(railway, bigTrain, settings)).toBe('networkFull');
     expect(findLoopTrainPurchaseRefusal(railway, [...bigTrain, 'goodsWagon'], settings)).toBe('tooManyWagons');
+  });
+
+  it('sends a train bought with no clear place on its way, and sets it down at the first gap', () => {
+    const { railway, issueId } = railwayWithStations();
+    const [standing] = Object.values(railway.trains);
+    // The standing train holds every tile for a moment (as if reserved far ahead): no place to set a train down.
+    const held = new Set([...(standing?.trail.tiles ?? [])].map((at) => `${at.column},${at.row}`));
+    const everyOtherTile = Object.values(railway.track).map((trackTile) => trackTile.tile).filter((at) => !held.has(`${at.column},${at.row}`));
+    if (standing !== undefined) {
+      standing.reservedTiles = everyOtherTile;
+    }
+    const bought = buyLoopTrain(railway, ['goodsWagon'], settings, issueId);
+    expect(bought.bought && bought.onTheWay).toBe(true);
+    expect(railway.trainsOnTheWay).toHaveLength(1);
+    expect(findLoopTrainPurchaseRefusal(railway, ['goodsWagon'], settings)).toBeNull();
+    if (standing !== undefined) {
+      standing.reservedTiles = [];
+    }
+    const events = runTicks(railway, issueId, 1, 1);
+    expect(events).toContainEqual({ kind: 'trainDelivered', trainId: bought.bought ? bought.train.id : '' });
+    expect(railway.trainsOnTheWay).toEqual([]);
+    expect(tilesHeldTwice(railway)).toEqual([]);
   });
 
   it('refits wagons, paying for those added and refunding those dropped', () => {

@@ -39,6 +39,12 @@ export function isWithinCartRange(state: GameState, data: GameData, hubTile: Til
   return cartSeconds(state, data, hubTile, tile, 0) !== null;
 }
 
+/** True if carts from the hub could get to a building on `tile` at all, however long it takes: a long haul would serve it. */
+export function isReachableByCart(state: GameState, data: GameData, hubTile: TileCoordinate, tile: TileCoordinate): boolean {
+  const unbounded = Number.POSITIVE_INFINITY;
+  return secondsWithin(state, data, 'cartUnbounded', data.roads.carts.pace, unbounded, hubTile, tile) !== null;
+}
+
 /** True if carts from the hub would not reach `tile`, even with the land a little changed. */
 export function isBeyondCartReach(state: GameState, data: GameData, hubTile: TileCoordinate, tile: TileCoordinate): boolean {
   return cartSeconds(state, data, hubTile, tile, marginSeconds) === null;

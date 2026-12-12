@@ -169,3 +169,19 @@ export function rectangleRailway(ground: TrackGround, left: number, top: number,
   layFinishedCircuit(ground, railway, { kind: 'firstLoop', routeTiles: rectangleRing(left, top, right, bottom), returnLegTileKeys: new Set() }, issueId);
   return railway;
 }
+
+/** Rolling ground: gentle hills one level up or down, a lake near the middle, ringed by sea. */
+export function rollingIsland(sideTiles: number): TrackGround {
+  const rows: string[] = ['~'.repeat(sideTiles + 2)];
+  for (let row = 0; row < sideTiles; row += 1) {
+    let line = '~';
+    for (let column = 0; column < sideTiles; column += 1) {
+      const inLake = Math.hypot(column - 30, row - 22) < 4;
+      const level = Math.round(1 + Math.sin(column / 7) * Math.cos(row / 9));
+      line += inLake ? '~' : String(level);
+    }
+    rows.push(`${line}~`);
+  }
+  rows.push('~'.repeat(sideTiles + 2));
+  return groundFromRows(rows);
+}

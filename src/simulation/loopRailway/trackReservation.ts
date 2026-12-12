@@ -5,10 +5,11 @@
 // with its clearance run (clearanceRuns), all at once, or not at all.
 // Junctions serve trains in turn: the train waiting longest for a junction is
 // first in line there, and no other may take a run from it meanwhile. A train
-// kept waiting a while (detourAfterWaitingSeconds) takes any free run on, not
-// only the one towards its call, and finds its way from wherever that leads;
-// that is what keeps trains from holding each other up for good
-// (trainCapacity).
+// kept waiting a while (detourAfterWaitingSeconds) by a train that is itself
+// held up takes any free run on, not only the one towards its call, and
+// finds its way from wherever that leads; that is what keeps trains from
+// holding each other up for good (trainCapacity). It does not turn aside for
+// a train that is only calling at a station or passing.
 
 import { tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
@@ -34,11 +35,9 @@ export function extendReservation(context: MovementContext, train: LoopTrain, to
     const tile = network.tiles[index]?.tile;
     return tile !== undefined && !isHeldByAnother(context.holding, tile, train.id) && !ownTrail.has(tileKey(tile));
   };
-  const mayDetour = train.waitingSinceTick !== null && (context.tick - train.waitingSinceTick) * context.seconds >= settings.trains.detourAfterWaitingSeconds;
-  const exitsInTurn = (from: number) => {
-    const best = exitsByPreference(tables, from, towardsStationId, settings);
-    return mayDetour ? best : best.slice(0, 1);
-  };
+  const waitedLong = train.waitingSinceTick !== null && (context.tick - train.waitingSinceTick) * context.seconds >= settings.trains.detourAfterWaitingSeconds;
+  const bestOnly = (from: number) => exitsByPreference(tables, from, towardsStationId, settings).slice(0, 1);
+  const allWays = (from: number) => exitsByPreference(tables, from, towardsStationId, settings);
   while (1 - train.trail.frontProgressTiles + train.reservedTiles.length < wantedAheadTiles) {
     const lastIndex = lastHeldIndex(network, train);
     const next = lastIndex === undefined ? null : nextTileTowards(tables, lastIndex, towardsStationId, settings);
@@ -52,7 +51,10 @@ export function extendReservation(context: MovementContext, train: LoopTrain, to
       reserve(context, train, [next]);
       continue;
     }
-    const run = isOthersTurn(context.firstInLineAt, next, train.id) ? null : freeClearanceRun(network, next, clearTiles, exitsInTurn, isFree);
+    const run = isOthersTurn(context.firstInLineAt, next, train.id)
+      ? null
+      : (freeClearanceRun(network, next, clearTiles, bestOnly, isFree) ??
+        (waitedLong && bestRunHeldUp(context, train, next, clearTiles, bestOnly) ? freeClearanceRun(network, next, clearTiles, allWays, isFree) : null));
     if (run === null) {
       return { kind: 'waitingForJunction', junction: network.tiles[next]?.tile ?? { column: 0, row: 0 } };
     }
@@ -65,6 +67,16 @@ export function extendReservation(context: MovementContext, train: LoopTrain, to
 export function lastHeldIndex(network: TrackNetwork, train: LoopTrain): number | undefined {
   const last = train.reservedTiles[train.reservedTiles.length - 1] ?? train.trail.tiles[0];
   return last === undefined ? undefined : network.indexByKey.get(tileKey(last));
+}
+
+/** Whether the best run on from the junction is blocked by a train that is itself held up. */
+function bestRunHeldUp(context: MovementContext, train: LoopTrain, junction: number, clearTiles: number, bestOnly: (from: number) => readonly number[]): boolean {
+  const network = context.tables.network;
+  const run = freeClearanceRun(network, junction, clearTiles, bestOnly, () => true) ?? [];
+  return run.some((index) => {
+    const holder = context.holding.get(tileKey(network.tiles[index]?.tile ?? { column: -1, row: -1 }));
+    return holder !== undefined && holder !== train.id && (context.railway.trains[holder]?.holdReason ?? null) !== null;
+  });
 }
 
 function isOthersTurn(firstInLineAt: ReadonlyMap<number, LoopTrainId>, junction: number, trainId: LoopTrainId): boolean {

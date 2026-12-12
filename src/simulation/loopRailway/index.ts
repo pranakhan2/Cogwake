@@ -25,3 +25,4 @@ export { findNetworkProblems, type NetworkProblem } from './networkInvariant';
 export { networkOf, type LoopPieceShape, type TrackNetwork } from './trackNetwork';
 export { loopTrainLengthTiles, loopTrainCapacity } from './loopTrainPhysics';
 export { networkHoldsTrains, trackNeededByTrains } from './trainCapacity';
+export { stationStretchTiles } from './plainStretches';

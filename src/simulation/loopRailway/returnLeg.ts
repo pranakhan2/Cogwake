@@ -48,7 +48,7 @@ export interface ReturnLeg {
 /** Tiles at each end of a leg that a following leg may pass right beside, where the two must meet. */
 const tilesMetAtEachEnd = 2;
 /** How many times the far point is moved further out when the circuit comes out too short. */
-const widerAttempts = 4;
+const widerAttempts = 2;
 
 export function findReturnLeg(request: ReturnLegRequest): ReturnLeg | null {
   const shape = drawnLegShape(request.grid, request.drawn, request.settings);
@@ -117,7 +117,7 @@ function wayBackPast(request: ReturnLegRequest, shape: DrawnLegShape, side: numb
 }
 
 function legBase(request: ReturnLegRequest) {
-  return { pull: null, settings: request.settings.track, goalCosts: request.goalCosts };
+  return { pull: null, settings: request.settings.track, goalCosts: request.goalCosts, onlyToGoal: true };
 }
 
 function startOf(request: ReturnLegRequest) {
