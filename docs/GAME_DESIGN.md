@@ -364,7 +364,7 @@ train before the loop exists.
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 70 loads delivered by trains on the loop | — (celebrated) |
+| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 50 loads delivered by trains on the loop | — (celebrated) |
 | 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
 | 4 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
 | 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
@@ -376,7 +376,8 @@ train before the loop exists.
 into *The iron horse*; its id stays only so older saves still read.
 
 Depot, cottage, lumber camp, quarry and farm are available from the start
-(the quarry because track and stations need stone). Track, stations,
+(the quarry because stations and buildings need stone; track costs wood
+only, so the loop that brings the free train never waits on stone). Track, stations,
 trains and roads are never locked. Counted goals (loads, goods) count only
 what happens while that goal is on screen, so none completes the moment the
 previous one does; *The iron horse* counts only deliveries made round the
@@ -391,33 +392,33 @@ is the first pour in about 40–50 minutes of game time at 1×, the home
 island (up to *A harbour*) in about 22–28 of them; the 2× and 3× speeds are
 there for a brisker game. The scripted player (tests/playthrough), which
 plays every seed without foresight, finishes the twelve seeds it plays in
-32–51 minutes (mean about 43), with the home island done in 18–28 (mean
-about 23); its timelines, with what each goal waited on, are printed with
+33–54 minutes (mean about 43), with the home island done in 14–29 (mean
+about 22); its timelines, with what each goal waited on, are printed with
 `PRINT_PLAYTHROUGH=1`. Average minutes per goal across the twelve seeds:
 
 | Goal | Brisk tuning (20–30 min target) | Now |
 |---|---|---|
 | A first line | 0:15 | 0:20 |
-| The iron horse | 4:01 | 8:08 |
+| The iron horse (now including closing the loop) | 4:01 + 4:18 | 14:27 |
 | A road inland | 1:54 | 5:46 |
-| Close the loop | 4:18 | 7:15 |
 | Reach farther | 0:06 | 0:09 |
-| A harbour | 1:39 | 1:47 |
-| Set sail | 4:40 | 4:55 |
-| A foothold | 3:53 | 2:11 |
-| The first pour | 5:46 | 12:16 |
-| **Home island** | **12:12** (8–18) | **23:25** (18–28) |
-| **Total** | **26:30** (19–33) | **42:46** (32–51) |
+| A harbour | 1:39 | 1:38 |
+| Set sail | 4:40 | 5:03 |
+| A foothold | 3:53 | 3:46 |
+| The first pour | 5:46 | 12:05 |
+| **Home island** | **12:12** (8–18) | **22:21** (14–29) |
+| **Total** | **26:30** (19–33) | **43:17** (33–54) |
 
 The slower pace comes from larger counted goals, somewhat slower
 production and building, settlers arriving at a calmer rate and slower
 trains, not from multiplying every timer.
 
-The slowest seed is slow where its far station stands within the depot's
-cart reach: carts then carry that station's goods straight to the depot,
-the train has little to carry, and *Close the loop* waits on passengers.
-The pace is balanced in `src/game-data` (build times, production, carts
-per station, the counted goals), not by special rules.
+The spread between seeds comes mostly from *The iron horse*: how much the
+far station's producer gives the train to carry. Seeds whose loop runs
+past rich land finish it in under ten minutes; seeds whose quarry or camp
+sits on thin land wait longer, until a fresh one goes up on unworked
+ground. The pace is balanced in `src/game-data` (build times, production,
+carts per station, the counted goals), not by special rules.
 
 One goal is shown at a time on the **goal card**: its title, one line about
 it, a progress bar, what it unlocks, and the guide's advice for the next

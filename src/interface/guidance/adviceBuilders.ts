@@ -26,6 +26,7 @@ import { placeTiles, suggestedSites } from './siteSuggestions';
 import { isWithinCartRange } from './travelReach';
 import {
   buildingsOfKind,
+  hasWorkedOutItsLand,
   homeIslandId,
   mainStorehouseOf,
   producerKindsOf,
@@ -163,8 +164,9 @@ function adviceToMendOrBuildProducer(
   const producerKind = producerKindFor(data, resource);
   const goods = resourceWords(data, resource);
   const storehouse = mainStorehouseOf(state, data, islandId);
-  const unfinishedProducer = buildingsOfKind(state, islandId, producerKind)[0];
-  // One stands already but does not deliver: fixing it is quicker than building another.
+  const unfinishedProducer = buildingsOfKind(state, islandId, producerKind).find((producer) => !hasWorkedOutItsLand(producer));
+  // One stands already but does not deliver: fixing it is quicker than building another
+  // (unless it has worked out its land, when only a new one on fresh ground helps).
   const fixForUnfinished = unfinishedProducer === undefined ? null : adviceForProducer(state, data, unfinishedProducer);
   if (fixForUnfinished !== null) {
     return fixForUnfinished;

@@ -5,10 +5,11 @@
 // Sites are those the simulation would accept (or accept once the island
 // can pay), off the tiles kept clear for track (see keptClear). Reach is
 // judged in real cart and walking seconds (see travelReach), on the land as
-// it is and as it will be once the planned loop is down. Among the
-// sites that serve the purpose, those with few neighbours come first, and
-// the best few that would cut something off are left out (see siteSafety),
-// and so is a home harbour site with no room for a smelter (see harbourRoom).
+// it is and as it will be once the planned loop is down. Among the sites
+// that serve the purpose, those with land enough to work and few neighbours
+// come first, the best few that would cut something off are left out (see
+// siteSafety), and so is a home harbour site with no room for a smelter
+// (see harbourRoom).
 
 import type { GameData } from '../../game-data';
 import {
@@ -21,7 +22,7 @@ import {
   type TileCoordinate,
 } from '../../simulation';
 import type { GuidanceAction } from './adviceTypes';
-import { acceptableSites, nearestFirst, roomiestFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
+import { acceptableSites, nearestFirst, roomiestFirst, soundLandFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
 import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
 import { withRoomForASmelter } from './harbourRoom';
 import { homeIslandId, stationsOn, storehousesOf } from './islandFacts';
@@ -41,7 +42,8 @@ const oreSearchTiles = 8;
 
 /** Acceptable sites for the suggested building, best first; empty if none serves the purpose. */
 export function suggestedSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
-  return withoutSitesThatCutOff(state, data, sitesServingThePurpose(state, data, action));
+  const served = sitesServingThePurpose(state, data, action);
+  return withoutSitesThatCutOff(state, data, soundLandFirst(state, data, action.buildingKind, action.islandId, served));
 }
 
 /** For a cottage: sites a short walk from every one of the places, with no falling back to the first alone. */

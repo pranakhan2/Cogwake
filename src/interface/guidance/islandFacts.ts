@@ -1,7 +1,7 @@
 // The facts about an island the goal guidance reasons with: which buildings
 // of a kind stand there, whether a producer's goods are collected, whether
-// anyone works there, which cottages are hungry with no food in reach, and
-// the island's railway. Every answer uses the simulation's own rules,
+// anyone works there, whether the land in its reach is worked out, which
+// cottages are hungry with no food in reach, and the island's railway. Every answer uses the simulation's own rules,
 // through the same queries the inspection panel uses.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
@@ -46,9 +46,14 @@ export function hasWorkersAssigned(producer: Building): boolean {
   return producer.assignedWorkerIds.length > 0;
 }
 
-/** Producers of the kind whose goods are collected and who have someone to make them. */
+/** Producers of the kind whose goods are collected, who have someone to make them and land left to work. */
 export function workingProducers(state: GameState, data: GameData, islandId: IslandId, kind: BuildingKind): Building[] {
-  return buildingsOfKind(state, islandId, kind).filter((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer));
+  return buildingsOfKind(state, islandId, kind).filter((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer) && !hasWorkedOutItsLand(producer));
+}
+
+/** A producer that has stripped every tile in its reach: it waits on regrowth, so another is wanted elsewhere. */
+export function hasWorkedOutItsLand(producer: Building): boolean {
+  return producer.production?.stall === 'nothingLeftToHarvest';
 }
 
 /** Producer kinds that make the resource, such as the lumber camp for wood. */

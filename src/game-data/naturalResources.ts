@@ -70,6 +70,11 @@ export interface NaturalResourceSettings {
    * reach is averaged over, so one batch felled does not swing the verdict.
    */
   readonly stockTrendAveragingSeconds: number;
+  /**
+   * A site with less than this many full tiles' worth of its ground in reach
+   * soon runs thin: suggested sites with at least this much come first.
+   */
+  readonly soundSiteTilesOfGround: number;
 }
 
 export const naturalResourceSettings: NaturalResourceSettings = {
@@ -85,4 +90,5 @@ export const naturalResourceSettings: NaturalResourceSettings = {
     { terrain: 'ironOreDeposit', harvestedBy: 'ironMine', good: 'ironOre', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
   ],
   stockTrendAveragingSeconds: 90,
+  soundSiteTilesOfGround: 4,
 };

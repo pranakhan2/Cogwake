@@ -1,0 +1,143 @@
+// Buying, refitting and removing loop-railway trains: simple commands with
+// costs. A train is set down on the network near the tile asked for, ready
+// to go about its own business; there are no orders to give. The network
+// must hold every train under the no-gridlock cap (trainCapacity), as it is
+// now and once the circuits being built are finished.
+
+import type { ResourceAmounts } from '../../game-data';
+import type { LoopRailwaySettings } from '../../game-data/loopRailway';
+import type { WagonKind } from '../../game-data/railway';
+import { addAmounts } from '../economy/resourceAmounts';
+import { scaledDown } from '../railway/trainPurchase';
+import type { TileCoordinate } from '../world/worldState';
+import { plannedTrackOf } from './circuitApplication';
+import type { IssueLoopRailwayId, LoopRailway, LoopTrain, LoopTrainId } from './loopRailwayState';
+import { holdingOf, releaseHeld } from './trackHolding';
+import { buildNetwork, networkOf } from './trackNetwork';
+import { networkHoldsTrains, wagonCountsOf } from './trainCapacity';
+import { freePlacesOnNetwork } from './trainPlacement';
+
+export type LoopTrainPurchaseRefusal =
+  | 'noTrack' // The island has no finished circuit yet.
+  | 'tooManyWagons'
+  | 'networkFull' // Another train could jam the network; lay more track first.
+  | 'noRoomRightNow'; // There is room in all, but no clear place for it just now; try again shortly.
+
+export type LoopTrainPurchaseResult =
+  | { readonly bought: true; readonly train: LoopTrain; readonly cost: ResourceAmounts }
+  | { readonly bought: false; readonly refusal: LoopTrainPurchaseRefusal };
+
+export function loopTrainCost(wagons: readonly WagonKind[], settings: LoopRailwaySettings): ResourceAmounts {
+  return wagons.reduce<ResourceAmounts>((total, wagon) => addAmounts(total, settings.track.wagons[wagon].cost), settings.track.trains.locomotiveCost);
+}
+
+/** Whether trains with these wagon counts fit the network in service and as planned. */
+export function railwayHoldsTrains(railway: LoopRailway, wagonCounts: readonly number[], settings: LoopRailwaySettings): boolean {
+  return networkHoldsTrains(networkOf(railway), wagonCounts, settings) && networkHoldsTrains(buildNetwork(plannedTrackOf(railway)), wagonCounts, settings);
+}
+
+export function findLoopTrainPurchaseRefusal(railway: LoopRailway, wagons: readonly WagonKind[], settings: LoopRailwaySettings): LoopTrainPurchaseRefusal | null {
+  if (Object.keys(railway.track).length === 0) {
+    return 'noTrack';
+  }
+  if (wagons.length > settings.track.trains.maximumWagons) {
+    return 'tooManyWagons';
+  }
+  return railwayHoldsTrains(railway, [...wagonCountsOf(railway), wagons.length], settings) ? null : 'networkFull';
+}
+
+export function buyLoopTrain(railway: LoopRailway, wagons: readonly WagonKind[], settings: LoopRailwaySettings, issueId: IssueLoopRailwayId, nearTile: TileCoordinate | null = null): LoopTrainPurchaseResult {
+  const refusal = findLoopTrainPurchaseRefusal(railway, wagons, settings);
+  if (refusal !== null) {
+    return { bought: false, refusal };
+  }
+  const [trail] = freePlacesOnNetwork(networkOf(railway), wagons.length, holdingOf(railway, settings), settings, nearTile);
+  if (trail === undefined) {
+    return { bought: false, refusal: 'noRoomRightNow' };
+  }
+  const train: LoopTrain = {
+    id: issueId('loopTrain'),
+    wagons: [...wagons],
+    trail,
+    reservedTiles: [],
+    speedTilesPerSecond: 0,
+    activity: { kind: 'running' },
+    plan: [],
+    goods: [],
+    passengers: [],
+    waitingSinceTick: null,
+    holdReason: null,
+    odometerTiles: 0,
+    timeSpent: { movingSeconds: 0, atStationSeconds: 0, waitingSeconds: 0, restingSeconds: 0 },
+  };
+  railway.trains[train.id] = train;
+  return { bought: true, train, cost: loopTrainCost(wagons, settings) };
+}
+
+/** Takes the train off the railway: returns it (with what it carries, for integration to hand back) and the refund. */
+export function removeLoopTrain(railway: LoopRailway, trainId: LoopTrainId, settings: LoopRailwaySettings): { readonly train: LoopTrain; readonly refund: ResourceAmounts } | null {
+  const train = railway.trains[trainId];
+  if (train === undefined) {
+    return null;
+  }
+  delete railway.trains[trainId];
+  return { train, refund: scaledDown(loopTrainCost(train.wagons, settings), settings.track.trainRefundFraction) };
+}
+
+export type LoopTrainRefitRefusal = LoopTrainPurchaseRefusal | 'noSuchTrain' | 'goodsWouldNotFit';
+
+export type LoopTrainRefitResult =
+  | { readonly refitted: true; readonly train: LoopTrain; readonly extraCost: ResourceAmounts; readonly refund: ResourceAmounts }
+  | { readonly refitted: false; readonly refusal: LoopTrainRefitRefusal };
+
+/**
+ * Gives a train new wagons, paying for those added and refunding those
+ * dropped. It is lifted and set down afresh near where it was, standing
+ * still, with its round of work kept. Refused while it carries more than
+ * the new wagons would hold.
+ */
+export function refitLoopTrain(railway: LoopRailway, trainId: LoopTrainId, wagons: readonly WagonKind[], settings: LoopRailwaySettings): LoopTrainRefitResult {
+  const train = railway.trains[trainId];
+  if (train === undefined) {
+    return { refitted: false, refusal: 'noSuchTrain' };
+  }
+  if (wagons.length > settings.track.trains.maximumWagons) {
+    return { refitted: false, refusal: 'tooManyWagons' };
+  }
+  const others = Object.values(railway.trains).filter((other) => other.id !== trainId).map((other) => other.wagons.length);
+  if (!railwayHoldsTrains(railway, [...others, wagons.length], settings)) {
+    return { refitted: false, refusal: 'networkFull' };
+  }
+  const capacity = (kinds: readonly WagonKind[], key: 'cargoCapacityUnits' | 'passengerCapacity') => kinds.reduce((total, wagon) => total + settings.track.wagons[wagon][key], 0);
+  const goodsAboard = train.goods.reduce((total, load) => total + load.amount, 0);
+  const passengersAboard = train.passengers.reduce((total, group) => total + group.count, 0);
+  if (goodsAboard > capacity(wagons, 'cargoCapacityUnits') || passengersAboard > capacity(wagons, 'passengerCapacity')) {
+    return { refitted: false, refusal: 'goodsWouldNotFit' };
+  }
+  const holding = holdingOf(railway, settings);
+  releaseHeld(holding, trainId);
+  const [trail] = freePlacesOnNetwork(networkOf(railway), wagons.length, holding, settings, train.trail.tiles[0] ?? null);
+  if (trail === undefined) {
+    return { refitted: false, refusal: 'noRoomRightNow' };
+  }
+  const refitted: LoopTrain = { ...train, wagons: [...wagons], trail, reservedTiles: [], speedTilesPerSecond: 0, activity: { kind: 'running' }, plan: [], waitingSinceTick: null };
+  railway.trains[trainId] = refitted;
+  return { refitted: true, train: refitted, ...refitCostsOf(train.wagons, wagons, settings) };
+}
+
+function refitCostsOf(current: readonly WagonKind[], wanted: readonly WagonKind[], settings: LoopRailwaySettings): { extraCost: ResourceAmounts; refund: ResourceAmounts } {
+  const priceOf = (kinds: readonly WagonKind[]) => kinds.reduce<ResourceAmounts>((total, wagon) => addAmounts(total, settings.track.wagons[wagon].cost), {});
+  return { extraCost: priceOf(wagonsBeyond(wanted, current)), refund: scaledDown(priceOf(wagonsBeyond(current, wanted)), settings.track.trainRefundFraction) };
+}
+
+/** The wagons of `wanted` not matched by one of the same kind in `existing`. */
+function wagonsBeyond(wanted: readonly WagonKind[], existing: readonly WagonKind[]): WagonKind[] {
+  const left = [...existing];
+  return wanted.filter((wagon) => {
+    const index = left.indexOf(wagon);
+    if (index !== -1) {
+      left.splice(index, 1);
+    }
+    return index === -1;
+  });
+}

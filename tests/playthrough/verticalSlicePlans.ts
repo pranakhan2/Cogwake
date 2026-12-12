@@ -4,6 +4,8 @@
 // stations; the rest of the loop, which brings the free first train; a road
 // bringing a far producer within the carts' reach; a branch towards the shore; the harbour, a sea route
 // and a foothold on the iron island; and a smelter for the ore shipped home.
+// Chores at every look: roads to buildings no cart serves, and a fresh camp
+// or quarry where the last one has worked out its land.
 
 import {
   buildCottageNear,
@@ -20,6 +22,7 @@ import { PlayerNotes, whenStillShortOfWorkers } from './playerNotes';
 import { waitForMilestone, waitForMilestoneWatching } from './playerSteps';
 import type { PlayerPlan, PlayerStep } from './scriptedPlayer';
 import { connectBuildingsNoCartServes } from './chores';
+import { replaceWorkedOutProducers } from './landChores';
 import { buildCottageForSmelter, buildSmelterBesideHomeHarbour } from './smelterSteps';
 import {
   buildCottageOnIronIsland,
@@ -90,5 +93,5 @@ export function shipOreHomePlan(): PlayerPlan {
     whenStillShortOfWorkers(notes, 'smelter', buildCottageForSmelter(notes, 'smelterCottage')),
     waitForMilestoneWatching('firstPour', buildDepotWhenStoresAreFull(notes, 'fourthDepot')),
   ];
-  return { steps, chores: [connectBuildingsNoCartServes(notes)] };
+  return { steps, chores: [connectBuildingsNoCartServes(notes), replaceWorkedOutProducers(notes)] };
 }

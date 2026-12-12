@@ -93,7 +93,7 @@ export const loopRailwaySettings: LoopRailwaySettings = {
     shortestFirstLoopTiles: 12,
     shortestBranchTiles: 3,
     returnLegApartShare: 0.35,
-    returnLegApartLeastTiles: 2,
+    returnLegApartLeastTiles: 3,
     returnLegApartMostTiles: 6,
     rejoinTrackDistancePenaltyPerTile: 0.15,
   },

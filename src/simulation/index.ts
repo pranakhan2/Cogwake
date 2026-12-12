@@ -71,7 +71,7 @@ export { hasStorehouseAccess } from './travel/stationDemand';
 // area, and whether the land will hold at the rate it is being worked.
 export { groundHarvestedBy, groundRuleFor, shareOfFullOnTile, amountOnTile, tileIndexOf } from './naturalResources/groundRules';
 export { harvestPaceOf } from './naturalResources/naturalResourceSystem';
-export { workedTilesOf, type WorkedTile } from './naturalResources/workingArea';
+export { landInReachOfSite, workedTilesOf, type WorkedTile } from './naturalResources/workingArea';
 export { stockOutlookOf, type StockOutlook } from './naturalResources/stockOutlook';
 
 // Sea routes.

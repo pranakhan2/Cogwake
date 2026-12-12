@@ -3,6 +3,8 @@
 // a station at each end, and the first train (laterHomeSteps has the rest).
 // Buildings never go on the tiles the player keeps clear for track.
 
+import { gameData } from '../../src/game-data';
+import { soundLandFirst } from '../../src/interface/guidance/buildingSites';
 import type { TileCoordinate } from '../../src/simulation';
 import { homeDepot, type PlaceRole, type PlayerNotes, type StationRole } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
@@ -46,17 +48,18 @@ export function buildQuarryInDepotReachIfAny(notes: PlayerNotes): PlayerStep {
   };
 }
 
-/** A producer in the depot's cart reach, nearest the depot. */
+/** A producer in the depot's cart reach, nearest the depot among the sites with land enough to work. */
 export function buildInDepotReach(notes: PlayerNotes, kind: 'lumberCamp' | 'farm' | 'quarry', role: PlaceRole): PlayerStep {
   return buildStep(`build a ${kind} in the depot's cart reach`, {
     kind,
     island: (game) => game.homeIsland(),
     sitesBestFirst: (game, sites) => {
       const depot = homeDepot(game);
-      return nearestFirst(
+      const nearest = nearestFirst(
         clearOf(notes, sites).filter((site) => isInCartReach(game, depot, site)),
         depot,
       );
+      return soundLandFirst(game.state, gameData, kind, depot.islandId, nearest);
     },
     remember: notes.remember(role),
   });

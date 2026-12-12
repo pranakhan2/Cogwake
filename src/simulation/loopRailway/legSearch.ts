@@ -7,10 +7,13 @@
 //   because the lower bound on the cost still to pay is read from a map of
 //   straight-line steps to the nearest goal, worked out once per leg;
 // - a goal may carry an extra cost, so the router can prefer some places to
-//   rejoin over others.
+//   rejoin over others;
+// - a goal counts only when the route arrives at it, so a place that is
+//   both a start and a goal (any straight piece of a side loop's track) is
+//   never taken as a route of no length.
 
 import type { RailwaySettings } from '../../game-data/railway';
-import { searchRoute, type SearchResult } from '../routing/headingSearch';
+import { noHeading, searchRoute, type SearchResult } from '../routing/headingSearch';
 import { neighbourIndex, type RouteGrid } from '../routing/routeGrid';
 import { trackRouteProblem, type TrackRouteGoals, type TrackRouteStart } from '../railway/trackRouteProblem';
 
@@ -19,7 +22,7 @@ export interface LegRequest {
   readonly starts: readonly TrackRouteStart[];
   readonly goals: TrackRouteGoals;
   /** Extra cost of ending on a goal, in tiles of route; none if left out. */
-  readonly goalCosts?: ReadonlyMap<number, number>;
+  readonly goalCosts?: ReadonlyMap<number, number> | undefined;
   /** Following the finger (routing/fingerPull), or null. */
   readonly pull: Float32Array | null;
   readonly settings: RailwaySettings;
@@ -38,6 +41,7 @@ export function searchLeg(request: LegRequest): SearchResult {
         const extra = goalCosts?.get(move.tileIndex);
         return extra === undefined ? move : { ...move, cost: move.cost + extra };
       }),
+    isGoal: (tileIndex, heading) => heading !== noHeading && goals.has(tileIndex),
     leastCostToGoal: (tileIndex) => Math.max(stepsToGoal[tileIndex] ?? 0, 0),
     distanceToGoal: (tileIndex) => Math.max(stepsToGoal[tileIndex] ?? 0, 0),
   });

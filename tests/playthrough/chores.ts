@@ -1,8 +1,11 @@
 // Chores the scripted player sees to at every look, whatever step it is on.
 // A careful player glances at the buildings now and then: one whose goods no
-// cart takes away (track laid round it, a station with no train beside it),
-// or a harbour no cart brings its ship's goods to, gets the road the game suggests ("Would a road help?"), across the track at
-// a level crossing if need be.
+// cart takes away (track laid round it), or a harbour no cart brings its
+// ship's goods to, gets the road the game suggests ("Would a road help?"),
+// across the track at a level crossing if need be. Before the island's first
+// train, and beside a station, a workplace waits for the train instead: the
+// loop brings a free one, carts long-haul its goods meanwhile, and a road to
+// the depot would leave the train nothing to carry.
 
 import { gameData } from '../../src/game-data';
 import { cartPlacesOf, cartServiceOf, roadGroundOf, type RoadSuggestion, suggestRoadFor } from '../../src/simulation';
@@ -73,7 +76,10 @@ function uncollectedPlaceIds(game: PlaythroughGame): string[] {
         return Object.values(place.wants).some((amount) => (amount ?? 0) > 0) && service.hubsInReach.length === 0;
       }
       const hasOutputWaiting = place.offers.some((resource) => (place.storage[resource] ?? 0) > 0);
-      return place.role === 'workplace' && hasOutputWaiting && place.offers.some((resource) => service.collectedBy[resource] === null);
+      const railway = game.state.railways[place.islandId];
+      const hasATrain = railway !== undefined && Object.keys(railway.trains).length > 0;
+      const waitsForTheTrain = !hasATrain || service.hubsInReach.some((entry) => entry.hub.role === 'station');
+      return place.role === 'workplace' && hasOutputWaiting && !waitsForTheTrain && place.offers.some((resource) => service.collectedBy[resource] === null);
     })
     .map((place) => place.id);
 }

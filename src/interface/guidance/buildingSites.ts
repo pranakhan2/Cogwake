@@ -1,10 +1,10 @@
 // The building sites the guidance chooses among: every tile of an island
 // where the simulation would let a building stand (leaving aside whether
 // the island can pay yet) and that carts and walkers could get into, and
-// the two orderings it ranks them by.
+// the orderings it ranks them by.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import { allNeighboursOf, allTrackTiles, edgeNeighboursOf, findPlacementRefusal, tileAt, type GameState, type IslandId, type TileCoordinate } from '../../simulation';
+import { allNeighboursOf, allTrackTiles, edgeNeighboursOf, findPlacementRefusal, groundHarvestedBy, landInReachOfSite, tileAt, type GameState, type IslandId, type TileCoordinate } from '../../simulation';
 
 export function acceptableSites(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId): TileCoordinate[] {
   const trackKeys = trackTileKeysOn(state, islandId);
@@ -59,6 +59,26 @@ export function roomiestFirst(state: GameState, sites: readonly TileCoordinate[]
     allNeighboursOf(state.map, site).filter((neighbour) => (tileAt(state.map, neighbour)?.buildingId ?? null) !== null).length >
     mostNeighbouringBuildingsForRoom;
   return [...sites.filter((site) => !isCrowded(site)), ...sites.filter(isCrowded)];
+}
+
+/**
+ * Keeps the order, but moves sites where a producer would find little land
+ * to work (see soundSiteTilesOfGround) to the back, so a quarry is not
+ * suggested beside a lone rock it would strip in minutes.
+ */
+export function soundLandFirst(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId, sites: readonly TileCoordinate[]): TileCoordinate[] {
+  const isSound = (site: TileCoordinate) => hasSoundLand(state, data, kind, islandId, site);
+  return [...sites.filter(isSound), ...sites.filter((site) => !isSound(site))];
+}
+
+/** Whether a producer of the kind on the site would find land enough to work; always true for a building that harvests nothing. */
+export function hasSoundLand(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId, site: TileCoordinate): boolean {
+  const ground = groundHarvestedBy(data, kind);
+  if (ground === null) {
+    return true;
+  }
+  const enough = ground.fullAmountPerTile * data.naturalResources.soundSiteTilesOfGround;
+  return (landInReachOfSite(state, data, kind, site, islandId) ?? 0) >= enough;
 }
 
 export function tileKeyOf(tile: TileCoordinate): string {
