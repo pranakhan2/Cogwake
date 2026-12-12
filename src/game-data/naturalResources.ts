@@ -80,7 +80,8 @@ export const naturalResourceSettings: NaturalResourceSettings = {
   grounds: [
     { terrain: 'forest', harvestedBy: 'lumberCamp', good: 'wood', fullAmountPerTile: 18, workingRadiusTiles: 2, ...commonGrowth },
     { terrain: 'rock', harvestedBy: 'quarry', good: 'stone', fullAmountPerTile: 18, workingRadiusTiles: 2, ...commonGrowth },
-    { terrain: 'fertileSoil', harvestedBy: 'farm', good: 'food', fullAmountPerTile: 34, workingRadiusTiles: 2, ...commonGrowth },
+    // Fields spread wider than a camp's or a quarry's reach, so a farm on a thin patch of soil still feeds itself.
+    { terrain: 'fertileSoil', harvestedBy: 'farm', good: 'food', fullAmountPerTile: 34, workingRadiusTiles: 3, ...commonGrowth },
     { terrain: 'ironOreDeposit', harvestedBy: 'ironMine', good: 'ironOre', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
   ],
   stockTrendAveragingSeconds: 90,
