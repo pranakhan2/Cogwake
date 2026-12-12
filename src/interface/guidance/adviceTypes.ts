@@ -76,6 +76,7 @@ export type AdviceId =
   | 'lengthenTrain'
   | 'goodsNotCollected'
   | 'goodsComeByLongHaul'
+  | 'freeTrainOnItsWay'
   | 'nobodyWorksThere'
   | 'cottageOutOfReachOfFood'
   | 'storesOutOfFood'

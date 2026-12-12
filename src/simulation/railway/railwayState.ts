@@ -167,6 +167,20 @@ export interface Railway {
   trains: Record<TrainId, Train>;
   mainLineDirection: MainLineDirection;
   tally: RailwayTally;
+  /**
+   * Set once the island's first loop of track is finished and its free first
+   * train has been handed over (see firstTrainGrant). Missing in saves from
+   * before the rule, and on an island whose loop is not closed yet.
+   */
+  firstTrainGrant?: FirstTrainGrant;
+}
+
+/** The once-per-island hand-over of the free first train. */
+export interface FirstTrainGrant {
+  /** The train the company sent; null if the island already ran a train of its own when the loop closed. */
+  readonly freeTrainId: TrainId | null;
+  /** The tick it was handed over, for the interface's arrival moment. */
+  readonly grantedAtTick: number;
 }
 
 export function createEmptyRailway(islandId: IslandId): Railway {

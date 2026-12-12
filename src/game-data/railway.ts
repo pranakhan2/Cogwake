@@ -46,6 +46,8 @@ export interface TrainSettings {
   readonly minimumGapTiles: number;
   /** The weight route previews quote lap times for: a locomotive and two empty goods wagons. */
   readonly referenceWagonCount: number;
+  /** The wagons of the train the company sends free when an island's first loop of track is finished. */
+  readonly freeFirstTrainWagons: readonly WagonKind[];
 }
 
 /**
@@ -129,6 +131,7 @@ export const railwaySettings: RailwaySettings = {
     carSpacingTiles: 0.86,
     minimumGapTiles: 1,
     referenceWagonCount: 2,
+    freeFirstTrainWagons: ['goodsWagon', 'passengerCarriage'],
   },
   wagons: {
     goodsWagon: {

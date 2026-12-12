@@ -1,8 +1,8 @@
 // The scripted player's plan for the vertical slice, as a list of small
 // named steps a human might follow, in the order the goals teach: producers
 // and cottages round the depot; the first stretch of a planned loop with two
-// stations; a train; a road bringing a far producer within the carts' reach;
-// the rest of the loop; a branch towards the shore; the harbour, a sea route
+// stations; the rest of the loop, which brings the free first train; a road
+// bringing a far producer within the carts' reach; a branch towards the shore; the harbour, a sea route
 // and a foothold on the iron island; and a smelter for the ore shipped home.
 
 import {
@@ -10,7 +10,6 @@ import {
   buildDistantProducer,
   buildInDepotReach,
   buildQuarryInDepotReachIfAny,
-  buyTheFirstTrain,
   depotTile,
   layFirstStretch,
   placePlannedStation,
@@ -52,20 +51,19 @@ export function shipOreHomePlan(): PlayerPlan {
     waitForTrackWorks(notes, 'wait for the builders to put up the stations'),
     waitForMilestone('firstLine'),
     whenStillShortOfWorkers(notes, 'lumberCamp', buildCottageNear(notes, 'lumberCottage', 'lumberCamp', depotTile)),
-    // Iron horse
-    buyTheFirstTrain(notes),
+    // Iron horse: close the loop, and the company sends the first train free.
+    // The distant producer goes up first: until the train comes, its goods (stone, on an island
+    // with no rock in the depot's reach) come in by long haul and pay for the closing stretch.
     buildDistantProducer(notes),
     whenStillShortOfWorkers(notes, 'distantProducer', buildCottageNear(notes, 'workersCottage', 'distantProducer', distantStationTile)),
-    waitForMilestone('ironHorse'),
+    layClosingStretch(notes),
+    waitForTrackWorks(notes, 'wait for the builders to close the loop'),
+    waitForMilestoneWatching('ironHorse', buildDepotWhenStoresAreFull(notes, 'secondDepot')),
     // Road inland
     buildProducerForARoad(notes),
     layRoadToRoadProducer(notes),
     whenStillShortOfWorkers(notes, 'roadProducer', buildCottageNear(notes, 'roadCottage', 'roadProducer', depotTile)),
     waitForMilestoneWatching('roadInland', buildDepotWhenStoresAreFull(notes, 'farDepot')),
-    // Close the loop
-    layClosingStretch(notes),
-    waitForTrackWorks(notes, 'wait for the builders to close the loop'),
-    waitForMilestoneWatching('closeTheLoop', buildDepotWhenStoresAreFull(notes, 'secondDepot')),
     // Reach farther
     chooseHarbourSite(notes),
     layBranchTowardsHarbour(notes),

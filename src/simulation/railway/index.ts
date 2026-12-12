@@ -11,6 +11,7 @@ export { layTrack, trackBuildSteps, type LayTrackResult, type TrackBuildStep } f
 export * from './trackRemoval';
 export * from './stations';
 export * from './trainPurchase';
+export { grantFirstTrains, hasFirstTrainBeenGranted } from './firstTrainGrant';
 export * from './trainRefit';
 export { advanceRailway } from './trainMovement';
 export * from './loopCirculation';

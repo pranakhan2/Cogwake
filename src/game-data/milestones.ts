@@ -2,11 +2,15 @@
 // in this order; completing it unlocks the listed buildings.
 //
 // The chain teaches the railway one idea at a time (GAME_DESIGN.md section 9):
-// draw a first stretch of track with two stations, buy a train, lay a road
-// that brings a building into cart reach, close the loop, reach farther with
-// a branch or a bridge, then go overseas: a harbour, a sea route, the iron
-// island and the first pour. Track, stations, trains and roads are never
-// locked; the buildings below are.
+// draw a first stretch of track with two stations, close it into a loop (the
+// company sends the island's first train free with it, so no early goal asks
+// the player to buy one), lay a road that brings a building into cart reach,
+// reach farther with a branch or a bridge, then go overseas: a harbour, a sea
+// route, the iron island and the first pour. Track, stations, trains and
+// roads are never locked; the buildings below are.
+//
+// 'closeTheLoop' was a goal of its own before the free first train folded it
+// into The iron horse; the id stays so older saves and their records still read.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -77,10 +81,11 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'ironHorse',
-    // Enough that the first train runs a few rounds, not just exists.
-    condition: { kind: 'trainDeliveries', deliveries: 40 },
+    // Close the loop, and the free train it brings runs a good many rounds, not just arrives.
+    // Counted after the loop is closed, so a loop closed early still asks for trains to run round it.
+    condition: { kind: 'deliveriesAroundLoop', deliveries: 70 },
     unlocksBuildings: [],
-    isCelebrated: false,
+    isCelebrated: true,
   },
   {
     id: 'roadInland',
@@ -88,13 +93,6 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     condition: { kind: 'goodsBroughtInByRoad', amount: 40 },
     unlocksBuildings: [],
     isCelebrated: false,
-  },
-  {
-    id: 'closeTheLoop',
-    // Counted after the loop is closed, so a loop closed early still asks for trains to run round it.
-    condition: { kind: 'deliveriesAroundLoop', deliveries: 45 },
-    unlocksBuildings: [],
-    isCelebrated: true,
   },
   {
     id: 'reachFarther',

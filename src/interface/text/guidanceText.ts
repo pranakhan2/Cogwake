@@ -94,6 +94,7 @@ export const guidanceText = {
   longHaulGoods: (producerName: string, goods: string, hubName: string, affordableNow: readonly string[]) =>
     `${producerName}’s ${goods} comes in slowly, by long haul from ${hubName}, but it does come. A road, a depot nearer or a station with a train calling would speed it up` +
     (affordableNow.length === 0 ? ', once the stores can pay for one.' : `; the stores can pay for ${joinAsSentence(affordableNow)} right now.`),
+  freeTrainOnItsWay: 'The loop is closed, and the company is sending its first train free, as promised. It will be on the rails any moment.',
   aRoadNearer: 'a road',
   aDepotNearer: 'a depot nearer',
   aFirstTrain: 'a train',

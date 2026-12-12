@@ -19,6 +19,7 @@ import type { SimulationSystem } from './SimulationSystem';
 import { advanceShips } from './shipping/shipSystem';
 import { advanceRailways } from './trains/railwaySystem';
 import { advanceWorks } from './works/worksSystem';
+import { grantFirstTrains } from './railway/firstTrainGrant';
 
 /**
  * The systems run once per tick, in this order:
@@ -29,7 +30,8 @@ import { advanceWorks } from './works/worksSystem';
  * 3. Commuting — workers rest, work shifts, walk and wait for trains.
  * 4. Construction — sites rise; finished ones become working buildings.
  * 5. Works — track, roads and stations are built step by step; each
- *    finished step goes into the world at once.
+ *    finished step goes into the world at once. The step that closes an
+ *    island's first loop brings the company's free first train with it.
  * 6. Production — producers with workers on site make progress, as fast
  *    as the land in their working area allows.
  * 7. Natural resources — finished batches are taken from the land, the
@@ -51,6 +53,7 @@ export const simulationSystemsInOrder: readonly SimulationSystem[] = [
   advanceCommuting,
   advanceConstruction,
   advanceWorks,
+  grantFirstTrains,
   advanceProduction,
   advanceNaturalResources,
   advanceCartSystem,

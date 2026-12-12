@@ -1,6 +1,7 @@
 // Advice for the second and third goals, played round the home depot (the
-// first, First line, is in firstLineAdvice): Iron horse (a train, and goods
-// out at the far station for it to fetch) and Road inland (a road that
+// first, First line, is in firstLineAdvice): Iron horse (close the loop, which
+// brings the free first train, and goods out at the far station for it to
+// fetch) and Road inland (a road that
 // brings a producer into the carts' reach). Each looks at the island and
 // returns the one thing most worth doing next: fix what is stuck first,
 // then the next step, and otherwise say what the player is waiting for. A
@@ -20,7 +21,9 @@ import { firstStepBeforeWaiting } from './constructionAdvice';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceOnFood } from './hungerAdvice';
 import { hasWorkersAssigned, homeIslandId, isCollected, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
-import { adviceToBuyTrain, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+// The two files call each other: The iron horse begins by closing the loop.
+import { adviseOnCloseTheLoop } from './loopGoalAdvice';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp, adviceWhenStoresAreFull } from './storesAdvice';
@@ -40,14 +43,12 @@ export function adviseOnIronHorse(state: GameState, data: GameData, progress: Go
   if (foodFix !== null || depot === null || railway === null) {
     return foodFix ?? waiting('allGoalsReached', guidanceText.allGoalsReached);
   }
-  const stations = stationsOn(state, homeIslandId);
-  const byDistanceFromDepot = [...stations].sort((first, second) => distanceBetween(first.tile, depot.tile) - distanceBetween(second.tile, depot.tile));
-  const nearStation = byDistanceFromDepot[0];
-  if (Object.keys(railway.trains).length === 0 && nearStation !== undefined) {
-    const train = adviceToBuyTrain(state, data, homeIslandId, nearStation.tile);
-    if (train !== null) {
-      return train;
-    }
+  // The first train comes free with the loop, so the way to it is closing the loop, never paying for one.
+  if (!railway.mainLine.isLoop) {
+    return adviseOnCloseTheLoop(state, data, progress);
+  }
+  if (Object.keys(railway.trains).length === 0) {
+    return waiting('freeTrainOnItsWay', guidanceText.freeTrainOnItsWay);
   }
   const trainFed = trainOnlyProducers(state, data);
   const forTheTrain = adviceToGiveTheTrainsWork(state, data);
@@ -141,8 +142,4 @@ function homeProducers(state: GameState): Building[] {
 function isServedOnlyByRoad(state: GameState, data: GameData, producer: Building): boolean {
   const hubs = collectingHubs(state, data, producer);
   return hubs.length > 0 && hubs.every((entry) => isInCartReachOnlyByRoad(state, data, entry.hub.tile, producer.tile));
-}
-
-function distanceBetween(first: { column: number; row: number }, second: { column: number; row: number }): number {
-  return Math.hypot(first.column - second.column, first.row - second.row);
 }

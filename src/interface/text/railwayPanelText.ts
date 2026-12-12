@@ -36,7 +36,8 @@ export const railwayPanelText = {
   noTrainCalls: 'no train calls',
   nothingWaiting: 'nothing waiting',
   trains: 'Trains',
-  noTrains: 'No trains yet. Buy one below.',
+  noTrains: 'No trains yet. Your first train on each island comes free with the loop: close the line into one, or buy a train below.',
+  firstTrainComesWithLoop: 'Your first train on each island comes free with the loop. Further trains are bought here.',
   buyTrain: 'Buy a train',
   goodsWagons: 'Goods wagons',
   carriages: 'Passenger carriages',
@@ -112,7 +113,7 @@ export const stationText = {
   nothingWaiting: 'Nothing waiting on the platform.',
   trainService: 'Trains',
   trainsCall: (trainNames: string) => `Called at by ${trainNames}.`,
-  noTrainCalls: 'No train calls here yet, so goods only wait. Buy a train, or check its orders.',
+  noTrainCalls: 'No train calls here yet, so goods only wait. Close the line into a loop (the first train comes free with it), or check the trains’ orders.',
   carts: 'Carts',
   cartsServe: (count: number, cartRangeSeconds: number) =>
     `Its carts serve ${count === 1 ? '1 building' : `${count} buildings`} within ${cartRangeSeconds} seconds.`,

@@ -1,9 +1,10 @@
 // Buying a train from the railway panel: choose its wagons, see what it
 // costs (and what is short), and buy it. The new train is set down near the
-// first station and opened in the inspector.
+// first station and opened in the inspector. A note says the island's first
+// train comes free with the loop, until it has come.
 
 import type { ResourceKind } from '../../../game-data';
-import { previewTrainPurchase, type IslandId, type Railway } from '../../../simulation';
+import { hasFirstTrainBeenGranted, previewTrainPurchase, type IslandId, type Railway } from '../../../simulation';
 import { costChips, costChipsKey } from '../../dom/costChips';
 import { button, element, replaceChildrenIfChanged, setTextIfChanged } from '../../dom/elements';
 import { glyph } from '../../dom/glyphs';
@@ -21,6 +22,7 @@ export class BuyTrainSection {
   private readonly chooser: WagonChooser;
   private readonly cost = element('div', 'cost-chips');
   private readonly refusal = element('p', 'status-line status-line--warning');
+  private readonly freeTrainNote = element('p', 'inspector-footnote');
   private readonly buy: HTMLButtonElement;
 
   constructor(
@@ -30,7 +32,8 @@ export class BuyTrainSection {
     this.chooser = new WagonChooser(context.session.gameData, firstChoice, () => this.refresh());
     this.buy = button('action-button is-primary', [glyph('train'), railwayPanelText.buy], () => this.buyTrain());
     this.buy.dataset.testid = 'buy-train';
-    this.element = inspectorSection(railwayPanelText.buyTrain, this.chooser.element, this.cost, this.refusal, this.buy);
+    setTextIfChanged(this.freeTrainNote, railwayPanelText.firstTrainComesWithLoop);
+    this.element = inspectorSection(railwayPanelText.buyTrain, this.freeTrainNote, this.chooser.element, this.cost, this.refusal, this.buy);
     this.element.dataset.testid = 'buy-train-section';
   }
 
@@ -43,6 +46,7 @@ export class BuyTrainSection {
     this.refusal.hidden = preview.refusal === null;
     setTextIfChanged(this.refusal, preview.refusal === null ? '' : refusalWords(preview.refusal, gameData));
     this.buy.disabled = preview.refusal !== null;
+    this.freeTrainNote.hidden = hasFirstTrainBeenGranted(state.railways[this.islandId]);
   }
 
   private buyTrain(): void {
