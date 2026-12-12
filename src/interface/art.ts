@@ -36,3 +36,15 @@ export const workerIconUrl = `${iconFolder}worker.svg`;
 
 /** The station picture, now that a station is a platform on the railway rather than a building. */
 export const stationPictureUrl = `${iconFolder}buildings/station.svg`;
+
+/** The guide's three expressions, cut from her character sheet by scripts/cutGuidePortraits.py. */
+export type GuideExpression = 'smirk' | 'laugh' | 'thinking';
+
+const guideFolder = `${import.meta.env.BASE_URL}art/guide/`;
+
+export function guidePortraitUrl(expression: GuideExpression): string {
+  return `${guideFolder}${expression}.webp`;
+}
+
+/** The guide standing full length with her survey case, for her welcome. */
+export const guideFullFigureUrl = `${guideFolder}full-figure.webp`;

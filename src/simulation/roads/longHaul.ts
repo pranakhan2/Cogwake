@@ -2,7 +2,8 @@
 // take (none reaches it, or only a station no train calls at), and a
 // building no hub in range can supply, are still served by a long haul: the
 // nearest storehouse on the island by cart, however far, sends a cart at
-// the usual pace, off-road crawl and all. Long hauls go only to carts left
+// the usual pace, off-road crawl and all. A platform no train calls at is
+// drained the same way; one a train serves keeps its goods for the train. Long hauls go only to carts left
 // idle after every job in range has been handed out, so they never take a
 // cart from nearer work, and they are slow enough that a road, a nearer
 // storehouse or a station with a train is still well worth building.
@@ -34,10 +35,18 @@ export function nearestStorehouseFor(view: CartView, place: CartPlace, isSuitabl
 
 /** The storehouse that would long-haul this good from the producer, when nobody in range takes it; null otherwise. */
 export function longHaulCollector(view: CartView, fleet: CartFleet, producer: CartPlace, resource: ResourceKind): HubInReach | null {
-  if (fetchingHub(view, fleet, producer, resource) !== null) {
+  if (!mayBeLongHauledFrom(producer) || fetchingHub(view, fleet, producer, resource) !== null) {
     return null;
   }
   return nearestStorehouseFor(view, producer, (hub) => roomFor(fleet, hub, resource) > 0);
+}
+
+/**
+ * Producers, and platforms no train serves, are long-hauled from. A storehouse
+ * keeps what it has, and a platform a train calls at keeps its goods for the train.
+ */
+function mayBeLongHauledFrom(place: CartPlace): boolean {
+  return place.role === 'station' ? !place.hasTrainService : place.role !== 'storehouse';
 }
 
 /** The storehouse that would long-haul this good to the consumer, when nobody in range can; null otherwise. */

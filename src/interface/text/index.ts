@@ -10,6 +10,7 @@ export * from './landStockText';
 export * from './refusalMessages';
 export * from './explanationText';
 export * from './guidanceText';
+export * from './guideText';
 export * from './listWords';
 export * from './populationText';
 export * from './stalledGoalText';
