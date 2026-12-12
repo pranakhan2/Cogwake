@@ -22,11 +22,15 @@ export function buildCircuitRouteGrid(ground: TrackGround, track: Readonly<Recor
   return grid;
 }
 
-/** The same grid with these free tiles blocked, for a search that must keep off them. */
+/**
+ * The same grid with these tiles blocked (free land, roads and water alike,
+ * so no route may cross track still to be laid there), for a search that
+ * must keep off them. Track already there stays track.
+ */
 export function withTilesBlocked(grid: RouteGrid, tileIndices: Iterable<number>): RouteGrid {
   const cells = new Uint8Array(grid.cells);
   for (const index of tileIndices) {
-    if (cells[index] === freeCell) {
+    if (cells[index] !== trackCell) {
       cells[index] = blockedCell;
     }
   }
