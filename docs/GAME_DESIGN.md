@@ -1,4 +1,4 @@
-# Cogwake — Game Design
+# Loopwright Isles — Game Design
 
 *Working title. A casual steampunk transport game for iOS, Android and desktop.*
 

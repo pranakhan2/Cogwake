@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <!-- Cogwake building picture: quarry (rock face, cut blocks and pick). Front-on, 48x48. -->
+  <!-- Loopwright Isles building picture: quarry (rock face, cut blocks and pick). Front-on, 48x48. -->
   <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
     <!-- rock face -->
     <path d="M2 40 L6 16 L16 8 L28 12 L38 6 L46 18 L46 40 Z" fill="#8c8679"/>

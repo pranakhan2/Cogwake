@@ -68,7 +68,7 @@ export class TitleScreens {
     this.newGame.element.hidden = screen !== 'newGame';
     this.settings.hidden = screen !== 'settings';
     this.newGame.show(this.flow.complexity, this.flow.seed);
-    if (screen === this.shownScreen) {
+    if (screen === this.shownScreen || screen === 'splash') {
       return;
     }
     const previous = this.shownScreen;

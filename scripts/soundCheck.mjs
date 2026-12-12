@@ -5,8 +5,8 @@
 // the train, a lumber camp and the harbour while the interface is pressed
 // (build menu, a tool, speeds, pause, the game menu, the mute button), and
 // the expected sounds are triggered (counted by name through the development
-// hook). It measures the script time per frame with sound on and off, and
-// fails on any console error. Run with `npm run sound-check` (about a
+// hook). It measures the script time per frame with sound on and off (unless
+// measureSeconds is 0), and fails on any console error. Run with `npm run sound-check` (about a
 // minute); the smoke test runs a short version.
 
 import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
@@ -73,8 +73,10 @@ export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace 
   assert(heardWorldSounds.length >= fewestDifferentWorldSounds, `only ${heardWorldSounds.length} kinds of world sound were heard: ${heardWorldSounds.join(', ')}`);
   lines.push(`sounds triggered: ${Object.entries(counts).sort(([, first], [, second]) => second - first).map(([name, count]) => `${name} ${count}`).join(', ')}`);
 
-  const timings = await measureFrames(page, measureSeconds);
-  lines.push(`script time per frame in the railway scene: sound on ${timings.on.toFixed(2)} ms, off ${timings.off.toFixed(2)} ms (difference ${(timings.on - timings.off).toFixed(2)} ms); sound's own update ${timings.soundUpdate.toFixed(3)} ms, ${timings.voices} voices playing at the end`);
+  if (measureSeconds > 0) {
+    const timings = await measureFrames(page, measureSeconds);
+    lines.push(`script time per frame in the railway scene: sound on ${timings.on.toFixed(2)} ms, off ${timings.off.toFixed(2)} ms (difference ${(timings.on - timings.off).toFixed(2)} ms); sound's own script time ${timings.soundScript.toFixed(2)} ms per second, ${timings.voices} voices playing`);
+  }
   await page.close();
   assert(errors.length === 0, `console errors:\n${errors.join('\n')}`);
   lines.push('no console errors');
@@ -133,8 +135,14 @@ async function measureFrames(page, seconds) {
   // On and off twice over, so a slow stretch of the software renderer does not favour either.
   const on = [];
   const off = [];
+  let whileSoundPlayed = null;
   for (let round = 0; round < 2; round += 1) {
     on.push(await meanFrameScript());
+    // Read before muting: once muted the world is no longer listened to.
+    whileSoundPlayed ??= await page.evaluate(() => ({
+      soundScript: window.cogwakeSound.system.scriptMillisecondsPerSecond,
+      voices: window.cogwakeSound.system.activeVoices().length,
+    }));
     await setSound(false);
     off.push(await meanFrameScript());
     await setSound(true);
@@ -143,8 +151,7 @@ async function measureFrames(page, seconds) {
   return {
     on: mean(on),
     off: mean(off),
-    soundUpdate: await page.evaluate(() => window.cogwakeSound.system.averageUpdateMilliseconds),
-    voices: await page.evaluate(() => window.cogwakeSound.system.activeVoices().length),
+    ...whileSoundPlayed,
   };
 }
 

@@ -1,4 +1,4 @@
-# Cogwake — Art Guide
+# Loopwright Isles — Art Guide
 
 The world is real-time 3D. Models are built in code under
 `src/presentation/models/` and can later be replaced, one at a time, by
@@ -120,6 +120,6 @@ cream `#efd2bb`, grey-green `#777567`) sit close to the existing palette.
 
 | Asset | Credit | Where |
 |---|---|---|
-| Cogwake | A Desert Stardust Studios game by Greg Carrasco and Lucas Lucero | Shown on the main menu and in Settings, from `src/interface/frontEnd/credits.ts` |
+| Loopwright Isles | A Desert Stardust Studios game by Greg Carrasco and Lucas Lucero | Shown on the main menu and in Settings, from `src/interface/frontEnd/credits.ts` |
 | Studio logo | Desert Stardust Studios | `docs/art-reference/desert-stardust-studios-logo.png`, exported to `public/art/studio/` by `scripts/exportStudioLogo.py` |
 | Title music, "Gilded Switchyard" | Music by Greg Carrasco and Lucas Lucero, Desert Stardust Studios | `public/audio/menu-theme.mp3`; title and file slot in `src/interface/frontEnd/music/menuTheme.ts`, names in `src/interface/frontEnd/credits.ts` |

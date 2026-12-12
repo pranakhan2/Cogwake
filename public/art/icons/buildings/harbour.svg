@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <!-- Cogwake building picture: harbour (pier, crane and water). Front-on, 48x48. -->
+  <!-- Loopwright Isles building picture: harbour (pier, crane and water). Front-on, 48x48. -->
   <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
     <!-- water -->
     <path d="M1 38 L47 38 L47 47 L1 47 Z" fill="#3f8f95"/>

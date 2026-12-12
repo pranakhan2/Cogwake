@@ -10,7 +10,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
-    "screenshots": "node scripts/interfaceScreenshots.mjs"
+    "screenshots": "node scripts/interfaceScreenshots.mjs",
+    "audio-preview": "node scripts/audioPreview.mjs",
+    "sound-check": "node scripts/soundCheck.mjs"
   },
   "devDependencies": {
     "@types/three": "^0.187.0",

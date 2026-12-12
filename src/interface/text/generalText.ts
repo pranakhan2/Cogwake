@@ -2,6 +2,7 @@
 // and the first-run hints. Milestone and goal-card words live in goalText.
 
 import type { QualityPreference } from '../../session';
+import { gameName } from './gameName';
 
 export const topBarText = {
   employedSuffix: ' at work',
@@ -14,7 +15,7 @@ export const topBarText = {
 } as const;
 
 export const menuText = {
-  title: 'Cogwake',
+  title: gameName,
   resume: 'Back to the game',
   newGame: 'New game',
   quality: 'Graphics',
@@ -23,7 +24,7 @@ export const menuText = {
   newGameBody: 'Your islands and everything on them will be left behind. A fresh world is drawn up from a new seed.',
   newGameConfirm: 'Start afresh',
   newGameCancel: 'Keep playing',
-  aboutTitle: 'About Cogwake',
+  aboutTitle: `About ${gameName}`,
   aboutBody:
     'A small railway company in a world of brass, steam and sea. Gather goods, house and feed your workers, and run trains and ships to carry it all where it is needed. No money, no timer: a mistake only slows you down, and demolishing refunds everything.',
   aboutSeed: (seed: number) => `World seed ${seed}`,

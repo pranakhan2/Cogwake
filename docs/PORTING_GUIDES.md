@@ -1,4 +1,4 @@
-# Cogwake — Porting guides
+# Loopwright Isles — Porting guides
 
 The simulation moved to hand-drawn railways, roads and carts (save format 4,
 docs/GAME_DESIGN.md section 8). The interface, its guidance and the debug

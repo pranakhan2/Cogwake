@@ -1,5 +1,6 @@
 // Smoke test: boots the game in a headless browser at landscape phone size
-// and plays it the way a player would. It checks the guide welcomes a new
+// (`?skipSplash=1`, straight into a world named by its seed) and plays it
+// the way a player would. It checks the guide welcomes a new
 // player once, and her portrait sits on the goal card. It follows the goal card until it
 // suggests track, taps it and checks the route waits on the map for "Build
 // it", then presses it and waits for the crews. It opens the build menu,
@@ -10,9 +11,14 @@
 // keyboard focus. Then it runs the core of the drawing check with real
 // touches on the drawing preview world (scripts/drawingCheck.mjs), checks a
 // hand cart's pusher walks while it rolls and stands once it stops
-// (scripts/cartAnimationCheck.mjs, in the world preview), opens the
+// (scripts/cartAnimationCheck.mjs, in the world preview), runs a short
+// sound check (scripts/soundCheck.mjs: nothing before the first tap, then the
+// audio context runs and the expected sounds play), opens the
 // game with `?debug=1`, clicks through every debug tab and saves the
-// Logistics tab to docs/screenshots/debug/. Fails on any console error or
+// Logistics tab to docs/screenshots/debug/. Finally it walks the title
+// screens as a new player meets them (scripts/titleScreensCheck.mjs: the
+// splash's full eight seconds, the menu, settings, music, a new game at a
+// chosen complexity, Continue). Fails on any console error or
 // uncaught page error.
 // Run with `npm run smoke`.
 
@@ -20,6 +26,8 @@ import { mkdir } from 'node:fs/promises';
 import { collectPageErrors, dragAlongTiles, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
 import { checkCartAnimation } from './cartAnimationCheck.mjs';
 import { checkDrawing, coreCaseNames } from './drawingCheck.mjs';
+import { checkSoundInTheGame } from './soundCheck.mjs';
+import { checkTitleScreens } from './titleScreensCheck.mjs';
 
 const phoneViewport = { width: 844, height: 390 };
 const debugScreenshotFolder = new URL('../docs/screenshots/debug/', import.meta.url);
@@ -35,7 +43,7 @@ async function runSmokeTest() {
   try {
     const page = await browser.newPage({ viewport: phoneViewport, hasTouch: true });
     errors.game = collectPageErrors(page);
-    await page.goto(`${server.url}?seed=1234`);
+    await page.goto(`${server.url}?seed=1234&skipSplash=1`);
     await waitForGame(page);
     await playTheGame(page, steps);
     await checkTheWelcomeShowsOnce(page, server.url, steps);
@@ -45,6 +53,8 @@ async function runSmokeTest() {
     steps.push(...drawn.map((line) => `drawing with touches: ${line}`));
     const carts = await checkCartAnimation(browser, server.url, 'preview');
     steps.push(...carts.map((line) => `cart pushers walk: ${line}`));
+    const sounds = await checkSoundInTheGame(browser, server.url, { secondsPerPlace: 5, measureSeconds: 0 });
+    steps.push(...sounds.map((line) => `sound: ${line}`));
 
     const debugPage = await browser.newPage({ viewport: { width: 1366, height: 1024 } });
     errors.debug = collectPageErrors(debugPage);
@@ -52,6 +62,9 @@ async function runSmokeTest() {
     await waitForGame(debugPage);
     await clickThroughTheDebugTabs(debugPage, steps);
     await debugPage.close();
+
+    const titleScreens = await checkTitleScreens(browser, server.url);
+    steps.push(...titleScreens.map((line) => `title screens: ${line}`));
   } catch (failure) {
     failures.push(failure.message);
   } finally {
@@ -111,7 +124,7 @@ async function meetTheGuide(page, steps) {
 
 /** A new world in the same browser: the welcome, once skipped, does not come back. */
 async function checkTheWelcomeShowsOnce(page, baseUrl, steps) {
-  await page.goto(`${baseUrl}?seed=4321`);
+  await page.goto(`${baseUrl}?seed=4321&skipSplash=1`);
   await waitForGame(page);
   await page.waitForTimeout(1000);
   assert(await page.getByTestId('first-run-hint').isHidden(), 'the welcome showed again after it was skipped');

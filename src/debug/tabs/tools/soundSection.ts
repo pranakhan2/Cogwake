@@ -12,7 +12,7 @@ export function soundSection(context: DebugContext): DebugSection {
   const sound = context.sound;
   const figures = {
     context: new Figure('Audio context'),
-    cost: new Figure('Script per update'),
+    cost: new Figure('Script time'),
     beds: new Figure('Beds playing', 'wide'),
     counts: new Figure('Played so far', 'wide'),
   };
@@ -45,7 +45,7 @@ export function soundSection(context: DebugContext): DebugSection {
       return;
     }
     audition.setChoices(system.auditionNames.map((name) => ({ value: name, label: name })));
-    figures.cost.set(`${system.averageUpdateMilliseconds.toFixed(3)} ms`);
+    figures.cost.set(`${system.scriptMillisecondsPerSecond.toFixed(2)} ms per second`);
     figures.beds.set(system.runningBedNames().join(', ') || 'none');
     const counts = Object.entries(system.playCounts()).sort(([, first], [, second]) => second - first);
     figures.counts.set(counts.map(([name, count]) => `${name} ${count}`).join(', ') || 'none yet');

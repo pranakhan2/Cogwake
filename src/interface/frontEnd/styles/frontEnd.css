@@ -51,15 +51,34 @@
 
 .wordmark__title {
   display: flex;
+  flex-direction: column;
   align-items: center;
   margin: 0;
   font-family: var(--heading-font);
   font-weight: 700;
-  font-size: clamp(2.6rem, 9vmin, 6.2rem);
   line-height: 1;
-  letter-spacing: 0.08em;
   /* Brass letters with a dark engraved edge and a warm glow behind them. */
   filter: drop-shadow(0 2px 0 #4a2f12) drop-shadow(0 0 18px rgba(255, 210, 122, 0.35));
+}
+
+.wordmark__lead {
+  display: flex;
+  align-items: center;
+  font-size: clamp(2.4rem, 8.4vmin, 5.8rem);
+  letter-spacing: 0.06em;
+}
+
+.wordmark__tail {
+  margin-top: 0.08em;
+  font-size: clamp(1.1rem, 3.4vmin, 2.3rem);
+  font-style: italic;
+  letter-spacing: 0.32em;
+  /* The letter spacing also trails the last letter; this centres the word. */
+  padding-left: 0.32em;
+  background: linear-gradient(180deg, #fff1c2 0%, var(--brass-light) 45%, var(--brass) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .wordmark__letters {
@@ -69,18 +88,30 @@
   color: transparent;
 }
 
-.wordmark__cog {
+/* The loop of track that stands for the double O. */
+.wordmark__loop {
   display: inline-block;
-  width: 0.86em;
-  height: 0.86em;
-  margin: 0 0.04em 0 0.02em;
+  width: 1.5em;
+  height: 0.75em;
+  margin: 0 0.06em 0 0.04em;
 }
 
-.wordmark__cog svg {
+.wordmark__loop svg {
   display: block;
   width: 100%;
   height: 100%;
-  animation: wordmark-cog-turn 24s linear infinite;
+  overflow: visible;
+}
+
+.wordmark__rail {
+  fill: none;
+  stroke-width: 2.6;
+}
+
+.wordmark__sleeper {
+  stroke: #8a5a34;
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
 
 .wordmark__rule {
@@ -148,7 +179,7 @@
   display: none;
 }
 
-.menu-button {
+.title-button {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -169,16 +200,16 @@
   transition: transform 140ms var(--ease-out), filter 140ms;
 }
 
-.menu-button:hover {
+.title-button:hover {
   filter: brightness(1.04);
 }
 
-.menu-button:active {
+.title-button:active {
   transform: scale(0.97);
   filter: brightness(0.95);
 }
 
-.menu-button.is-primary {
+.title-button.is-primary {
   background: linear-gradient(180deg, #8e3d42, var(--guide-burgundy) 45%, var(--burgundy-deep));
   border-color: var(--guide-gold);
   box-shadow: inset 0 0 0 2px rgba(255, 210, 122, 0.25), 0 0 0 1px #3a1418, 0 8px 22px -6px rgba(20, 10, 4, 0.8);
@@ -186,7 +217,7 @@
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
 }
 
-.game-interface.front-end .menu-button:focus-visible,
+.game-interface.front-end .title-button:focus-visible,
 .game-interface.front-end .complexity-card:focus-visible {
   outline: 3px solid var(--gaslight);
   outline-offset: 3px;
@@ -334,7 +365,7 @@
   gap: 0.8em;
 }
 
-.new-game__actions .menu-button {
+.new-game__actions .title-button {
   width: min(12em, 42%);
 }
 
@@ -408,12 +439,6 @@
   }
 }
 
-@keyframes wordmark-cog-turn {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 /* ---------- Small screens ---------- */
 
 /* Landscape phones: the wordmark beside the buttons. */
@@ -432,10 +457,13 @@
   .main-menu__credits {
     grid-column: 1 / -1;
   }
-  .wordmark__title {
-    font-size: clamp(2.2rem, 11vh, 4rem);
+  .wordmark__lead {
+    font-size: clamp(2rem, 10vh, 3.6rem);
   }
-  .menu-button {
+  .wordmark__tail {
+    font-size: clamp(1rem, 4.5vh, 1.6rem);
+  }
+  .title-button {
     min-height: var(--touch);
     font-size: 1.05em;
   }
@@ -462,7 +490,7 @@
   }
 }
 
-/* ---------- Reduced motion: no turning cog; screens simply appear as the splash fades ---------- */
+/* ---------- Reduced motion: the screens simply appear as the splash fades ---------- */
 
 html.reduces-motion .game-interface *,
 html.reduces-motion .game-interface *::before,
@@ -471,12 +499,3 @@ html.reduces-motion .game-interface *::after {
   transition-duration: 1ms !important;
 }
 
-html.reduces-motion .wordmark__cog svg {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wordmark__cog svg {
-    animation: none;
-  }
-}

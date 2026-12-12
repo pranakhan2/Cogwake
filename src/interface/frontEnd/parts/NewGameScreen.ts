@@ -30,9 +30,9 @@ export class NewGameScreen {
 
     const anotherIsland = button('text-button new-game__reroll', newGameText.anotherIsland, () => actions.chooseAnotherIsland());
     anotherIsland.dataset.testid = 'another-island';
-    this.startButton = button('menu-button is-primary new-game__start', newGameText.start, () => actions.start());
+    this.startButton = button('title-button is-primary new-game__start', newGameText.start, () => actions.start());
     this.startButton.dataset.testid = 'start-game';
-    const backButton = button('menu-button new-game__back', newGameText.back, () => actions.back());
+    const backButton = button('title-button new-game__back', newGameText.back, () => actions.back());
     backButton.dataset.testid = 'new-game-back';
 
     this.element = element(

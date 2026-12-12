@@ -54,7 +54,7 @@ export class MainMenu {
   }
 
   private menuButton(label: string, testId: string, onPress: () => void, isPrimary = false): HTMLButtonElement {
-    const created = button(`menu-button${isPrimary ? ' is-primary' : ''}`, element('span', 'menu-button__label', label), onPress);
+    const created = button(`title-button${isPrimary ? ' is-primary' : ''}`, element('span', 'title-button__label', label), onPress);
     created.dataset.testid = `menu-${testId}`;
     return created;
   }

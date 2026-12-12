@@ -4,10 +4,13 @@
 // `window.cogwakeDevelopment` to reach each state. The screenshots of
 // drawing track and roads mid-drag come from the drawing check instead
 // (`node scripts/drawingCheck.mjs --screenshots`), which drags real touches.
+// The title screens (splash, main menu, complexity, settings) come from
+// scripts/titleScreenshots.mjs; `node scripts/interfaceScreenshots.mjs title-` takes only those.
 // Run with `npm run screenshots`; fails if the page logs an error.
 
 import { mkdir } from 'node:fs/promises';
 import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+import { takeTitleScreenshots } from './titleScreenshots.mjs';
 
 const outputFolder = new URL('../docs/screenshots/interface/', import.meta.url);
 
@@ -235,6 +238,10 @@ async function takeScreenshots() {
   const failures = [];
   try {
     for (const viewport of selectedViewports()) {
+      if (wantsTitleScreens()) {
+        const titleErrors = await takeTitleScreenshots(browser, server.url, viewport, outputFolder);
+        failures.push(...titleErrors.map((error) => `[title screens] ${error}`));
+      }
       const context = await browser.newContext({ viewport, deviceScaleFactor: viewport.deviceScaleFactor, hasTouch: viewport.hasTouch, isMobile: viewport.isMobile });
       const loadedWorlds = new Map();
       for (const scene of selectedScenes()) {
@@ -291,7 +298,7 @@ async function openWorld(context, baseUrl, world, failures) {
   const page = await context.newPage();
   const errors = collectPageErrors(page);
   page.on('close', () => failures.push(...errors.map((error) => `[${world}] ${error}`)));
-  await page.goto(`${baseUrl}?preview=${world}`);
+  await page.goto(`${baseUrl}?preview=${world}&skipSplash=1`);
   await waitForGame(page);
   await page.waitForTimeout(1500);
   return page;
@@ -301,6 +308,12 @@ async function openWorld(context, baseUrl, world, failures) {
 function selectedScenes() {
   const filter = process.argv[2];
   return filter === undefined ? scenes : scenes.filter((scene) => scene.name.includes(filter));
+}
+
+/** The title screens are taken with every run, and alone with a filter such as `title-`. */
+function wantsTitleScreens() {
+  const filter = process.argv[2];
+  return filter === undefined || filter === '' || 'title-splash title-main-menu title-complexity title-settings'.includes(filter);
 }
 
 /** A second argument, such as `desktop`, takes only that size: `node scripts/interfaceScreenshots.mjs '' desktop`. */

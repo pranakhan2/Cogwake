@@ -44,7 +44,6 @@ export class WorldSounds {
     this.rhythms = new ActivityRhythms(player);
     this.beds = new ActivityBeds(graph, player.noiseBank);
     this.unsubscribers = [
-      session.ticksRan.add(() => this.hearTicks()),
       session.commandSucceeded.add(({ command }) => {
         if (command.kind === 'cancelWorks') {
           this.cancelledWorksIds.add(command.worksId);
@@ -79,7 +78,8 @@ export class WorldSounds {
     this.beds.stopAll();
   }
 
-  private hearTicks(): void {
+  /** Compares the world with the last snapshot; call after every run of ticks. */
+  hearTicks(): void {
     if (!this.isListening()) {
       return;
     }

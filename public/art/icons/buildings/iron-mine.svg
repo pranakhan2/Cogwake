@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <!-- Cogwake building picture: iron mine (timbered adit and ore cart). Front-on, 48x48. -->
+  <!-- Loopwright Isles building picture: iron mine (timbered adit and ore cart). Front-on, 48x48. -->
   <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
     <!-- hillside with ore -->
     <path d="M1 42 L8 14 Q24 2 40 14 L47 42 Z" fill="#8c8679"/>

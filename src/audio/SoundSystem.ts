@@ -14,6 +14,7 @@ import { InterfaceSounds, type InterfaceHooks } from './interface/InterfaceSound
 import { WorldListener, type WorldProjection } from './positioning/WorldListener';
 import { bedRecipes, type BedName } from './recipes/bedRecipes';
 import { soundCatalogue, type SoundName } from './soundCatalogue';
+import { ScriptTimer } from './engine/ScriptTimer';
 import { WorldSounds } from './world/WorldSounds';
 
 /** World sounds are re-placed this often; often enough to follow a pan, rarely enough to cost nothing. */
@@ -41,8 +42,8 @@ export interface RunningSoundSystem {
   playCounts(): Readonly<Record<string, number>>;
   /** Every one-shot sound and bed, by name, for auditioning. */
   readonly auditionNames: readonly (SoundName | BedName)[];
-  /** Mean milliseconds of script time sound has spent per update lately. */
-  readonly averageUpdateMilliseconds: number;
+  /** Script time sound spent over the last whole second, in milliseconds: its whole cost to the frame budget. */
+  readonly scriptMillisecondsPerSecond: number;
   dispose(): void;
 }
 
@@ -69,22 +70,26 @@ export function startSoundSystem(context: AudioContext, host: SoundSystemHost): 
   };
   applyPreferences();
 
+  const scriptTime = new ScriptTimer();
   let secondsSinceUpdate = 0;
-  let averageUpdateMilliseconds = 0;
   const update = (elapsedSeconds: number) => {
     secondsSinceUpdate += elapsedSeconds;
     if (secondsSinceUpdate < 1 / updatesPerSecond || graph.isMuted || context.state !== 'running') {
       return;
     }
-    const startedAt = performance.now();
-    world.advance(context.currentTime);
-    ambience.advance(secondsSinceUpdate, session.state);
-    interfaceSounds.advance(secondsSinceUpdate);
-    player.releaseFinished();
+    scriptTime.measure(() => {
+      world.advance(context.currentTime);
+      ambience.advance(secondsSinceUpdate, session.state);
+      interfaceSounds.advance(secondsSinceUpdate);
+      player.releaseFinished();
+    });
     secondsSinceUpdate = 0;
-    averageUpdateMilliseconds += (performance.now() - startedAt - averageUpdateMilliseconds) * 0.05;
   };
-  const unsubscribers = [session.frameAdvanced.add(update), preferences.soundChanged.add(applyPreferences)];
+  const unsubscribers = [
+    session.frameAdvanced.add(update),
+    session.ticksRan.add(() => scriptTime.measure(() => world.hearTicks())),
+    preferences.soundChanged.add(applyPreferences),
+  ];
 
   return {
     connectInterface: (hooks) => interfaceSounds.connect(hooks),
@@ -107,8 +112,8 @@ export function startSoundSystem(context: AudioContext, host: SoundSystemHost): 
     runningBedNames: () => [...world.runningBedNames(), ...ambience.running().map((bed) => bed.name), ...[...auditionBeds.values()].filter((bed) => bed.isRunning).map((bed) => `${bed.name} (audition)`)],
     playCounts: () => Object.fromEntries(player.playCounts()),
     auditionNames,
-    get averageUpdateMilliseconds() {
-      return averageUpdateMilliseconds;
+    get scriptMillisecondsPerSecond() {
+      return scriptTime.millisecondsPerSecond;
     },
     dispose: () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe());

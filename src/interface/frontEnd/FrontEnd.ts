@@ -56,6 +56,8 @@ export function runTitleScreens(options: TitleScreenOptions): void {
   });
   root.append(element('div', 'front-end__shade'), screens.element, modals.element);
   document.body.append(root);
+  // Nothing shows under the splash until the flow leaves it.
+  screens.show();
   followReduceMotion(preferences, backdrop);
 
   const handleKeys = (event: KeyboardEvent) => {
@@ -81,15 +83,11 @@ export function runTitleScreens(options: TitleScreenOptions): void {
   });
 
   const loadBehindTheSplash = () => {
-    const t0 = performance.now();
     savedGame = readSavedGame();
     preloadGameArt();
-    const t1 = performance.now();
     if (entry.screenAfterSplash !== 'worldFromAddress') {
       backdrop.show(savedGame.kind === 'game' ? savedGame.state : null);
     }
-    console.log('TIMING', t0, t1 - t0, performance.now() - t1);
-    requestAnimationFrame(() => console.log('TIMING frame', performance.now()));
     flow.noteGameReady(savedGame.kind === 'game');
   };
   const sinceShown = performance.now() - (splash?.shownAt ?? 0);

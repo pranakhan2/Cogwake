@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
-  <!-- Cogwake building picture: smelter (furnace, chimney and glow). Front-on, 48x48. -->
+  <!-- Loopwright Isles building picture: smelter (furnace, chimney and glow). Front-on, 48x48. -->
   <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
     <!-- smoke -->
     <path d="M38 4 Q42 2 44 5 Q47 6 45 9 Q43 11 40 9 Q36 9 38 4 Z" fill="#c9c2b0" stroke-width="1.4"/>

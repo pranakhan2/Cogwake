@@ -13,7 +13,7 @@ export function saveAsText(session: GameSession): string {
 
 const loadProblems: Record<LoadProblem, string> = {
   notJson: 'That text is not JSON.',
-  notASaveFile: 'That JSON is not a Cogwake save.',
+  notASaveFile: 'That JSON is not a Loopwright Isles save.',
   unsupportedVersion: 'That save is from a version of the game this build cannot read.',
   tooOldToConvert: 'That save is from before hand-drawn railways, and its buildings do not fit the new land.',
 };

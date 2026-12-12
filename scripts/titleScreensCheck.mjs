@@ -1,7 +1,10 @@
 // Browser check of the title screens, the way a player meets them in a fresh
 // browser: the studio splash shows at once and stays its full eight seconds,
-// then the main menu (no Continue without a save). The first click starts
-// the title music; the settings change and keep the volumes (muting
+// then the main menu (no Continue without a save). That part runs with
+// WebGL switched off: in software rendering the 3D backdrop's first frames
+// block the page for half a minute, which would hide the timing being
+// checked (the painted backdrop stands in). The rest runs with the 3D
+// world: a tap during the splash starts the title music; the settings change and keep the volumes (muting
 // silences the music), graphics and reduce motion; New game leads to the
 // complexity cards, Start begins a game at the chosen level and the music
 // fades. Reloading offers Continue, which resumes that game at that level;
@@ -18,11 +21,24 @@ const menuByMilliseconds = 9500;
 
 export async function checkTitleScreens(browser, serverUrl) {
   const steps = [];
+  const timingContext = await browser.newContext({ viewport: tabletLandscape });
+  await timingContext.addInitScript(switchOffWebGl);
+  const timingPage = await timingContext.newPage();
+  const timingErrors = collectPageErrors(timingPage);
+  try {
+    await checkTheSplash(timingPage, serverUrl, steps);
+  } finally {
+    await timingContext.close();
+  }
+  // Three.js reports the missing WebGL as an error before the painted backdrop takes over; that one is expected.
+  const unexpected = timingErrors.filter((error) => !error.includes('WebGL'));
+  assert(unexpected.length === 0, `the splash logged errors:\n${unexpected.join('\n')}`);
+
   const context = await browser.newContext({ viewport: tabletLandscape });
   const page = await context.newPage();
   const errors = collectPageErrors(page);
   try {
-    await checkTheSplash(page, serverUrl, steps);
+    await tapDuringTheSplash(page, serverUrl, steps);
     await checkTheMusicStartsOnTheFirstClick(page, steps);
     await changeTheSettings(page, steps);
     const started = await startANewGame(page, steps);
@@ -44,7 +60,7 @@ async function checkTheSplash(page, serverUrl, steps) {
   const shownAt = Number(await splash.getAttribute('data-shown-at'));
   const scriptsLoaded = await page.evaluate(() => window.cogwakeMenuMusic !== undefined);
   steps.push(`the splash is on screen ${Math.round(shownAt)} ms into the page's life${scriptsLoaded ? '' : ', before the game\u2019s scripts had run'}`);
-  // A tap during the splash, once the page can hear it: it starts the music, and must not skip the splash.
+  // A tap during the splash, once the page can hear it, must not skip it.
   await page.waitForFunction(() => window.cogwakeMenuMusic !== undefined, null, { timeout: 15000 });
   await page.mouse.click(tabletLandscape.width / 2, tabletLandscape.height / 2);
   // Timed on the page's own clock, from the moment the splash appeared.
@@ -54,10 +70,29 @@ async function checkTheSplash(page, serverUrl, steps) {
   steps.push('a click during the splash did not skip it; still showing at 7.5 s');
   await page.getByTestId('menu-new-game').waitFor({ state: 'visible', timeout: 10000 });
   const menuAt = await page.evaluate(() => performance.now());
-  assert(menuAt - shownAt <= menuByMilliseconds + 1500, `the menu took ${Math.round(menuAt - shownAt)} ms to appear`);
+  assert(menuAt - shownAt >= 8000, `the menu appeared after only ${Math.round(menuAt - shownAt)} ms`);
+  assert(menuAt - shownAt <= menuByMilliseconds, `the menu took ${Math.round(menuAt - shownAt)} ms to appear`);
   steps.push(`the main menu was there ${((menuAt - shownAt) / 1000).toFixed(1)} s after the splash appeared`);
   assert((await page.getByTestId('menu-continue').count()) === 0, 'Continue was offered with no saved game');
   steps.push('no Continue without a saved game');
+}
+
+/** With the 3D world this time: the menu comes once the backdrop is drawn, which software rendering makes slow. */
+async function tapDuringTheSplash(page, serverUrl, steps) {
+  await page.goto(serverUrl, { waitUntil: 'commit' });
+  await page.waitForFunction(() => window.cogwakeMenuMusic !== undefined, null, { timeout: 30000 });
+  await page.mouse.click(tabletLandscape.width / 2, tabletLandscape.height / 2);
+  await page.getByTestId('menu-new-game').waitFor({ state: 'visible', timeout: 120000 });
+  const menuAt = await page.evaluate(() => performance.now());
+  steps.push(`with the 3D backdrop (software rendering) the menu came ${(menuAt / 1000).toFixed(1)} s into the page's life`);
+}
+
+/** Runs in the page before its own scripts: no WebGL, as on a device without it. */
+function switchOffWebGl() {
+  const getContext = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (kind, ...rest) {
+    return kind === 'webgl' || kind === 'webgl2' ? null : getContext.call(this, kind, ...rest);
+  };
 }
 
 async function checkTheMusicStartsOnTheFirstClick(page, steps) {

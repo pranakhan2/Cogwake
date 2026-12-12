@@ -1,4 +1,4 @@
-# Cogwake
+# Loopwright Isles
 
 A casual steampunk transport game for iOS, Android and desktop browsers.
 Run a small railway company on a brass-and-steam island: gather resources,

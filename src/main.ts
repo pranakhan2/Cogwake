@@ -11,9 +11,12 @@
 import { readEntryOptions } from './interface/frontEnd/entryOptions';
 import { MenuMusic } from './interface/frontEnd/music/MenuMusic';
 import { StudioSplash } from './interface/frontEnd/StudioSplash';
+import { gameName } from './interface/text/gameName';
 import { Preferences } from './session/preferences';
 
 async function boot(): Promise<void> {
+  // index.html carries the name too, for the moment before this runs; this keeps the tab in step with the one constant.
+  document.title = gameName;
   const entry = readEntryOptions();
   const splash = StudioSplash.fromPage();
   if (entry.opensDevelopmentWorld) {
