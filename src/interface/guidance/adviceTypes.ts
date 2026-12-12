@@ -102,6 +102,7 @@ export type AdviceId =
   | 'waitForConstruction'
   | 'waitForSettlers'
   | 'settlersHeldBack'
+  | 'foodComingByTrain'
   | 'morePeopleThanPosts'
   | 'morePostsThanPeople'
   | 'pantriesRefilling'
@@ -113,6 +114,7 @@ export type AdviceId =
   | 'waitForBranch'
   | 'waitForOre'
   | 'waitForIron'
+  | 'goalStalled'
   | 'allGoalsReached';
 
 export interface Advice {

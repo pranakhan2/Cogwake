@@ -11,6 +11,7 @@ export * from './explanationText';
 export * from './guidanceText';
 export * from './listWords';
 export * from './populationText';
+export * from './stalledGoalText';
 export * from './railwayRefusalText';
 export * from './roadRefusalText';
 export * from './transportToolText';

@@ -90,6 +90,14 @@ export class StrokeTool<Plan> implements TransportToolHandler {
     }
   }
 
+  /** A route handed over ready-drawn (the goal card's suggestion): shown pending, exactly as if just drawn. */
+  showPending(drawnTiles: readonly TileCoordinate[]): void {
+    this.trail = new DragTrail(drawnTiles);
+    this.isDragging = false;
+    this.isPending = true;
+    this.replan();
+  }
+
   confirm(): TransportCommandResult | null {
     if (!this.isPending || this.trail === null || this.plan === null) {
       return null;

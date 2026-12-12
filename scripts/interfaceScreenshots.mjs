@@ -67,6 +67,8 @@ const scenes = [
       dev.inspectBuilding('lumberCamp');
     },
   },
+  // Builds where the card says until it suggests a route, then taps it: the route waits as a plan in its drawing tool.
+  { name: 'goal-card-route-plan', world: 'fresh', drive: (page) => followTheGoalCardToARoute(page) },
   { name: 'overview', world: 'established', act: () => undefined },
   { name: 'inspect-producer', world: 'established', act: (dev) => dev.inspectBuilding('lumberCamp') },
   { name: 'inspect-construction-site', world: 'established', act: (dev) => dev.inspectConstructionSite() },
@@ -258,6 +260,25 @@ async function drawStretch(page, kind) {
   await page.evaluate(() => window.cogwakeDevelopment.useTransportTool('drawTrack'));
   const stretch = await page.evaluate((which) => window.cogwakeDevelopment.stretchToDraw(which), kind);
   await dragAlongTiles(page, stretch);
+}
+
+/** Taps the goal card and builds on its suggested sites until it suggests track or a road, then taps that too. */
+async function followTheGoalCardToARoute(page) {
+  const isRoute = (action) => action === 'layTrack' || action === 'layRoad';
+  for (let look = 0; look < 30; look += 1) {
+    const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
+    if (isRoute(advice.action)) {
+      break;
+    }
+    if (advice.action === 'build') {
+      await page.getByTestId('goal-advice').click();
+      await page.waitForTimeout(200);
+      await page.evaluate(() => window.cogwakeDevelopment.tapSuggestedSite());
+      await page.keyboard.press('Escape');
+    }
+    await page.waitForTimeout(500);
+  }
+  await page.getByTestId('goal-advice').click();
 }
 
 async function openWorld(context, baseUrl, world, failures) {

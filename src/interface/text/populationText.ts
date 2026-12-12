@@ -73,6 +73,8 @@ export const populationText = {
     `Nobody settles where there is nothing to eat: ${cottageName} has no food within a short walk. Knock it down for a full refund and rebuild it nearer the stores.`,
   emptyStoreByTheBeds: (storeName: string) =>
     `Nobody settles where the larder is bare: ${storeName}, by the spare beds, has no food. Build a farm to stock it.`,
+  foodComingByTrain: (cottageName: string) =>
+    `The trains are bringing food to the platform by ${cottageName}. Settlers will move in once the first loaf lands.`,
   noFoodForNewcomers: 'Newcomers wait until there is food within a short walk of a spare bed.',
   emptyPostsCovered: (count: number) => `${count} posts empty, but enough hands are on their way to fill them. Nothing to do.`,
 } as const;

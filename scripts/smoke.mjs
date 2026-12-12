@@ -1,6 +1,8 @@
 // Smoke test: boots the game in a headless browser at landscape phone size
-// and plays it the way a player would. It opens the build menu, draws a
-// stretch of track by dragging a pointer across the map, confirms it and
+// and plays it the way a player would. It follows the goal card until it
+// suggests track, taps it and checks the route waits on the map as a plan,
+// then presses Build it and waits for the crews. It opens the build menu,
+// draws more track by dragging a pointer across the map, confirms it and
 // waits for the crews to build it; draws a stretch through the depot and
 // checks the foreman refuses it; opens the railway panel; builds a cottage
 // by tapping the map and checks its inspector and the demolish dialog's
@@ -53,6 +55,8 @@ async function playTheGame(page, steps) {
   await page.getByRole('button', { name: 'Skip' }).click();
   steps.push('first-run hints skipped');
 
+  await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(3));
+  await followTheGoalCardToItsTrack(page, steps);
   await openTheBuildMenu(page, steps);
   await drawTrackByDragging(page, steps);
   await drawARefusedStretch(page, steps);
@@ -60,6 +64,7 @@ async function playTheGame(page, steps) {
   await page.getByTestId('drawing-bar').waitFor({ state: 'hidden' });
   steps.push('Done puts the track tool away');
   await waitForTheTrackToBeBuilt(page, steps);
+  await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(1));
   await openTheRailwayPanel(page, steps);
   await buildACottageByTapping(page, steps);
   await checkDialogFocus(page);
@@ -69,6 +74,46 @@ async function playTheGame(page, steps) {
   await page.getByTestId('menu-button').click();
   await page.getByRole('button', { name: 'Back to the game' }).click();
   steps.push('game menu opened and closed');
+}
+
+/**
+ * Taps the goal card and builds where it suggests until it suggests track.
+ * That tap must leave the route pending in the track tool, not lay it: the
+ * player presses Build it.
+ */
+async function followTheGoalCardToItsTrack(page, steps) {
+  const followed = [];
+  for (let look = 0; look < 30; look += 1) {
+    const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
+    if (advice.action === 'layTrack') {
+      break;
+    }
+    if (advice.action === 'build') {
+      await page.getByTestId('goal-advice').click();
+      await page.waitForTimeout(200);
+      assert(await page.evaluate(() => window.cogwakeDevelopment.tapSuggestedSite()), `could not build where the card suggested: "${advice.text}"`);
+      followed.push(advice.id);
+      await page.keyboard.press('Escape');
+    }
+    await page.waitForTimeout(500);
+  }
+  const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
+  assert(advice.action === 'layTrack', `the goal card never suggested track (last: "${advice.text}")`);
+  steps.push(`followed the goal card (${followed.join(', ')}); it now says "${advice.text}"`);
+
+  const worksBefore = await page.evaluate(() => window.cogwakeDevelopment.worksCount());
+  await page.getByTestId('goal-advice').click();
+  await page.getByTestId('drawing-bar').waitFor({ state: 'visible' });
+  const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
+  assert(preview?.tool === 'drawTrack' && preview.isPending, 'tapping the track advice did not leave the route pending in the track tool');
+  assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) === worksBefore, 'tapping the track advice laid track without asking');
+  const figures = await page.locator('.drawing-bar__figure').allTextContents();
+  steps.push(`tapped: the route waits on the map as a plan (${figures.map((text) => text.trim()).join(' | ')}), nothing laid yet`);
+  await page.getByTestId('drawing-confirm').click();
+  await page.waitForTimeout(300);
+  assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) > worksBefore, 'Build it did not start the suggested track');
+  await page.getByTestId('drawing-done').click();
+  await waitForTheTrackToBeBuilt(page, steps);
 }
 
 async function openTheBuildMenu(page, steps) {
@@ -122,13 +167,12 @@ async function drawARefusedStretch(page, steps) {
   await page.getByTestId('drawing-cancel').click();
 }
 
+/** Waits until no works are left, at 3× speed: every stretch confirmed so far is built. */
 async function waitForTheTrackToBeBuilt(page, steps) {
-  await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(3));
   const started = Date.now();
-  await page.waitForFunction(() => window.cogwakeDevelopment.homeTrackTileCount() > 0, null, { timeout: secondsAllowedToBuild * 1000 });
+  await page.waitForFunction(() => window.cogwakeDevelopment.worksCount() === 0, null, { timeout: secondsAllowedToBuild * 1000 });
   const tiles = await page.evaluate(() => window.cogwakeDevelopment.homeTrackTileCount());
-  steps.push(`the crews built ${tiles} tiles of track (${Math.round((Date.now() - started) / 1000)} s at 3× speed)`);
-  await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(1));
+  steps.push(`the crews finished: ${tiles} tiles of track down (${Math.round((Date.now() - started) / 1000)} s at 3× speed)`);
 }
 
 async function openTheRailwayPanel(page, steps) {

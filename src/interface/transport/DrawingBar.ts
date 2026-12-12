@@ -11,7 +11,7 @@ import { button, element, replaceChildrenIfChanged, setTextIfChanged, setVisible
 import { glyph, type GlyphName } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
-import { planFiguresOf, type PlanFigures } from '../queries/drawingPlan';
+import { planFiguresOf, type PlanFigures, type TrainRun } from '../queries/drawingPlan';
 import { drawingBarText, transportToolWords } from '../text';
 import { drawingHelpLine, rememberHelpSeen } from './drawingHelp';
 import type { DrawingToolKind, TransportToolController } from './TransportToolController';
@@ -125,6 +125,14 @@ function statusLine(tool: DrawingToolKind, figures: PlanFigures | null): string 
   }
 }
 
+/** "lap 40 s", "end to end 12 s → 18 s". */
+function trainRunWords(run: TrainRun): string {
+  const after = Math.round(run.secondsAfter);
+  const before = run.secondsBefore === null ? null : Math.round(run.secondsBefore);
+  const words = run.kind === 'lap' ? drawingBarText.lap : drawingBarText.endToEnd;
+  return before === null || before === after ? words(after) : drawingBarText.timeChange(words(before), after);
+}
+
 function figureChips(figures: PlanFigures, data: GameData): HTMLElement[] {
   const chip = (text: string) => element('span', 'drawing-bar__figure', text);
   const chips: HTMLElement[] = [];
@@ -146,11 +154,8 @@ function figureChips(figures: PlanFigures, data: GameData): HTMLElement[] {
   if (figures.levelCrossingCount > 0) {
     chips.push(chip(drawingBarText.levelCrossings(figures.levelCrossingCount)));
   }
-  if (figures.lapSecondsAfter !== null) {
-    const after = Math.round(figures.lapSecondsAfter);
-    chips.push(
-      chip(figures.lapSecondsBefore === null ? drawingBarText.lapSeconds(after) : drawingBarText.lapChange(Math.round(figures.lapSecondsBefore), after)),
-    );
+  if (figures.trainRun !== null) {
+    chips.push(chip(trainRunWords(figures.trainRun)));
   }
   if (figures.buildSeconds !== null) {
     chips.push(chip(drawingBarText.buildSeconds(figures.buildSeconds)));

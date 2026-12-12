@@ -13,6 +13,7 @@ export * from './roadRemoval';
 export { roadAlignmentAt, roadAlignmentLookup } from './roadAlignment';
 export { buildTravelGrid, stepSeconds, type TravelGrid, type TravelCell, type TravelGridSources } from './travelGrid';
 export * from './travelSearch';
+export { secondsThroughDoors, withPlaceAt } from './doorReach';
 export * from './timedPath';
 export * from './walking';
 export * from './cartPlaces';

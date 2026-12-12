@@ -5,7 +5,8 @@
 // choosing a building) puts it away like any other mode; the other tools are
 // switched directly, and put away whenever the map enters a mode.
 
-import type { TransportPreview, TransportToolKind, TransportTools } from '../../presentation';
+import type { StrokeToolKind, TransportPreview, TransportToolKind, TransportTools } from '../../presentation';
+import type { TileCoordinate } from '../../simulation';
 import { Signal, type InteractionState } from '../../session';
 
 /** The map tools the interface offers: drawing and removing track and roads, and placing stations. */
@@ -50,6 +51,20 @@ export class TransportToolController {
     }
     this.interaction.returnToBrowsing();
     this.tools.useTool(tool);
+  }
+
+  /**
+   * Takes up the tool with a suggested route already drawn and pending, so
+   * the player sees its ghost and figures and chooses to build it (or draws
+   * their own). False where the map cannot draw.
+   */
+  showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): boolean {
+    if (this.tools === null) {
+      return false;
+    }
+    this.use(tool);
+    this.tools.showPlan(tool, drawnTiles);
+    return true;
   }
 
   /** Builds or removes what is pending; the tool stays in use for the next stretch. */

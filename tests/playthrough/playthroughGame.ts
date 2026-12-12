@@ -7,7 +7,6 @@
 // playthrough can do no more than a human could through the interface.
 
 import type { TravelGrid } from '../../src/simulation/roads/travelGrid';
-import { secondsThroughDoors, withPlaceAt } from './doorReach';
 import { gridWithPlacesAt } from './serviceGuard';
 import { gameData, type BuildingKind, type MilestoneId, type TerrainKind, type TravelPace, type WagonKind } from '../../src/game-data';
 import {
@@ -21,10 +20,12 @@ import {
   islandIdFor,
   loadGameFromJson,
   saveGameToJson,
+  secondsThroughDoors,
   Simulation,
   tileAt,
   type TileCoordinate,
   travelReachFrom,
+  withPlaceAt,
   type TravelReach,
 } from '../../src/simulation';
 

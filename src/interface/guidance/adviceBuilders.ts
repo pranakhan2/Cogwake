@@ -69,18 +69,32 @@ export function payOrSaveUp(state: GameState, data: GameData, advice: Advice, wa
 }
 
 function withASiteThatExists(state: GameState, data: GameData, advice: AdviceWith<BuildAction>): AdviceWith<BuildAction> {
-  const purpose = advice.action.purpose;
-  if (purpose.kind !== 'collectedBy' || suggestedSites(state, data, advice.action).length > 0) {
-    return advice;
+  const purposes = [advice.action.purpose, ...fallbackPurposes(state, advice.action.purpose)];
+  const withPurpose = (purpose: BuildAction['purpose']): AdviceWith<BuildAction> => ({ ...advice, action: { ...advice.action, purpose } });
+  const servable = purposes.find((purpose, index) => index === purposes.length - 1 || suggestedSites(state, data, withPurpose(purpose).action).length > 0);
+  return servable === undefined || servable === advice.action.purpose ? advice : withPurpose(servable);
+}
+
+/**
+ * The next best purposes, in order, for a building that must be collected
+ * by hubs: reaching the main hub alone; beyond it, where a road from it
+ * would bring the building in (the road advice follows once it stands); as
+ * near the hub as can be.
+ */
+function fallbackPurposes(state: GameState, purpose: BuildAction['purpose']): BuildAction['purpose'][] {
+  if (purpose.kind !== 'collectedBy') {
+    return [];
   }
   const [mainHubId, ...otherHubIds] = purpose.hubIds;
   const [mainHubTile] = mainHubId === undefined ? [] : placeTiles(state, [mainHubId]);
   if (mainHubId === undefined || mainHubTile === undefined) {
-    return advice;
+    return [];
   }
-  // Reaching the main hub alone is the next best thing; failing that, as near it as can be.
-  const fallback: BuildAction['purpose'] = otherHubIds.length > 0 ? { kind: 'collectedBy', hubIds: [mainHubId] } : { kind: 'nearTile', tile: mainHubTile };
-  return withASiteThatExists(state, data, { ...advice, action: { ...advice.action, purpose: fallback } });
+  return [
+    ...(otherHubIds.length > 0 ? [{ kind: 'collectedBy', hubIds: [mainHubId] } as const] : []),
+    { kind: 'whereARoadBringsItIn', hubIds: [mainHubId] },
+    { kind: 'nearTile', tile: mainHubTile },
+  ];
 }
 
 function adviceForShortage(state: GameState, data: GameData, wantedName: string, islandId: IslandId, resource: ResourceKind, amount: number): Advice {

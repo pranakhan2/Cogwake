@@ -3,10 +3,11 @@
 // and one per cart with its job, its load, where it goes and what it is
 // doing now.
 
-import type { GameData, ResourceAmounts } from '../../../game-data';
+import type { GameData } from '../../../game-data';
 import type { Cart, CartPlace, GameState, TileCoordinate } from '../../../simulation';
 import { formatAmount } from '../../movements/formatMovement';
 import { cartViewOf, placesServedBy, totalSeconds } from '../../state/simulationQueries';
+import { outputHeldAt } from '../../../interface/queries/transportHitches';
 import { islandNameOf } from '../../state/stateAccess';
 import { cartLabel, cartsOf, placeLabel } from '../../state/transportAccess';
 import { countOf } from '../../state/wording';
@@ -51,17 +52,6 @@ function outputWaitingText(state: GameState, places: readonly CartPlace[]): stri
   return waiting.map((entry) => `${placeLabel(state, entry.place.id)}: ${amountsText(entry.output)}`).join('; ') || '—';
 }
 
-/** The goods a producer offers that it is holding now. */
-export function outputHeldAt(place: CartPlace): ResourceAmounts {
-  const held: ResourceAmounts = {};
-  for (const resource of place.offers) {
-    const amount = place.storage[resource] ?? 0;
-    if (amount > 0) {
-      held[resource] = amount;
-    }
-  }
-  return held;
-}
 
 export interface CartRow {
   readonly cartId: string;

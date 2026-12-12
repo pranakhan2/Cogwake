@@ -15,6 +15,9 @@
 // - Letting go leaves the stretch pending, as a ghost, until confirm or
 //   cancel. A new stroke that starts on the pending stretch's last tile
 //   extends it; anywhere else it starts afresh.
+// - showPlan puts a route the game suggests on the map as if the player had
+//   just drawn it: pending, with its ghost and figures, for them to build,
+//   carry on or replace with their own.
 
 import type { TileCoordinate } from '../../../simulation';
 import type { StationRefusal, TrackPlan, TrackRefusal, TrackRemovalPlan, TrainId } from '../../../simulation/railway';
@@ -23,6 +26,9 @@ import type { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
 
 export type TransportToolKind = 'drawTrack' | 'drawRoad' | 'placeStation' | 'pickTrain' | 'removeTrack' | 'removeRoad';
+
+/** The tools worked by dragging a stroke, which can be handed a ready-drawn one. */
+export type StrokeToolKind = 'drawTrack' | 'drawRoad' | 'removeTrack' | 'removeRoad';
 
 export type TransportPreview =
   | {
@@ -52,6 +58,8 @@ export interface TransportTools {
   /** What the active tool would do now: a plan being drawn or pending, a removal, or a station site. */
   readonly preview: TransportPreview | null;
   readonly previewChanged: Signal<TransportPreview | null>;
+  /** Takes up the stroke tool (if not in use) and leaves these tiles pending, as though just drawn. */
+  showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): void;
   /** Asks the rules to build or remove what is pending. Null when nothing is pending. */
   confirm(): TransportCommandResult | null;
   /** Drops what is pending; the tool stays in use. */

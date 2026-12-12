@@ -2,11 +2,13 @@
 // goal, worked out about once a second (finding the best site for a building
 // looks at the whole island, which is too much to do every refresh), and
 // carrying out the advice when the player taps it: the camera flies to the
-// place, then the build, track, station, road, train, route or question
-// follows. Track and roads are laid along the route the advice names, just
-// as if the player had drawn it, and the works appear on the map.
+// place, then the build, station, train, route or question follows. Track
+// and roads are never laid for the player: the route the advice names is
+// put on the map as a pending plan in the drawing tool, ghost and figures
+// and all, for the player to build with one press or redraw their own.
 
-import type { Building, BuildingId, TileCoordinate } from '../simulation';
+import type { StrokeToolKind } from '../presentation';
+import type { Building, BuildingId, Command, TileCoordinate } from '../simulation';
 import type { GameSession } from '../session';
 import { adviseOnCurrentGoal } from './guidance/goalGuidance';
 import { adviceForProducer } from './guidance/producerAdvice';
@@ -24,6 +26,11 @@ export type CameraFocus = (tile: TileCoordinate) => void;
 /** Floats a marker over each of these buildings (replacing the last set); does nothing where there is no 3D world. */
 export type AttentionMarkers = (buildingIds: readonly BuildingId[]) => void;
 
+/** Puts a suggested route on the map as a pending plan in its drawing tool; false where the map cannot draw. */
+export interface PlanShower {
+  showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): boolean;
+}
+
 export class GoalGuide {
   private remembered: Advice | null = null;
   private rememberedAt = 0;
@@ -37,6 +44,7 @@ export class GoalGuide {
     private readonly modals: ModalLayer,
     private readonly focusCamera: CameraFocus,
     private readonly markForAttention: AttentionMarkers,
+    private readonly plans: PlanShower,
   ) {
     // Anything the player does can change the best next step, so work it out afresh.
     session.commandSucceeded.add(() => this.forget());
@@ -103,20 +111,17 @@ export class GoalGuide {
         return;
       }
       case 'layTrack':
-        this.focusOnFirst(action.drawnTiles);
-        session.submit({ kind: 'layTrack', drawnTiles: action.drawnTiles });
+        this.showPlanOrSubmit('drawTrack', { kind: 'layTrack', drawnTiles: action.drawnTiles });
         return;
       case 'removeTrack':
-        this.focusOnFirst(action.drawnTiles);
-        session.submit({ kind: 'removeTrack', drawnTiles: action.drawnTiles });
+        this.showPlanOrSubmit('removeTrack', { kind: 'removeTrack', drawnTiles: action.drawnTiles });
         return;
       case 'placeStation':
         this.focusCamera(action.tile);
         session.submit({ kind: 'placeStation', tile: action.tile });
         return;
       case 'layRoad':
-        this.focusOnFirst(action.drawnTiles);
-        session.submit({ kind: 'layRoad', drawnTiles: action.drawnTiles });
+        this.showPlanOrSubmit('drawRoad', { kind: 'layRoad', drawnTiles: action.drawnTiles });
         return;
       case 'buyTrain':
         this.focusCamera(action.nearTile);
@@ -152,10 +157,18 @@ export class GoalGuide {
     }
   }
 
-  private focusOnFirst(tiles: readonly TileCoordinate[]): void {
-    const [first] = tiles;
-    if (first !== undefined) {
-      this.focusCamera(first);
+  /**
+   * The route as a pending plan in its drawing tool, the camera over its
+   * middle. Only the stand-in world, which has no map to draw on, has the
+   * command sent straight away.
+   */
+  private showPlanOrSubmit(tool: StrokeToolKind, command: Extract<Command, { readonly drawnTiles: readonly TileCoordinate[] }>): void {
+    const middle = command.drawnTiles[Math.floor(command.drawnTiles.length / 2)];
+    if (middle !== undefined) {
+      this.focusCamera(middle);
+    }
+    if (!this.plans.showPlan(tool, command.drawnTiles)) {
+      this.session.submit(command);
     }
   }
 

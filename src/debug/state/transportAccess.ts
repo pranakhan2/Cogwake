@@ -84,7 +84,5 @@ export function workplaceLabel(state: GameState, workplaceId: string): string {
   return works === undefined ? buildingLabelById(state, workplaceId) : worksLabel(works);
 }
 
-/** A cart is idle when it stands at home with no job; anything else is busy. */
-export function isCartIdle(cart: Cart): boolean {
-  return cart.job === null && cart.leg === null;
-}
+/** Whether a cart is idle is the same question the goal card asks. */
+export { isCartIdle } from '../../interface/queries/transportHitches';

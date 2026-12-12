@@ -3,7 +3,7 @@
 // Each names the building, so a tap brings the camera to it.
 
 import type { GameData } from '../../game-data';
-import { hasFoodInReach, isUnderConstruction, type GameState } from '../../simulation';
+import { hasFoodInReach, isUnderConstruction, type Building, type GameState } from '../../simulation';
 import { foodSourcesWithinWalk, isStorehouseSource } from '../queries/foodSupply';
 import { buildingName } from '../queries/names';
 import { guidanceText, populationText } from '../text';
@@ -14,6 +14,7 @@ import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
 import { buildingsOfKind, homeIslandId, isHungryWithNoFoodInReach, storedOnIsland, storehousesOf, workingProducers } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp } from './storesAdvice';
+import { isLinkedToStoresByTrain } from './trainFreight';
 
 /** A cottage nobody can feed, or an island whose stores have run dry. Null when everyone can eat. */
 export function adviceOnFood(state: GameState, data: GameData, islandId: string): Advice | null {
@@ -96,12 +97,17 @@ function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: s
       return farmFix;
     }
   }
-  // A platform feeds walkers only once trains bring food to it: a cottage with no storehouse in walking range is stranded.
-  const strandedCottage = hungryForSettlers.find(
-    (cottage) => !foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').some((source) => isStorehouseSource(state, source)),
-  );
+  // A platform feeds walkers only once trains bring food to it: a cottage with neither a storehouse nor such a platform in walking range is stranded.
+  const isFedSomehow = (cottage: Building) =>
+    foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').some(
+      (source) => isStorehouseSource(state, source) || isLinkedToStoresByTrain(state, data, source.id),
+    );
+  const strandedCottage = hungryForSettlers.find((cottage) => !isFedSomehow(cottage));
   if (strandedCottage === undefined) {
-    return waiting('settlersHeldBack', populationText.noFoodForNewcomers, null);
+    const byTrain = hungryForSettlers.find((cottage) => !foodSourcesWithinWalk(state, data, cottage).some((source) => isStorehouseSource(state, source)));
+    return byTrain === undefined
+      ? waiting('settlersHeldBack', populationText.noFoodForNewcomers, null)
+      : waiting('foodComingByTrain', populationText.foodComingByTrain(buildingName(state, data, byTrain.id)), byTrain.id);
   }
   return problem(
     'settlersHeldBack',

@@ -58,6 +58,8 @@ export { rideSecondsBetween } from './population/journeyPlanner';
 export { cartPlacesOf, cartServiceOf, placesServedByHub, suggestRoadFor, walkingReachFromTile } from './travel/transportQueries';
 /** The world as carts see it now, stations' wants included; make a new one after anything changes. */
 export { cartViewOf, travelGridOf } from './travel/travelNetwork';
+/** Whether a building on a site would cut a cottage, building or hub off from what it reaches now. */
+export { siteCutOffTest, gridWithPlacesAt, withPlannedTrack } from './travel/siteCutOffs';
 /** Whether a station's carts reach a storehouse, so producers it serves may send goods by train. */
 export { hasStorehouseAccess } from './travel/stationDemand';
 

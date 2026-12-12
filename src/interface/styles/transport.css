@@ -142,27 +142,71 @@
   }
 }
 
-/* A short landscape phone: Cancel and Confirm sit beside the message, keeping the map in view. */
+/* A short landscape phone: a compact strip beside the goal card, two lines
+   at most (figures over the message, the buttons to their right), so the map
+   keeps most of the height. The title goes: the ghost on the map says it. */
 @media (orientation: landscape) and (max-height: 600px) {
   .drawing-bar {
     display: grid;
-    grid-template-columns: 1fr auto;
-    column-gap: 0.5em;
-    row-gap: 0.3em;
-    width: min(32em, 55%);
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'figures actions header'
+      'message actions header'
+      'help help help';
+    column-gap: 0.4em;
+    row-gap: 0.2em;
+    padding: 0.4em 0.5em;
+    width: calc(100% - var(--edge-left) - var(--edge-right) - min(23em, 44vw) - var(--gap));
   }
 
-  .drawing-bar__header,
-  .drawing-bar__figures,
+  .drawing-bar__header {
+    grid-area: header;
+    align-self: center;
+  }
+
+  .drawing-bar__icon,
+  .drawing-bar__title {
+    display: none;
+  }
+
+  .drawing-bar__figures {
+    grid-area: figures;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .drawing-bar__figure {
+    font-size: 0.78em;
+    white-space: nowrap;
+  }
+
+  .drawing-bar__message {
+    grid-area: message;
+    font-size: 0.82em;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .drawing-bar__message.is-refused {
+    padding: 0.15em 0.4em;
+  }
+
   .drawing-bar__help {
-    grid-column: 1 / -1;
+    grid-area: help;
+    font-size: 0.74em;
   }
 
   .drawing-bar__actions {
-    align-self: end;
+    grid-area: actions;
+    align-self: center;
   }
 
-  .drawing-bar__actions .action-button {
-    padding: 0 0.8em;
+  .drawing-bar__actions .action-button,
+  .drawing-bar__done {
+    min-height: var(--touch);
+    padding: 0 0.7em;
   }
 }

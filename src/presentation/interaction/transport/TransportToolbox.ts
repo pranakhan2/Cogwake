@@ -2,6 +2,7 @@
 // interface the game's interface talks to. MapInteraction hands the map's
 // gestures to the active tool instead of the interaction mode.
 
+import type { TileCoordinate } from '../../../simulation';
 import type { TrainId } from '../../../simulation/railway';
 import { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
@@ -12,7 +13,7 @@ import { StrokeTool } from './StrokeTool';
 import { trackDrawingRules } from './trackDrawingRules';
 import { TrainPickTool } from './TrainPickTool';
 import type { TransportToolContext, TransportToolHandler } from './transportToolContext';
-import type { TransportCommandOutcome, TransportPreview, TransportToolKind, TransportTools } from './transportTools';
+import type { StrokeToolKind, TransportCommandOutcome, TransportPreview, TransportToolKind, TransportTools } from './transportTools';
 
 /** Everything a tool context needs except the channels, which the toolbox supplies. */
 export type TransportToolSources = Omit<TransportToolContext, 'announcePreview' | 'announceOutcome' | 'announceTrainPicked'>;
@@ -60,6 +61,11 @@ export class TransportToolbox implements TransportTools {
     this.activeTool = tool;
     this.activeHandler = tool === null ? null : this.createHandler(tool);
     this.toolChanged.emit();
+  }
+
+  showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): void {
+    this.useTool(tool);
+    this.activeHandler?.showPending?.(drawnTiles);
   }
 
   confirm(): TransportCommandResult | null {

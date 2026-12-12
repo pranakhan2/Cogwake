@@ -3,6 +3,7 @@
 // and the channels it reports on (previews, finished commands, picked trains).
 
 import type { Object3D, Vector2 } from 'three';
+import type { TileCoordinate } from '../../../simulation';
 import type { TrainId } from '../../../simulation/railway';
 import type { Selection } from '../../../session/InteractionState';
 import type { MapPicker } from '../../camera/MapPicker';
@@ -30,4 +31,6 @@ export interface TransportToolContext {
 export interface TransportToolHandler extends InteractionModeHandler {
   confirm(): TransportCommandResult | null;
   cancel(): void;
+  /** Stroke tools only: leaves these tiles pending, as though just drawn. */
+  showPending?(drawnTiles: readonly TileCoordinate[]): void;
 }

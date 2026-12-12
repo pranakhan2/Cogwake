@@ -1,11 +1,14 @@
-// How the scripted player judges trips to and from a building that is not
-// built yet: as the travel grid will treat it once it stands. A building is
-// left and entered only across an edge from open ground that is not track,
-// so a site is judged through its doors rather than as open ground.
+// Trips to and from a building that is not built yet, judged as the travel
+// grid will treat it once it stands. A building is left and entered only
+// across an edge from open ground that is not track, so a site is judged
+// through its doors rather than as open ground. The goal card and the
+// scripted test player both choose sites this way.
 
-import type { TravelPace } from '../../src/game-data';
-import { edgeNeighboursOf, secondsTo, stepSeconds, type TileCoordinate, type TileMap, type TravelReach } from '../../src/simulation';
-import type { TravelGrid } from '../../src/simulation/roads/travelGrid';
+import type { TravelPace } from '../../game-data/roads';
+import { edgeNeighboursOf } from '../world/tileMap';
+import type { TileCoordinate, TileMap } from '../world/worldState';
+import { stepSeconds, type TravelGrid } from './travelGrid';
+import { secondsTo, type TravelReach } from './travelSearch';
 
 /** The grid with a building standing on the tile, so a trip from it starts through its doors. */
 export function withPlaceAt(grid: TravelGrid, tile: TileCoordinate): TravelGrid {

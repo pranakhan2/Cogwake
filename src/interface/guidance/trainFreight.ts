@@ -12,7 +12,7 @@ import { guidanceText } from '../text';
 import { buildOrSaveUp, step, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { homeLoopPlanOf } from './homeLoopPlan';
-import { homeIslandId, stationsOn, storehousesOf } from './islandFacts';
+import { homeIslandId, stationsOn, storehousesOf, trainCountOn } from './islandFacts';
 import { suggestedSites } from './siteSuggestions';
 
 /** Home producers collected only by stations whose goods go on by train: nothing else takes their goods away. */
@@ -24,6 +24,15 @@ export function trainOnlyProducers(state: GameState, data: GameData): Building[]
     const hubs = collectingHubs(state, data, producer);
     return hubs.length > 0 && hubs.every((entry) => entry.hub.role === 'station' && sendsGoodsByTrain(state, data, entry.hub.id));
   });
+}
+
+/**
+ * A train runs and another station on the line has storehouse carts, so
+ * goods travel between this station and the island's stores: its goods go
+ * on by train, and food for cottages by its platform comes in by train.
+ */
+export function isLinkedToStoresByTrain(state: GameState, data: GameData, stationId: string): boolean {
+  return trainCountOn(state, homeIslandId) > 0 && sendsGoodsByTrain(state, data, stationId);
 }
 
 /** Another station on the line has storehouse carts, so the trains carry this station's goods there. */

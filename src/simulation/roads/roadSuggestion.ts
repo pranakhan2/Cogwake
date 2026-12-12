@@ -116,7 +116,7 @@ function quickestRoadRoute(
         continue;
       }
       reachOnward(neighbour, roadStepExtra(grid, ground, index, neighbour, hubByIndex.has(neighbour), settings), 1, null);
-      const beyond = levelCrossingBeyond(grid, trackAt, index, neighbour, edge, settings);
+      const beyond = levelCrossingBeyond(grid, ground, trackAt, index, neighbour, edge, settings);
       if (beyond !== null) {
         reachOnward(beyond, roadStepExtra(grid, ground, neighbour, beyond, hubByIndex.has(beyond), settings), 2, neighbour);
       }
@@ -151,11 +151,12 @@ const edges: readonly TileEdge[] = ['north', 'east', 'south', 'west'];
 /**
  * The tile beyond a level crossing: if `trackIndex` is plain straight track
  * running across the step from `from` (no station, bridge or crossing beside
- * it on the same track) and the land climbs gently, the index one further on;
- * otherwise null.
+ * it on the same track), not reserved, and the land climbs gently, the
+ * index one further on; otherwise null.
  */
 function levelCrossingBeyond(
   grid: TravelGrid,
+  ground: RoadGround,
   trackAt: (tile: TileCoordinate) => TrackPiece | null,
   from: number,
   trackIndex: number,
@@ -167,6 +168,10 @@ function levelCrossingBeyond(
   const beyond = indexOfTile(grid, stepFrom(trackTile, edge));
   // A building or station is never entered from track, so a crossing cannot start at its door.
   if (piece === null || beyond === null || grid.cells[from] === 'place' || piece.shape !== 'straight' || piece.stationId !== null || piece.isBridge || piece.connectedEdges.includes(edge)) {
+    return null;
+  }
+  // The road laid over the track is new road, and new road may not go on reserved ground.
+  if (ground.reservedTileKeys?.has(tileKey(trackTile)) === true) {
     return null;
   }
   const besideAnotherCrossing = piece.connectedEdges.some((along) => grid.cells[indexOfTile(grid, stepFrom(trackTile, along)) ?? -1] === 'road');

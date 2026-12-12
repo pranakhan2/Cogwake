@@ -1,5 +1,6 @@
 // What the drawing bar says about the plan the world view is previewing:
-// length, cost or refund, bridges and climbs, lap time, how long the
+// length, cost or refund, bridges and climbs, a train's time round the loop
+// (or from end to end of an open line), how long the
 // builders would take, and the first reason it cannot be done, all read
 // from the rules' own plan. Build time counts the company crew alone, so
 // it is the longest it should take: jobless builders make it quicker.
@@ -14,6 +15,7 @@ import {
   trackBuildSteps,
   type GameState,
   type IslandId,
+  type TrackPlan,
 } from '../../simulation';
 import { refusalWords, roadRefusalWords, trackRefusalWords } from '../feedback/refusalWords';
 import { stationRefusalText, trackRemovalRefusalText } from '../text';
@@ -27,8 +29,12 @@ export interface PlanFigures {
   readonly bridgeCount: number;
   readonly steepestClimbLevels: number | null;
   readonly levelCrossingCount: number;
-  readonly lapSecondsBefore: number | null;
-  readonly lapSecondsAfter: number | null;
+  /**
+   * A train's time with the stretch laid, and before it: round the loop
+   * once the line is a loop, otherwise from one end of the open line to the
+   * other. Null where there is no such run.
+   */
+  readonly trainRun: TrainRun | null;
   readonly buildSeconds: number | null;
   readonly closesLoop: boolean;
   readonly startsBranch: boolean;
@@ -36,6 +42,12 @@ export interface PlanFigures {
   readonly refusal: string | null;
   /** True once the finger has lifted and the plan waits for confirm or cancel. */
   readonly isPending: boolean;
+}
+
+export interface TrainRun {
+  readonly kind: 'lap' | 'endToEnd';
+  readonly secondsBefore: number | null;
+  readonly secondsAfter: number;
 }
 
 const nothing: ResourceAmounts = {};
@@ -48,8 +60,7 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
     bridgeCount: 0,
     steepestClimbLevels: null,
     levelCrossingCount: 0,
-    lapSecondsBefore: null,
-    lapSecondsAfter: null,
+    trainRun: null,
     buildSeconds: null,
     closesLoop: false,
     startsBranch: false,
@@ -64,8 +75,7 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
         cost: plan.cost,
         bridgeCount: plan.bridges.length,
         steepestClimbLevels: plan.steepestClimbLevels,
-        lapSecondsBefore: plan.lapSecondsBefore,
-        lapSecondsAfter: plan.lapSecondsAfter,
+        trainRun: trainRunOf(state, plan),
         buildSeconds: buildSecondsOf(state, data, plan.islandId, steps.map((step) => step.buildSeconds)),
         closesLoop: plan.kind === 'closeLoop' || plan.kind === 'firstLoop',
         startsBranch: plan.kind === 'newBranch',
@@ -110,6 +120,25 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
       };
     }
   }
+}
+
+/**
+ * The rules give a lap, which on an open line is a round trip: half of it
+ * is the run from end to end. A line counts as a loop once the stretch
+ * closes one or the railway already is one.
+ */
+function trainRunOf(state: GameState, plan: TrackPlan): TrainRun | null {
+  if (plan.lapSecondsAfter === null) {
+    return null;
+  }
+  const wasLoop = plan.islandId !== null && state.railways[plan.islandId]?.mainLine.isLoop === true;
+  const isLoop = wasLoop || plan.kind === 'closeLoop' || plan.kind === 'firstLoop';
+  const share = (seconds: number | null, isLoopThen: boolean) => (seconds === null ? null : isLoopThen ? seconds : seconds / 2);
+  return {
+    kind: isLoop ? 'lap' : 'endToEnd',
+    secondsBefore: wasLoop === isLoop ? share(plan.lapSecondsBefore, isLoop) : null,
+    secondsAfter: share(plan.lapSecondsAfter, isLoop) ?? 0,
+  };
 }
 
 function buildSecondsOf(state: GameState, data: GameData, islandId: IslandId | null, stepSeconds: readonly number[]): number | null {

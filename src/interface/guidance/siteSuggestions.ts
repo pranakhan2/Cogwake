@@ -4,8 +4,11 @@
 //
 // Sites are those the simulation would accept (or accept once the island
 // can pay), off the tiles kept clear for track (see keptClear). Reach is
-// judged in real cart and walking seconds (see travelReach). Among the
-// sites that serve the purpose, those with few neighbours come first.
+// judged in real cart and walking seconds (see travelReach), on the land as
+// it is and as it will be once the planned loop is down. Among the
+// sites that serve the purpose, those with few neighbours come first, and
+// the best few that would cut something off are left out (see siteSafety),
+// and so is a home harbour site with no room for a smelter (see harbourRoom).
 
 import type { GameData } from '../../game-data';
 import {
@@ -20,7 +23,9 @@ import {
 import type { GuidanceAction } from './adviceTypes';
 import { acceptableSites, nearestFirst, roomiestFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
 import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
-import { stationsOn, storehousesOf } from './islandFacts';
+import { withRoomForASmelter } from './harbourRoom';
+import { homeIslandId, stationsOn, storehousesOf } from './islandFacts';
+import { withoutSitesThatCutOff } from './siteSafety';
 import { isBeyondCartReach, isInCartReach, shortWalkSeconds } from './travelReach';
 
 type BuildAction = Extract<GuidanceAction, { kind: 'build' }>;
@@ -36,13 +41,30 @@ const oreSearchTiles = 8;
 
 /** Acceptable sites for the suggested building, best first; empty if none serves the purpose. */
 export function suggestedSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
+  return withoutSitesThatCutOff(state, data, sitesServingThePurpose(state, data, action));
+}
+
+/** For a cottage: sites a short walk from every one of the places, with no falling back to the first alone. */
+export function sitesWithinWalkOfAll(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
+  const purpose = action.purpose;
+  return purpose.kind === 'withinWalkOf' ? walkableFrom(state, data, candidateSites(state, data, action), placeTiles(state, purpose.placeIds)) : [];
+}
+
+/** Sites the simulation would accept, off the tiles kept clear for track. */
+function candidateSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
   const keptClear = keptClearTileKeys(state, data);
-  const sites = acceptableSites(state, data, action.buildingKind, action.islandId).filter((site) => !keptClear.has(tileKeyOf(site)));
+  return acceptableSites(state, data, action.buildingKind, action.islandId).filter((site) => !keptClear.has(tileKeyOf(site)));
+}
+
+function sitesServingThePurpose(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
+  const sites = candidateSites(state, data, action);
   const purpose = action.purpose;
   switch (purpose.kind) {
     case 'collectedBy': {
       const hubs = placeTiles(state, purpose.hubIds);
-      return nearestServed(state, sites.filter((site) => hubs.every((hub) => isInCartReach(state, data, hub, site))), hubs[0]);
+      const servedNowAndLater = (hub: TileCoordinate, site: TileCoordinate) => isInCartReach(state, data, hub, site) && isInCartReach(state, data, hub, site, 'asPlanned');
+      const served = nearestServed(state, sites.filter((site) => hubs.every((hub) => servedNowAndLater(hub, site))), hubs[0]);
+      return isHomeHarbour(action) ? withRoomForASmelter(state, data, served, hubs) : served;
     }
     case 'collectedOnlyBy': {
       const [hub] = placeTiles(state, [purpose.hubId]);
@@ -59,6 +81,10 @@ export function suggestedSites(state: GameState, data: GameData, action: BuildAc
     case 'besideOre':
       return harbourSitesBesideOre(state, data, sites);
   }
+}
+
+function isHomeHarbour(action: BuildAction): boolean {
+  return action.buildingKind === 'harbour' && action.islandId === homeIslandId;
 }
 
 /** The tiles of buildings or railway stations, by id; ids that no longer exist are left out. */
@@ -89,7 +115,7 @@ function walkableFrom(state: GameState, data: GameData, sites: readonly TileCoor
     let total = 0;
     for (const place of places) {
       const seconds = shortWalkSeconds(state, data, place, site);
-      if (seconds === null || chebyshevDistanceTiles(place, site) <= 1) {
+      if (seconds === null || shortWalkSeconds(state, data, place, site, 'asPlanned') === null || chebyshevDistanceTiles(place, site) <= 1) {
         return null;
       }
       total += seconds;

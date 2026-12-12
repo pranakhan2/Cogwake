@@ -3,55 +3,35 @@
 // nowhere to go or that calls nowhere, and faults the railway's own
 // integrity check finds (which are bugs, not the player's doing).
 
-import type { GameData, ResourceKind } from '../../../../game-data';
-import type { CartView, GameState, Railway, RailwayProblem, RailwayStation, Train } from '../../../../simulation';
+import type { GameData } from '../../../../game-data';
+import type { CartView, GameState, Railway, RailwayProblem, Train } from '../../../../simulation';
 import { findRailwayProblems } from '../../../../simulation';
-import { hubsInReach, mayUnloadAt, placesServedBy, stationHasTrainService, stationsAhead, trainCallsAt } from '../../../state/simulationQueries';
-import { stationLabel, stationsOf, trainLabel, trainsOf } from '../../../state/transportAccess';
+import { stationHitches } from '../../../../interface/queries/transportHitches';
+import { mayUnloadAt, stationsAhead, trainCallsAt } from '../../../state/simulationQueries';
+import { stationLabel, stationWithId, trainLabel, trainsOf } from '../../../state/transportAccess';
 import type { LogisticsProblem } from './logisticsProblems';
 
 /** Platform stock this close to the capacity counts as full (cargo amounts can be fractional). */
 const fullnessTolerance = 1e-6;
 
+const stationProblemTexts = {
+  stationUnreachable: () => 'nothing reaches it by cart: no producer or storehouse within cart range, so goods neither get onto nor off its platform',
+  stationWithoutTrains: () => 'no train calls here',
+  platformFull: (resources: readonly string[], capacity: number) => `platform full of ${resources.join(', ')} (${capacity} each): trains cannot unload more here`,
+};
+
+/** The station hitches the interface finds (see transportHitches, shared with the goal card), worded for a tester. */
 export function stationProblems(state: GameState, data: GameData, view: CartView): LogisticsProblem[] {
-  return stationsOf(state).flatMap(({ railway, station }) => {
-    const problem = (kind: LogisticsProblem['kind'], text: string): LogisticsProblem => ({
-      kind,
-      islandId: railway.islandId,
-      subject: stationLabel(station.id),
-      problem: text,
-      tile: station.tile,
-    });
-    const problems: LogisticsProblem[] = [];
-    if (!isReachedByCart(view, station)) {
-      problems.push(problem('stationUnreachable', 'nothing reaches it by cart: no producer or storehouse within cart range, so goods neither get onto nor off its platform'));
-    }
-    if (!stationHasTrainService(railway, station.id)) {
-      problems.push(problem('stationWithoutTrains', 'no train calls here'));
-    }
-    const full = fullResources(station, data);
-    if (full.length > 0) {
-      problems.push(problem('platformFull', `platform full of ${full.join(', ')} (${data.railway.stationPlatformCapacityPerResource} each): trains cannot unload more here`));
-    }
-    return problems;
-  });
-}
-
-/** A station is reached when its carts reach a producer or storehouse, or a storehouse's carts reach it. */
-function isReachedByCart(view: CartView, station: RailwayStation): boolean {
-  const place = view.placeById.get(station.id);
-  if (place === undefined) {
-    return false;
-  }
-  const reaches = placesServedBy(view, place).some((entry) => entry.place.role === 'workplace' || entry.place.role === 'storehouse');
-  return reaches || hubsInReach(view, place).some((entry) => entry.hub.role === 'storehouse');
-}
-
-function fullResources(station: RailwayStation, data: GameData): ResourceKind[] {
-  const capacity = data.railway.stationPlatformCapacityPerResource;
-  return (Object.entries(station.storage) as Array<[ResourceKind, number]>)
-    .filter(([, amount]) => amount >= capacity - fullnessTolerance)
-    .map(([resource]) => resource);
+  return stationHitches(state, data, view).map((hitch) => ({
+    kind: hitch.kind,
+    islandId: hitch.islandId,
+    subject: stationLabel(hitch.stationId),
+    problem:
+      hitch.kind === 'platformFull'
+        ? stationProblemTexts.platformFull(hitch.resources, data.railway.stationPlatformCapacityPerResource)
+        : stationProblemTexts[hitch.kind](),
+    tile: stationWithId(state, hitch.stationId)?.station.tile ?? null,
+  }));
 }
 
 export function trainProblems(state: GameState, data: GameData): LogisticsProblem[] {

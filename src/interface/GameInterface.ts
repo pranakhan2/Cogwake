@@ -61,13 +61,14 @@ export class GameInterface {
   ) {
     const modals = new ModalLayer();
     const toasts = new ToastShelf();
+    const transport = new TransportToolController(session.interaction, options.transportTools ?? null);
     const guide = new GoalGuide(
       session,
       modals,
       options.focusCameraOn ?? (() => undefined),
       options.markForAttention ?? (() => undefined),
+      transport,
     );
-    const transport = new TransportToolController(session.interaction, options.transportTools ?? null);
     this.context = { session, modals, toasts, guide, transport };
     this.gameMenu = new GameMenu(this.context, options.startNewGame, options.debugMode);
 

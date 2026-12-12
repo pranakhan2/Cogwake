@@ -65,9 +65,11 @@ export class SlowdownSection {
 
   update(figures: RailwayFigures): void {
     const climb = figures.slowestClimb;
+    const seconds = climb === null ? 0 : Math.round(climb.seconds);
+    // A climb over in under a second holds nobody up: not worth a word.
     setTextIfChanged(
       this.climb,
-      climb === null ? railwayPanelText.noClimbs : railwayPanelText.slowestClimb(climb.climbLevels, climb.lengthTiles, Math.round(climb.seconds)),
+      climb === null || seconds < 1 ? railwayPanelText.noClimbs : railwayPanelText.slowestClimb(climb.climbLevels, climb.lengthTiles, seconds),
     );
     const bridgeCount = figures.summary.bridges.length;
     this.bridges.hidden = bridgeCount === 0;

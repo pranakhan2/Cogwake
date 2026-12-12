@@ -36,8 +36,8 @@ export function roadGroundKeepingClear(state: GameState, data: GameData): Return
 }
 
 /**
- * True when the road keeps off the planned stations and branch (a road may
- * jump existing track, fence or not) and crosses the planned loop only
+ * True when the road keeps off the planned stations and branch (even where
+ * track is down already, as no level crossing may go there) and crosses the planned loop only
  * squarely, one tile at a time, the way a level crossing must: running along
  * it, or across it on a bend, would leave the loop no way through.
  */
@@ -91,7 +91,8 @@ function keptClearFor(state: GameState, data: GameData): KeptClear {
   return fresh;
 }
 
-function plannedLoopTiles(state: GameState, data: GameData): readonly TileCoordinate[] {
+/** The planned loop's tiles while it is not closed; empty once it is, or where no loop was found. */
+export function plannedLoopTiles(state: GameState, data: GameData): readonly TileCoordinate[] {
   const plan = homeLoopPlanOf(state, data);
   return plan === null || railwayOn(state, homeIslandId)?.mainLine.isLoop === true ? [] : plan.tiles;
 }
@@ -114,7 +115,8 @@ function firstStretchEnds(state: GameState, data: GameData): TileCoordinate[] {
   return hasTrack ? [] : ends;
 }
 
-function plannedStationTiles(state: GameState, data: GameData): TileCoordinate[] {
+/** Where the home loop plan means to put its two stations. */
+export function plannedStationTiles(state: GameState, data: GameData): TileCoordinate[] {
   const plan = homeLoopPlanOf(state, data);
   return plan === null ? [] : [plan.depotStationTile, plan.distantStationTile];
 }

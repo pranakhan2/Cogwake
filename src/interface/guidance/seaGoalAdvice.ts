@@ -1,31 +1,23 @@
-// Advice for the three goals that reach across the sea: Set sail (a harbour
-// on the iron island, a route there and supplies on the ship), Foothold (an
-// iron mine and its workers on the iron island) and First pour (ore home,
-// and a smelter by the home harbour). The guidance follows the plainest way to play them;
-// a player who smelts on the iron island instead is told what to wait for.
+// Advice for the first two goals that reach across the sea: Set sail (a
+// harbour on the iron island, a route there and supplies on the ship) and
+// Foothold (an iron mine and its workers on the iron island). The last,
+// First pour, is in firstPourAdvice; the voyage itself in seaVoyage.
 
 import type { GameData, ResourceKind } from '../../game-data';
-import {
-  isUnderConstruction,
-  seaRoutesUsingHarbour,
-  type Building,
-  type GameState,
-  type SeaRoute,
-  type SeaRouteDirection,
-} from '../../simulation';
+import { isUnderConstruction, type Building, type GameState } from '../../simulation';
 import { hubsServing } from '../queries/cartService';
-import { buildingName } from '../queries/names';
 import { populationFiguresOf } from '../queries/population';
-import { guidanceText, resourceListWords } from '../text';
+import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
-import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId, servedStationFor } from './islandFacts';
-import { adviceForProducer, adviceToStaff, roadsThatBringIn } from './producerAdvice';
+import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId } from './islandFacts';
+import { adviceToStaff, roadsThatBringIn } from './producerAdvice';
 import { adviceToLayRoad } from './railwaySteps';
+import { adviceToLoad, voyageToIronIsland } from './seaVoyage';
 import { suggestedSites } from './siteSuggestions';
 
 /** What the iron island needs from home to get started: food for its workers, wood and stone to build. */
@@ -104,56 +96,6 @@ export function adviseOnFoothold(state: GameState, data: GameData, progress: Goa
   );
 }
 
-export function adviseOnFirstPour(state: GameState, data: GameData, progress: GoalProgress): Advice {
-  const voyage = voyageToIronIsland(state);
-  const smelters = Object.values(state.buildings).filter((building) => building.kind === 'smelter');
-  const isSmeltingOverseas = smelters.some((smelter) => smelter.islandId === ironIslandId);
-  if (voyage !== null && !isSmeltingOverseas) {
-    const oreHome = adviceToLoad(data, voyage, voyage.homeward, ['ironOre'], 'loadShipReturn', guidanceText.loadShipReturn);
-    if (oreHome !== null) {
-      return oreHome;
-    }
-    const keepMaterialsHome = adviceToShipOnlyFood(voyage);
-    if (keepMaterialsHome !== null) {
-      return keepMaterialsHome;
-    }
-  }
-  const homeHarbour = voyage === null ? undefined : state.buildings[voyage.homeHarbourId];
-  if (smelters.length === 0 && homeHarbour !== undefined) {
-    // Beside the harbour for the ore, and its station too, so trains bring it wood.
-    const harbourStation = servedStationFor(state, data, homeHarbour);
-    const action: BuildAction = {
-      kind: 'build',
-      buildingKind: 'smelter',
-      islandId: homeIslandId,
-      purpose: { kind: 'collectedBy', hubIds: harbourStation === null ? [homeHarbour.id] : [homeHarbour.id, harbourStation.id] },
-    };
-    return buildOrSaveUp(state, data, step('buildSmelter', guidanceText.buildSmelter, action));
-  }
-  const fix = adviceForIronMaking(state, data, smelters);
-  return (
-    fix ??
-    adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, homeIslandId)) ??
-    waiting('waitForIron', guidanceText.waitForIron(progress.achieved, progress.required))
-  );
-}
-
-/** The mine and the smelter each need hands, and the smelter its ore and wood. */
-function adviceForIronMaking(state: GameState, data: GameData, smelters: readonly Building[]): Advice | null {
-  const mine = buildingsOfKind(state, ironIslandId, 'ironMine')[0];
-  for (const producer of [...(mine === undefined ? [] : [mine]), ...smelters]) {
-    const fix = adviceForProducer(state, data, producer);
-    if (fix !== null) {
-      return fix;
-    }
-  }
-  const starvedSmelter = smelters.find((smelter) => smelter.production?.stall === 'missingInputs');
-  if (starvedSmelter !== undefined && starvedSmelter.production?.completedCycles === 0) {
-    return waiting('smelterWaitingForInputs', guidanceText.smelterWaitingForInputs(buildingName(state, data, starvedSmelter.id)), starvedSmelter.id);
-  }
-  return adviceOnFood(state, data, homeIslandId) ?? adviceOnFood(state, data, ironIslandId);
-}
-
 /** An iron mine inside the iron harbour's reach if the ore allows, otherwise as near the harbour as it can go. */
 function adviceToBuildMine(state: GameState, data: GameData, ironHarbour: Building): Advice {
   const inReach: BuildAction = {
@@ -166,72 +108,3 @@ function adviceToBuildMine(state: GameState, data: GameData, ironHarbour: Buildi
     suggestedSites(state, data, inReach).length > 0 ? inReach : { ...inReach, purpose: { kind: 'nearTile', tile: ironHarbour.tile } };
   return buildOrSaveUp(state, data, step('buildIronMine', guidanceText.buildIronMine, action));
 }
-
-/**
- * Once the mine stands, the iron island needs only food. Trains keep the
- * home harbour stocked with a hold load of everything the ship takes out, so
- * shipping wood and stone too would drain the depot the smelter is paid from.
- */
-function adviceToShipOnlyFood(voyage: Voyage): Advice | null {
-  const outwardLoad = voyage.route.manifests[voyage.outward];
-  if (!outwardLoad.includes('wood') && !outwardLoad.includes('stone')) {
-    return null;
-  }
-  return step('shipOnlyFood', guidanceText.shipOnlyFood, {
-    kind: 'loadShip',
-    seaRouteId: voyage.route.id,
-    direction: voyage.outward,
-    resources: outwardLoad.filter((resource) => resource !== 'wood' && resource !== 'stone'),
-  });
-}
-
-/** The sea route between the islands, and which direction sails each way. */
-interface Voyage {
-  readonly route: SeaRoute;
-  readonly homeHarbourId: string;
-  readonly ironHarbourId: string;
-  readonly outward: SeaRouteDirection;
-  readonly homeward: SeaRouteDirection;
-}
-
-function voyageToIronIsland(state: GameState): Voyage | null {
-  for (const harbour of buildingsOfKind(state, homeIslandId, 'harbour')) {
-    for (const route of seaRoutesUsingHarbour(state, harbour.id)) {
-      const startsAtHome = route.originHarbourId === harbour.id;
-      const otherEndId = startsAtHome ? route.destinationHarbourId : route.originHarbourId;
-      if (state.buildings[otherEndId]?.islandId === ironIslandId) {
-        return {
-          route,
-          homeHarbourId: harbour.id,
-          ironHarbourId: otherEndId,
-          outward: startsAtHome ? 'outbound' : 'return',
-          homeward: startsAtHome ? 'return' : 'outbound',
-        };
-      }
-    }
-  }
-  return null;
-}
-
-/** A tap that adds the missing goods to what the ship loads in that direction; null if it loads them all. */
-function adviceToLoad(
-  data: GameData,
-  voyage: Voyage,
-  direction: SeaRouteDirection,
-  wanted: readonly ResourceKind[],
-  id: 'loadShipOutbound' | 'loadShipReturn',
-  describe: (goods: string) => string,
-): Advice | null {
-  const manifest = voyage.route.manifests[direction];
-  const missing = wanted.filter((resource) => !manifest.includes(resource));
-  if (missing.length === 0) {
-    return null;
-  }
-  return step(id, describe(resourceListWords(data, missing)), {
-    kind: 'loadShip',
-    seaRouteId: voyage.route.id,
-    direction,
-    resources: [...manifest, ...missing],
-  });
-}
-

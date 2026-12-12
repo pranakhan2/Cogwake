@@ -16,9 +16,11 @@ import { buildOrSaveUp, problem, waiting, type BuildAction } from './adviceBuild
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceWhenSettlersCannotEat } from './hungerAdvice';
-import { buildingsOfKind, hasWorkersAssigned, isCollected, servedStationFor, storehousesOf } from './islandFacts';
+import { buildingsOfKind, hasWorkersAssigned, isCollected, stationsOn, storehousesOf } from './islandFacts';
 import { isRoadKeepingClear, roadGroundKeepingClear } from './keptClear';
 import { adviceToLayRoad, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { sitesWithinWalkOfAll } from './siteSuggestions';
+import { isLinkedToStoresByTrain } from './trainFreight';
 import { shortWalkSeconds } from './travelReach';
 
 /**
@@ -90,15 +92,21 @@ export function adviceToStaff(state: GameState, data: GameData, workplace: Build
   return buildOrSaveUp(state, data, problem('nobodyWorksThere', text, cottageToStaff(state, data, workplace), workplace.id));
 }
 
-/** A cottage within a short walk of the workplace, and of food where it can be. */
+/**
+ * A cottage within a short walk of the workplace and of somewhere its
+ * residents can fetch food: a storehouse, or a platform the trains bring
+ * food to. Food places are tried nearest the workplace first; where none
+ * has a site near both, a site near the workplace alone.
+ */
 export function cottageToStaff(state: GameState, data: GameData, workplace: Building): BuildAction {
-  const foodSourceId = nearestFoodSourceId(state, data, workplace);
-  return {
-    kind: 'build',
-    buildingKind: 'cottage',
-    islandId: workplace.islandId,
-    purpose: { kind: 'withinWalkOf', placeIds: foodSourceId === null ? [workplace.id] : [workplace.id, foodSourceId] },
-  };
+  const withFoodFrom = (placeIds: string[]): BuildAction => ({ kind: 'build', buildingKind: 'cottage', islandId: workplace.islandId, purpose: { kind: 'withinWalkOf', placeIds } });
+  for (const foodPlaceId of foodPlaceIdsNearestFirst(state, data, workplace)) {
+    const action = withFoodFrom([workplace.id, foodPlaceId]);
+    if (sitesWithinWalkOfAll(state, data, action).length > 0) {
+      return action;
+    }
+  }
+  return withFoodFrom([workplace.id]);
 }
 
 /**
@@ -158,13 +166,12 @@ export function producedWords(data: GameData, producer: Building): string {
   return resourceWords(data, resource);
 }
 
-/** Where workers would eat: the storehouse, or a station a train calls at, nearest the workplace. */
-function nearestFoodSourceId(state: GameState, data: GameData, workplace: Building): string | null {
+/** Storehouses, and stations the trains bring food to, nearest the workplace first. */
+function foodPlaceIdsNearestFirst(state: GameState, data: GameData, workplace: Building): string[] {
   const distance = (tile: { column: number; row: number }) => Math.hypot(tile.column - workplace.tile.column, tile.row - workplace.tile.row);
-  const station = servedStationFor(state, data, workplace);
-  const sources = [
-    ...storehousesOf(state, data, workplace.islandId).map((storehouse) => ({ id: storehouse.id, tile: storehouse.tile })),
-    ...(station === null ? [] : [{ id: station.id, tile: station.tile }]),
+  const places = [
+    ...storehousesOf(state, data, workplace.islandId),
+    ...stationsOn(state, workplace.islandId).filter((station) => isLinkedToStoresByTrain(state, data, station.id)),
   ];
-  return [...sources].sort((first, second) => distance(first.tile) - distance(second.tile))[0]?.id ?? null;
+  return [...places].sort((first, second) => distance(first.tile) - distance(second.tile)).map((place) => place.id);
 }

@@ -22,8 +22,9 @@ export interface DevelopmentRailwayHandle {
   startARoad(): boolean;
   useTransportTool(tool: DrawingToolKind): void;
   /**
-   * A straight stretch on the home island: 'buildable' follows the start of
-   * the loop the goal card suggests; 'refused' runs through the depot.
+   * A stretch on the home island: 'buildable' follows the loop the goal card
+   * suggests (its start, or on from the end of the track already down);
+   * 'refused' runs through the depot.
    */
   stretchToDraw(kind: 'buildable' | 'refused'): TileCoordinate[];
   /** Glides the camera to centre on the tile, close enough to draw a short stretch. */
@@ -105,8 +106,12 @@ function longestSuggestedRoad(session: GameSession): TileCoordinate[] | null {
   return roads[0]?.routeTiles.slice() ?? null;
 }
 
+/** The start of the suggested loop; once track is down, the next few tiles on from its end. */
 function buildableStretch(session: GameSession): TileCoordinate[] {
-  return homeLoopPlanOf(session.state, session.gameData)?.firstStretch.slice(0, drawnStretchTiles) ?? [];
+  const plan = homeLoopPlanOf(session.state, session.gameData);
+  const hasTrack = (session.state.railways[islandIdFor('home')]?.mainLine.tiles.length ?? 0) > 0;
+  const stretch = hasTrack ? plan?.closingStretch : plan?.firstStretch;
+  return stretch?.slice(0, drawnStretchTiles) ?? [];
 }
 
 function stretchThroughTheDepot(state: GameState): TileCoordinate[] {
