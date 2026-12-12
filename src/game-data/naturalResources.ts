@@ -73,11 +73,14 @@ export interface NaturalResourceSettings {
 }
 
 export const naturalResourceSettings: NaturalResourceSettings = {
+  // Full amounts are set so that one producer, fully staffed, on a decent
+  // patch (about nine forest, six rock, eight soil or five ore tiles in
+  // reach) settles about 65% full: 194 units of forest at 15 wood a minute.
   grounds: [
-    { terrain: 'forest', harvestedBy: 'lumberCamp', good: 'wood', fullAmountPerTile: 27, workingRadiusTiles: 2, ...commonGrowth },
-    { terrain: 'rock', harvestedBy: 'quarry', good: 'stone', fullAmountPerTile: 24, workingRadiusTiles: 2, ...commonGrowth },
-    { terrain: 'fertileSoil', harvestedBy: 'farm', good: 'food', fullAmountPerTile: 50, workingRadiusTiles: 1, ...commonGrowth },
-    { terrain: 'ironOreDeposit', harvestedBy: 'ironMine', good: 'ironOre', fullAmountPerTile: 54, workingRadiusTiles: 1, ...commonGrowth },
+    { terrain: 'forest', harvestedBy: 'lumberCamp', good: 'wood', fullAmountPerTile: 22, workingRadiusTiles: 2, ...commonGrowth },
+    { terrain: 'rock', harvestedBy: 'quarry', good: 'stone', fullAmountPerTile: 22, workingRadiusTiles: 2, ...commonGrowth },
+    { terrain: 'fertileSoil', harvestedBy: 'farm', good: 'food', fullAmountPerTile: 29, workingRadiusTiles: 2, ...commonGrowth },
+    { terrain: 'ironOreDeposit', harvestedBy: 'ironMine', good: 'ironOre', fullAmountPerTile: 39, workingRadiusTiles: 2, ...commonGrowth },
   ],
   stockTrendAveragingSeconds: 90,
 };
