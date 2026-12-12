@@ -1,0 +1,136 @@
+// What the build dock shows for each item on the island in view: whether a
+// goal still locks it, whether it cannot be used here yet (no track to put
+// a station on, no harbour to sail from), what the stores lack to pay for
+// it, and whether it is the goal card's next step. A pure function of the
+// game state, so the grouping and its marks can be tested without a page.
+
+import type { GameData, ResourceAmounts } from '../../game-data';
+import { isUnderConstruction, islandStorageTotals, trainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
+import type { GuidanceAction } from '../guidance/adviceTypes';
+import { amountsAsList, missingForConstruction, type MissingResource } from '../queries/affordability';
+import { hasTrack, railwayOf } from '../queries/railwayFigures';
+import { lockedNoteFor } from '../queries/unlocks';
+import { seaRouteCardWords, toolCardText, type OfferedTransportTool } from '../text';
+import { buildCategories, buildItemKey, itemKeySuggestedBy, type BuildCategoryId, type BuildItem } from './buildCatalogue';
+
+export interface BuildItemState {
+  readonly item: BuildItem;
+  readonly key: string;
+  /** Which goal opens it, in the player's words; null once it is open. */
+  readonly lockedNote: string | null;
+  /** Why it cannot be used on this island yet; null when it can. */
+  readonly unavailableNote: string | null;
+  /** What the island's stores lack to pay for it (track and roads: one tile's worth). */
+  readonly missing: readonly MissingResource[];
+  readonly isNextStep: boolean;
+}
+
+export interface BuildCategoryState {
+  readonly id: BuildCategoryId;
+  readonly items: readonly BuildItemState[];
+  /** One of its items is the goal card's next step: the dock makes its button glint. */
+  readonly holdsNextStep: boolean;
+}
+
+/** Everything the dock needs to know about the moment. */
+export interface BuildSituation {
+  readonly state: GameState;
+  readonly data: GameData;
+  /** The island the camera is over: it pays, and it is where things go. */
+  readonly islandId: IslandId;
+  /** The goal card's suggested action, if it has one. */
+  readonly suggestion: GuidanceAction | null;
+  /** False in the stand-in world without WebGL, where nothing can be drawn on the map. */
+  readonly canDrawOnMap: boolean;
+}
+
+export function describeBuildCategories(situation: BuildSituation): BuildCategoryState[] {
+  const suggestedKey = suggestedKeyFor(situation);
+  return buildCategories(situation.data).map((category) => {
+    const items = category.items.map((item) => describeItem(situation, item, suggestedKey));
+    return { id: category.id, items, holdsNextStep: items.some((item) => item.isNextStep) };
+  });
+}
+
+/** The first finished harbour on the island, where a sea route charted from the dock sets out. */
+export function finishedHarbourOn(state: GameState, islandId: IslandId): Building | null {
+  return finishedHarbours(state).find((harbour) => harbour.islandId === islandId) ?? null;
+}
+
+function describeItem(situation: BuildSituation, item: BuildItem, suggestedKey: string | null): BuildItemState {
+  const key = buildItemKey(item);
+  const lockedNote = lockedNoteOf(situation, item);
+  const unavailableNote = lockedNote === null ? unavailableNoteOf(situation, item) : null;
+  const missing = lockedNote === null && unavailableNote === null ? missingFor(situation, item) : [];
+  return { item, key, lockedNote, unavailableNote, missing, isNextStep: key === suggestedKey && lockedNote === null };
+}
+
+/** The suggestion's item, unless it is a building meant for another island than the one in view. */
+function suggestedKeyFor({ suggestion, islandId }: BuildSituation): string | null {
+  if (suggestion?.kind === 'build' && suggestion.islandId !== islandId) {
+    return null;
+  }
+  return itemKeySuggestedBy(suggestion);
+}
+
+function lockedNoteOf({ state, data }: BuildSituation, item: BuildItem): string | null {
+  const lockingBuilding = item.kind === 'building' ? item.buildingKind : item.kind === 'seaRoute' ? 'harbour' : null;
+  if (lockingBuilding === null || unlockedBuildingKinds(state, data).includes(lockingBuilding)) {
+    return null;
+  }
+  return lockedNoteFor(data, lockingBuilding);
+}
+
+function unavailableNoteOf({ state, islandId, canDrawOnMap }: BuildSituation, item: BuildItem): string | null {
+  if (item.kind === 'seaRoute') {
+    if (finishedHarbourOn(state, islandId) === null) {
+      return seaRouteCardWords.needsHarbourHere;
+    }
+    const harbourElsewhere = finishedHarbours(state).some((harbour) => harbour.islandId !== islandId);
+    return harbourElsewhere ? null : seaRouteCardWords.needsHarbourElsewhere;
+  }
+  if (item.kind !== 'transportTool') {
+    return null;
+  }
+  if (!canDrawOnMap) {
+    return toolCardText.needsWorldView;
+  }
+  return toolNeedsTrack(item.tool) && !hasTrack(railwayOf(state, islandId)) ? toolCardText.needsTrack : null;
+}
+
+function toolNeedsTrack(tool: OfferedTransportTool): boolean {
+  return tool === 'placeStation' || tool === 'buyTrain' || tool === 'removeTrack';
+}
+
+function missingFor({ state, data, islandId }: BuildSituation, item: BuildItem): readonly MissingResource[] {
+  if (item.kind === 'building') {
+    return missingForConstruction(state, data, item.buildingKind, islandId);
+  }
+  const cost = item.kind === 'transportTool' ? toolCost(item.tool, data) : {};
+  const stored = islandStorageTotals(state, data, islandId);
+  const shortfall = Object.fromEntries(
+    data.resourceKinds.map((resource) => [resource, Math.max(0, (cost[resource] ?? 0) - (stored[resource] ?? 0))]),
+  );
+  return amountsAsList(shortfall, data);
+}
+
+/** What a tool costs to use once: one tile of track or road, a station, the cheapest train; taking up is free. */
+export function toolCost(tool: OfferedTransportTool, data: GameData): ResourceAmounts {
+  switch (tool) {
+    case 'drawTrack':
+      return data.railway.trackCostPerTile;
+    case 'placeStation':
+      return data.railway.stationCost;
+    case 'buyTrain':
+      return trainCost(['goodsWagon'], data.railway);
+    case 'drawRoad':
+      return data.roads.roadCostPerTile;
+    case 'removeTrack':
+    case 'removeRoad':
+      return {};
+  }
+}
+
+function finishedHarbours(state: GameState): Building[] {
+  return Object.values(state.buildings).filter((building) => building.kind === 'harbour' && !isUnderConstruction(building));
+}

@@ -47,7 +47,7 @@ describe('lap time: one lap of the loop, or one round trip of an open line, for 
     stationAt(railway, 7, 2, issueId);
     const timing = referenceTrainForTiming(settings);
     expect(lapSeconds(railway, timing, settings, false)).toBeCloseTo(36 / settings.trains.flatSpeedTilesPerSecond);
-    expect(lapSeconds(railway, timing, settings)).toBeCloseTo(36 / 4 + settings.trains.stationDwellSeconds);
+    expect(lapSeconds(railway, timing, settings)).toBeCloseTo(36 / settings.trains.flatSpeedTilesPerSecond + settings.trains.stationDwellSeconds);
   });
 
   it('matches the lap a real train takes on a hilly loop', () => {
@@ -108,8 +108,8 @@ describe('sections, stations ahead and travel time between stations', () => {
     expect(calls).toHaveLength(2);
     const [nearest, next] = calls;
     expect(nearest?.distanceTiles ?? 0).toBeLessThan(next?.distanceTiles ?? 0);
-    expect(nearest?.secondsUntilArrival).toBeCloseTo((nearest?.distanceTiles ?? 0) / 4);
-    expect((next?.secondsUntilArrival ?? 0) - (nearest?.secondsUntilArrival ?? 0)).toBeCloseTo(((next?.distanceTiles ?? 0) - (nearest?.distanceTiles ?? 0)) / 4 + settings.trains.stationDwellSeconds);
+    expect(nearest?.secondsUntilArrival).toBeCloseTo((nearest?.distanceTiles ?? 0) / settings.trains.flatSpeedTilesPerSecond);
+    expect((next?.secondsUntilArrival ?? 0) - (nearest?.secondsUntilArrival ?? 0)).toBeCloseTo(((next?.distanceTiles ?? 0) - (nearest?.distanceTiles ?? 0)) / settings.trains.flatSpeedTilesPerSecond + settings.trains.stationDwellSeconds);
   });
 
   it('times a journey between stations the way trains run round a loop', () => {
@@ -118,7 +118,7 @@ describe('sections, stations ahead and travel time between stations', () => {
     const there = travelBetweenStations(railway, first, second, timing, settings);
     const back = travelBetweenStations(railway, second, first, timing, settings);
     expect((there?.distanceTiles ?? 0) + (back?.distanceTiles ?? 0)).toBe(36);
-    expect((there?.seconds ?? 0) + (back?.seconds ?? 0)).toBeCloseTo(9);
+    expect((there?.seconds ?? 0) + (back?.seconds ?? 0)).toBeCloseTo(36 / settings.trains.flatSpeedTilesPerSecond);
   });
 
   it('takes the direct way along an open line in either direction, counting stops between', () => {
@@ -128,7 +128,7 @@ describe('sections, stations ahead and travel time between stations', () => {
     stationAt(railway, 8, 1, issueId);
     const east = stationAt(railway, 12, 1, issueId);
     const timing = referenceTrainForTiming(settings);
-    const journey = { seconds: 8 / 4 + settings.trains.stationDwellSeconds, distanceTiles: 8, stopsBetween: 1 };
+    const journey = { seconds: 8 / settings.trains.flatSpeedTilesPerSecond + settings.trains.stationDwellSeconds, distanceTiles: 8, stopsBetween: 1 };
     expect(travelBetweenStations(railway, west, east, timing, settings)).toEqual(journey);
     expect(travelBetweenStations(railway, east, west, timing, settings)).toEqual(journey);
   });
@@ -187,7 +187,7 @@ describe('railway panel figures', () => {
     const climb = slowestClimb(railway, timing, settings);
     expect(climb).toMatchObject({ climbLevels: 4, lengthTiles: 4 });
     expect(climb?.toTile.column).toBe(5);
-    expect(climb?.seconds).toBeCloseTo(4 / (4 * 0.75));
+    expect(climb?.seconds).toBeCloseTo(4 / (settings.trains.flatSpeedTilesPerSecond * settings.trains.uphillSpeedCeilingFraction));
     expect(slowestClimb(lay(flatGround(16, 8), {}, rectangleLoop(1, 1, 14, 6)), timing, settings)).toBeNull();
   });
 

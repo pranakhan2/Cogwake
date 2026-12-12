@@ -2,10 +2,12 @@
 
 @import './tokens.css';
 @import './base.css';
+@import './flair.css';
 @import './layout.css';
 @import './topBar.css';
 @import './milestone.css';
-@import './buildMenu.css';
+@import './buildDock.css';
+@import './buildDockLayout.css';
 @import './inspection.css';
 @import './inspectorParts.css';
 @import './landStock.css';

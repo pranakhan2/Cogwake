@@ -1,0 +1,131 @@
+/* Where the build dock sits on each screen. Tablet landscape and desktop:
+   along the bottom, centred in the open map right of the goal card (with
+   room for the guide leaning over its edge), the tray rising above it.
+   Portrait: along the bottom, full width, the tray above. Landscape phone:
+   a slim column on the right edge below the time controls, the tray sliding
+   out to its left, clear of the goal card. While a drawing tool is in use
+   its chip sits just above the drawing bar. Hidden while inspecting, where
+   the inspection panel takes that side of the screen. */
+
+.game-interface {
+  --dock-button: max(var(--touch), 3.3em);
+  --card-width: 14.5em;
+  /* Room right of the goal card for the guide's bust, which leans over its border. */
+  --goal-card-room: 6em;
+}
+
+.build-dock-area {
+  position: absolute;
+  z-index: 16;
+  left: calc(var(--edge-left) + var(--goal-card-width, 0px) + var(--goal-card-room));
+  right: var(--edge-right);
+  bottom: var(--edge-bottom);
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: var(--gap);
+}
+
+.game-interface.is-inspecting .build-dock-area {
+  display: none;
+}
+
+.game-interface.is-drawing .build-dock-area {
+  bottom: calc(var(--edge-bottom) + var(--drawing-bar-height, 0px) + var(--gap));
+  align-items: flex-end;
+}
+
+@media (orientation: portrait) {
+  .build-dock-area {
+    left: var(--edge-left);
+  }
+}
+
+/* A phone held upright: two narrower cards a row. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .build-dock {
+    gap: 0.25em;
+    padding-inline: 0.8em;
+  }
+
+  .build-tray,
+  .build-tray__note {
+    width: 100%;
+    max-width: none;
+  }
+
+  .build-tray__cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* A landscape phone: a slim column on the right edge; labels give way to the buttons' spoken names. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .build-dock-area,
+  .game-interface.is-drawing .build-dock-area {
+    left: auto;
+    top: calc(var(--edge-top) + var(--top-row-height) + var(--gap));
+    bottom: auto;
+    flex-direction: row-reverse;
+    align-items: flex-start;
+  }
+
+  .build-dock {
+    flex-direction: column;
+    gap: 0.3em;
+    padding: 0.75em 0.45em;
+  }
+
+  .build-dock__category {
+    min-width: 0;
+  }
+
+  .build-dock__label {
+    display: none;
+  }
+
+  .build-tray {
+    max-height: calc(100dvh - var(--edge-top) - var(--top-row-height) - var(--gap) - var(--edge-bottom));
+    overflow-y: auto;
+    padding: 0.45em 0.7em 0.7em;
+    gap: 0.35em;
+  }
+
+  .build-tray__header {
+    min-height: 1.9em;
+  }
+
+  .build-tray__heading {
+    font-size: 0.72em;
+  }
+
+  /* Tapping the category again, the map or Escape closes the tray; the close button's room goes to the cards. */
+  .build-tray__close {
+    display: none;
+  }
+
+  .build-tray__cards {
+    grid-template-columns: repeat(2, minmax(0, var(--card-width)));
+    gap: 0.4em;
+  }
+
+  .build-card {
+    min-height: 0;
+    padding: 0.5em 0.55em 0.45em 0.5em;
+    gap: 0.45em;
+  }
+
+  .build-card__emblem {
+    width: 2.5em;
+    height: 2.5em;
+  }
+
+  .build-card__line {
+    -webkit-line-clamp: 1;
+  }
+
+  /* A building's key figure says more at this size than its line, which the placing hint repeats. */
+  .build-card.has-figure .build-card__line {
+    display: none;
+  }
+}

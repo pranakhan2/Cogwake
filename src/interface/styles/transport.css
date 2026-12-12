@@ -1,41 +1,8 @@
-/* The build menu's railway and road cards; the slim drawing bar shown while
-   a track, road or station tool is in use, with the tag beside the finger,
-   the labels beside snap rings and the Undo chip. The bar takes the build
-   button's corner (bottom right), so the goal card stays in view beside it
-   in landscape; in portrait, where the goal card sits at the top, it runs
-   the full width. */
-
-.build-tray__cards--transport {
-  padding-right: 0.5em;
-  margin-right: 0.2em;
-  border-right: 1.5px dashed rgba(143, 109, 42, 0.45);
-}
-
-.build-card__glyph {
-  display: grid;
-  place-items: center;
-  width: 2.7em;
-  height: 2.7em;
-  flex: none;
-  border-radius: 0.7em;
-  background: var(--iron);
-  color: var(--brass-light);
-}
-
-.build-card__glyph .glyph {
-  width: 1.6em;
-  height: 1.6em;
-}
-
-.build-card.is-unaffordable .build-card__glyph {
-  opacity: 0.55;
-  filter: grayscale(0.6);
-}
-
-/* While drawing, the build button would sit under the bar: tuck it away. */
-.game-interface.is-drawing .build-menu {
-  display: none;
-}
+/* The slim drawing bar shown while a track, road or station tool is in use,
+   with the tag beside the finger, the labels beside snap rings and the Undo
+   chip. The bar sits bottom right, so the goal card stays in view beside it
+   in landscape (the build dock folds to a chip above it); in portrait, where
+   the goal card sits at the top, it runs the full width. */
 
 .drawing-bar {
   position: absolute;
@@ -148,6 +115,7 @@
       .milestone-banner__heading,
       .milestone-banner__description,
       .milestone-banner__bar,
+      .milestone-banner__advice-row,
       .goal-advice,
       .milestone-banner__unlocks
     ) {

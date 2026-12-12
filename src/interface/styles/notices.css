@@ -180,14 +180,41 @@
 }
 
 .first-run-hint--buildButton {
+  left: calc(var(--edge-left) + var(--goal-card-width, 0px) + var(--goal-card-room));
   right: var(--edge-right);
-  bottom: calc(var(--edge-bottom) + var(--touch) + 1.3em);
+  margin-inline: auto;
+  bottom: calc(var(--edge-bottom) + var(--dock-button) + 2.8em);
 }
 
+/* The script sets --arrow-left to the build dock's middle. */
 .first-run-hint--buildButton::after {
-  right: 2.4em;
+  left: clamp(1em, calc(var(--arrow-left, 50%) - 0.45em), calc(100% - 2em));
   bottom: -0.5em;
   background: var(--cream);
+}
+
+@media (orientation: portrait) {
+  .first-run-hint--buildButton {
+    left: var(--edge-left);
+  }
+}
+
+/* On a landscape phone the dock is a column on the right edge: the hint sits beside it and points right. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .first-run-hint--buildButton {
+    left: auto;
+    right: calc(var(--edge-right) + var(--dock-button) + 1.8em);
+    top: calc(var(--edge-top) + var(--top-row-height) + var(--gap));
+    bottom: auto;
+  }
+
+  .first-run-hint--buildButton::after {
+    left: auto;
+    right: -0.5em;
+    top: 1.6em;
+    bottom: auto;
+    transform: rotate(-45deg);
+  }
 }
 
 .first-run-hint__title {

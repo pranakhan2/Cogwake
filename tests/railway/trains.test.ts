@@ -104,7 +104,8 @@ describe('stations: a train stops at every station it passes unless told to skip
     const railway = lay(flatGround(30, 4), {}, path([1, 1], [28, 1]));
     const placed = placeStation(railway, at(12, 1), settings, idIssuer());
     const train = boughtTrain(railway, [], idIssuer(), at(4, 1));
-    const events = runRailway(railway, 2.1);
+    // Eight tiles to the platform, and a tick to spare.
+    const events = runRailway(railway, 8 / settings.trains.flatSpeedTilesPerSecond + 0.1);
     expect(events).toEqual([{ kind: 'trainArrived', trainId: train.id, stationId: placed.placed ? placed.station.id : '' }]);
     expect(train.activity).toMatchObject({ kind: 'atStation' });
     expect(train.trail.tiles[0]).toEqual(at(12, 1));

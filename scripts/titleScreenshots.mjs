@@ -12,33 +12,39 @@ const menuSettledMilliseconds = 3500;
 
 export async function takeTitleScreenshots(browser, serverUrl, viewport, outputFolder) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: viewport.deviceScaleFactor, hasTouch: viewport.hasTouch, isMobile: viewport.isMobile });
-  const page = await context.newPage();
-  const errors = collectPageErrors(page);
-  const save = async (name) => {
-    await page.screenshot({ path: new URL(`${viewport.name}-${name}.png`, outputFolder).pathname });
+  const save = async (shownPage, name) => {
+    await shownPage.screenshot({ path: new URL(`${viewport.name}-${name}.png`, outputFolder).pathname });
     console.log(`saved ${viewport.name}-${name}.png`);
   };
+  const page = await context.newPage();
+  const errors = collectPageErrors(page);
   try {
-    await page.goto(serverUrl, { waitUntil: 'commit' });
-    await page.getByTestId('studio-splash').waitFor({ state: 'visible' });
-    await page.waitForTimeout(splashSettledMilliseconds);
-    await save('title-splash');
+    // The splash alone, on its own page: the game's scripts are held back so
+    // that loading the menu's 3D backdrop (slow in a software renderer)
+    // cannot stall the page past the splash before the picture is taken.
+    const splashPage = await context.newPage();
+    await splashPage.route(/\.(ts|js|mjs)(\?.*)?$/, (route) => route.abort());
+    await splashPage.goto(serverUrl, { waitUntil: 'commit' });
+    await splashPage.getByTestId('studio-splash').waitFor({ state: 'visible' });
+    await splashPage.waitForTimeout(splashSettledMilliseconds);
+    await save(splashPage, 'title-splash');
+    await splashPage.close();
 
     await page.goto(`${serverUrl}?skipSplash=1`);
     await page.getByTestId('menu-new-game').waitFor({ state: 'visible', timeout: 120000 });
     await page.waitForTimeout(menuSettledMilliseconds);
-    await save('title-main-menu');
+    await save(page, 'title-main-menu');
 
     await page.getByTestId('menu-new-game').click();
     await page.locator('.complexity-card').first().waitFor({ state: 'visible' });
     await page.waitForTimeout(1200);
-    await save('title-complexity');
+    await save(page, 'title-complexity');
 
     await page.getByTestId('new-game-back').click();
     await page.getByTestId('menu-settings').click();
     await page.getByTestId('settings-panel').waitFor({ state: 'visible' });
     await page.waitForTimeout(600);
-    await save('title-settings');
+    await save(page, 'title-settings');
 
     await page.keyboard.press('Escape');
     await page.getByTestId('menu-new-game').click();
@@ -49,7 +55,7 @@ export async function takeTitleScreenshots(browser, serverUrl, viewport, outputF
     await page.goto(`${serverUrl}?skipSplash=1`);
     await page.getByTestId('menu-continue').waitFor({ state: 'visible', timeout: 120000 });
     await page.waitForTimeout(menuSettledMilliseconds);
-    await save('title-main-menu-continue');
+    await save(page, 'title-main-menu-continue');
   } finally {
     await context.close();
   }

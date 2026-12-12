@@ -3,6 +3,7 @@
 // is written here so it can be read, reviewed and later translated in one place.
 
 export * from './buildingText';
+export * from './buildDockText';
 export * from './generalText';
 export * from './goalText';
 export * from './inspectionText';

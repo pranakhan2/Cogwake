@@ -2,10 +2,11 @@
    (right). In landscape the goal card sits bottom left and the inspection
    panel runs down the right below the top row; in portrait the goal card
    sits under the top row and the inspection panel is a sheet along the
-   bottom. The build button is bottom right. Notices and the mode hint appear
-   top centre, clear of the goal card and the inspection panel.
-   --goal-card-height and --build-tray-height are kept up to date from
-   GameInterface, so parts can sit clear of the goal card and the tray. */
+   bottom. The build dock has its own placement (buildDockLayout.css).
+   Notices and the mode hint appear top centre, clear of the goal card and
+   the inspection panel. --goal-card-height, --goal-card-width and
+   --drawing-bar-height are kept up to date from GameInterface, so parts can
+   sit clear of the goal card and the drawing bar. */
 
 .corner {
   position: absolute;
@@ -73,24 +74,6 @@
   }
 }
 
-/* While inspecting, the build button would sit under the panel: tuck it away. */
-.game-interface.is-inspecting .build-button {
-  display: none;
-}
-
-/* With the build tray open, the goal card rises above it where there is room... */
-.game-interface.is-building .bottom-left {
-  bottom: calc(var(--edge-bottom) + var(--build-tray-height, 0px) + var(--gap));
-}
-
-/* ...and on a short landscape phone gives way: the tray marks the next step itself. */
-@media (orientation: landscape) and (max-height: 600px) {
-  .game-interface.is-building .bottom-left {
-    bottom: var(--edge-bottom);
-    visibility: hidden;
-  }
-}
-
 /* Portrait: the goal card goes under the top row, the inspection panel becomes a bottom sheet. */
 @media (orientation: portrait) {
   .game-interface {
@@ -101,10 +84,6 @@
     top: calc(var(--edge-top) + var(--top-row-height) + var(--gap));
     bottom: auto;
     right: var(--edge-right);
-  }
-
-  .game-interface.is-building .bottom-left {
-    bottom: auto;
   }
 
   .bottom-left .milestone-banner {

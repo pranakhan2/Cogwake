@@ -1,13 +1,13 @@
-// Words for the transport tools: their cards in the build menu, and the
+// Words for the transport tools: their cards in the build dock, and the
 // slim drawing bar shown while the player draws track or a road, places a
 // station or takes up track or road.
 
-/** The transport cards the build menu offers: the map's drawing tools, and buying a train. */
+/** The transport cards the build dock offers: the map's drawing tools, and buying a train. */
 export type OfferedTransportTool = 'drawTrack' | 'placeStation' | 'drawRoad' | 'buyTrain' | 'removeTrack' | 'removeRoad';
 
 export interface TransportToolWords {
   readonly name: string;
-  /** One line on the build card. */
+  /** One short line on the build dock's card. */
   readonly purpose: string;
   /** What the drawing bar is titled while the tool is in use. */
   readonly inUse: string;
@@ -18,37 +18,37 @@ export interface TransportToolWords {
 export const transportToolWords: Readonly<Record<OfferedTransportTool, TransportToolWords>> = {
   drawTrack: {
     name: 'Track',
-    purpose: 'Drag where the line should go; it finds its way round. Hills slow trains.',
+    purpose: 'Drag to lay rails; hills slow trains.',
     inUse: 'Drawing track',
     howTo: 'Drag from a ringed end of the line, or from the line itself to branch.',
   },
   placeStation: {
     name: 'Station',
-    purpose: 'A platform on straight track. Its carts serve what they reach.',
+    purpose: 'A platform on straight track; its carts serve nearby.',
     inUse: 'Placing a station',
     howTo: 'Tap glowing track, or drag along it.',
   },
   drawRoad: {
     name: 'Road',
-    purpose: 'Carts and walkers go much faster on roads.',
+    purpose: 'Carts and walkers go much faster.',
     inUse: 'Drawing a road',
     howTo: 'Drag from where the road should start to where it should go.',
   },
   buyTrain: {
     name: 'Train',
-    purpose: 'Choose its wagons and it runs the railway by itself.',
+    purpose: 'Choose its wagons; it runs by itself.',
     inUse: 'Buying a train',
     howTo: '',
   },
   removeTrack: {
     name: 'Take up track',
-    purpose: 'Drag along track to remove it. Most of its cost comes back.',
+    purpose: 'Drag along track to take it up.',
     inUse: 'Taking up track',
     howTo: 'Drag along the track to take up.',
   },
   removeRoad: {
     name: 'Take up road',
-    purpose: 'Drag along a road to remove it. Most of its stone comes back.',
+    purpose: 'Drag along a road to take it up.',
     inUse: 'Taking up road',
     howTo: 'Drag along the road to take up.',
   },

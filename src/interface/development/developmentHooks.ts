@@ -8,6 +8,7 @@ import type { CartAnimationReadout, WorldView } from '../../presentation';
 import { findPlacementRefusal, islandIdFor, isUnderConstruction, type Refusal, type TileCoordinate } from '../../simulation';
 import type { GameSession, Selection } from '../../session';
 import { refusalMessage } from '../commandFeedback';
+import type { BuildCategoryId } from '../build/buildCatalogue';
 import type { GameInterface } from '../GameInterface';
 import { suggestedSites } from '../guidance/siteSuggestions';
 import { railwayHooks, type DevelopmentRailwayHandle } from './developmentRailwayHooks';
@@ -21,7 +22,8 @@ export interface DevelopmentHandle extends DevelopmentRailwayHandle {
   inspectBuilding(buildingKind: BuildingKind, islandRole?: 'home' | 'iron', which?: 'oldest' | 'newest'): boolean;
   /** Inspects the first building still under construction. */
   inspectConstructionSite(): boolean;
-  openBuildMenu(): void;
+  /** Opens the build dock's tray: the category asked for, else the one holding the next step. */
+  openBuildMenu(category?: BuildCategoryId): void;
   openGameMenu(): void;
   openPopulationOverview(): void;
   askNewGame(): void;
@@ -84,7 +86,7 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
       interaction.select(site === undefined ? null : { kind: 'building', buildingId: site.id });
       return site !== undefined;
     },
-    openBuildMenu: () => gameInterface.buildMenu.open(),
+    openBuildMenu: (category) => gameInterface.buildDock.open(category),
     openGameMenu: () => gameInterface.gameMenu.open(),
     openPopulationOverview: () => gameInterface.populationOverview.open(),
     askNewGame: () => document.querySelector<HTMLButtonElement>('.game-menu .menu-actions button:nth-child(2)')?.click(),
@@ -139,7 +141,7 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
       gameInterface.context.modals.close();
       gameInterface.context.toasts.clear();
       gameInterface.celebration.dismissCard();
-      gameInterface.buildMenu.close();
+      gameInterface.buildDock.close();
       gameInterface.firstRunHints.finish();
       gameInterface.context.transport.putAway();
       interaction.returnToBrowsing();

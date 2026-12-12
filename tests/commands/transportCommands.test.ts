@@ -82,7 +82,10 @@ describe('laying and removing track', () => {
     build(state, 'cottage', 6, 6);
     submit(state, { kind: 'layTrack', drawnTiles: lineTiles });
     const simulation = new Simulation(state);
-    simulation.advance(gameData.railway.buildSecondsPerTile * 6);
+    // One second at a time: a single advance runs at most maximumTicksPerAdvance ticks.
+    for (let second = 0; second < gameData.railway.buildSecondsPerTile * 6; second += 1) {
+      simulation.advance(1);
+    }
     const built = state.railways[homeIslandId]?.mainLine.tiles.length ?? 0;
     expect(built).toBeGreaterThan(0);
     expect(built).toBeLessThan(lineTiles.length);

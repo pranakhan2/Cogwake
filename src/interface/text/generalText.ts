@@ -18,7 +18,6 @@ export const menuText = {
   title: gameName,
   resume: 'Back to the game',
   newGame: 'New game',
-  quality: 'Graphics',
   about: 'About',
   newGameTitle: 'Start a new game?',
   newGameBody: 'Your islands and everything on them will be left behind. A fresh world is drawn up from a new seed.',
@@ -41,7 +40,6 @@ export const qualityNames: Readonly<Record<QualityPreference, string>> = {
 };
 
 export const buildMenuText = {
-  open: 'Build',
   title: 'Build',
   close: 'Close',
   free: 'Free',

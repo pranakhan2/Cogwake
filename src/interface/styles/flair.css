@@ -1,0 +1,186 @@
+/* Steampunk meets art deco: the shared pieces any part of the interface can
+   wear. Brass buttons rimmed with a cog, brass roundels for pictures,
+   enamel label plates with a double brass keyline, stepped deco frames
+   (cream paper, or dark riveted leather), resource tokens and a brass pill
+   button. Everything is drawn in CSS and inline SVG, so it is crisp at 2x
+   and costs no downloads; no backdrop filters or heavy shadows, so it is
+   cheap to draw over the map. The build dock wears it first (buildDock.css),
+   the top bar lightly (topBar.css). */
+
+.game-interface {
+  /* From the guide's character sheet (docs/ART_GUIDE.md): dark brown, mid brown, brass ochre. */
+  --leather-dark: #3b221d;
+  --leather: #532f2a;
+  --leather-light: #7f4a3a;
+  --brass-ochre: #ab6939;
+  --grey-green: #777567;
+  /* Text that stays AA on cream and brass: a darker brass, and a deep enamel red for shortfalls. */
+  --brass-ink: #6e5220;
+  --shortfall: #9b2c25;
+  --shortfall-paper: #f7dcd3;
+  /* Enamel: the guide's burgundy, and a patina deep enough for cream text on it. */
+  --enamel-burgundy: var(--guide-burgundy);
+  --enamel-patina: #245f59;
+  /* A geometric face of the deco years where the device has one (Futura and Avenir Next ship with iPadOS and macOS), letter-spaced. */
+  --display-font: Futura, 'Futura PT', 'Avenir Next', 'Century Gothic', 'Gill Sans', var(--body-font);
+  /* Stepped deco frames as nine-slice pictures: 14 px corners, stretched edges. */
+  --deco-frame-paper: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M7.75 0.75L40.25 0.75L40.25 4.25L43.75 4.25L43.75 7.75L47.25 7.75L47.25 40.25L43.75 40.25L43.75 43.75L40.25 43.75L40.25 47.25L7.75 47.25L7.75 43.75L4.25 43.75L4.25 40.25L0.75 40.25L0.75 7.75L4.25 7.75L4.25 4.25L7.75 4.25Z' fill='%23f8efd9' stroke='%238f6d2a' stroke-width='1.5'/%3E%3Cpath d='M9.5 4.5L38.5 4.5L38.5 7L41 7L41 9.5L43.5 9.5L43.5 38.5L41 38.5L41 41L38.5 41L38.5 43.5L9.5 43.5L9.5 41L7 41L7 38.5L4.5 38.5L4.5 9.5L7 9.5L7 7L9.5 7Z' fill='none' stroke='%23c8a04a' stroke-width='1'/%3E%3C/svg%3E");
+  --deco-frame-leather: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M7.75 0.75L40.25 0.75L40.25 4.25L43.75 4.25L43.75 7.75L47.25 7.75L47.25 40.25L43.75 40.25L43.75 43.75L40.25 43.75L40.25 47.25L7.75 47.25L7.75 43.75L4.25 43.75L4.25 40.25L0.75 40.25L0.75 7.75L4.25 7.75L4.25 4.25L7.75 4.25Z' fill='%233b221d' stroke='%23c8a04a' stroke-width='1.5'/%3E%3Cpath d='M9.5 4.5L38.5 4.5L38.5 7L41 7L41 9.5L43.5 9.5L43.5 38.5L41 38.5L41 41L38.5 41L38.5 43.5L9.5 43.5L9.5 41L7 41L7 38.5L4.5 38.5L4.5 9.5L7 9.5L7 7L9.5 7Z' fill='none' stroke='%23a8743a' stroke-width='1'/%3E%3Ccircle cx='11' cy='11' r='1.4' fill='%23e6c878'/%3E%3Ccircle cx='37' cy='11' r='1.4' fill='%23e6c878'/%3E%3Ccircle cx='11' cy='37' r='1.4' fill='%23e6c878'/%3E%3Ccircle cx='37' cy='37' r='1.4' fill='%23e6c878'/%3E%3C/svg%3E");
+}
+
+/* A label in the display face: capitals, spaced wide. */
+.deco-caps {
+  font-family: var(--display-font);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* Cream paper in a stepped frame with a double brass keyline. */
+.deco-frame {
+  border: 1px solid transparent;
+  border-image: var(--deco-frame-paper) 14 fill / 14px stretch;
+  background: none;
+}
+
+/* Dark leather in the same frame, brass-lined and riveted at the corners. */
+.dock-plate {
+  border: 1px solid transparent;
+  border-image: var(--deco-frame-leather) 14 fill / 14px stretch;
+  background: none;
+  color: var(--cream);
+}
+
+/* An enamel label plate: burgundy (or patina) enamel, cream capitals, a double brass keyline. */
+.enamel-plate {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.22em 1em 0.18em;
+  border-radius: 0.2em;
+  background: linear-gradient(180deg, #8a3b40, var(--enamel-burgundy) 55%, #5d2629);
+  box-shadow: 0 0 0 1px var(--brass), 0 0 0 2.5px #5d2629, 0 0 0 3.5px var(--brass);
+  color: #f7e6c4;
+  font-family: var(--display-font);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.enamel-plate--patina {
+  background: linear-gradient(180deg, #2c7068, var(--enamel-patina) 55%, #1b4a45);
+  box-shadow: 0 0 0 1px var(--brass), 0 0 0 2px #1b4a45;
+}
+
+/* A picture set in a brass ring on cream: building pictures and tool emblems alike. */
+.brass-roundel {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--cream-light) 0 60%, var(--brass-dark) 61% 64%, var(--brass-light) 66%, var(--brass) 82%, var(--brass-dark) 100%);
+  color: var(--leather-dark);
+}
+
+.brass-roundel > :is(img, svg) {
+  width: 64%;
+  height: 64%;
+}
+
+/* A round brass button: a cog rim round a domed brass face, its label below. */
+.brass-button {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--leather-dark);
+}
+
+.brass-button__disc {
+  position: relative;
+  display: block;
+  width: var(--brass-button-size, var(--touch));
+  height: var(--brass-button-size, var(--touch));
+}
+
+.brass-button__cog {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: #9c7a34;
+  transition: transform 460ms cubic-bezier(0.34, 1.4, 0.5, 1);
+}
+
+.brass-button__face {
+  position: absolute;
+  inset: 9%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #f7e2a2, var(--brass) 55%, var(--brass-dark) 100%);
+  box-shadow: inset 0 0 0 1.5px #6e5220, inset 0 0 0 3px rgba(255, 244, 210, 0.45);
+  transition: background 200ms;
+}
+
+.brass-button__face > svg {
+  width: 58%;
+  height: 58%;
+}
+
+.brass-button:active .brass-button__disc {
+  transform: scale(0.94);
+}
+
+/* A brass pill for a small action on a dark plate, such as Done. */
+.brass-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  min-height: var(--touch);
+  padding: 0 1em;
+  border-radius: calc(var(--touch) / 2);
+  background: linear-gradient(180deg, var(--brass-light), var(--brass) 60%, #a9853a);
+  box-shadow: inset 0 0 0 1px #6e5220, inset 0 0 0 2.5px rgba(255, 244, 210, 0.45);
+  color: var(--leather-dark);
+  font-weight: 700;
+}
+
+.brass-pill .glyph {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* Prices: an icon and a number per good. Short goods are marked so the player sees what is missing. */
+.cost-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.cost-chip__icon {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.cost-chip.is-missing {
+  color: var(--warning);
+}
+
+/* A price as a little enamel token; red where the stores fall short. */
+.resource-token {
+  padding: 0.05em 0.45em 0.05em 0.15em;
+  border-radius: 1em;
+  background: var(--cream-light);
+  box-shadow: inset 0 0 0 1px rgba(143, 109, 42, 0.55);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.resource-token.is-missing {
+  background: var(--shortfall-paper);
+  box-shadow: inset 0 0 0 1px var(--shortfall);
+  color: var(--shortfall);
+}

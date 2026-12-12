@@ -165,7 +165,7 @@ const scenes = [
       dev.askDemolish();
     },
   },
-  { name: 'paused', world: 'established', act: (dev) => dev.session.togglePause() },
+  { name: 'paused', world: 'established', pausesTheGame: true, act: (dev) => dev.session.togglePause() },
   { name: 'placing-harbour', world: 'established', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'harbour' }) },
   // The scenes from here on change the world, so they come last.
   {
@@ -219,6 +219,23 @@ const scenes = [
       dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'cottage' });
     },
   },
+  // A quarry whose workers have all left: its panel's "How to fix it" box, with the guide beside her words.
+  // Paused, or the workers would be back before the picture is taken.
+  {
+    name: 'how-to-fix',
+    world: 'established',
+    pausesTheGame: true,
+    act: (dev) => {
+      dev.session.togglePause();
+      const { state } = dev.session;
+      const quarry = Object.values(state.buildings).find((building) => building.kind === 'quarry');
+      for (const workerId of quarry.assignedWorkerIds) {
+        state.workers[workerId].workplaceId = null;
+      }
+      quarry.assignedWorkerIds = [];
+      dev.inspectBuilding('quarry');
+    },
+  },
   // Last, because it empties the depot for the rest of the run.
   {
     name: 'build-menu-unaffordable',
@@ -258,7 +275,7 @@ async function takeScreenshots() {
         await page.waitForTimeout(700);
         const file = new URL(`${viewport.name}-${scene.name}.png`, outputFolder);
         await page.screenshot({ path: file.pathname });
-        if (scene.name === 'paused') {
+        if (scene.pausesTheGame) {
           await page.evaluate(() => window.cogwakeDevelopment.session.togglePause());
         }
         console.log(`saved ${viewport.name}-${scene.name}.png`);

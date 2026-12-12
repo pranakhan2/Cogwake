@@ -7,11 +7,11 @@ import type { TransportTools } from '../presentation';
 import type { GameSession } from '../session';
 import { listenForCommandOutcomes } from './commandFeedback';
 import { button, element } from './dom/elements';
-import { publishHeight } from './dom/publishHeight';
+import { BuildDock } from './build/BuildDock';
+import { publishHeight, publishWidth } from './dom/publishHeight';
 import { GoalGuide, type AttentionMarkers, type CameraFocus } from './GoalGuide';
 import { InspectionPanel } from './inspection/InspectionPanel';
 import type { InterfaceContext, LivePart } from './InterfaceContext';
-import { BuildMenu } from './parts/BuildMenu';
 import { FirstRunHints } from './parts/FirstRunHints';
 import { GameMenu, type DebugModeToggle, type TitleScreenLinks } from './parts/GameMenu';
 import { MilestoneBanner } from './parts/MilestoneBanner';
@@ -50,7 +50,7 @@ export interface InterfaceOptions {
 export class GameInterface {
   readonly element = element('div', 'game-interface');
   readonly context: InterfaceContext;
-  readonly buildMenu: BuildMenu;
+  readonly buildDock: BuildDock;
   readonly gameMenu: GameMenu;
   readonly celebration: MilestoneCelebration;
   readonly firstRunHints: FirstRunHints;
@@ -84,7 +84,7 @@ export class GameInterface {
     const inspectionPanel = new InspectionPanel(this.context);
     this.inspectionPanel = inspectionPanel;
     const modeHintBar = new ModeHintBar(this.context);
-    this.buildMenu = new BuildMenu(this.context, transport);
+    this.buildDock = new BuildDock(this.context, transport);
     this.drawingBar = new DrawingBar(this.context, transport);
     const dragTag = new DragTag(this.context, transport);
     const snapLabels = new SnapLabels(this.context, transport);
@@ -93,17 +93,17 @@ export class GameInterface {
     this.firstRunHints = new FirstRunHints(this.context, {
       milestone: milestoneBanner.element,
       storage: storageBar.element,
-      buildButton: this.buildMenu.openButton,
+      buildButton: this.buildDock.dock,
       workers: storageBar.workerChip,
     });
-    this.liveParts = [this.populationOverview, storageBar, milestoneBanner, timeControls, inspectionPanel, modeHintBar, this.buildMenu, this.drawingBar];
+    this.liveParts = [this.populationOverview, storageBar, milestoneBanner, timeControls, inspectionPanel, modeHintBar, this.buildDock, this.drawingBar];
 
     this.element.append(
       element('div', 'corner corner--top-left', storageBar.element),
       element('div', 'corner corner--top-right', timeControls.element),
       element('div', 'bottom-left', milestoneBanner.element),
       inspectionPanel.element,
-      this.buildMenu.element,
+      this.buildDock.element,
       this.drawingBar.element,
       undoChip.element,
       snapLabels.element,
@@ -114,7 +114,8 @@ export class GameInterface {
     );
 
     publishHeight(milestoneBanner.element, this.element, '--goal-card-height');
-    publishHeight(this.buildMenu.tray, this.element, '--build-tray-height');
+    publishWidth(milestoneBanner.element, this.element, '--goal-card-width');
+    publishHeight(this.drawingBar.element, this.element, '--drawing-bar-height');
     listenForCommandOutcomes(this.context);
     this.refreshOnSessionEvents();
     window.addEventListener('keydown', (event) => this.handleEscape(event));
@@ -132,15 +133,12 @@ export class GameInterface {
     this.markWhichPanelsAreOpen();
   }
 
-  /** Lets the layout make room: notices move clear of the inspection panel, the build button steps aside. */
+  /** Lets the layout make room: notices move clear of the inspection panel, the build dock steps aside. */
   private markWhichPanelsAreOpen(): void {
     const classes = this.element.classList;
     const isInspecting = !this.inspectionPanel.element.hidden;
     if (classes.contains('is-inspecting') !== isInspecting) {
       classes.toggle('is-inspecting', isInspecting);
-    }
-    if (classes.contains('is-building') !== this.buildMenu.isOpen) {
-      classes.toggle('is-building', this.buildMenu.isOpen);
     }
     const isDrawing = !this.drawingBar.element.hidden;
     if (classes.contains('is-drawing') !== isDrawing) {
@@ -160,7 +158,6 @@ export class GameInterface {
     session.interaction.selectionChanged.add(() => this.refresh());
     session.interaction.focusedIslandChanged.add(() => this.refresh());
     session.interaction.modeChanged.add(() => this.refresh());
-    this.buildMenu.openChanged.add(() => this.markWhichPanelsAreOpen());
   }
 
   /** Tells the player once why their saved game did not carry on. */
@@ -180,7 +177,7 @@ export class GameInterface {
     });
   }
 
-  /** Escape backs out of one thing at a time: a modal, a drawing (its plan, then the tool), a mode, the build menu, the selection. */
+  /** Escape backs out of one thing at a time: a modal, a drawing (its plan, then the tool), a mode, the build tray, the selection. */
   private handleEscape(event: KeyboardEvent): void {
     if (event.key !== 'Escape') {
       return;
@@ -195,8 +192,8 @@ export class GameInterface {
       transport.putAway();
     } else if (interaction.mode.kind !== 'browsing') {
       interaction.returnToBrowsing();
-    } else if (this.buildMenu.isOpen) {
-      this.buildMenu.close();
+    } else if (this.buildDock.isOpen) {
+      this.buildDock.close();
     } else {
       interaction.select(null);
     }

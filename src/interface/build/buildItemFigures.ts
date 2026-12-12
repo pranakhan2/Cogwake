@@ -1,0 +1,78 @@
+// The words and numbers on an item card that help a decision: its name, its
+// one short line, its price (once, per tile, "from", free, or a refund) and,
+// for a building, the one figure that matters most: what a batch makes, how
+// many it houses, or how much it holds. Read from game data, never written
+// out by hand, so the cards follow the balance.
+
+import type { BuildingKind, GameData, ResourceAmounts } from '../../game-data';
+import { amountsAsList } from '../queries/affordability';
+import { buildCardLines, buildDockText, seaRouteCardWords, transportToolWords } from '../text';
+import type { BuildItem } from './buildCatalogue';
+import { toolCost } from './buildItemStates';
+
+/** How the price reads: paid once, per tile drawn, the cheapest of several, nothing to pay, or paid back (taking up). */
+export type PriceUnit = 'once' | 'perTile' | 'from' | 'free' | 'refund';
+
+export interface ItemPrice {
+  readonly amounts: ResourceAmounts;
+  readonly unit: PriceUnit;
+}
+
+export interface ItemWords {
+  readonly name: string;
+  readonly line: string;
+}
+
+export function wordsFor(item: BuildItem, data: GameData): ItemWords {
+  switch (item.kind) {
+    case 'building':
+      return { name: data.buildings[item.buildingKind].displayName, line: buildCardLines[item.buildingKind] };
+    case 'transportTool':
+      return { name: transportToolWords[item.tool].name, line: transportToolWords[item.tool].purpose };
+    case 'seaRoute':
+      return { name: seaRouteCardWords.name, line: seaRouteCardWords.line };
+  }
+}
+
+export function priceOf(item: BuildItem, data: GameData): ItemPrice {
+  if (item.kind === 'building') {
+    return { amounts: data.buildings[item.buildingKind].constructionCost, unit: 'once' };
+  }
+  if (item.kind === 'seaRoute') {
+    return { amounts: {}, unit: 'free' };
+  }
+  const amounts = toolCost(item.tool, data);
+  if (Object.keys(amounts).length === 0) {
+    // Only taking up track or road costs nothing, and most of what was paid comes back.
+    return { amounts, unit: 'refund' };
+  }
+  const isDrawn = item.tool === 'drawTrack' || item.tool === 'drawRoad';
+  return { amounts, unit: isDrawn ? 'perTile' : item.tool === 'buyTrain' ? 'from' : 'once' };
+}
+
+/** The building's key figure ("2 stone a batch · 2 workers"); null for tools and routes. */
+export function keyFigureOf(item: BuildItem, data: GameData): string | null {
+  return item.kind === 'building' ? buildingFigure(item.buildingKind, data) : null;
+}
+
+function buildingFigure(kind: BuildingKind, data: GameData): string | null {
+  const definition = data.buildings[kind];
+  if (definition.production !== null) {
+    const { inputs, outputs } = definition.production;
+    const making = amountsAsList(inputs, data).length === 0
+      ? buildDockText.perBatch(describeGoods(outputs, data))
+      : buildDockText.turnsInto(describeGoods(inputs, data), describeGoods(outputs, data));
+    return definition.workerPosts > 0 ? `${making} · ${buildDockText.workers(definition.workerPosts)}` : making;
+  }
+  if (definition.housing !== null) {
+    return buildDockText.houses(definition.housing.residentCount);
+  }
+  return definition.isStorehouse ? buildDockText.holdsEach(definition.storageCapacityPerResource) : null;
+}
+
+/** "1 wood + 2 iron ore", lower case, in the game data's resource order. */
+function describeGoods(amounts: ResourceAmounts, data: GameData): string {
+  return amountsAsList(amounts, data)
+    .map(({ resource, amount }) => `${amount} ${data.resources[resource].displayName.toLowerCase()}`)
+    .join(buildDockText.goodsJoiner);
+}

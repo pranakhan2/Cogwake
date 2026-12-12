@@ -19,6 +19,26 @@ function check(state: GameState): void {
   checkMilestones(state, gameData);
 }
 
+/** The counted amount a goal asks for, read from the game data so the tests follow the balance. */
+function required(milestoneId: MilestoneId): number {
+  const condition = requireValue(gameData.milestones.find((milestone) => milestone.id === milestoneId), milestoneId).condition;
+  switch (condition.kind) {
+    case 'trainDeliveries':
+    case 'deliveriesAroundLoop':
+      return condition.deliveries;
+    case 'goodsBroughtInByRoad':
+    case 'goodsLandedOnIsland':
+    case 'resourceStoredOnOneIsland':
+      return condition.amount;
+    case 'branchOrBridgeTrack':
+      return condition.tiles;
+    case 'stationsOnRailway':
+      return condition.stations;
+    default:
+      return 1;
+  }
+}
+
 function isCompleted(state: GameState, milestoneId: MilestoneId): boolean {
   return state.progression.completedMilestoneIds.includes(milestoneId);
 }
@@ -60,13 +80,14 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'firstLine')).toBe(true);
   });
 
-  it('Iron horse: trains deliver 12 goods or passengers while it is the goal', () => {
+  it('Iron horse: trains deliver the goods or passengers it asks for while it is the goal', () => {
     const state = worldAtMilestone('ironHorse');
+    const asked = required('ironHorse');
     state.statistics.cargoUnitsDeliveredByTrain = 10;
     state.progression.countsWhenMilestoneBegan.cargoUnitsDeliveredByTrain = 10;
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 12 });
-    state.statistics.cargoUnitsDeliveredByTrain = 20;
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: asked });
+    state.statistics.cargoUnitsDeliveredByTrain = 10 + asked - 2;
     state.statistics.passengersCarriedByTrain = 1;
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(false);
@@ -75,31 +96,31 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'ironHorse')).toBe(true);
   });
 
-  it('Road inland: carts bring in 10 goods that only a road puts within reach', () => {
+  it('Road inland: carts bring in the goods it asks for that only a road puts within reach', () => {
     const state = worldAtMilestone('roadInland');
     state.statistics.resourcesDeliveredToStorehouses = { wood: 50 };
     check(state);
     expect(isCompleted(state, 'roadInland')).toBe(false);
-    state.statistics.goodsBroughtInByRoad = 10;
+    state.statistics.goodsBroughtInByRoad = required('roadInland');
     check(state);
     expect(isCompleted(state, 'roadInland')).toBe(true);
   });
 
-  it('Close the loop: 8 deliveries on a railway whose main line is a loop', () => {
+  it('Close the loop: the deliveries it asks for, on a railway whose main line is a loop', () => {
     const state = worldAtMilestone('closeTheLoop');
-    state.statistics.cargoUnitsDeliveredByTrain = 40;
-    state.statistics.trainDeliveriesAroundLoops = 7;
+    state.statistics.cargoUnitsDeliveredByTrain = 100;
+    state.statistics.trainDeliveriesAroundLoops = required('closeTheLoop') - 1;
     check(state);
     expect(isCompleted(state, 'closeTheLoop')).toBe(false);
-    state.statistics.trainDeliveriesAroundLoops = 8;
+    state.statistics.trainDeliveriesAroundLoops = required('closeTheLoop');
     check(state);
     expect(isCompleted(state, 'closeTheLoop')).toBe(true);
   });
 
-  it('Reach farther: 3 tiles of branch or bridge track, which unlocks the harbour', () => {
+  it('Reach farther: the tiles of branch or bridge track it asks for, which unlocks the harbour', () => {
     const state = worldAtMilestone('reachFarther');
     expect(isBuildingUnlocked(state, gameData, 'harbour')).toBe(false);
-    state.statistics.branchAndBridgeTrackTilesBuilt = 3;
+    state.statistics.branchAndBridgeTrackTilesBuilt = required('reachFarther');
     check(state);
     expect(isCompleted(state, 'reachFarther')).toBe(true);
     expect(isBuildingUnlocked(state, gameData, 'harbour')).toBe(true);
@@ -115,12 +136,12 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'harbourBuilt')).toBe(true);
   });
 
-  it('Set sail: ships land 20 goods on the iron island, which unlocks the iron mine', () => {
+  it('Set sail: ships land the goods it asks for on the iron island, which unlocks the iron mine', () => {
     const state = worldAtMilestone('setSail');
-    state.statistics.goodsLandedByShipsByIslandId = { [homeIslandId]: 30, [ironIslandId]: 19 };
+    state.statistics.goodsLandedByShipsByIslandId = { [homeIslandId]: 100, [ironIslandId]: required('setSail') - 1 };
     check(state);
     expect(isCompleted(state, 'setSail')).toBe(false);
-    state.statistics.goodsLandedByShipsByIslandId[ironIslandId] = 20;
+    state.statistics.goodsLandedByShipsByIslandId[ironIslandId] = required('setSail');
     check(state);
     expect(isCompleted(state, 'setSail')).toBe(true);
     expect(isBuildingUnlocked(state, gameData, 'ironMine')).toBe(true);
@@ -128,15 +149,16 @@ describe('milestoneSystem', () => {
 
   it('counted milestones count only what happens while they are current', () => {
     const state = worldAtMilestone('roadInland');
-    state.statistics.goodsBroughtInByRoad = 10;
-    state.statistics.trainDeliveriesAroundLoops = 30;
+    const loopAsks = required('closeTheLoop');
+    state.statistics.goodsBroughtInByRoad = required('roadInland');
+    state.statistics.trainDeliveriesAroundLoops = 100;
     check(state);
     expect(isCompleted(state, 'roadInland')).toBe(true);
-    // The 30 loop deliveries made while Road inland was showing do not count towards Close the loop.
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 8 });
-    state.statistics.trainDeliveriesAroundLoops = 37;
+    // The 100 loop deliveries made while Road inland was showing do not count towards Close the loop.
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: loopAsks });
+    state.statistics.trainDeliveriesAroundLoops = 100 + loopAsks - 1;
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 7, required: 8 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: loopAsks - 1, required: loopAsks });
   });
 
   it('the railway and roads need no unlocking; the quarry is open from the start for their stone', () => {
@@ -157,25 +179,27 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'foothold')).toBe(true);
   });
 
-  it('First pour: 15 iron stored on one island, not spread over two', () => {
+  it('First pour: the iron it asks for stored on one island, not spread over two', () => {
     const state = worldAtMilestone('firstPour');
-    const homeDepot = build(state, 'depot', 5, 5, { iron: 10 });
-    build(state, 'harbour', 25, 5, { iron: 10 });
+    const asked = required('firstPour');
+    const homeDepot = build(state, 'depot', 5, 5, { iron: asked - 1 });
+    build(state, 'harbour', 25, 5, { iron: asked - 1 });
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 10, required: 15 });
-    homeDepot.storage = { iron: 15 };
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: asked - 1, required: asked });
+    homeDepot.storage = { iron: asked };
     check(state);
     expect(isCompleted(state, 'firstPour')).toBe(true);
   });
 
   it('one milestone completes per tick at most, and progress moves on to the next at once', () => {
     const state = worldAtMilestone('ironHorse');
-    state.statistics.cargoUnitsDeliveredByTrain = 20;
-    state.statistics.goodsBroughtInByRoad = 12;
+    const roadAsks = required('roadInland');
+    state.statistics.cargoUnitsDeliveredByTrain = required('ironHorse');
+    state.statistics.goodsBroughtInByRoad = roadAsks + 2;
     check(state);
     expect(state.progression.completedMilestoneIds).toEqual(['firstLine', 'ironHorse']);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 10 });
-    state.statistics.goodsBroughtInByRoad = 22;
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: roadAsks });
+    state.statistics.goodsBroughtInByRoad = 2 * roadAsks + 2;
     check(state);
     expect(state.progression.completedMilestoneIds).toEqual(['firstLine', 'ironHorse', 'roadInland']);
   });
@@ -183,15 +207,15 @@ describe('milestoneSystem', () => {
   it('shows progress capped at the amount required', () => {
     const state = worldAtMilestone('foothold');
     requireValue(build(state, 'ironMine', 25, 5).production, 'production').completedCycles = 1;
-    build(state, 'depot', 5, 5, { iron: 25 });
+    build(state, 'depot', 5, 5, { iron: required('firstPour') + 10 });
     check(state);
-    // Foothold is reached, and the 25 iron already stored is shown against First pour's 15.
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 15, required: 15 });
+    // Foothold is reached, and more iron than First pour asks for, already stored, shows as just enough.
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: required('firstPour'), required: required('firstPour') });
   });
 
   it('shows no progress once the whole chain is complete', () => {
     const state = worldAtMilestone('firstPour');
-    build(state, 'depot', 5, 5, { iron: 25 });
+    build(state, 'depot', 5, 5, { iron: required('firstPour') });
     check(state);
     expect(isCompleted(state, 'firstPour')).toBe(true);
     expect(state.progression.currentMilestoneProgress).toBeNull();

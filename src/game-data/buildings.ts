@@ -168,7 +168,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'smelter',
     displayName: 'Smelter',
     constructionCost: { wood: 20, stone: 20 },
-    constructionWorkSeconds: 90,
+    constructionWorkSeconds: 120,
     allowedTerrain: ['grass', 'rock'],
     mustBeOnOrNextTo: null,
     mustTouchOcean: false,

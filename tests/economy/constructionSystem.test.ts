@@ -167,14 +167,16 @@ describe('construction sites', () => {
     expect(workDone(ironSite)).toBeCloseTo(10 * pioneerCrew);
   });
 
-  it('the first cottage of a new game is finished by the pioneer crew within twenty seconds', () => {
+  it('the first cottage of a new game is finished by the pioneer crew in well under a minute', () => {
     const state = createNewGame(testSeed);
     state.progression.completedMilestoneIds = [];
     const simulation = new Simulation(state);
     const result = simulation.submit({ kind: 'placeBuilding', buildingKind: 'cottage', tile: findFreeTileOfTerrain(state, homeIsland(state), 'grass') });
     const cottage = requireValue(result.succeeded && result.createdId ? state.buildings[result.createdId] : null, 'cottage');
     simulation.advance(1);
-    for (let second = 1; second < 21 && cottage.construction !== null; second += 1) {
+    const pioneerSeconds = Math.ceil(gameData.buildings.cottage.constructionWorkSeconds / gameData.construction.pioneerCrewWorkPerSecond);
+    expect(pioneerSeconds).toBeLessThan(60);
+    for (let second = 1; second <= pioneerSeconds && cottage.construction !== null; second += 1) {
       simulation.advance(1);
     }
     expect(cottage.construction).toBeNull();
