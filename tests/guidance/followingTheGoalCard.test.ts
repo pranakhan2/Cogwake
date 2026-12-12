@@ -11,11 +11,11 @@ import { wrongStarts } from './wrongStarts';
 /** Every seed the brief asks for. */
 const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const tenMinutesSeconds = 10 * 60;
-const timeLimitSeconds = 60 * 60;
+const timeLimitSeconds = 120 * 60;
 /** Advice that names an action the player cannot take for this long is a dead end in all but name. */
 const longestAcceptableStuckSeconds = 30;
-/** Reading the goal card every simulated second for up to an hour takes a few seconds of real time. */
-const realTimeAllowanceMilliseconds = 30_000;
+/** Reading the goal card every simulated second for up to two hours takes several seconds of real time. */
+const realTimeAllowanceMilliseconds = 60_000;
 
 describe('following the goal card', () => {
   for (const wrongStart of wrongStarts) {

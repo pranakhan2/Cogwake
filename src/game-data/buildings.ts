@@ -83,7 +83,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     kind: 'harbour',
     displayName: 'Harbour',
     constructionCost: { wood: 30, stone: 15 },
-    constructionWorkSeconds: 120,
+    constructionWorkSeconds: 150,
     allowedTerrain: ['shore'],
     mustBeOnOrNextTo: null,
     mustTouchOcean: true,

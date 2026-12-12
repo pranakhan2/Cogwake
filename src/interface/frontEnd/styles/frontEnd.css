@@ -1,0 +1,482 @@
+/* The title screens: a warm shade over the slowly turning island, the brass
+   wordmark, the menu's large paper buttons, the new-game cards and the
+   settings card. The studio splash (index.html) lifts to reveal them; the
+   wordmark then lights like a gas lamp, so the neon hands over to brass. */
+
+.game-interface.front-end {
+  /* The deep burgundy of the guide's corset, for the ribbon and the primary button's shade. */
+  --burgundy-deep: #521f24;
+  z-index: 50;
+  pointer-events: auto;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+/* Keeps text readable over the world: a gaslit centre, dusk at the edges. */
+.front-end__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 42%, rgba(43, 29, 20, 0.05), rgba(43, 29, 20, 0.55) 100%),
+    linear-gradient(180deg, rgba(43, 29, 20, 0.35) 0%, rgba(43, 29, 20, 0) 35%, rgba(43, 29, 20, 0) 65%, rgba(43, 29, 20, 0.55) 100%);
+  transition: background-color 650ms ease;
+}
+
+.front-end__screens {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+}
+
+.front-end__screen {
+  grid-area: 1 / 1;
+}
+
+/* Without WebGL: a painted evening sea in the game's colours. */
+.front-end-painted-backdrop {
+  background: radial-gradient(ellipse at 50% 35%, #f1c98a 0%, #b5653a 22%, #3f8f95 48%, #1f5f6b 75%, #12363d 100%);
+}
+
+/* ---------- Wordmark ---------- */
+
+.wordmark {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35em;
+  color: var(--brass-light);
+}
+
+.wordmark__title {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  font-family: var(--heading-font);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 9vmin, 6.2rem);
+  line-height: 1;
+  letter-spacing: 0.08em;
+  /* Brass letters with a dark engraved edge and a warm glow behind them. */
+  filter: drop-shadow(0 2px 0 #4a2f12) drop-shadow(0 0 18px rgba(255, 210, 122, 0.35));
+}
+
+.wordmark__letters {
+  background: linear-gradient(180deg, #fff1c2 0%, var(--brass-light) 40%, var(--brass) 62%, var(--brass-dark) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.wordmark__cog {
+  display: inline-block;
+  width: 0.86em;
+  height: 0.86em;
+  margin: 0 0.04em 0 0.02em;
+}
+
+.wordmark__cog svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: wordmark-cog-turn 24s linear infinite;
+}
+
+.wordmark__rule {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  width: min(30em, 80vw);
+}
+
+.wordmark__rule-line {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--brass) 12%, var(--brass-light) 50%, var(--brass) 88%, transparent);
+  box-shadow: 0 1px 0 rgba(74, 47, 18, 0.7);
+}
+
+.wordmark__rivet {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff1c2, var(--brass) 60%, var(--brass-dark));
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+
+.wordmark__ribbon {
+  margin-top: 0.25em;
+  padding: 0.35em 1.6em;
+  background: linear-gradient(180deg, var(--guide-burgundy), var(--burgundy-deep));
+  border-top: 1px solid var(--guide-gold);
+  border-bottom: 1px solid var(--guide-gold);
+  /* Notched ribbon ends. */
+  clip-path: polygon(0 0, 100% 0, calc(100% - 0.9em) 50%, 100% 100%, 0 100%, 0.9em 50%);
+  color: var(--cream);
+  font-family: var(--heading-font);
+  font-style: italic;
+  font-size: clamp(0.85rem, 2vmin, 1.15rem);
+  text-align: center;
+}
+
+/* ---------- Main menu ---------- */
+
+.main-menu {
+  display: grid;
+  grid-template-rows: 1fr auto 1fr;
+  justify-items: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  gap: 1.2em;
+}
+
+.main-menu .wordmark {
+  align-self: end;
+}
+
+.main-menu__buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75em;
+  width: min(23em, 86vw);
+}
+
+.main-menu__continue-slot:empty {
+  display: none;
+}
+
+.menu-button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15em;
+  width: 100%;
+  min-height: calc(var(--touch) * 1.2);
+  padding: 0.5em 1.4em;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffaf0, var(--cream-shade));
+  border: 2px solid var(--brass-dark);
+  box-shadow: inset 0 0 0 2px rgba(255, 250, 235, 0.7), inset 0 0 0 3px rgba(200, 160, 74, 0.5), 0 6px 16px -6px rgba(20, 10, 4, 0.7);
+  font-family: var(--heading-font);
+  font-size: 1.2em;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  transition: transform 140ms var(--ease-out), filter 140ms;
+}
+
+.menu-button:hover {
+  filter: brightness(1.04);
+}
+
+.menu-button:active {
+  transform: scale(0.97);
+  filter: brightness(0.95);
+}
+
+.menu-button.is-primary {
+  background: linear-gradient(180deg, #8e3d42, var(--guide-burgundy) 45%, var(--burgundy-deep));
+  border-color: var(--guide-gold);
+  box-shadow: inset 0 0 0 2px rgba(255, 210, 122, 0.25), 0 0 0 1px #3a1418, 0 8px 22px -6px rgba(20, 10, 4, 0.8);
+  color: var(--cream-light);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.game-interface.front-end .menu-button:focus-visible,
+.game-interface.front-end .complexity-card:focus-visible {
+  outline: 3px solid var(--gaslight);
+  outline-offset: 3px;
+}
+
+.main-menu__saved {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.2em 0.5em;
+  font-family: var(--body-font);
+  font-size: 0.66em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: rgba(251, 244, 226, 0.88);
+  white-space: normal;
+  text-align: center;
+}
+
+.main-menu__saved-level {
+  padding: 0.05em 0.55em;
+  border-radius: 1em;
+  border: 1px solid rgba(203, 138, 67, 0.8);
+  color: var(--gaslight);
+  font-weight: 700;
+}
+
+.main-menu__credits {
+  align-self: end;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15em;
+  padding-bottom: 0.2em;
+  text-align: center;
+  color: rgba(251, 244, 226, 0.82);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.main-menu__credit {
+  font-size: 0.82em;
+  letter-spacing: 0.04em;
+}
+
+.main-menu__music-credit {
+  font-size: 0.72em;
+  opacity: 0.8;
+}
+
+/* ---------- New game ---------- */
+
+.new-game {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  width: min(62em, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 1.2em 1.4em;
+  border-radius: calc(var(--radius) + 6px);
+  box-shadow: inset 0 0 0 3px rgba(255, 250, 235, 0.7), inset 0 0 0 4px rgba(200, 160, 74, 0.45), 0 18px 40px -12px rgba(20, 10, 4, 0.75);
+}
+
+.new-game__title {
+  font-family: var(--heading-font);
+  font-size: 1.6em;
+  text-align: center;
+}
+
+.new-game__subtitle {
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.new-game__cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.8em;
+  margin-top: 0.3em;
+}
+
+.complexity-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4em;
+  padding: 0.9em 1em 1em;
+  text-align: left;
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, #fffaf0, var(--cream-shade));
+  border: 2px solid rgba(143, 109, 42, 0.45);
+  transition: transform 160ms var(--ease-out), border-color 160ms, box-shadow 160ms;
+}
+
+.complexity-card[aria-checked='true'] {
+  border-color: var(--guide-burgundy);
+  box-shadow: 0 0 0 2px var(--guide-gold), 0 8px 18px -8px rgba(83, 47, 42, 0.6);
+  transform: translateY(-2px);
+}
+
+.complexity-card__name {
+  font-family: var(--heading-font);
+  font-size: 1.3em;
+  font-weight: 700;
+  color: var(--guide-burgundy);
+}
+
+.complexity-card__description {
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.complexity-card__changes {
+  margin: 0.1em 0 0;
+  padding: 0 0 0 1.1em;
+  font-size: 0.88em;
+  line-height: 1.4;
+  list-style: '⚙  ';
+}
+
+.complexity-card__changes li::marker {
+  color: var(--brass-dark);
+}
+
+.new-game__seed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em 0.6em;
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.new-game__reroll {
+  color: var(--patina-dark);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.new-game__actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.8em;
+}
+
+.new-game__actions .menu-button {
+  width: min(12em, 42%);
+}
+
+/* ---------- Settings ---------- */
+
+.front-end__settings.modal-card {
+  width: min(30em, 100%);
+}
+
+/* ---------- Arriving from the splash, and handing over to the game ---------- */
+
+.front-end.is-arriving .wordmark {
+  animation: wordmark-ignite 1800ms ease-out 900ms both;
+}
+
+.front-end.is-arriving .main-menu__buttons,
+.front-end.is-arriving .new-game {
+  animation: menu-rise 900ms var(--ease-out) 1500ms both;
+}
+
+.front-end.is-arriving .main-menu__credits {
+  animation: menu-fade 1000ms ease 1900ms both;
+}
+
+.front-end.is-handing-over .front-end__screens {
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+
+.front-end.is-handing-over .front-end__shade {
+  background-color: #1a110b;
+}
+
+.front-end.is-revealing {
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+
+@keyframes wordmark-ignite {
+  0% {
+    opacity: 0;
+    filter: brightness(2.2) blur(3px);
+  }
+  30% {
+    opacity: 0.6;
+    filter: brightness(1.6) blur(1px);
+  }
+  38% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
+}
+
+@keyframes menu-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes menu-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes wordmark-cog-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- Small screens ---------- */
+
+/* Landscape phones: the wordmark beside the buttons. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .main-menu {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr auto;
+    column-gap: 1.5em;
+  }
+  .main-menu .wordmark {
+    align-self: center;
+  }
+  .main-menu__buttons {
+    width: min(20em, 42vw);
+  }
+  .main-menu__credits {
+    grid-column: 1 / -1;
+  }
+  .wordmark__title {
+    font-size: clamp(2.2rem, 11vh, 4rem);
+  }
+  .menu-button {
+    min-height: var(--touch);
+    font-size: 1.05em;
+  }
+  .new-game {
+    padding: 0.7em 1em;
+    gap: 0.4em;
+  }
+  .new-game__subtitle {
+    display: none;
+  }
+  .complexity-card {
+    padding: 0.6em 0.8em;
+    gap: 0.25em;
+  }
+  .complexity-card__changes {
+    font-size: 0.8em;
+  }
+}
+
+/* Portrait and narrow screens: the cards stack. */
+@media (max-width: 720px) and (orientation: portrait) {
+  .new-game__cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Reduced motion: no turning cog; screens simply appear as the splash fades ---------- */
+
+html.reduces-motion .game-interface *,
+html.reduces-motion .game-interface *::before,
+html.reduces-motion .game-interface *::after {
+  animation-duration: 1ms !important;
+  transition-duration: 1ms !important;
+}
+
+html.reduces-motion .wordmark__cog svg {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wordmark__cog svg {
+    animation: none;
+  }
+}

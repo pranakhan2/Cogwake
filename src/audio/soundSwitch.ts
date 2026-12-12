@@ -36,6 +36,11 @@ interface AudioSessionNavigator {
   readonly audioSession?: { type: string };
 }
 
+/** Whether the page is still within the moments after a gesture (where the browser reports it). */
+interface UserActivationNavigator {
+  readonly userActivation?: { readonly isActive: boolean };
+}
+
 export function installSoundSwitch(host: SoundSystemHost): SoundSwitch {
   const { session } = host;
   let context: AudioContext | null = null;
@@ -67,11 +72,16 @@ export function installSoundSwitch(host: SoundSystemHost): SoundSwitch {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') {
       void context?.suspend().catch(() => undefined);
-    } else {
-      wakeUp();
+    } else if (context !== null && session.preferences.sound.soundOn) {
+      // Coming back is not a gesture: resume a context that exists, never create one. iOS may wait for the next touch.
+      void context.resume().catch(() => undefined);
     }
   });
   followTheSoundSetting(session, () => context, wakeUp);
+  // The tap on the title screen that started this game may still count as a gesture: start at once if so.
+  if ((navigator as UserActivationNavigator).userActivation?.isActive === true) {
+    wakeUp();
+  }
 
   const soundSwitch: SoundSwitch = {
     connectInterface: (hooks) => {
