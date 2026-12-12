@@ -47,7 +47,7 @@ export function createBuildItemCard(data: GameData, item: BuildItem, onPress: ()
         element('span', 'build-card__name', words.name),
         priceRow,
         element('span', 'build-card__line', words.line),
-        ...(figures.length === 0 ? [] : [element('span', 'build-card__figure', ...figures.map((figure) => element('span', 'build-card__figure-part', figure)))]),
+        ...(figures.length === 0 ? [] : [figureLine(figures)]),
         note,
       ),
     ],
@@ -105,4 +105,10 @@ function priceChildren(price: ItemPrice, data: GameData, shortOf: ReadonlySet<Re
     case 'refund':
       return [element('span', 'build-card__unit', toolCardText.refund)];
   }
+}
+
+/** The figures in one line; the spaces between them are where it may wrap. */
+function figureLine(figures: readonly string[]): HTMLElement {
+  const parts = figures.flatMap((figure, index): Child[] => [...(index > 0 ? [' '] : []), element('span', 'build-card__figure-part', figure)]);
+  return element('span', 'build-card__figure', ...parts);
 }

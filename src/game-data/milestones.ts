@@ -83,7 +83,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     id: 'ironHorse',
     // Close the loop, and the free train it brings runs a good many rounds, not just arrives.
     // Counted after the loop is closed, so a loop closed early still asks for trains to run round it.
-    condition: { kind: 'deliveriesAroundLoop', deliveries: 70 },
+    condition: { kind: 'deliveriesAroundLoop', deliveries: 40 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

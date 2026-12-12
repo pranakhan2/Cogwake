@@ -30,6 +30,9 @@ import { adviceWhenCartsCannotKeepUp, adviceWhenStoresAreFull } from './storesAd
 import { adviceToGiveTheTrainsWork, trainOnlyProducers } from './trainFreight';
 import { isInCartReachOnlyByRoad } from './travelReach';
 
+/** How long the card greets the company's free first train before moving on. */
+const freeTrainWelcomeSeconds = 8;
+
 export interface GoalProgress {
   readonly achieved: number;
   readonly required: number;
@@ -49,6 +52,10 @@ export function adviseOnIronHorse(state: GameState, data: GameData, progress: Go
   }
   if (Object.keys(railway.trains).length === 0) {
     return waiting('freeTrainOnItsWay', guidanceText.freeTrainOnItsWay);
+  }
+  const grant = railway.firstTrainGrant;
+  if (grant !== undefined && grant.freeTrainId !== null && state.tick - grant.grantedAtTick < freeTrainWelcomeSeconds * data.simulation.ticksPerSecond) {
+    return waiting('freeTrainArrived', guidanceText.freeTrainArrived);
   }
   const trainFed = trainOnlyProducers(state, data);
   const forTheTrain = adviceToGiveTheTrainsWork(state, data);

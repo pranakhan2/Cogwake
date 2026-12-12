@@ -105,7 +105,7 @@ export interface RailwaySettings {
 }
 
 export const railwaySettings: RailwaySettings = {
-  trackCostPerTile: { wood: 3 },
+  trackCostPerTile: { wood: 2 },
   bridgeCostPerTile: { wood: 8, stone: 6 },
   stationCost: { wood: 10, stone: 5 },
   stationPlatformCapacityPerResource: 30,
