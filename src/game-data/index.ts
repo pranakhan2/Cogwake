@@ -6,6 +6,7 @@ export * from './settlement';
 export * from './GameData';
 export * from './islands';
 export * from './milestones';
+export * from './naturalResources';
 export * from './railway';
 export * from './resources';
 export * from './roads';

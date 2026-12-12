@@ -6,7 +6,7 @@
 // cart stops). With `--frames` it also saves a contact sheet of frames
 // following the cart to docs/screenshots/world/cart-animation-<place>.png.
 //
-// Run with `node scripts/cartAnimationCheck.mjs [--frames]`. The smoke test
+// Run with `node scripts/cartAnimationCheck.mjs [--frames] [--skip-preview|--skip-game]`. The smoke test
 // runs the preview check without frames. Fails on any console error.
 
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -120,7 +120,7 @@ function checkWalking(frames) {
     }
     rollingSteps += 1;
     if (!(after.wheelAngleRadians > before.wheelAngleRadians)) {
-      throw new Error(`the wheels did not turn between frames ${index - 1} and ${index} while the cart moved`);
+      throw new Error(`the wheels did not turn between frames ${index - 1} and ${index} while the cart moved: ${JSON.stringify([before, after])}`);
     }
     if (Math.abs(after.stridePhase - before.stridePhase) < 1e-4) {
       throw new Error(`the stride did not move on between frames ${index - 1} and ${index} while the cart moved`);
@@ -165,8 +165,8 @@ async function checkStandingStill(page, cartId) {
 }
 
 function clipAround(point) {
-  const width = 240;
-  const height = 180;
+  const width = 170;
+  const height = 128;
   const left = Math.min(Math.max(point.left - width / 2, 0), viewport.width - width);
   const top = Math.min(Math.max(point.top - height * 0.6, 0), viewport.height - height);
   return { x: left, y: top, width, height };
@@ -178,9 +178,9 @@ async function saveContactSheet(browser, frames, placeName) {
     .filter((frame) => frame.image !== null)
     .map(({ cart, image }, index) => `<figure><img src="data:image/png;base64,${image.toString('base64')}"><figcaption>${index + 1}: stride ${cart.stridePhase.toFixed(2)} · legs ±${cart.legSwingRadians.toFixed(2)} · wheel ${cart.wheelAngleRadians.toFixed(1)} rad</figcaption></figure>`)
     .join('');
-  const sheet = await browser.newPage({ viewport: { width: 1000, height: 400 } });
+  const sheet = await browser.newPage({ viewport: { width: 1416, height: 400 } });
   try {
-    await sheet.setContent(`<style>body{margin:8px;font:12px sans-serif;background:#f4ecd8;display:grid;grid-template-columns:repeat(4,240px);gap:8px}figure{margin:0}img{width:240px;height:180px;display:block;border-radius:4px}</style>${cards}`);
+    await sheet.setContent(`<style>body{margin:8px;font:12px sans-serif;background:#f4ecd8;display:grid;grid-template-columns:repeat(4,340px);gap:8px}figure{margin:0}img{width:340px;height:256px;display:block;border-radius:4px}</style>${cards}`);
     await mkdir(screenshotFolder, { recursive: true });
     await writeFile(new URL(`cart-animation-${placeName}.png`, screenshotFolder), await sheet.screenshot({ fullPage: true }));
   } finally {
@@ -194,7 +194,7 @@ async function runCartAnimationCheck() {
   const browser = await launchBrowser();
   let failed = false;
   try {
-    for (const placeName of Object.keys(places)) {
+    for (const placeName of Object.keys(places).filter((name) => !process.argv.includes(`--skip-${name}`))) {
       try {
         console.log((await checkCartAnimation(browser, server.url, placeName, { saveFrames })).join('\n'));
       } catch (failure) {

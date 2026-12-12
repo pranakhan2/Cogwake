@@ -67,6 +67,13 @@ export { siteCutOffTest, gridWithPlacesAt, withPlannedTrack } from './travel/sit
 /** Whether a station's carts reach a storehouse, so producers it serves may send goods by train. */
 export { hasStorehouseAccess } from './travel/stationDemand';
 
+// The land's own resources: what each tile holds, each producer's working
+// area, and whether the land will hold at the rate it is being worked.
+export { groundHarvestedBy, groundRuleFor, shareOfFullOnTile, amountOnTile, tileIndexOf } from './naturalResources/groundRules';
+export { harvestPaceOf } from './naturalResources/naturalResourceSystem';
+export { workedTilesOf, type WorkedTile } from './naturalResources/workingArea';
+export { stockOutlookOf, type StockOutlook } from './naturalResources/stockOutlook';
+
 // Sea routes.
 export { seaRoutesUsingHarbour, resourcesShippedFrom } from './shipping/seaRouteQueries';
 export { shipPlacement, placementAlongPath, type MapHeading, type RoutePlacement } from './shipping/shipPlacement';

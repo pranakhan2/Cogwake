@@ -21,6 +21,11 @@ const initialCapacity = 48;
 const turnRate = 9;
 /** Steps longer than this in one tick are a cart put back at home, not travel; they are not blended. */
 const longestBlendedStepTiles = 1.5;
+/**
+ * A cart out of sight this long is forgotten. Shorter gaps (a frame between
+ * one leg of a trip and the next) keep its stride and wheels where they were.
+ */
+const forgetUnseenCartSeconds = 2;
 /** The ground is sampled this far ahead of and behind a cart to tell uphill from down. */
 const slopeSampleTiles = 0.25;
 
@@ -32,6 +37,7 @@ interface CartMotion {
   shown: WorldPosition;
   yaw: number;
   readonly gait: CartGait;
+  lastSeenSeconds: number;
 }
 
 /** One cart's animation, for development checks. */
@@ -52,7 +58,9 @@ export class CartViews {
   readonly object = new Group();
   private model: HandCartFleetModel;
   private readonly motions = new Map<string, CartMotion>();
+  private readonly inSight = new Set<string>();
   private readonly moving = new Set<string>();
+  private elapsedSeconds = 0;
   private readonly matrix = new Matrix4();
   private readonly rotation = new Quaternion();
   private readonly position = new Vector3();
@@ -71,16 +79,18 @@ export class CartViews {
       this.model.dispose();
       this.model = this.createModel(placements.length * 2);
     }
-    const seen = new Set<string>();
+    this.elapsedSeconds += deltaSeconds;
+    this.inSight.clear();
     this.moving.clear();
     const poses = this.model.poses.array as Float32Array;
     const onTheMove = placements.filter((placement) => placement.isMoving || placement.load !== null);
     onTheMove.forEach((placement, index) => {
-      seen.add(placement.cartId);
+      this.inSight.add(placement.cartId);
       if (placement.isMoving) {
         this.moving.add(placement.cartId);
       }
       const motion = this.motionOf(placement.cartId, placement.position, tick, placement.load !== null);
+      motion.lastSeenSeconds = this.elapsedSeconds;
       const shown = blendPositions(motion.previous, motion.latest, tickProgress);
       const rolled = Math.hypot(shown.column - motion.shown.column, shown.row - motion.shown.row);
       motion.shown = shown;
@@ -98,8 +108,8 @@ export class CartViews {
       this.model.loads.setMatrixAt(index, this.matrix);
       this.model.loads.setColorAt(index, cartLoadColours[placement.load?.resource ?? 'wood']);
     });
-    for (const cartId of this.motions.keys()) {
-      if (!seen.has(cartId)) {
+    for (const [cartId, motion] of this.motions) {
+      if (this.elapsedSeconds - motion.lastSeenSeconds > forgetUnseenCartSeconds) {
         this.motions.delete(cartId);
       }
     }
@@ -115,7 +125,7 @@ export class CartViews {
 
   /** How every cart in sight is animated now, for development checks. */
   animations(): CartAnimationReadout[] {
-    return [...this.motions].map(([cartId, { gait, shown }]) => ({
+    return [...this.motions].filter(([cartId]) => this.inSight.has(cartId)).map(([cartId, { gait, shown }]) => ({
       cartId,
       isMoving: this.moving.has(cartId),
       column: shown.column,
@@ -144,7 +154,7 @@ export class CartViews {
     if (known === undefined) {
       const gait = new CartGait(hashToFraction(0, stringHash(cartId)));
       gait.loadShown = isLoaded ? 1 : 0;
-      const motion = { previous: position, latest: position, latestTick: tick, shown: position, yaw: 0, gait };
+      const motion = { previous: position, latest: position, latestTick: tick, shown: position, yaw: 0, gait, lastSeenSeconds: this.elapsedSeconds };
       this.motions.set(cartId, motion);
       return motion;
     }

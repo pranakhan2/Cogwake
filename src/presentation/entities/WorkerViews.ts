@@ -9,7 +9,8 @@
 // into and out of motion, turn smoothly, and stride at the pace they are
 // really covering the ground. Builders at work on a construction site
 // stand round it hammering, carry planks or climb its scaffolding (see
-// ConstructionCrews).
+// ConstructionCrews); those on track, road and station works hammer beside
+// the stretch being laid (see WorksCrews).
 
 import { Group, Vector3 } from 'three';
 import type { BuildingId, GameState, Worker } from '../../simulation';
@@ -17,6 +18,8 @@ import { createWorkerModel, type WorkerModel } from '../models';
 import { hashToFraction } from '../world/seededNoise';
 import { ConstructionCrews } from './construction/ConstructionCrews';
 import type { ConstructionSite } from './construction/ConstructionSite';
+import { createBuilderStation } from './construction/builderStations';
+import { WorksCrews } from './construction/WorksCrews';
 import { ContactShadows } from './ContactShadows';
 import { LocatorDots, locatorDotHeightTiles } from './LocatorDots';
 import { MotionSmoother, yawFacing } from './MotionSmoother';
@@ -50,6 +53,8 @@ export class WorkerViews {
   private readonly contactShadows = new ContactShadows(startingCrowdCapacity);
   private readonly locatorDots = new LocatorDots(startingCrowdCapacity);
   private readonly crews: ConstructionCrews;
+  private readonly worksCrews: WorksCrews;
+  private readonly worksStation = createBuilderStation();
   private readonly builderTarget = new Vector3();
 
   constructor(
@@ -59,6 +64,7 @@ export class WorkerViews {
     this.object.name = 'workers';
     this.crowdMarkers.name = 'worker markers';
     this.crews = new ConstructionCrews(constructionSiteOf, groundHeightAt);
+    this.worksCrews = new WorksCrews(groundHeightAt);
     this.crowdMarkers.add(this.contactShadows.object, this.locatorDots.points, this.crews.object);
   }
 
@@ -77,6 +83,7 @@ export class WorkerViews {
     this.contactShadows.clear();
     this.locatorDots.clear();
     this.crews.beginFrame(state, deltaSeconds);
+    this.worksCrews.beginFrame(state);
     for (const [workerId, view] of this.views) {
       const worker = state.workers[workerId];
       if (worker !== undefined) {
@@ -114,7 +121,9 @@ export class WorkerViews {
 
   private placeWorker(worker: Worker, view: WorkerView, tickProgress: number, deltaSeconds: number): void {
     const activity = worker.activity.kind;
-    const builderStation = this.crews.stationOf(worker, this.builderTarget);
+    const siteStation = this.crews.stationOf(worker, this.builderTarget);
+    const worksStation = siteStation === null ? this.worksCrews.stationOf(worker, this.builderTarget, this.worksStation) : null;
+    const builderStation = siteStation ?? worksStation;
     const isVisible = builderStation !== null || activity === 'walking' || activity === 'waitingForTrain' || activity === 'idle';
     const wasVisible = view.model.object.visible;
     view.model.object.visible = isVisible;
@@ -128,7 +137,9 @@ export class WorkerViews {
     }
     const position = view.follower.follow(target, deltaSeconds);
     const groundSpeed = view.follower.groundSpeed;
-    if (builderStation !== null && !builderStation.facesWalkingDirection) {
+    if (worksStation !== null) {
+      view.facingYaw = yawFacing(worksStation.facingX, worksStation.facingZ);
+    } else if (builderStation !== null && !builderStation.facesWalkingDirection) {
       view.facingYaw = this.crews.standingYawOf(worker, builderStation);
     } else if (activity === 'waitingForTrain' && groundSpeed < slowestTurningSpeedTilesPerSecond) {
       // Waiting workers look towards the middle of the platform, where the train will stop.

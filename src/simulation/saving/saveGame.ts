@@ -7,6 +7,7 @@
 
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
+import { createUntouchedNaturalResources } from '../naturalResources/naturalResourceState';
 import { copyOfStatistics, emptyStatistics } from '../statistics';
 import { convertFromVersionThree } from './fromVersionThree';
 
@@ -17,8 +18,10 @@ import { convertFromVersionThree } from './fromVersionThree';
  * island.settlerArrivalProgress (cottages fill with settlers over time).
  * Version 4 replaced station buildings, track segments and train lines with
  * hand-drawn railways, and added heights, waterways, roads, carts and works.
+ * Version 5 added naturalResources: what the land still holds, drawn down by
+ * producers and growing back.
  */
-export const currentSaveFormatVersion = 4;
+export const currentSaveFormatVersion = 5;
 
 interface SaveFile {
   readonly saveFormatVersion: number;
@@ -64,7 +67,19 @@ export function loadGameFromJson(json: string, data: GameData): LoadResult {
   if (!hasVersionFourFields(fromVersionFour)) {
     return { loaded: false, problem: 'notASaveFile' };
   }
-  return { loaded: true, state: fromVersionFour };
+  const fromVersionFive = version <= 4 ? upgradeFromVersionFour(fromVersionFour) : fromVersionFour;
+  if (!isRecord(fromVersionFive.naturalResources)) {
+    return { loaded: false, problem: 'notASaveFile' };
+  }
+  return { loaded: true, state: fromVersionFive };
+}
+
+/**
+ * Before version 5 the land held no count of its resources: every tile is
+ * full, as in a new world, and producers are measured from their next tick.
+ */
+function upgradeFromVersionFour(state: GameState): GameState {
+  return { ...state, naturalResources: createUntouchedNaturalResources() };
 }
 
 /**

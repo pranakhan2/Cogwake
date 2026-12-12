@@ -1,11 +1,13 @@
 // Starts a new game: generates the world from a seed (map, waterways and
 // heights) and places the home island's pre-stocked depot on the site
-// generation chose for it. Islands start with no railway, roads, carts or works.
+// generation chose for it. Islands start with no railway, roads, carts or
+// works, and the land with every forest, rock, ore and field tile full.
 
 import { gameData as defaultGameData, type GameData } from '../../game-data';
 import { storeInBuilding } from '../economy/buildingStorage';
 import { constructBuilding } from '../economy/constructBuilding';
 import type { GameState } from '../GameState';
+import { createUntouchedNaturalResources } from '../naturalResources/naturalResourceState';
 import { createEmptyCartFleet } from '../roads/cartState';
 import { createEmptyRoadNetwork } from '../roads/roadState';
 import { emptyStatistics } from '../statistics';
@@ -30,6 +32,7 @@ export function createNewGame(seed: number, data: GameData = defaultGameData): G
     carts: createEmptyCartFleet(),
     works: {},
     seaRoutes: {},
+    naturalResources: createUntouchedNaturalResources(),
     progression: {
       completedMilestoneIds: [],
       currentMilestoneProgress: null,

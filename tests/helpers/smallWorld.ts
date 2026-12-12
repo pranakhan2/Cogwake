@@ -2,7 +2,9 @@
 // progression systems: a rectangle of grass that is all home island, with an
 // optional strip of ocean and an iron island to its east. Buildings are put
 // up directly, finished, without placement rules or payment, at exact tiles;
-// a cottage comes with its residents already in.
+// a cottage comes with its residents already in, and a producer standing on
+// plain grass gets its ground (forest, rock, soil or ore) laid round it, as
+// placement would require.
 
 import { gameData, type BuildingKind, type GameData, type ResourceAmounts } from '../../src/game-data';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
@@ -15,6 +17,9 @@ import { emptyStatistics } from '../../src/simulation/statistics';
 import { createLevelHeightField } from '../../src/simulation/terrain/heightField';
 import { createEmptyRoadNetwork } from '../../src/simulation/roads/roadState';
 import { createEmptyCartFleet } from '../../src/simulation/roads/cartState';
+import { createUntouchedNaturalResources } from '../../src/simulation/naturalResources/naturalResourceState';
+import { groundHarvestedBy } from '../../src/simulation/naturalResources/groundRules';
+import { workedTilesOf } from '../../src/simulation/naturalResources/workingArea';
 
 export interface SmallWorldOptions {
   readonly widthTiles?: number;
@@ -70,6 +75,7 @@ export function stateWithMap(map: TileMap, islands: Record<string, Island>): Gam
     carts: createEmptyCartFleet(),
     works: {},
     seaRoutes: {},
+    naturalResources: createUntouchedNaturalResources(),
     progression: {
       completedMilestoneIds: [],
       currentMilestoneProgress: null,
@@ -97,8 +103,28 @@ export function build(
 ): Building {
   const building = constructBuilding(state, gameData, kind, { column, row });
   building.storage = { ...storage };
+  layGroundIfNoneInReach(state, building);
   moveResidentsIn(state, building, gameData.buildings[kind].housing?.residentCount ?? 0);
   return building;
+}
+
+/** Lays the producer's ground over its working area if none of it is there yet. */
+function layGroundIfNoneInReach(state: GameState, producer: Building): void {
+  const ground = groundHarvestedBy(gameData, producer.kind);
+  if (ground === null || workedTilesOf(state, ground, producer).length > 0) {
+    return;
+  }
+  const radius = ground.workingRadiusTiles;
+  for (let row = producer.tile.row - radius; row <= producer.tile.row + radius; row += 1) {
+    for (let column = producer.tile.column - radius; column <= producer.tile.column + radius; column += 1) {
+      const index = row * state.map.widthTiles + column;
+      const tile = state.map.tiles[index];
+      const onMap = column >= 0 && column < state.map.widthTiles && row >= 0 && row < state.map.heightTiles;
+      if (onMap && tile !== undefined && tile.terrain === 'grass' && tile.islandId === producer.islandId) {
+        state.map.tiles[index] = { ...tile, terrain: ground.terrain };
+      }
+    }
+  }
 }
 
 export function residentsOf(state: GameState, cottage: Building): Worker[] {

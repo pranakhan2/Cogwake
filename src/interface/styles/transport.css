@@ -135,6 +135,37 @@
   }
 }
 
+/* While drawing on a phone the map needs the room: the goal card folds down
+   to its one-line title. "Build it" for a suggested route is in the drawing
+   bar, so nothing on the card is needed until the tool is put away. */
+@media (orientation: landscape) and (max-height: 600px), (orientation: portrait) and (max-width: 600px) {
+  .game-interface.is-drawing .milestone-banner {
+    padding: 0.3em 0.7em;
+  }
+
+  .game-interface.is-drawing .milestone-banner :is(
+      .milestone-banner__medal,
+      .milestone-banner__heading,
+      .milestone-banner__description,
+      .milestone-banner__bar,
+      .goal-advice,
+      .milestone-banner__unlocks
+    ) {
+    display: none;
+  }
+
+  .game-interface.is-drawing .milestone-banner__title {
+    font-size: 0.95em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-interface.is-drawing .milestone-banner__text {
+    min-width: 0;
+  }
+}
+
 /* The tag floating above the finger while drawing: tiles, cost and what the
    route snaps onto; amber with the reason when it stops short. It never
    takes a touch, so it cannot get in the finger's way. */

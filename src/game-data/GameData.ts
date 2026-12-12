@@ -10,6 +10,7 @@ import {
   milestoneDefinitions,
   type MilestoneDefinition,
 } from './milestones';
+import { naturalResourceSettings, type NaturalResourceSettings } from './naturalResources';
 import { railwaySettings, type RailwaySettings } from './railway';
 import { roadSettings, type RoadSettings } from './roads';
 import { resourceDefinitions, resourceKinds, type ResourceAmounts, type ResourceDefinition, type ResourceKind } from './resources';
@@ -33,6 +34,8 @@ export interface GameData {
   readonly workers: WorkerSettings;
   readonly construction: ConstructionSettings;
   readonly settlement: SettlementSettings;
+  /** How forest, rock, ore and fertile soil are drawn down by producers and grow back. */
+  readonly naturalResources: NaturalResourceSettings;
   /** In chain order; the first one not yet completed is the current milestone. */
   readonly milestones: readonly MilestoneDefinition[];
   readonly initiallyUnlockedBuildings: readonly BuildingKind[];
@@ -54,6 +57,7 @@ export const gameData: GameData = {
   workers: workerSettings,
   construction: constructionSettings,
   settlement: settlementSettings,
+  naturalResources: naturalResourceSettings,
   milestones: milestoneDefinitions,
   initiallyUnlockedBuildings,
   homeDepotStartingStock,

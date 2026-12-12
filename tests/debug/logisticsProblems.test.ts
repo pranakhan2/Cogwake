@@ -82,11 +82,18 @@ describe('logistics problems', () => {
     expect(problemsOfKind(state, 'trainCallsNowhere')).toEqual([expect.stringMatching(/^train #\d+: calls at no station/)]);
   });
 
-  it('flags a producer no cart reaches, with a full load waiting', () => {
+  it('flags a producer no cart reaches, with a full load waiting and no storehouse with room to long-haul it to', () => {
+    const state = createSmallWorld();
+    build(state, 'depot', 5, 5, { wood: gameData.buildings.depot.storageCapacityPerResource });
+    build(state, 'lumberCamp', 30, 15, { wood: gameData.roads.carts.loadUnits });
+    expect(problemsOfKind(state, 'producerUnreachable')).toEqual([expect.stringMatching(/^lumberCamp #\d+: no cart reaches it, so its 5 wood are never fetched/)]);
+  });
+
+  it('does not flag a producer beyond range whose goods a storehouse long-hauls', () => {
     const state = createSmallWorld();
     build(state, 'depot', 5, 5);
     build(state, 'lumberCamp', 30, 15, { wood: gameData.roads.carts.loadUnits });
-    expect(problemsOfKind(state, 'producerUnreachable')).toEqual([expect.stringMatching(/^lumberCamp #\d+: no cart reaches it, so its 5 wood are never fetched/)]);
+    expect(problemsOfKind(state, 'producerUnreachable')).toEqual([]);
   });
 
   it('flags output waiting where no storehouse in cart reach has room for it', () => {

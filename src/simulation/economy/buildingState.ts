@@ -4,8 +4,12 @@ import type { BuildingKind, ResourceAmounts } from '../../game-data';
 import type { BuildingId, IslandId, WorkerId } from '../entityIds';
 import type { TileCoordinate } from '../world/worldState';
 
-/** Why a producer is not making progress right now, for the inspection panel. */
-export type ProductionStall = 'noWorkersOnSite' | 'missingInputs' | 'outputStorageFull';
+/**
+ * Why a producer is not making progress right now, for the inspection panel.
+ * 'nothingLeftToHarvest': less than one batch is left on the land in its
+ * working area (see naturalResources).
+ */
+export type ProductionStall = 'noWorkersOnSite' | 'missingInputs' | 'outputStorageFull' | 'nothingLeftToHarvest';
 
 export interface ProductionState {
   /**

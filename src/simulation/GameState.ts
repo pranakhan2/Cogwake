@@ -7,6 +7,7 @@
 
 import type { Building } from './economy/buildingState';
 import type { BuildingId, IslandId, SeaRouteId, WorkerId, WorksId } from './entityIds';
+import type { NaturalResources } from './naturalResources/naturalResourceState';
 import type { Worker } from './population/workerState';
 import type { ProgressionState } from './progression/progressionState';
 import type { Railway } from './railway/railwayState';
@@ -21,6 +22,7 @@ import type { Island, TileMap } from './world/worldState';
 
 export type * from './economy/buildingState';
 export type * from './entityIds';
+export type * from './naturalResources/naturalResourceState';
 export type * from './population/workerState';
 export type * from './progression/progressionState';
 export type * from './railway/railwayState';
@@ -62,6 +64,8 @@ export interface GameState {
   /** Track, roads and stations paid for and still being built. */
   readonly works: Record<WorksId, Works>;
   readonly seaRoutes: Record<SeaRouteId, SeaRoute>;
+  /** What the forest, rock, ore and fertile soil still hold, and what each producer drawing on them measures. */
+  readonly naturalResources: NaturalResources;
   readonly progression: ProgressionState;
   readonly statistics: Statistics;
 }

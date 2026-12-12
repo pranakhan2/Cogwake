@@ -7,7 +7,9 @@
 // and waits for the crews; opens the railway panel; builds a cottage by
 // tapping the map and checks its inspector and the demolish dialog's
 // keyboard focus. Then it runs the core of the drawing check with real
-// touches on the drawing preview world (scripts/drawingCheck.mjs), opens the
+// touches on the drawing preview world (scripts/drawingCheck.mjs), checks a
+// hand cart's pusher walks while it rolls and stands once it stops
+// (scripts/cartAnimationCheck.mjs, in the world preview), opens the
 // game with `?debug=1`, clicks through every debug tab and saves the
 // Logistics tab to docs/screenshots/debug/. Fails on any console error or
 // uncaught page error.
@@ -15,6 +17,7 @@
 
 import { mkdir } from 'node:fs/promises';
 import { collectPageErrors, dragAlongTiles, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+import { checkCartAnimation } from './cartAnimationCheck.mjs';
 import { checkDrawing, coreCaseNames } from './drawingCheck.mjs';
 
 const phoneViewport = { width: 844, height: 390 };
@@ -38,6 +41,8 @@ async function runSmokeTest() {
 
     const drawn = await checkDrawing(browser, server.url, { name: 'phone', ...phoneViewport, deviceScaleFactor: 1 }, { caseNames: coreCaseNames });
     steps.push(...drawn.map((line) => `drawing with touches: ${line}`));
+    const carts = await checkCartAnimation(browser, server.url, 'preview');
+    steps.push(...carts.map((line) => `cart pushers walk: ${line}`));
 
     const debugPage = await browser.newPage({ viewport: { width: 1366, height: 1024 } });
     errors.debug = collectPageErrors(debugPage);

@@ -9,6 +9,7 @@ import { advanceCartSystem } from './economy/cartSystem';
 import { advanceConstruction } from './economy/constructionSystem';
 import { advanceProduction } from './economy/productionSystem';
 import type { GameState } from './GameState';
+import { advanceNaturalResources } from './naturalResources/naturalResourceSystem';
 import { advanceCommuting } from './population/commutingSystem';
 import { feedCottages } from './population/foodSystem';
 import { assignJobs } from './population/jobAssignmentSystem';
@@ -29,13 +30,16 @@ import { advanceWorks } from './works/worksSystem';
  * 4. Construction — sites rise; finished ones become working buildings.
  * 5. Works — track, roads and stations are built step by step; each
  *    finished step goes into the world at once.
- * 6. Production — producers with workers on site make progress.
- * 7. Carts — hand carts fetch output and deliver supplies between buildings,
+ * 6. Production — producers with workers on site make progress, as fast
+ *    as the land in their working area allows.
+ * 7. Natural resources — finished batches are taken from the land, the
+ *    land grows back, and each producer's stock in reach is measured.
+ * 8. Carts — hand carts fetch output and deliver supplies between buildings,
  *    storehouses and station platforms.
- * 8. Food — cottages refill their pantries from what they can walk to, and eat.
- * 9. Railways — trains move, load and unload cargo and passengers.
- * 10. Ships — ships sail, load and unload cargo.
- * 11. Milestones — check the current milestone against the tick's results.
+ * 9. Food — cottages refill their pantries from what they can walk to, and eat.
+ * 10. Railways — trains move, load and unload cargo and passengers.
+ * 11. Ships — ships sail, load and unload cargo.
+ * 12. Milestones — check the current milestone against the tick's results.
  *
  * Workers settle where they are before anything is built or produced; goods
  * produced this tick can be collected in the same tick; milestones see the
@@ -48,6 +52,7 @@ export const simulationSystemsInOrder: readonly SimulationSystem[] = [
   advanceConstruction,
   advanceWorks,
   advanceProduction,
+  advanceNaturalResources,
   advanceCartSystem,
   feedCottages,
   advanceRailways,

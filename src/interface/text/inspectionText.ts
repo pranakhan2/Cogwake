@@ -2,11 +2,13 @@
 // worker is doing, and the labels of each section.
 
 import type { ProductionStall } from '../../simulation';
+import { landStockText } from './landStockText';
 
 export const stallExplanations: Readonly<Record<ProductionStall, string>> = {
   noWorkersOnSite: 'Nobody on site. Work starts when someone turns up.',
   missingInputs: 'Waiting for materials to arrive.',
   outputStorageFull: 'Its store is full. Work resumes once the goods are collected.',
+  nothingLeftToHarvest: landStockText.stallExplanation,
 };
 
 export const workerActivityText = {
