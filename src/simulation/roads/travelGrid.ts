@@ -13,8 +13,10 @@
 // that share an edge, or between a road and a place beside it, runs at road
 // pace. Every other step is off-road: √2 long on a diagonal, which may not
 // cut past a blocked tile or a place; twice as slow (by the slope factor) for
-// one level up or down; impossible for two levels or more. Costs are the
-// same both ways, so a path searched from a destination serves to it.
+// one level up or down; impossible for two levels or more. Carts (a pace
+// that keepsOffTrack) cross a railway line but never step from one plain
+// track tile to another. Costs are the same both ways, so a path searched
+// from a destination serves to it.
 
 import type { TravelPace } from '../../game-data/roads';
 import type { IslandId } from '../entityIds';
@@ -91,6 +93,10 @@ export function stepSeconds(grid: TravelGrid, pace: TravelPace, fromIndex: numbe
   const touchesPlace = fromCell === 'place' || toCell === 'place';
   const besidePlaceIsTrack = (toCell === 'place' && grid.isTrack[fromIndex] === true) || (fromCell === 'place' && grid.isTrack[toIndex] === true);
   if (touchesPlace && (isDiagonal || besidePlaceIsTrack)) {
+    return null;
+  }
+  const runsAlongTrack = grid.isTrack[fromIndex] === true && grid.isTrack[toIndex] === true && fromCell !== 'road' && toCell !== 'road';
+  if (pace.keepsOffTrack === true && runsAlongTrack) {
     return null;
   }
   if (isDiagonal) {

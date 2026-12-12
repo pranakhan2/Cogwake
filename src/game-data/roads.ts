@@ -16,6 +16,12 @@ export interface TravelPace {
   readonly onRoadTilesPerSecond: number;
   /** Speed is multiplied by this on an off-road step of one level, up or down. */
   readonly offRoadSlopeSpeedFactor: number;
+  /**
+   * True for carts: they cross a railway line but never run along it (no
+   * step from one track tile to another unless a road runs there). Walkers
+   * may follow the track. Absent means false.
+   */
+  readonly keepsOffTrack?: boolean;
 }
 
 export interface CartSettings {
@@ -62,7 +68,7 @@ export const roadSettings: RoadSettings = {
   walkingPace: { offRoadTilesPerSecond: 0.4, onRoadTilesPerSecond: 0.8, offRoadSlopeSpeedFactor: 0.5 },
   walkingRangeSeconds: 20,
   carts: {
-    pace: { offRoadTilesPerSecond: 0.4, onRoadTilesPerSecond: 1.2, offRoadSlopeSpeedFactor: 0.5 },
+    pace: { offRoadTilesPerSecond: 0.4, onRoadTilesPerSecond: 1.2, offRoadSlopeSpeedFactor: 0.5, keepsOffTrack: true },
     loadUnits: 5,
     rangeSeconds: 20,
     cartsPerStorehouse: 3,

@@ -13,6 +13,7 @@ import {
   type Building,
   type CommandResult,
   createNewGame,
+  edgeNeighboursOf,
   currentMilestone,
   findPlacementRefusal,
   type GameState,
@@ -22,6 +23,7 @@ import {
   saveGameToJson,
   secondsTo,
   Simulation,
+  stepSeconds,
   tileAt,
   type TileCoordinate,
   travelReachFrom,
@@ -173,10 +175,24 @@ export class PlaythroughGame {
       this.grids.clear();
       this.reachesTick = this.state.tick;
     }
+    const grid = this.plannedGrid(islandId);
     const key = `${kind}/${from.column},${from.row}`;
-    const reach = this.reaches.get(key) ?? travelReachFrom(this.plannedGrid(islandId), from, pace, rangeSeconds);
+    const reach = this.reaches.get(key) ?? travelReachFrom(grid, from, pace, rangeSeconds);
     this.reaches.set(key, reach);
-    return secondsTo(reach, to);
+    const toIndex = to.row * grid.widthTiles + to.column;
+    if (grid.cells[toIndex] === 'place') {
+      return secondsTo(reach, to);
+    }
+    // A building not built yet will be entered as buildings are: across an edge from open ground that is not track.
+    const viaDoor = edgeNeighboursOf(this.state.map, to).map((door) => {
+      const doorIndex = door.row * grid.widthTiles + door.column;
+      const toDoor = secondsTo(reach, door);
+      const isOpen = grid.cells[doorIndex] === 'ground' || grid.cells[doorIndex] === 'road';
+      const lastStep = isOpen && grid.isTrack[doorIndex] !== true ? stepSeconds(grid, pace, doorIndex, toIndex) : null;
+      return toDoor === null || lastStep === null ? Number.POSITIVE_INFINITY : toDoor + lastStep;
+    });
+    const quickest = Math.min(...viaDoor);
+    return quickest <= rangeSeconds ? quickest : null;
   }
 
   /** The island's travel grid with the planned stations standing, as the player pictures it; one per tick. */

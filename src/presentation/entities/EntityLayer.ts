@@ -80,7 +80,7 @@ export class EntityLayer {
         return this.buildings.object.children.find(sameThing) ?? null;
       case 'train':
         // The ring follows the locomotive.
-        return this.transport.locomotiveOf(selection.trainLineId);
+        return this.transport.locomotiveOf(selection.trainId);
       case 'ship':
         return this.ships.object.children.flatMap((route) => route.children).find(sameThing) ?? null;
       case 'worker':

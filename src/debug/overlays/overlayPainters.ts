@@ -3,9 +3,11 @@
 // the ground (tile column, row → world x, z; see the 3D convention).
 
 import type { GameData } from '../../game-data';
-import type { GameState } from '../../simulation';
+import type { GameState, TileCoordinate } from '../../simulation';
 import { isStalledProducer } from '../tabs/buildings/buildingRows';
-import { buildingWithId, buildingsOf, catchmentRadiusOf, constructionOf, isStorehouseKind, workersOf } from '../state/stateAccess';
+import { worksSiteTile } from '../state/simulationQueries';
+import { buildingWithId, buildingsOf, workersOf } from '../state/stateAccess';
+import { cartsOf, stationWithId } from '../state/transportAccess';
 
 export interface OverlayPainter {
   readonly drawing: CanvasRenderingContext2D;
@@ -16,59 +18,30 @@ export interface OverlayPainter {
 
 /** Workers drawn at most, so a crowded island cannot slow the frame. */
 const mostJourneysDrawn = 300;
-/** Points per tile along a catchment's edge, so the outline follows hills. */
-const edgePointsPerTile = 2;
 
 const colours = {
-  storehouseCatchment: 'rgba(80, 160, 255, 0.95)',
-  stationCatchment: 'rgba(255, 170, 60, 0.95)',
+  loadedCart: 'rgba(255, 170, 60, 0.95)',
+  emptyCart: 'rgba(80, 160, 255, 0.95)',
   journeyToWork: 'rgba(90, 230, 120, 0.9)',
   journeyHome: 'rgba(200, 140, 255, 0.9)',
   stalled: 'rgba(255, 70, 70, 0.95)',
 } as const;
 
-export function drawCatchments(painter: OverlayPainter): void {
-  const { drawing, data } = painter;
+/** The rest of every moving cart's trip, dashed: orange with goods aboard, blue empty. */
+export function drawCartTrips(painter: OverlayPainter): void {
+  const { drawing } = painter;
   drawing.lineWidth = 2;
   drawing.setLineDash([6, 4]);
-  for (const building of buildingsOf(painter.state)) {
-    const radius = catchmentRadiusOf(data, building);
-    if (radius === null || constructionOf(building) !== null) {
+  for (const cart of cartsOf(painter.state)) {
+    if (cart.leg === null) {
       continue;
     }
-    drawing.strokeStyle = isStorehouseKind(data, building) ? colours.storehouseCatchment : colours.stationCatchment;
-    traceSquare(painter, building.tile.column, building.tile.row, radius + 0.5);
-    drawing.stroke();
+    const secondsAlong = cart.leg.secondsAlong;
+    const tilesAhead = cart.leg.path.tiles.filter((_tile, index) => (cart.leg?.path.secondsAtTile[index] ?? 0) >= secondsAlong);
+    drawing.strokeStyle = cart.load === null ? colours.emptyCart : colours.loadedCart;
+    strokePolyline(painter, [cart.tile, ...tilesAhead]);
   }
   drawing.setLineDash([]);
-}
-
-/** Outlines the square of `halfSize` tiles around a tile centre, following the ground. */
-function traceSquare(painter: OverlayPainter, column: number, row: number, halfSize: number): void {
-  const corners = [
-    [column - halfSize, row - halfSize],
-    [column + halfSize, row - halfSize],
-    [column + halfSize, row + halfSize],
-    [column - halfSize, row + halfSize],
-  ] as const;
-  const steps = Math.max(1, Math.round(halfSize * 2 * edgePointsPerTile));
-  painter.drawing.beginPath();
-  let penDown = false;
-  corners.forEach(([startColumn, startRow], index) => {
-    const [endColumn, endRow] = corners[(index + 1) % corners.length] ?? corners[0];
-    for (let step = 0; step <= steps; step += 1) {
-      const fraction = step / steps;
-      const point = painter.project(startColumn + (endColumn - startColumn) * fraction, startRow + (endRow - startRow) * fraction);
-      if (point === null) {
-        penDown = false;
-      } else if (penDown) {
-        painter.drawing.lineTo(point.left, point.top);
-      } else {
-        painter.drawing.moveTo(point.left, point.top);
-        penDown = true;
-      }
-    }
-  });
 }
 
 export function drawJourneys(painter: OverlayPainter): void {
@@ -86,22 +59,28 @@ export function drawJourneys(painter: OverlayPainter): void {
     const points: Array<{ readonly column: number; readonly row: number }> = [worker.position];
     for (const leg of journey.legs.slice(journey.currentLegIndex)) {
       if (leg.kind === 'walk') {
-        points.push(...leg.path);
+        points.push(...leg.path.tiles);
       } else {
-        const alighting = buildingWithId(state, leg.alightingStationId);
+        const alighting = stationWithId(state, leg.alightingStationId);
         if (alighting !== null) {
-          points.push(alighting.tile);
+          points.push(alighting.station.tile);
         }
       }
     }
     strokePolyline(painter, points);
-    const destination = buildingWithId(state, journey.destinationBuildingId);
-    const end = destination === null ? null : painter.project(destination.tile.column, destination.tile.row);
+    const destination = destinationTile(state, journey.destinationId);
+    const end = destination === null ? null : painter.project(destination.column, destination.row);
     if (end !== null) {
       drawing.fillStyle = drawing.strokeStyle;
       drawing.fillRect(end.left - 3, end.top - 3, 6, 6);
     }
   }
+}
+
+/** Where a journey ends: a home or workplace building, or the site of the works being built. */
+function destinationTile(state: GameState, destinationId: string): TileCoordinate | null {
+  const works = state.works?.[destinationId];
+  return works === undefined ? (buildingWithId(state, destinationId)?.tile ?? null) : worksSiteTile(state, works);
 }
 
 function strokePolyline(painter: OverlayPainter, points: ReadonlyArray<{ readonly column: number; readonly row: number }>): void {

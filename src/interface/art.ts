@@ -14,7 +14,6 @@ const iconFileNames: Readonly<Record<ResourceKind, string>> = {
 const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
   depot: 'depot.svg',
   harbour: 'harbour.svg',
-  station: 'station.svg',
   cottage: 'cottage.svg',
   lumberCamp: 'lumber-camp.svg',
   quarry: 'quarry.svg',
@@ -34,3 +33,6 @@ export function buildingPictureUrl(kind: BuildingKind): string {
 }
 
 export const workerIconUrl = `${iconFolder}worker.svg`;
+
+/** The station picture, now that a station is a platform on the railway rather than a building. */
+export const stationPictureUrl = `${iconFolder}buildings/station.svg`;

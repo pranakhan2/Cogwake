@@ -1,34 +1,40 @@
 // A friendly sentence for every reason the simulation can refuse a command.
 // Shown as a brief toast, so each says what went wrong and, where it helps,
-// what to do instead.
+// what to do instead. Refusals that carry details (track, roads, stations,
+// trains) are worded in railwayRefusalText and roadRefusalText.
 
 import type { RefusalReason } from '../../simulation';
 
-/** `cannotAfford` is listed for completeness; its toast also names what is missing. */
+/** The detailed reasons are listed for completeness; their toasts use the details instead. */
 export const refusalMessages: Readonly<Record<RefusalReason, string>> = {
   buildingLocked: 'Not unlocked yet. The build menu says which goal opens it.',
   tileOutsideMap: 'That spot is off the edge of the map. Here be nothing.',
   terrainNotAllowed: 'That building cannot stand on this kind of ground.',
   tileOccupied: 'Something is already built there. Pick a free tile.',
   tileHasTrack: 'Track runs across that tile. Pick a spot beside the line.',
+  tileHasRoad: 'A road runs across that tile. Pick a spot beside it.',
+  tileReserved: 'The builders have staked that tile out for works under way. Pick another.',
   requiredTerrainNotNearby: 'Wrong neighbourhood: it needs the right ground on or next to its tile.',
   mustTouchOcean: 'A harbour belongs on the shore, with open sea beside it.',
   cannotAfford: 'The stores are a little short for that.',
   buildingNotFound: 'That building is no longer there.',
-  stationServesTrainLine: 'Trains still stop here. Take up the train line first.',
   harbourServesSeaRoute: 'A ship still calls here. Close the sea route first.',
   lastStorehouseOnIsland: 'Every island needs at least one depot or harbour, so this one stays.',
-  notAStation: 'Track runs between two stations. Tap a station.',
-  sameStation: 'That is the station you started from. Pick a different one.',
-  stationsOnDifferentIslands: 'Trains are poor swimmers. Use harbours and a ship to cross the sea.',
-  stationAlreadyOnLine: 'A train line already joins those two stations.',
-  stillUnderConstruction: 'Still under scaffolding. Lay the link once the crew has finished it.',
-  noTrackRoute: 'The rails cannot find a way through: buildings are in the way. Try stations with clear land between them.',
-  trainLineNotFound: 'That train line is no longer there.',
+  noRailwayOnIsland: 'There is no track on this island yet. Draw some first.',
+  stationNotFound: 'That station is no longer there.',
+  trainNotFound: 'That train is no longer there.',
+  notALoop: 'Trains choose a direction only on a closed loop. Join the line back onto itself first.',
+  noRoadHere: 'There is no road there to take up.',
+  worksNotFound: 'Those works are already finished.',
   notAHarbour: 'Sea routes run between two harbours. Tap a harbour.',
   harboursOnSameIsland: 'Both harbours are on the same island. Pick one across the sea.',
+  stillUnderConstruction: 'Still under scaffolding. Chart the route once the crew has finished it.',
   seaRouteAlreadyExists: 'A sea route already joins those two harbours.',
   noSeaPath: 'No ship can find open water between those harbours.',
   seaRouteNotFound: 'That sea route is no longer there.',
-  notYetImplemented: 'That is still on the drawing board.',
+  trackNotBuildable: 'The track cannot go that way.',
+  trackNotRemovable: 'That track cannot come up just now.',
+  roadNotBuildable: 'The road cannot go that way.',
+  stationNotPlaceable: 'A station cannot stand there.',
+  trainNotBought: 'The railway cannot take that train just now.',
 };

@@ -83,7 +83,7 @@ export function trackBuildSteps(plan: TrackPlan, settings: RailwaySettings): Tra
   return steps;
 }
 
-/** One tile per step; a bridge with its far bank as one step; the island's first track starts with two tiles. */
+/** One tile per step; a bridge with its far bank, or a level crossing with the tile beyond, as one step; the island's first track starts with two tiles. */
 function groupTilesIntoSteps(plan: TrackPlan): TrackTile[][] {
   const groups: TrackTile[][] = [];
   let pending: TrackTile[] = [];
@@ -91,7 +91,8 @@ function groupTilesIntoSteps(plan: TrackPlan): TrackTile[][] {
   for (const trackTile of plan.newTiles) {
     pending.push(trackTile);
     const needsSecondTile = isFirstTrack && groups.length === 0 && pending.length < 2;
-    if (!trackTile.isBridge && !needsSecondTile) {
+    // A level crossing is laid with the tile after it, so the step can see the track runs straight over the road.
+    if (!trackTile.isBridge && !trackTile.hasLevelCrossing && !needsSecondTile) {
       groups.push(pending);
       pending = [];
     }

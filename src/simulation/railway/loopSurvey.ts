@@ -9,7 +9,9 @@
 // Method: choose one waypoint tile near each place, visit them in order of
 // bearing round their middle, and join each to the next by the gentlest path
 // (few bends, so there are straight tiles for stations) that does not reuse
-// tiles already on the loop. Several choices of waypoint are tried in turn.
+// tiles already on the loop, nor run right alongside them: track beside track
+// would hem in the stations and buildings between. Several choices of
+// waypoint are tried in turn.
 
 import type { RailwaySettings } from '../../game-data/railway';
 import type { IslandId } from '../entityIds';
@@ -117,7 +119,9 @@ function joinWaypoints(
     const to = waypoints[(index + 1) % waypoints.length] ?? first;
     const previousStep = loop[loop.length - 2];
     used.delete(tileKey(to));
-    const leg = gentlestLeg(ground, islandId, from, to, used, previousStep ?? null, settings);
+    const isClosingLeg = index === waypoints.length - 1;
+    const besideLoop = tilesBeside(loop, isClosingLeg);
+    const leg = gentlestLeg(ground, islandId, from, to, { used, besideLoop }, previousStep ?? null, settings);
     if (leg === null) {
       return null;
     }
@@ -126,6 +130,27 @@ function joinWaypoints(
   }
   loop.pop();
   return loop.length >= settings.shortestLoopTiles ? loop : null;
+}
+
+/** Tiles a new leg must not step onto, beyond tiles already used. */
+interface LegBounds {
+  readonly used: ReadonlySet<string>;
+  /** Edge neighbours of the loop so far, except round the leg's start (and, closing the loop, round its first tiles). */
+  readonly besideLoop: ReadonlySet<string>;
+}
+
+/** Tiles a leg starts or ends beside: the loop's last two tiles, and its first two when the leg closes the loop. */
+const tilesJoinedAtEachEnd = 2;
+
+function tilesBeside(loop: readonly TileCoordinate[], isClosingLeg: boolean): Set<string> {
+  const joined = new Set([...loop.slice(-tilesJoinedAtEachEnd), ...(isClosingLeg ? loop.slice(0, tilesJoinedAtEachEnd) : [])].map(tileKey));
+  const beside = new Set<string>();
+  for (const tile of loop) {
+    if (!joined.has(tileKey(tile))) {
+      allTileEdges.forEach((edge) => beside.add(tileKey(stepFrom(tile, edge))));
+    }
+  }
+  return beside;
 }
 
 interface LegNode {
@@ -142,7 +167,7 @@ function gentlestLeg(
   islandId: IslandId,
   from: TileCoordinate,
   to: TileCoordinate,
-  used: ReadonlySet<string>,
+  bounds: LegBounds,
   cameFrom: TileCoordinate | null,
   settings: RailwaySettings,
 ): TileCoordinate[] | null {
@@ -159,7 +184,7 @@ function gentlestLeg(
       return tilesOfLeg(node);
     }
     for (const edge of allTileEdges) {
-      const step = stepOnwards(ground, islandId, node, edge, used, settings);
+      const step = stepOnwards(ground, islandId, node, edge, bounds, to, settings);
       const turnsBack = cameFrom !== null && node.previous === null && tileKey(step?.tile ?? from) === tileKey(cameFrom);
       if (step === null || turnsBack) {
         continue;
@@ -178,10 +203,13 @@ function stepOnwards(
   islandId: IslandId,
   node: LegNode,
   edge: TileEdge,
-  used: ReadonlySet<string>,
+  { used, besideLoop }: LegBounds,
+  to: TileCoordinate,
   settings: RailwaySettings,
 ): { tile: TileCoordinate; crossed: TileCoordinate[] } | null {
-  const isFreeLand = (tile: TileCoordinate) => islandOfLand(ground, tile) === islandId && !hasBuilding(ground, tile) && !used.has(tileKey(tile));
+  const keepsApart = (tile: TileCoordinate) => tileKey(tile) === tileKey(to) || !besideLoop.has(tileKey(tile));
+  const isFreeLand = (tile: TileCoordinate) =>
+    islandOfLand(ground, tile) === islandId && !hasBuilding(ground, tile) && !used.has(tileKey(tile)) && keepsApart(tile);
   const level = groundLevel(ground, node.tile);
   const next = stepFrom(node.tile, edge);
   if (isFreeLand(next)) {

@@ -1,12 +1,12 @@
 // What the player hears back after a command: a toast for every refusal and
 // for most successes, and the change of mode and selection that follows a
-// finished action (a placed building ends placing mode, a new sea route is
-// selected so its manifest can be chosen straight away).
+// finished action (a placed building ends placing mode, a new train or sea
+// route is selected so its orders or cargo can be chosen straight away).
 
 import type { Command, CommandResult, Refusal } from '../simulation';
+import { refusalWords } from './feedback/refusalWords';
 import type { InterfaceContext } from './InterfaceContext';
-import { amountsAsList, describeAmounts } from './queries/affordability';
-import { buildMenuText, refusalMessages, successText } from './text';
+import { successText } from './text';
 
 export function listenForCommandOutcomes(context: InterfaceContext): void {
   const { session, toasts } = context;
@@ -21,11 +21,7 @@ export function listenForCommandOutcomes(context: InterfaceContext): void {
 }
 
 export function refusalMessage(context: InterfaceContext, refusal: Refusal): string {
-  if (refusal.reason === 'cannotAfford') {
-    const missing = amountsAsList(refusal.missingResources, context.session.gameData);
-    return missing.length === 0 ? refusalMessages.cannotAfford : buildMenuText.missing(describeAmounts(missing, context.session.gameData));
-  }
-  return refusalMessages[refusal.reason];
+  return refusalWords(refusal, context.session.gameData);
 }
 
 function successMessage(context: InterfaceContext, command: Command): string | null {
@@ -34,16 +30,33 @@ function successMessage(context: InterfaceContext, command: Command): string | n
       return successText.built(context.session.gameData.buildings[command.buildingKind].displayName);
     case 'demolishBuilding':
       return successText.demolished;
-    case 'connectStations':
-      return successText.trainLineLaid;
-    case 'removeTrainLine':
-      return successText.trainLineRemoved;
+    case 'layTrack':
+      return successText.trackStaked;
+    case 'removeTrack':
+      return successText.trackRemoved;
+    case 'placeStation':
+      return successText.stationStaked;
+    case 'removeStation':
+      return successText.stationRemoved;
+    case 'buyTrain':
+      return successText.trainBought;
+    case 'removeTrain':
+      return successText.trainRemoved;
+    case 'layRoad':
+      return successText.roadStaked;
+    case 'removeRoad':
+      return successText.roadRemoved;
+    case 'cancelWorks':
+      return successText.worksCancelled;
     case 'createSeaRoute':
       return successText.seaRouteOpened;
     case 'removeSeaRoute':
       return successText.seaRouteRemoved;
+    case 'setTrainWagons':
+    case 'setTrainOverrides':
+    case 'setLoopDirection':
     case 'setSeaRouteManifest':
-      // The toggles themselves show the change.
+      // The panel's own controls show the change.
       return null;
   }
 }
@@ -55,10 +68,9 @@ function followUpAfterSuccess(context: InterfaceContext, command: Command, resul
     case 'placeBuilding':
       interaction.returnToBrowsing();
       return;
-    case 'connectStations':
-      interaction.returnToBrowsing();
+    case 'buyTrain':
       if (createdId !== null) {
-        interaction.select({ kind: 'train', trainLineId: createdId });
+        interaction.select({ kind: 'train', trainId: createdId });
       }
       return;
     case 'createSeaRoute':
@@ -68,10 +80,20 @@ function followUpAfterSuccess(context: InterfaceContext, command: Command, resul
       }
       return;
     case 'demolishBuilding':
-    case 'removeTrainLine':
+    case 'removeStation':
+    case 'removeTrain':
     case 'removeSeaRoute':
+    case 'cancelWorks':
       interaction.select(null);
       return;
+    case 'layTrack':
+    case 'removeTrack':
+    case 'placeStation':
+    case 'layRoad':
+    case 'removeRoad':
+    case 'setTrainWagons':
+    case 'setTrainOverrides':
+    case 'setLoopDirection':
     case 'setSeaRouteManifest':
       return;
   }

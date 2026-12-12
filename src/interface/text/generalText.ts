@@ -51,19 +51,24 @@ export const buildMenuText = {
 
 export const modeHintText = {
   placing: (buildingName: string) => `Placing ${buildingName.toLowerCase()}`,
-  layingTrack: 'Laying track',
-  layingTrackHint: 'Tap another station on this island. The rails find their own way round buildings.',
   chartingSeaRoute: 'Charting a sea route',
   chartingSeaRouteHint: 'Tap a harbour on another island and a ship will set off.',
   cancel: 'Cancel',
 } as const;
 
 export const successText = {
-  built: (buildingName: string) => `${buildingName} built. Lovely job.`,
-  trainLineLaid: 'Track laid. A train is puffing over now.',
-  seaRouteOpened: 'Sea route open. Tell the ship what to carry, or it sails with an empty hold.',
+  built: (buildingName: string) => `${buildingName} staked out. The crew is on its way.`,
   demolished: 'Down it comes. Every scrap went back into store.',
-  trainLineRemoved: 'Line taken up. The train has gone to the sheds.',
+  trackStaked: 'Track staked out. The builders lay it from the end nearest the railway.',
+  roadStaked: 'Road staked out. Shovels at the ready.',
+  stationStaked: 'Station staked out. The platform goes up shortly.',
+  trackRemoved: 'Track taken up. Most of it went back into store.',
+  roadRemoved: 'Road taken up. Most of the stone went back into store.',
+  stationRemoved: 'Station taken down. Its goods went back into store.',
+  trainBought: 'A new train, fresh from the sheds. It finds its own way round.',
+  trainRemoved: 'Train sent to the sheds. Its cargo went back into store.',
+  worksCancelled: 'Works stopped. What was not built yet is refunded in full.',
+  seaRouteOpened: 'Sea route open. Tell the ship what to carry, or it sails with an empty hold.',
   seaRouteRemoved: 'Route closed. The ship is off to a well-earned rest.',
 } as const;
 
@@ -97,7 +102,7 @@ export const firstRunHints: readonly FirstRunHint[] = [
   },
   {
     title: 'Off you go',
-    body: 'Everything you can build is in here. Locked buildings say which goal opens them.',
+    body: 'Buildings, track, stations, roads and trains are all in here. Locked buildings say which goal opens them.',
     button: 'Let’s build',
     pointsAt: 'buildButton',
   },

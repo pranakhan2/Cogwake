@@ -15,6 +15,17 @@ export interface PlayerStep {
   readonly attempt: (game: PlaythroughGame) => StepOutcome;
 }
 
+/**
+ * What the player means to do: steps in order, and chores seen to at every
+ * look before the next step (like fixing a building no cart reaches). A
+ * chore never holds up the plan; when one gets something done it is
+ * recorded among the steps.
+ */
+export interface PlayerPlan {
+  readonly steps: readonly PlayerStep[];
+  readonly chores: readonly PlayerStep[];
+}
+
 export const done: StepOutcome = { kind: 'done' };
 
 export function waitingOn(reason: string): StepOutcome {
@@ -63,7 +74,7 @@ export interface PlaythroughOptions {
   readonly afterEachSecond?: (game: PlaythroughGame) => 'stop' | 'continue';
 }
 
-export function playThrough(game: PlaythroughGame, plan: readonly PlayerStep[], options: PlaythroughOptions): Timeline {
+export function playThrough(game: PlaythroughGame, { steps: plan, chores }: PlayerPlan, options: PlaythroughOptions): Timeline {
   const { timeLimitSeconds, reloadAtSeconds = [] } = options;
   const steps: StepRecord[] = [];
   const waitsByMilestone = new Map<MilestoneId, Map<string, number>>();
@@ -72,6 +83,11 @@ export function playThrough(game: PlaythroughGame, plan: readonly PlayerStep[], 
   let currentWait = 'nothing';
 
   while (game.elapsedSeconds < timeLimitSeconds && game.currentMilestoneId() !== null) {
+    for (const chore of chores) {
+      if (chore.attempt(game).kind === 'done') {
+        steps.push({ description: chore.description, doneAtSeconds: game.elapsedSeconds });
+      }
+    }
     for (let stepsThisLook = 0; stepsThisLook < mostStepsPerLook; stepsThisLook += 1) {
       const step = plan[nextStepIndex];
       if (step === undefined) {

@@ -1,0 +1,79 @@
+// The interface's side of the map's railway and road tools. The build menu
+// picks a tool here; the world view's TransportTools does the drawing and
+// previewing. Track drawing goes through the session's 'layingTrack' mode,
+// which the map turns into its track tool, so returning to browsing (Escape,
+// choosing a building) puts it away like any other mode; the other tools are
+// switched directly, and put away whenever the map enters a mode.
+
+import type { TransportPreview, TransportToolKind, TransportTools } from '../../presentation';
+import { Signal, type InteractionState } from '../../session';
+
+/** The map tools the interface offers: drawing and removing track and roads, and placing stations. */
+export type DrawingToolKind = Exclude<TransportToolKind, 'pickTrain'>;
+
+export class TransportToolController {
+  /** Emitted when a tool is taken up or put away, and whenever its preview changes. */
+  readonly changed = new Signal();
+
+  constructor(
+    private readonly interaction: InteractionState,
+    /** Null where the map cannot draw (the stand-in world without WebGL). */
+    private readonly tools: TransportTools | null,
+  ) {
+    tools?.toolChanged.add(() => this.changed.emit());
+    tools?.previewChanged.add(() => this.changed.emit());
+    interaction.modeChanged.add(() => this.putAwayWhenAModeTakesOver());
+  }
+
+  get isAvailable(): boolean {
+    return this.tools !== null;
+  }
+
+  /** The drawing tool in use, or null while the map browses as usual. */
+  get activeTool(): DrawingToolKind | null {
+    const tool = this.tools?.tool ?? null;
+    return tool === 'pickTrain' ? null : tool;
+  }
+
+  get preview(): TransportPreview | null {
+    return this.tools?.preview ?? null;
+  }
+
+  use(tool: DrawingToolKind): void {
+    if (this.tools === null) {
+      return;
+    }
+    this.interaction.select(null);
+    if (tool === 'drawTrack') {
+      this.interaction.setMode({ kind: 'layingTrack' });
+      return;
+    }
+    this.interaction.returnToBrowsing();
+    this.tools.useTool(tool);
+  }
+
+  /** Builds or removes what is pending; the tool stays in use for the next stretch. */
+  confirm(): void {
+    this.tools?.confirm();
+  }
+
+  /** Drops what is pending, keeping the tool. */
+  cancel(): void {
+    this.tools?.cancel();
+  }
+
+  /** Puts the tool away and returns the map to browsing. */
+  putAway(): void {
+    if (this.interaction.mode.kind === 'layingTrack') {
+      this.interaction.returnToBrowsing();
+    }
+    this.tools?.useTool(null);
+  }
+
+  private putAwayWhenAModeTakesOver(): void {
+    const mode = this.interaction.mode.kind;
+    if (mode !== 'browsing' && mode !== 'layingTrack' && this.activeTool !== null) {
+      this.tools?.useTool(null);
+    }
+  }
+}

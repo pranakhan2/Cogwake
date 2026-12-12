@@ -2,7 +2,6 @@
 // snapshots; these tests build snapshots by hand for each situation.
 
 import { describe, expect, it } from 'vitest';
-import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import type { ResourceAmounts } from '../../src/game-data';
 import { describeMovementsBetween } from '../../src/debug/movements/describeMovementsBetween';
 import type { HolderRole, HolderSnapshot, HoldingsSnapshot, ProductionFacts } from '../../src/debug/movements/holdingsSnapshot';
@@ -11,6 +10,8 @@ interface HolderOptions {
   readonly islandId?: string | null;
   readonly production?: ProductionFacts;
   readonly fedSecondsRemaining?: number;
+  readonly partnerKeys?: readonly string[];
+  readonly purchase?: string;
 }
 
 function holder(key: string, role: HolderRole, amounts: ResourceAmounts, options: HolderOptions = {}): HolderSnapshot {
@@ -20,9 +21,12 @@ function holder(key: string, role: HolderRole, amounts: ResourceAmounts, options
     label: key,
     islandId: options.islandId === undefined ? 'home' : options.islandId,
     buildingId: key,
+    tile: null,
     amounts,
     production: options.production ?? null,
     fedSecondsRemaining: options.fedSecondsRemaining ?? null,
+    partnerKeys: options.partnerKeys ?? [],
+    purchase: options.purchase ?? (role === 'constructionSite' || role === 'works' ? role : null),
   };
 }
 
@@ -39,7 +43,7 @@ function summary(before: HoldingsSnapshot, after: HoldingsSnapshot): string[] {
   );
 }
 
-describe.skip(skippedUntilInterfacePort('describeMovementsBetween'), () => {
+describe('describeMovementsBetween', () => {
   it('reports nothing when nothing changed', () => {
     const depot = holder('depot', 'storehouse', { wood: 5 });
     expect(summary(snapshot(1, depot), snapshot(2, depot))).toEqual([]);
@@ -78,10 +82,10 @@ describe.skip(skippedUntilInterfacePort('describeMovementsBetween'), () => {
   });
 
   it('gathers several sources into one destination', () => {
-    const train = holder('line>depotStation', 'train', { stone: 5 });
-    const before = snapshot(1, train, holder('platform', 'station', { stone: 3 }), holder('depot', 'storehouse', {}));
-    const after = snapshot(2, holder('platform', 'station', {}), holder('depot', 'storehouse', { stone: 8 }));
-    expect(summary(before, after)).toEqual(['unloaded 5 stone line>depotStation > depot', 'transferred 3 stone platform > depot']);
+    const cartA = holder('cartA', 'cart', { stone: 5 });
+    const before = snapshot(1, cartA, holder('platform', 'station', { stone: 3 }), holder('depot', 'storehouse', {}));
+    const after = snapshot(2, holder('cartA', 'cart', {}), holder('platform', 'station', {}), holder('depot', 'storehouse', { stone: 8 }));
+    expect(summary(before, after)).toEqual(['unloadedFromCart 5 stone cartA > depot', 'transferred 3 stone platform > depot']);
   });
 
   it('pairs equal amounts one to one before falling back to "moved" for the ambiguous rest', () => {
@@ -129,5 +133,114 @@ describe.skip(skippedUntilInterfacePort('describeMovementsBetween'), () => {
       'removedByDebug stone',
       'addedByDebug wood',
     ]);
+  });
+});
+
+describe('describeMovementsBetween with railways, roads and carts', () => {
+  it('names goods a cart fetches from a producer as collected, and their drop at a storehouse as unloaded from the cart', () => {
+    const job = { partnerKeys: ['depot', 'camp'] };
+    const fetching = summary(
+      snapshot(1, holder('camp', 'producer', { wood: 5 }), holder('cart', 'cart', {}, job)),
+      snapshot(2, holder('camp', 'producer', {}), holder('cart', 'cart', { wood: 5 }, job)),
+    );
+    const dropping = summary(
+      snapshot(3, holder('cart', 'cart', { wood: 5 }, job), holder('depot', 'storehouse', {})),
+      snapshot(4, holder('cart', 'cart', {}), holder('depot', 'storehouse', { wood: 5 })),
+    );
+    expect([...fetching, ...dropping]).toEqual(['collected 5 wood camp > cart', 'unloadedFromCart 5 wood cart > depot']);
+  });
+
+  it('names goods a cart takes from a hub as loaded onto the cart, and their drop at a producer as supplied', () => {
+    const taking = summary(
+      snapshot(1, holder('depot', 'storehouse', { ironOre: 5 }), holder('cart', 'cart', {})),
+      snapshot(2, holder('depot', 'storehouse', {}), holder('cart', 'cart', { ironOre: 5 })),
+    );
+    const supplying = summary(
+      snapshot(3, holder('cart', 'cart', { ironOre: 5 }), holder('smelter', 'producer', {})),
+      snapshot(4, holder('cart', 'cart', {}), holder('smelter', 'producer', { ironOre: 5 })),
+    );
+    expect([...taking, ...supplying]).toEqual(['loadedOntoCart 5 ironOre depot > cart', 'supplied 5 ironOre cart > smelter']);
+  });
+
+  it('names goods going from a platform into a train car as loaded, and off it onto a platform as unloaded', () => {
+    const loading = summary(
+      snapshot(1, holder('stationA', 'station', { stone: 10 })),
+      snapshot(2, holder('stationA', 'station', {}), holder('train>stationB', 'train', { stone: 10 }, { partnerKeys: ['stationA'] })),
+    );
+    const unloading = summary(
+      snapshot(3, holder('train>stationB', 'train', { stone: 10 }), holder('stationB', 'station', {})),
+      snapshot(4, holder('stationB', 'station', { stone: 10 })),
+    );
+    expect([...loading, ...unloading]).toEqual(['loaded 10 stone stationA > train>stationB', 'unloaded 10 stone train>stationB > stationB']);
+  });
+
+  it('pairs each cart with the places its job names, even when several carts move the same amount in one tick', () => {
+    const before = snapshot(
+      1,
+      holder('campA', 'producer', { wood: 5 }),
+      holder('campB', 'producer', { wood: 5 }),
+      holder('cartA', 'cart', {}, { partnerKeys: ['depot', 'campA'] }),
+      holder('cartB', 'cart', {}, { partnerKeys: ['depot', 'campB'] }),
+    );
+    const after = snapshot(
+      2,
+      holder('campA', 'producer', {}),
+      holder('campB', 'producer', {}),
+      holder('cartA', 'cart', { wood: 5 }, { partnerKeys: ['depot', 'campA'] }),
+      holder('cartB', 'cart', { wood: 5 }, { partnerKeys: ['depot', 'campB'] }),
+    );
+    expect(summary(before, after)).toEqual(['collected 5 wood campA > cartA', 'collected 5 wood campB > cartB']);
+  });
+
+  it('pairs a cart by the job it had before the drop, when the job is over afterwards', () => {
+    const before = snapshot(1, holder('cart', 'cart', { stone: 5 }, { partnerKeys: ['depot', 'quarry', 'harbour'] }), holder('depot', 'storehouse', {}), holder('harbour', 'storehouse', {}));
+    const after = snapshot(2, holder('cart', 'cart', {}, { partnerKeys: ['depot'] }), holder('depot', 'storehouse', { stone: 2 }), holder('harbour', 'storehouse', { stone: 3 }));
+    expect(summary(before, after)).toEqual(['unloadedFromCart 2 stone cart > depot', 'unloadedFromCart 3 stone cart > harbour']);
+  });
+
+  it('names a storehouse decrease while new works appeared as the payment for the works', () => {
+    const before = snapshot(1, holder('depot', 'storehouse', { wood: 20, stone: 10 }));
+    const after = snapshot(2, holder('depot', 'storehouse', { wood: 14, stone: 7 }), holder('trackWorks', 'works', {}));
+    expect(summary(before, after)).toEqual(['paidForConstruction 6 wood depot > trackWorks', 'paidForConstruction 3 stone depot > trackWorks']);
+  });
+
+  it('names a storehouse decrease while a train gained wagons as their payment', () => {
+    const before = snapshot(1, holder('depot', 'storehouse', { wood: 30 }), holder('train', 'train', {}, { purchase: 'locomotive+goodsWagon' }));
+    const after = snapshot(2, holder('depot', 'storehouse', { wood: 22 }), holder('train', 'train', {}, { purchase: 'locomotive+goodsWagon+goodsWagon' }));
+    expect(summary(before, after)).toEqual(['paidForConstruction 8 wood depot > train']);
+  });
+
+  it('names the payment without naming what it paid for when several new things appeared at once', () => {
+    const before = snapshot(1, holder('depot', 'storehouse', { wood: 50 }));
+    const after = snapshot(2, holder('depot', 'storehouse', { wood: 20 }), holder('stationWorks', 'works', {}), holder('trackWorks', 'works', {}));
+    expect(summary(before, after)).toEqual(['paidForConstruction 30 wood depot > -']);
+  });
+
+  it('logs goods that seem to pass from one cart to another as put down at their shared hub and taken up again', () => {
+    const before = snapshot(
+      1,
+      holder('depotCart', 'cart', { stone: 5 }, { partnerKeys: ['depot', 'quarry', 'station'] }),
+      holder('stationCart', 'cart', {}, { partnerKeys: ['station', 'harbour'] }),
+      holder('station', 'station', { stone: 0 }),
+    );
+    const after = snapshot(
+      2,
+      holder('depotCart', 'cart', {}, { partnerKeys: ['depot'] }),
+      holder('stationCart', 'cart', { stone: 5 }, { partnerKeys: ['station', 'harbour'] }),
+      holder('station', 'station', { stone: 0 }),
+    );
+    expect(summary(before, after)).toEqual(['unloadedFromCart 5 stone depotCart > station', 'loadedOntoCart 5 stone station > stationCart']);
+  });
+
+  it("moves a removed station's platform goods into storage as a transfer", () => {
+    const before = snapshot(1, holder('station', 'station', { food: 8 }), holder('depot', 'storehouse', {}));
+    const after = snapshot(2, holder('depot', 'storehouse', { food: 8 }));
+    expect(summary(before, after)).toEqual(['transferred 8 food station > depot']);
+  });
+
+  it('does not take a cart or train holder that disappeared for something removed that explains a refund', () => {
+    const before = snapshot(1, holder('train>stationB', 'train', {}), holder('depot', 'storehouse', {}));
+    const after = snapshot(2, holder('depot', 'storehouse', { wood: 3 }));
+    expect(summary(before, after)).toEqual(['appeared 3 wood - > depot']);
   });
 });

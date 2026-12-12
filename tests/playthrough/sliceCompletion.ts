@@ -4,7 +4,7 @@
 
 import { expect, it } from 'vitest';
 import { PlaythroughGame } from './playthroughGame';
-import { type PlayerStep, playThrough } from './scriptedPlayer';
+import { type PlayerPlan, playThrough } from './scriptedPlayer';
 import { describeTimeline } from './timelineReport';
 
 export const seedsToPlay = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -13,7 +13,7 @@ export const generousTimeLimitSeconds = 60 * 60;
 /** The first milestone should come within about two minutes; this allows for slower players. */
 const longestFirstMilestoneSeconds = 4 * 60;
 
-export function itCompletesTheSliceOnEverySeed(plan: () => PlayerStep[]): void {
+export function itCompletesTheSliceOnEverySeed(plan: () => PlayerPlan): void {
   it.each(seedsToPlay)('can be completed on seed %i', (seed) => {
     const timeline = playThrough(new PlaythroughGame(seed), plan(), { timeLimitSeconds: generousTimeLimitSeconds });
     if (import.meta.env.PRINT_PLAYTHROUGH !== undefined) {

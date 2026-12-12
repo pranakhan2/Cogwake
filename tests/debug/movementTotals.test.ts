@@ -1,13 +1,12 @@
 // Per-island totals over the last minute: produced, consumed, shipped in and out.
 
 import { describe, expect, it } from 'vitest';
-import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import type { HolderRole, MovementEnd } from '../../src/debug/movements/holdingsSnapshot';
 import { totalsPerIslandSince } from '../../src/debug/movements/movementTotals';
 import type { Movement, MovementKind } from '../../src/debug/movements/movementTypes';
 
 function end(key: string, role: HolderRole, islandId: string | null): MovementEnd {
-  return { key, role, label: key, islandId, buildingId: null };
+  return { key, role, label: key, islandId, buildingId: null, tile: null };
 }
 
 function movement(tick: number, kind: MovementKind, amount: number, from: MovementEnd | null, to: MovementEnd | null): Movement {
@@ -19,7 +18,7 @@ const homeHarbour = end('harbourHome', 'storehouse', 'home');
 const ship = end('route', 'ship', 'home');
 const camp = end('camp', 'producer', 'home');
 
-describe.skip(skippedUntilInterfacePort('totalsPerIslandSince'), () => {
+describe('totalsPerIslandSince', () => {
   it('adds up production, consumption and construction payments per island', () => {
     const totals = totalsPerIslandSince(
       [
@@ -48,9 +47,19 @@ describe.skip(skippedUntilInterfacePort('totalsPerIslandSince'), () => {
     expect(totals[0]).toMatchObject({ totals: { shippedOut: 6, shippedIn: 6 }, isShippedBothWays: true });
   });
 
-  it('does not count trains as shipping', () => {
-    const train = end('line>station', 'train', 'home');
-    const totals = totalsPerIslandSince([movement(10, 'loaded', 3, homeDepot, train), movement(20, 'unloaded', 3, train, homeDepot)], 0);
+  it('does not count trains or carts as shipping', () => {
+    const train = end('train>station', 'train', 'home');
+    const platform = end('station', 'station', 'home');
+    const cart = end('cart', 'cart', 'home');
+    const totals = totalsPerIslandSince(
+      [
+        movement(10, 'loaded', 3, platform, train),
+        movement(20, 'unloaded', 3, train, platform),
+        movement(30, 'loadedOntoCart', 3, platform, cart),
+        movement(40, 'unloadedFromCart', 3, cart, homeDepot),
+      ],
+      0,
+    );
     expect(totals).toEqual([]);
   });
 });

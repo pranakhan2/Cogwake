@@ -12,21 +12,33 @@ export interface MilestoneWords {
 }
 
 export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
-  firstTimber: {
-    title: 'First timber',
-    description: (required) => `Get ${required} wood into the depot. Every railway starts with a plank.`,
-  },
-  aRoofAndAMeal: {
-    title: 'A roof and a meal',
-    description: (required) => `Serve ${required} hot meals in your cottages. Fed workers work twice as hard.`,
+  firstLine: {
+    title: 'A first line',
+    description: (required) => `Draw some track and put ${required} stations on it. Every railway starts with a short stretch.`,
   },
   ironHorse: {
     title: 'The iron horse',
-    description: (required) => `Haul ${required} loads by train. Two stations and some track will do it.`,
+    description: (required) => `Buy a train and let it deliver ${required} loads. Goods and passengers both count.`,
+  },
+  roadInland: {
+    title: 'A road inland',
+    description: (required) => `Bring in ${required} goods from a building only a road puts within the carts' reach.`,
+  },
+  closeTheLoop: {
+    title: 'Close the loop',
+    description: (required) => `Join the line back onto itself, then let trains deliver ${required} loads round the loop.`,
+  },
+  reachFarther: {
+    title: 'Reach farther',
+    description: (required) => `Lay ${required} tiles of branch or bridge: a spur up a valley, or a hop over the water.`,
+  },
+  harbourBuilt: {
+    title: 'A harbour',
+    description: () => 'Finish a harbour on the home island, on the shore that faces the sea lanes.',
   },
   setSail: {
     title: 'Set sail',
-    description: () => 'Open a sea route to the iron island: a harbour on each shore, then chart the course.',
+    description: (required) => `Land ${required} goods on the iron island: a harbour on each shore and a ship between them.`,
   },
   foothold: {
     title: 'A foothold',

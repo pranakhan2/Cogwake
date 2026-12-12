@@ -1,5 +1,6 @@
-// The build menu: a tray along the bottom of the screen with a card for each
-// building (picture, name, purpose, cost). Cards the viewed island cannot
+// The build menu: a tray along the bottom of the screen with the railway and
+// road cards first (see TransportCards), then a card for each building
+// (picture, name, purpose, cost). Cards the viewed island cannot
 // afford are greyed and say what is missing; locked ones show a padlock and
 // the goal that opens them; the one the goal card suggests is marked "Next
 // step". Choosing a card puts the map into placing mode; the mode hint bar
@@ -8,7 +9,8 @@
 import type { BuildingKind } from '../../game-data';
 import { Signal } from '../../session';
 import { storehousesOnIsland, unlockedBuildingKinds, type IslandId } from '../../simulation';
-import { buildingPictureUrl, resourceIconUrl } from '../art';
+import { buildingPictureUrl } from '../art';
+import { costChips } from '../dom/costChips';
 import { button, element, iconImage, replaceChildrenIfChanged, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import { KeyedList, type KeyedRow } from '../dom/KeyedList';
@@ -18,6 +20,8 @@ import { describeAmounts, missingForConstruction, type MissingResource } from '.
 import { islandName, viewedIslandId } from '../queries/islandOverview';
 import { goalUnlocking, lockedNoteFor } from '../queries/unlocks';
 import { buildingPurposes, buildMenuText, placementText } from '../text';
+import { TransportCards } from '../transport/TransportCards';
+import type { TransportToolController } from '../transport/TransportToolController';
 
 interface BuildCardState {
   readonly kind: BuildingKind;
@@ -34,11 +38,15 @@ export class BuildMenu implements LivePart {
   readonly openChanged = new Signal();
   readonly tray = element('section', 'panel build-tray');
   private readonly cards: KeyedList<BuildCardState>;
+  private readonly transportCards: TransportCards;
   /** On an island with no storehouse yet: build a harbour first and ship everything in. */
   private readonly islandNote = element('div', 'build-card build-card--note');
   private trayOpen = false;
 
-  constructor(private readonly context: InterfaceContext) {
+  constructor(
+    private readonly context: InterfaceContext,
+    private readonly tools: TransportToolController,
+  ) {
     shieldMapFromPointerEvents(this.tray);
     this.tray.dataset.testid = 'build-tray';
     this.tray.setAttribute('aria-label', buildMenuText.title);
@@ -52,12 +60,14 @@ export class BuildMenu implements LivePart {
     this.cards = new KeyedList(cardRow, (card) => card.kind, (card) => this.createCard(card.kind));
     const closeButton = button('round-button close-button build-tray__close', glyph('close'), () => this.close());
     closeButton.setAttribute('aria-label', buildMenuText.close);
-    this.tray.append(closeButton, element('div', 'build-tray__scroller', this.islandNote, cardRow));
+    this.transportCards = new TransportCards(context, tools, () => this.close());
+    this.tray.append(closeButton, element('div', 'build-tray__scroller', this.islandNote, this.transportCards.element, cardRow));
     this.tray.hidden = true;
     this.element.append(this.tray, this.openButton);
 
     const interaction = context.session.interaction;
     interaction.modeChanged.add(() => this.refresh());
+    tools.changed.add(() => this.refresh());
     // The tray and the inspection panel would crowd a phone screen, so selecting something closes the tray.
     interaction.selectionChanged.add(() => {
       if (interaction.selection !== null) {
@@ -80,6 +90,7 @@ export class BuildMenu implements LivePart {
 
   open(): void {
     const interaction = this.context.session.interaction;
+    this.tools.putAway();
     interaction.returnToBrowsing();
     interaction.select(null);
     this.trayOpen = true;
@@ -99,13 +110,14 @@ export class BuildMenu implements LivePart {
   }
 
   refresh(): void {
-    const isBrowsing = this.context.session.interaction.mode.kind === 'browsing';
+    const isBrowsing = this.context.session.interaction.mode.kind === 'browsing' && this.tools.activeTool === null;
     if (!isBrowsing) {
       this.trayOpen = false;
     }
     setVisible(this.tray, this.trayOpen);
     setVisible(this.openButton, isBrowsing && !this.trayOpen);
     if (this.trayOpen) {
+      this.transportCards.refresh();
       this.refreshCards();
     }
   }
@@ -189,19 +201,9 @@ export class BuildMenu implements LivePart {
     const data = this.context.session.gameData;
     const cost = data.buildings[kind].constructionCost;
     const missingResources = new Set(missing.map((entry) => entry.resource));
-    const costKey = [...missingResources].join(',');
-    replaceChildrenIfChanged(costRow, costKey, () => {
-      const parts = data.resourceKinds
-        .filter((resource) => (cost[resource] ?? 0) > 0)
-        .map((resource) =>
-          element(
-            'span',
-            missingResources.has(resource) ? 'cost-chip is-missing' : 'cost-chip',
-            iconImage(resourceIconUrl(resource), 'cost-chip__icon'),
-            String(cost[resource]),
-          ),
-        );
-      return parts.length > 0 ? parts : [buildMenuText.free];
+    replaceChildrenIfChanged(costRow, [...missingResources].join(','), () => {
+      const chips = costChips(cost, data, missingResources);
+      return chips.length > 0 ? chips : [buildMenuText.free];
     });
   }
 

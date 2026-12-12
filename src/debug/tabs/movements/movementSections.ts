@@ -23,6 +23,7 @@ const movementKindGroups: Record<string, readonly MovementKind[] | null> = {
   'all kinds': null,
   'production and use': ['produced', 'consumed', 'eaten'],
   'collection and supply': ['collected', 'supplied', 'transferred', 'deliveredToSite'],
+  'carts': ['collected', 'supplied', 'loadedOntoCart', 'unloadedFromCart'],
   'trains and ships': ['loaded', 'unloaded'],
   'construction': ['paidForConstruction', 'refunded', 'deliveredToSite'],
   'unexplained': ['moved', 'lost', 'appeared'],
@@ -93,8 +94,11 @@ export function movementLogSection(context: DebugContext): DebugSection {
       keyOf: (movement) => String(movement.sequence),
       onRowPress: (movement) => {
         const buildingId = movement.to?.buildingId ?? movement.from?.buildingId ?? null;
+        const tile = movement.to?.tile ?? movement.from?.tile ?? null;
         if (buildingId !== null) {
           context.show({ kind: 'building', buildingId });
+        } else if (tile !== null) {
+          context.show({ kind: 'tile', tile });
         }
       },
       toneOf: (movement) =>

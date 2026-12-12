@@ -2,7 +2,7 @@
 // view (src/presentation) and the interface (src/interface).
 
 export { GameSession, gameSpeedMultipliers } from './GameSession';
-export type { CommandOutcome, GameSpeedMultiplier, RefusedCommand } from './GameSession';
+export type { CommandOutcome, FreshStartReason, GameSpeedMultiplier, RefusedCommand } from './GameSession';
 export { InteractionState } from './InteractionState';
 export type { InteractionMode, Selection } from './InteractionState';
 export { Preferences, qualityPreferences } from './preferences';
@@ -11,6 +11,7 @@ export { Signal } from './Signal';
 export type { Listener } from './Signal';
 export type { WorldDriver } from './WorldDriver';
 export { readAutosave, writeAutosave, deleteAutosave } from './autosave';
+export type { AutosaveReading } from './autosave';
 export { readStartOptions, pickRandomSeed } from './startOptions';
 export type { StartOptions, StartScenario } from './startOptions';
 export { startGameSession } from './startGame';

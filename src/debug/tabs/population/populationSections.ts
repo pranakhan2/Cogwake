@@ -69,8 +69,8 @@ export function workplacesSection(context: DebugContext): DebugSection {
       { heading: 'Vacancy / progress', text: (row) => row.vacancy },
     ],
     {
-      keyOf: (row) => row.buildingId,
-      onRowPress: (row) => context.show({ kind: 'building', buildingId: row.buildingId }),
+      keyOf: (row) => row.workplaceId,
+      onRowPress: (row) => context.show(row.worksTile === null ? { kind: 'building', buildingId: row.workplaceId } : { kind: 'tile', tile: row.worksTile }),
       toneOf: (row) => (row.hasProblem ? 'is-problem' : ''),
       emptyText: 'No workplaces or construction sites.',
     },

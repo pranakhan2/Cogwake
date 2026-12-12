@@ -31,6 +31,9 @@ export interface TicksRun {
   readonly milliseconds: number;
 }
 
+/** Why a game began from a fresh world although there was a save; the interface tells the player once. */
+export type FreshStartReason = 'saveTooOldToConvert';
+
 /** Long enough not to cost frame time, short enough that a closed tab loses little. */
 const autosaveIntervalSeconds = 20;
 
@@ -51,6 +54,7 @@ export class GameSession {
   /** Settings that outlive this game, such as graphics quality. */
   readonly preferences = new Preferences();
 
+  private freshStartReason: FreshStartReason | null = null;
   private currentSpeed: GameSpeedMultiplier = 1;
   private paused = false;
   private secondsSinceAutosave = 0;
@@ -80,6 +84,15 @@ export class GameSession {
   /** How far the clock is between the latest tick and the next, from 0 to 1. */
   get tickProgress(): number {
     return this.driver.tickProgress;
+  }
+
+  /** Set when an old save could not be continued and this world was drawn up instead. */
+  get startedAfreshBecause(): FreshStartReason | null {
+    return this.freshStartReason;
+  }
+
+  noteStartedAfresh(reason: FreshStartReason): void {
+    this.freshStartReason = reason;
   }
 
   get speed(): GameSpeedMultiplier {

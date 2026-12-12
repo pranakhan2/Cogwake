@@ -1,7 +1,7 @@
 // The building blocks of the debug window's tabs. Each tab is a column of
 // sections; each section has a heading (tap to fold it away) and refreshes
-// itself only while its tab is visible and it is unfolded. New systems (the
-// hand-drawn railway, roads) add a section to a tab's list in tabCatalogue.
+// itself only while its tab is visible and it is unfolded. A new system
+// adds a section to a tab's list in tabCatalogue.
 
 import type { DebugContext } from '../DebugContext';
 import { element } from '../window/dom';

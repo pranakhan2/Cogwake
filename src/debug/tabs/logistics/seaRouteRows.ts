@@ -1,50 +1,11 @@
-// One row per train line and per sea route for the logistics tab: where the
-// vehicle is, which way it is going, what it is doing, what is aboard and for
-// where, and what it will load next.
+// One row per sea route for the logistics tab: where the ship is, which way
+// it is going, what it is doing, what is aboard, the manifests both ways,
+// and what makes goods go round in circles.
 
 import type { GameData, ResourceAmounts, ResourceKind } from '../../../game-data';
 import type { GameState, SeaRoute } from '../../../simulation';
 import { formatAmount } from '../../movements/formatMovement';
-import { storageCapacityOf, buildingWithId, seaRoutesOf, shortId, trainLinesOf } from '../../state/stateAccess';
-import { stopDistancesAlongRoute } from '../../state/simulationQueries';
-import { nextDepartureOf, plannedLoadsAt } from './plannedLoading';
-
-export interface TrainLineRow {
-  readonly trainLineId: string;
-  readonly line: string;
-  readonly stops: string;
-  readonly position: string;
-  readonly state: string;
-  readonly cargo: string;
-  readonly passengers: string;
-  readonly nextLoad: string;
-}
-
-export function trainLineRows(state: GameState, data: GameData): TrainLineRow[] {
-  return trainLinesOf(state).map((line) => {
-    const train = line.train;
-    const distances = stopDistancesAlongRoute(state, line);
-    const routeLength = distances[distances.length - 1] ?? 0;
-    const departure = nextDepartureOf(state, line);
-    const planned = departure === null ? [] : plannedLoadsAt(state, data, line, departure.stopIndex, departure.direction);
-    return {
-      trainLineId: line.id,
-      line: shortId(line.id),
-      stops: line.stopStationIds.map(shortId).join(' – '),
-      position: `${train.distanceAlongRouteTiles.toFixed(1)}/${routeLength.toFixed(0)} tiles, ${train.travelDirection === 'towardsLastStop' ? '→ last stop' : '← first stop'}`,
-      state:
-        train.stoppedAt === null
-          ? `moving to ${departure === null ? '?' : shortId(departure.stationId)}`
-          : `loading at ${shortId(train.stoppedAt.stationId)}, leaves in ${train.stoppedAt.secondsUntilDeparture.toFixed(1)}s`,
-      cargo: train.cargo.length === 0 ? 'empty' : train.cargo.map((load) => `${formatAmount(load.amount)} ${load.resource} → ${shortId(load.destinationStationId)}`).join(', '),
-      passengers: train.passengerWorkerIds.length === 0 ? '—' : `${train.passengerWorkerIds.length}: ${train.passengerWorkerIds.map(shortId).join(' ')}`,
-      nextLoad:
-        departure === null
-          ? '—'
-          : `at ${shortId(departure.stationId)}: ${planned.length === 0 ? 'nothing' : planned.map((load) => `${formatAmount(load.amount)} ${load.resource} → ${shortId(load.destinationStationId)}`).join(', ')}`,
-    };
-  });
-}
+import { buildingWithId, seaRoutesOf, shortId, storageCapacityOf } from '../../state/stateAccess';
 
 export interface SeaRouteRow {
   readonly seaRouteId: string;
@@ -74,7 +35,7 @@ function seaRouteRow(state: GameState, data: GameData, route: SeaRoute): SeaRout
         : `docked at ${shortId(ship.dockedAt.harbourId)}, leaves ${ship.travelDirection} to ${shortId(towardsId)} in ${ship.dockedAt.secondsUntilDeparture.toFixed(1)}s`,
     hold: amountsText(ship.cargo) + ` (bound for ${shortId(towardsId)})`,
     manifests: `out [${route.manifests.outbound.join(', ') || 'nothing'}], back [${route.manifests.return.join(', ') || 'nothing'}]`,
-    warning: seaRouteWarning(state, data, route),
+    warning: seaRouteWarnings(state, data, route).join('; ') || '—',
   };
 }
 
@@ -83,7 +44,7 @@ function seaRouteRow(state: GameState, data: GameData, route: SeaRoute): SeaRout
  * while docked (the harbour was full, so they sail back), and a resource
  * named in both directions' manifests.
  */
-function seaRouteWarning(state: GameState, data: GameData, route: SeaRoute): string {
+function seaRouteWarnings(state: GameState, data: GameData, route: SeaRoute): string[] {
   const warnings: string[] = [];
   const ship = route.ship;
   const docked = buildingWithId(state, ship.dockedAt?.harbourId);
@@ -95,9 +56,9 @@ function seaRouteWarning(state: GameState, data: GameData, route: SeaRoute): str
   }
   const both = route.manifests.outbound.filter((resource) => route.manifests.return.includes(resource));
   if (both.length > 0) {
-    warnings.push(`${both.join(', ')} shipped in both directions`);
+    warnings.push(`${both.join(', ')} switched on in both directions, so goods may sail round in a loop`);
   }
-  return warnings.join('; ') || '—';
+  return warnings;
 }
 
 export function amountsText(amounts: ResourceAmounts): string {

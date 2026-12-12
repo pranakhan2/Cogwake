@@ -1,5 +1,5 @@
-// Debug drawings over the map: the catchment of every storehouse and station,
-// workers' journeys as lines, building ids as labels, and stalled producers
+// Debug drawings over the map: where every moving cart is going, workers'
+// journeys as lines, building ids as labels, and stalled producers
 // ringed in red. Drawn on a transparent canvas laid between the 3D world and
 // the interface, by projecting world points through the world view's own
 // camera (WorldView.screenPositionOf), so nothing in the 3D presentation
@@ -9,14 +9,14 @@
 import type { WorldView } from '../../presentation';
 import type { GameSession } from '../../session';
 import { element } from '../window/dom';
-import { drawCatchments, drawJourneys, drawStalledProducers, type OverlayPainter } from './overlayPainters';
+import { drawCartTrips, drawJourneys, drawStalledProducers, type OverlayPainter } from './overlayPainters';
 import { BuildingLabels } from './BuildingLabels';
 
-export type OverlayName = 'catchments' | 'journeys' | 'labels' | 'stalled';
-export const overlayNames: readonly OverlayName[] = ['catchments', 'journeys', 'labels', 'stalled'];
+export type OverlayName = 'cartTrips' | 'journeys' | 'labels' | 'stalled';
+export const overlayNames: readonly OverlayName[] = ['cartTrips', 'journeys', 'labels', 'stalled'];
 
 const painters: Record<Exclude<OverlayName, 'labels'>, (painter: OverlayPainter) => void> = {
-  catchments: drawCatchments,
+  cartTrips: drawCartTrips,
   journeys: drawJourneys,
   stalled: drawStalledProducers,
 };

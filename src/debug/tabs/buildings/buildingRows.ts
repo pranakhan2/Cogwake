@@ -1,10 +1,12 @@
 // One row per building for the buildings tab: storage against capacity,
-// production progress and stall, which storehouses and stations serve it,
-// and construction progress and builders for a site.
+// production progress and stall, which storehouses' and stations' carts
+// reach it (and how long the trip takes), and construction progress and
+// builders for a site.
 
 import type { GameData, ResourceAmounts, ResourceKind } from '../../../game-data';
-import type { Building, GameState } from '../../../simulation';
-import { buildersOnSite, buildingsServing } from '../../state/simulationQueries';
+import type { Building, CartView, GameState } from '../../../simulation';
+import { buildersOnSite, cartViewOf, hubsInReach } from '../../state/simulationQueries';
+import { placeLabel } from '../../state/transportAccess';
 import {
   builderIdsOf,
   buildingLabel,
@@ -17,8 +19,8 @@ import {
 } from '../../state/stateAccess';
 import { formatAmount } from '../../movements/formatMovement';
 
-export type BuildingFilter = 'all' | 'stalled' | 'sites' | 'producers' | 'storehouses' | 'stations' | 'cottages';
-export const buildingFilters: readonly BuildingFilter[] = ['all', 'stalled', 'sites', 'producers', 'storehouses', 'stations', 'cottages'];
+export type BuildingFilter = 'all' | 'stalled' | 'sites' | 'producers' | 'storehouses' | 'cottages';
+export const buildingFilters: readonly BuildingFilter[] = ['all', 'stalled', 'sites', 'producers', 'storehouses', 'cottages'];
 
 export interface BuildingRow {
   readonly buildingId: string;
@@ -32,10 +34,11 @@ export interface BuildingRow {
 }
 
 export function buildingRows(state: GameState, data: GameData, islandFilter: string, filter: BuildingFilter): BuildingRow[] {
+  const view = cartViewOf(state, data);
   return buildingsOf(state)
     .filter((building) => islandFilter === 'all' || building.islandId === islandFilter)
     .filter((building) => matchesFilter(data, building, filter))
-    .map((building) => buildingRow(state, data, building));
+    .map((building) => buildingRow(state, data, view, building));
 }
 
 /** A complete producer that is not making progress. */
@@ -56,15 +59,12 @@ function matchesFilter(data: GameData, building: Building, filter: BuildingFilte
       return (definition?.production ?? null) !== null;
     case 'storehouses':
       return definition?.isStorehouse ?? false;
-    case 'stations':
-      return building.kind === 'station';
     case 'cottages':
       return (definition?.housing ?? null) !== null;
   }
 }
 
-function buildingRow(state: GameState, data: GameData, building: Building): BuildingRow {
-  const servers = constructionOf(building) === null ? buildingsServing(state, data, building) : [];
+function buildingRow(state: GameState, data: GameData, view: CartView, building: Building): BuildingRow {
   return {
     buildingId: building.id,
     building: buildingLabel(building),
@@ -72,9 +72,19 @@ function buildingRow(state: GameState, data: GameData, building: Building): Buil
     storage: storageText(storageOf(building), storageCapacityOf(data, building)),
     production: constructionOf(building) === null ? productionText(data, building) : constructionText(state, building),
     stall: stallText(building),
-    servedBy: servers.length === 0 ? '—' : servers.map(buildingLabel).join(', '),
+    servedBy: servedByText(state, view, building),
     isStalled: isStalledProducer(building),
   };
+}
+
+/** The hubs whose carts reach the building, quickest first, with the one-way trip time. */
+function servedByText(state: GameState, view: CartView, building: Building): string {
+  const place = view.placeById.get(building.id);
+  if (place === undefined || place.role === 'other') {
+    return '—';
+  }
+  const hubs = hubsInReach(view, place);
+  return hubs.length === 0 ? 'no cart reaches it' : hubs.map((entry) => `${placeLabel(state, entry.hub.id)} ${entry.tripSeconds.toFixed(0)}s`).join(', ');
 }
 
 export function storageText(amounts: ResourceAmounts, capacity: number): string {

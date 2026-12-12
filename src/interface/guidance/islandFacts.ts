@@ -1,21 +1,25 @@
 // The facts about an island the goal guidance reasons with: which buildings
 // of a kind stand there, whether a producer's goods are collected, whether
-// anyone works there, which cottages are hungry with no food in reach.
-// Every answer uses the simulation's own rules, through the same queries the
-// inspection panel uses.
+// anyone works there, which cottages are hungry with no food in reach, and
+// the island's railway. Every answer uses the simulation's own rules,
+// through the same queries the inspection panel uses.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import {
   islandIdFor,
   islandStorageTotals,
+  stationHasTrainService,
   storehousesOnIsland,
-  trainLinesStoppingAt,
   type Building,
   type GameState,
   type IslandId,
+  type Railway,
+  type RailwayStation,
 } from '../../simulation';
-import { collectorsOf, stationsServing } from '../queries/catchment';
-import { foodSourcesInReach } from '../queries/foodSupply';
+import { isCollected, stationsServing } from '../queries/cartService';
+import { foodSourcesWithinWalk } from '../queries/foodSupply';
+
+export { isCollected } from '../queries/cartService';
 
 export const homeIslandId = islandIdFor('home');
 export const ironIslandId = islandIdFor('iron');
@@ -38,29 +42,18 @@ export function storedOnIsland(state: GameState, data: GameData, islandId: Islan
   return islandStorageTotals(state, data, islandId)[resource] ?? 0;
 }
 
-/** A storehouse in reach, or a station in reach that a train calls at, takes the producer's goods away. */
-export function isCollected(state: GameState, data: GameData, producer: Building): boolean {
-  return collectorsOf(state, data, producer).length > 0;
-}
-
 export function hasWorkersAssigned(producer: Building): boolean {
   return producer.assignedWorkerIds.length > 0;
 }
 
 /** Producers of the kind whose goods are collected and who have someone to make them. */
 export function workingProducers(state: GameState, data: GameData, islandId: IslandId, kind: BuildingKind): Building[] {
-  return buildingsOfKind(state, islandId, kind).filter(
-    (producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer),
-  );
+  return buildingsOfKind(state, islandId, kind).filter((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer));
 }
 
 /** Producer kinds that make the resource, such as the lumber camp for wood. */
 export function producerKindsOf(data: GameData, resource: ResourceKind): BuildingKind[] {
   return data.buildingKinds.filter((kind) => (data.buildings[kind].production?.outputs[resource] ?? 0) > 0);
-}
-
-export function isStationOnALine(state: GameState, station: Building): boolean {
-  return trainLinesStoppingAt(state, station.id).length > 0;
 }
 
 /**
@@ -70,14 +63,32 @@ export function isStationOnALine(state: GameState, station: Building): boolean {
  */
 export function isHungryWithNoFoodInReach(state: GameState, data: GameData, cottage: Building): boolean {
   const hasResidents = (cottage.housing?.residentWorkerIds.length ?? 0) > 0;
-  return hasResidents && cottage.housing?.residentsAreFed === false && foodSourcesInReach(state, data, cottage, 'evenIfUnfinished').length === 0;
+  return hasResidents && cottage.housing?.residentsAreFed === false && foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').length === 0;
 }
 
 export function workersHousedOn(state: GameState, islandId: IslandId): number {
   return Object.values(state.workers).filter((worker) => worker.islandId === islandId).length;
 }
 
-/** A station that serves the building and is a stop of some line. */
-export function stationOnLineServing(state: GameState, data: GameData, building: Building): Building | null {
-  return stationsServing(state, data, building).find((station) => isStationOnALine(state, station)) ?? null;
+/** The island's railway, once anything of it exists. */
+export function railwayOn(state: GameState, islandId: IslandId): Railway | null {
+  return state.railways[islandId] ?? null;
+}
+
+export function stationsOn(state: GameState, islandId: IslandId): RailwayStation[] {
+  return Object.values(railwayOn(state, islandId)?.stations ?? {});
+}
+
+export function trainCountOn(state: GameState, islandId: IslandId): number {
+  return Object.keys(railwayOn(state, islandId)?.trains ?? {}).length;
+}
+
+/** A station whose carts reach the building and that some train calls at, or null. */
+export function servedStationFor(state: GameState, data: GameData, building: Building): RailwayStation | null {
+  const railway = railwayOn(state, building.islandId);
+  if (railway === null) {
+    return null;
+  }
+  const entry = stationsServing(state, data, building.id).find((serving) => stationHasTrainService(railway, serving.hub.id));
+  return entry === undefined ? null : (railway.stations[entry.hub.id] ?? null);
 }

@@ -4,16 +4,9 @@
 
 import type { GameData } from '../../../game-data';
 import type { GameState, JourneyLeg, Worker } from '../../../simulation';
-import { pathLengthTiles, whyWorkerHasNoJob } from '../../state/simulationQueries';
-import {
-  buildingLabelById,
-  buildingWithId,
-  constructionOf,
-  isSettlingIn,
-  islandNameOf,
-  shortId,
-  workersOf,
-} from '../../state/stateAccess';
+import { isBuilder as isBuildingSomething, totalSeconds, whyWorkerHasNoJob } from '../../state/simulationQueries';
+import { buildingLabelById, buildingWithId, isSettlingIn, islandNameOf, workersOf } from '../../state/stateAccess';
+import { stationLabel, workplaceLabel } from '../../state/transportAccess';
 
 export type WorkerStateFilter = 'all' | 'jobless' | 'hungry' | 'builders' | 'atHome' | 'atWork' | 'travelling' | 'waitingForTrain' | 'idle';
 
@@ -43,8 +36,7 @@ export function workerRows(state: GameState, data: GameData, islandFilter: strin
 
 function workerRow(state: GameState, data: GameData, worker: Worker): WorkerRow {
   const home = buildingWithId(state, worker.homeId);
-  const workplace = buildingWithId(state, worker.workplaceId);
-  const isBuilder = workplace !== null && constructionOf(workplace) !== null;
+  const isBuilder = isBuildingSomething(state, worker);
   const isFed = home?.housing?.residentsAreFed ?? false;
   const joblessReason = whyWorkerHasNoJob(state, data, worker);
   return {
@@ -55,9 +47,9 @@ function workerRow(state: GameState, data: GameData, worker: Worker): WorkerRow 
     workplace:
       worker.workplaceId === null
         ? `none (${joblessReason === 'noneWithinReach' ? 'free posts out of reach' : 'no free posts on island'})`
-        : `${buildingLabelById(state, worker.workplaceId)}${isBuilder ? ' [site]' : ''}`,
+        : `${workplaceLabel(state, worker.workplaceId)}${isBuilder ? ' [building it]' : ''}`,
     activity: activityText(worker, isBuilder),
-    journeyLeg: journeyLegText(worker),
+    journeyLeg: journeyLegText(state, worker),
     timeLeft: timeLeftText(worker),
     food: isFed ? `fed ${Math.ceil(home?.housing?.fedSecondsRemaining ?? 0)}s` : 'HUNGRY',
     isHungry: !isFed,
@@ -104,27 +96,28 @@ function activityText(worker: Worker, isBuilder: boolean): string {
   }
 }
 
-function journeyLegText(worker: Worker): string {
+function journeyLegText(state: GameState, worker: Worker): string {
   const activity = worker.activity;
   if (activity.kind !== 'walking' && activity.kind !== 'waitingForTrain' && activity.kind !== 'ridingTrain') {
     return '—';
   }
   const journey = activity.journey;
   const leg = journey.legs[journey.currentLegIndex];
-  const prefix = `leg ${journey.currentLegIndex + 1}/${journey.legs.length} to ${shortId(journey.destinationBuildingId)}: `;
+  const prefix = `leg ${journey.currentLegIndex + 1}/${journey.legs.length} to ${workplaceLabel(state, journey.destinationId)}: `;
   if (leg === undefined) {
     return `${prefix}none`;
   }
-  const along = activity.kind === 'walking' ? activity.distanceAlongLegTiles : null;
+  const along = activity.kind === 'walking' ? activity.secondsAlongLeg : null;
   return prefix + legText(leg, along);
 }
 
-function legText(leg: JourneyLeg, distanceAlongTiles: number | null): string {
+/** Walking legs are timed, not measured: "walk 4.0/12.5 s over 9 tiles". */
+function legText(leg: JourneyLeg, secondsAlong: number | null): string {
   if (leg.kind === 'walk') {
-    const lengthTiles = pathLengthTiles(leg.path).toFixed(1);
-    return distanceAlongTiles === null ? `walk ${lengthTiles} tiles` : `walk ${distanceAlongTiles.toFixed(1)}/${lengthTiles} tiles`;
+    const length = `${totalSeconds(leg.path).toFixed(1)} s over ${leg.path.tiles.length} tiles`;
+    return secondsAlong === null ? `walk ${length}` : `walk ${secondsAlong.toFixed(1)}/${length}`;
   }
-  return `ride ${shortId(leg.trainLineId)} ${shortId(leg.boardingStationId)} → ${shortId(leg.alightingStationId)}`;
+  return `ride ${stationLabel(leg.boardingStationId)} → ${stationLabel(leg.alightingStationId)}`;
 }
 
 function timeLeftText(worker: Worker): string {

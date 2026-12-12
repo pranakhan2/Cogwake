@@ -1,39 +1,62 @@
-// The logistics tab: train lines and sea routes (where each vehicle is, what
-// it carries and for where, what it loads next), and stations and
-// storehouses (what waits there, what is kept back for local consumers, and
-// what the next train will take). Railway and road sections join this tab's
-// list in tabCatalogue when those systems are wired in.
+// The logistics tab, first and last parts: likely problems in plain words,
+// works under way, sea routes, and storehouses. The railway and cart
+// sections sit beside this file; tabCatalogue puts them in order.
 
 import type { DebugContext } from '../../DebugContext';
 import { DebugTable } from '../../window/DebugTable';
-import { element, toolbar } from '../../window/dom';
 import type { DebugSection } from '../DebugSection';
-import { IslandFilter } from '../islandFilter';
-import { stopRows, storehouseRows, type StopRow, type StorehouseRow } from './stopRows';
-import { seaRouteRows, trainLineRows, type SeaRouteRow, type TrainLineRow } from './vehicleRows';
+import { islandTableSection } from '../islandTableSection';
+import { findLogisticsProblems, type LogisticsProblem } from './problems/logisticsProblems';
+import { seaRouteRows, type SeaRouteRow } from './seaRouteRows';
+import { storehouseRows, type StorehouseRow } from './storehouseRows';
+import { worksRows, type WorksRow } from './worksRows';
 
-export function trainLinesSection(context: DebugContext): DebugSection {
-  const table = new DebugTable<TrainLineRow>(
-    [
-      { heading: 'Line', text: (row) => row.line },
-      { heading: 'Stops', text: (row) => row.stops },
-      { heading: 'Position', text: (row) => row.position, wraps: true },
-      { heading: 'State', text: (row) => row.state, wraps: true },
-      { heading: 'Cargo aboard (→ destination)', text: (row) => row.cargo, wraps: true },
-      { heading: 'Passengers', text: (row) => row.passengers, wraps: true },
-      { heading: 'Next departure loads', text: (row) => row.nextLoad, wraps: true },
+export function logisticsProblemsSection(context: DebugContext): DebugSection {
+  return islandTableSection<LogisticsProblem>(context, {
+    title: 'Likely problems',
+    columns: [
+      { heading: 'About', text: (row) => row.subject },
+      { heading: 'Problem', text: (row) => row.problem, wraps: true },
     ],
-    {
-      keyOf: (row) => row.trainLineId,
-      onRowPress: (row) => context.show({ kind: 'train', trainLineId: row.trainLineId }),
-      emptyText: 'No train lines.',
+    options: {
+      keyOf: (row) => `${row.kind}|${row.subject}|${row.problem}`,
+      onRowPress: (row) => {
+        if (row.tile !== null) {
+          context.show({ kind: 'tile', tile: row.tile });
+        }
+      },
+      toneOf: (row) => (row.kind === 'railwayFault' ? 'is-problem' : 'is-warning'),
+      emptyText: 'Nothing looks wrong.',
+      narrowLayout: 'lines',
     },
-  );
-  return {
-    title: 'Train lines',
-    element: table.element,
-    refresh: () => table.update(trainLineRows(context.session.state, context.session.gameData)),
-  };
+    rowsFor: (state, data, islandFilter) =>
+      findLogisticsProblems(state, data).filter((problem) => islandFilter === 'all' || problem.islandId === islandFilter || problem.islandId === null),
+  });
+}
+
+export function worksSection(context: DebugContext): DebugSection {
+  return islandTableSection<WorksRow>(context, {
+    title: 'Works under way',
+    columns: [
+      { heading: 'Works', text: (row) => row.works },
+      { heading: 'Island', text: (row) => row.island },
+      { heading: 'What', text: (row) => row.what },
+      { heading: 'Progress', text: (row) => row.progress, wraps: true },
+      { heading: 'Builders', text: (row) => row.builders },
+      { heading: 'Waiting for', text: (row) => row.waitingFor, wraps: true },
+    ],
+    options: {
+      keyOf: (row) => row.worksId,
+      onRowPress: (row) => {
+        if (row.siteTile !== null) {
+          context.show({ kind: 'tile', tile: row.siteTile });
+        }
+      },
+      toneOf: (row) => (row.isStuck ? 'is-problem' : ''),
+      emptyText: 'No works under way.',
+    },
+    rowsFor: worksRows,
+  });
 }
 
 export function seaRoutesSection(context: DebugContext): DebugSection {
@@ -60,60 +83,22 @@ export function seaRoutesSection(context: DebugContext): DebugSection {
   };
 }
 
-export function stationsSection(context: DebugContext): DebugSection {
-  const refresh = () => {
-    const { state, gameData } = context.session;
-    islandFilter.refreshChoices(state);
-    table.update(stopRows(state, gameData, islandFilter.value));
-  };
-  const islandFilter = new IslandFilter(context.session.state, () => refresh());
-  const table = new DebugTable<StopRow>(
-    [
-      { heading: 'Station', text: (row) => row.station },
-      { heading: 'Island', text: (row) => row.island },
-      { heading: 'Lines', text: (row) => row.lines },
-      { heading: 'Trains put goods down in', text: (row) => row.receivingPlace, wraps: true },
-      { heading: 'Platform', text: (row) => row.platform, wraps: true },
-      { heading: 'Kept for local consumers (stock/target)', text: (row) => row.keptForConsumers, wraps: true },
-      { heading: 'Next train would load', text: (row) => row.nextTrainLoads, wraps: true },
-    ],
-    {
-      keyOf: (row) => row.buildingId,
-      onRowPress: (row) => context.show({ kind: 'building', buildingId: row.buildingId }),
-      emptyText: 'No stations.',
-    },
-  );
-  return {
-    title: 'Stations',
-    element: element('div', '', toolbar(islandFilter.element), table.element),
-    refresh,
-  };
-}
-
 export function storehousesSection(context: DebugContext): DebugSection {
-  const refresh = () => {
-    const { state, gameData } = context.session;
-    islandFilter.refreshChoices(state);
-    table.update(storehouseRows(state, gameData, islandFilter.value));
-  };
-  const islandFilter = new IslandFilter(context.session.state, () => refresh());
-  const table = new DebugTable<StorehouseRow>(
-    [
+  return islandTableSection<StorehouseRow>(context, {
+    title: 'Storehouses',
+    columns: [
       { heading: 'Storehouse', text: (row) => row.storehouse },
       { heading: 'Island', text: (row) => row.island },
       { heading: 'Contents', text: (row) => row.contents, wraps: true },
-      { heading: 'Stations reaching it', text: (row) => row.servingStops },
+      { heading: 'Carts', text: (row) => row.carts },
+      { heading: 'Stations in cart reach', text: (row) => row.stationsLinked, wraps: true },
       { heading: 'Ships load here', text: (row) => row.shipsLoadHere },
     ],
-    {
+    options: {
       keyOf: (row) => row.buildingId,
       onRowPress: (row) => context.show({ kind: 'building', buildingId: row.buildingId }),
       emptyText: 'No storehouses.',
     },
-  );
-  return {
-    title: 'Storehouses',
-    element: element('div', '', toolbar(islandFilter.element), table.element),
-    refresh,
-  };
+    rowsFor: storehouseRows,
+  });
 }

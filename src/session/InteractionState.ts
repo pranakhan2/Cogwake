@@ -4,7 +4,7 @@
 // island the camera is looking at.
 
 import type { BuildingKind } from '../game-data';
-import type { BuildingId, IslandId, SeaRouteId, TileCoordinate, TrainLineId, WorkerId } from '../simulation';
+import type { BuildingId, IslandId, SeaRouteId, TileCoordinate, TrainId, WorkerId } from '../simulation';
 import { Signal } from './Signal';
 
 export type InteractionMode =
@@ -16,17 +16,20 @@ export type InteractionMode =
    * camera flies there), for the world view to mark.
    */
   | { readonly kind: 'placingBuilding'; readonly buildingKind: BuildingKind; readonly suggestedTile?: TileCoordinate }
-  /** Started from a station's panel; tapping or dragging to another station lays the line. */
-  | { readonly kind: 'layingTrack'; readonly fromStationId: BuildingId }
+  /** The world view opens its track drawing tool (see the presentation's TransportTools). */
+  | { readonly kind: 'layingTrack' }
   /** Started from a harbour's panel; tapping or dragging to another harbour opens the route. */
   | { readonly kind: 'chartingSeaRoute'; readonly fromHarbourId: BuildingId };
 
 export type Selection =
   | { readonly kind: 'building'; readonly buildingId: BuildingId }
-  | { readonly kind: 'train'; readonly trainLineId: TrainLineId }
+  | { readonly kind: 'train'; readonly trainId: TrainId }
   | { readonly kind: 'ship'; readonly seaRouteId: SeaRouteId }
   | { readonly kind: 'worker'; readonly workerId: WorkerId }
-  /** A tap on bare ground or sea: the inspection panel can describe the terrain. */
+  /**
+   * A tap on the ground or sea. The inspection panel shows what is there:
+   * a station, works under way, the island's railway, or the bare terrain.
+   */
   | { readonly kind: 'tile'; readonly tile: TileCoordinate };
 
 const browsing: InteractionMode = { kind: 'browsing' };

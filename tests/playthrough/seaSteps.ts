@@ -78,7 +78,20 @@ export function buildHomeHarbour(notes: PlayerNotes): PlayerStep {
   return buildStep('build the home harbour on the chosen shore', {
     kind: 'harbour',
     island: (game) => game.homeIsland(),
-    sitesBestFirst: (_game, sites) => (notes.harbourSite === null ? [...sites] : nearestFirst(clearOf(notes, sites), notes.harbourSite)),
+    // Only where the station at the branch end can send its carts: a harbour hemmed in by track gets nothing.
+    // Failing a site by the branch's station, one any other station's carts reach.
+    sitesBestFirst: (game, sites) => {
+      const branchStation = notes.plannedStationTile('harbourStation');
+      const otherStations = Object.values(game.state.railways[game.homeIsland().id]?.stations ?? {}).map((station) => station.tile);
+      const clear = clearOf(notes, sites);
+      for (const stationTiles of [branchStation === null ? [] : [branchStation], otherStations]) {
+        const served = clear.filter((site) => stationTiles.some((stationTile) => isInCartReach(game, stationTile, site)));
+        if (served.length > 0) {
+          return notes.harbourSite === null ? served : nearestFirst(served, notes.harbourSite);
+        }
+      }
+      return [];
+    },
     remember: notes.remember('homeHarbour'),
   });
 }

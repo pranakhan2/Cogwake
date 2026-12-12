@@ -1,13 +1,14 @@
 // The diagnostic report and the state summary inside it.
 
 import { describe, expect, it } from 'vitest';
-import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import { gameData } from '../../src/game-data';
 import { buildDiagnosticReport, diagnosticReportFileName, diagnosticReportFormat } from '../../src/debug/tools/diagnosticReport';
 import { summariseState } from '../../src/debug/tools/stateSummary';
-import { debugAddResourcesToStorehouse, debugCompleteCurrentMilestone } from '../../src/debug/tools/developmentCheats';
+import { debugAddResources, debugCompleteCurrentMilestone, debugFinishAllWorks } from '../../src/debug/tools/developmentCheats';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
-import { saveGameToJson } from '../../src/simulation';
+import { executeCommand, saveGameToJson } from '../../src/simulation';
+import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { build, createSmallWorld } from '../helpers/smallWorld';
 import { homeDepot, testSeed } from '../helpers/testWorld';
 
 function reportFor(includeSave: boolean, modifications: Array<{ tick: number; description: string }> = []) {
@@ -26,7 +27,7 @@ function reportFor(includeSave: boolean, modifications: Array<{ tick: number; de
   ) as Record<string, unknown>;
 }
 
-describe.skip(skippedUntilInterfacePort('buildDiagnosticReport'), () => {
+describe('buildDiagnosticReport', () => {
   it('is JSON with the format, the state summary, the movements, performance and environment', () => {
     const report = reportFor(false);
     expect(report.format).toBe(diagnosticReportFormat);
@@ -51,7 +52,7 @@ describe.skip(skippedUntilInterfacePort('buildDiagnosticReport'), () => {
   });
 });
 
-describe.skip(skippedUntilInterfacePort('summariseState'), () => {
+describe('summariseState', () => {
   it('describes each island with its storage, buildings and workers', () => {
     const state = createNewGame(testSeed);
     const summary = summariseState(state, gameData);
@@ -61,16 +62,50 @@ describe.skip(skippedUntilInterfacePort('summariseState'), () => {
     expect(summary.currentMilestone).toBe(gameData.milestones[0]?.id);
     expect(diagnosticReportFileName(summary)).toBe(`cogwake-report-seed${testSeed}-tick0.json`);
   });
+
+  it('sums up the railways, roads, stations, carts, works and likely problems', () => {
+    const state = createSmallWorld();
+    build(state, 'depot', 5, 5);
+    layFinishedTrack(state, straightRun({ column: 20, row: 2 }, { column: 35, row: 2 }));
+    addStation(state, { column: 30, row: 2 });
+    const transport = summariseState(state, gameData).transport;
+    expect(transport.railwaysAndRoads[0]).toMatch(/^Home island: open line, 16 tiles .*roads 0 tiles/);
+    expect(transport.stations).toHaveLength(1);
+    expect(transport.trains).toEqual([]);
+    expect(transport.works).toEqual([]);
+    expect(transport.likelyProblems).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^station #\d+: nothing reaches it by cart/), expect.stringMatching(/^station #\d+: no train calls here$/)]),
+    );
+  });
 });
 
-describe.skip(skippedUntilInterfacePort('development cheats'), () => {
+describe('development cheats', () => {
   it('add goods to a storehouse no further than its capacity', () => {
     const state = createNewGame(testSeed);
     const depot = homeDepot(state);
     depot.storage.stone = 0;
     const capacity = gameData.buildings.depot.storageCapacityPerResource;
-    expect(debugAddResourcesToStorehouse(state, gameData, depot.id, 'stone', capacity + 10)).toContain('capacity reached');
+    expect(debugAddResources(state, gameData, depot.id, 'stone', capacity + 10)).toContain('capacity reached');
     expect(depot.storage.stone).toBe(capacity);
+  });
+
+  it("add goods to a station's platform no further than it holds", () => {
+    const state = createSmallWorld();
+    layFinishedTrack(state, straightRun({ column: 3, row: 2 }, { column: 20, row: 2 }));
+    const station = addStation(state, { column: 10, row: 2 });
+    expect(debugAddResources(state, gameData, station.id, 'wood', 100)).toMatch(/^Added 30 wood to station #\d+ \(capacity reached\)\.$/);
+    expect(station.storage.wood).toBe(gameData.railway.stationPlatformCapacityPerResource);
+  });
+
+  it('finish every works at once through the works rules, so the track is laid', () => {
+    const state = createSmallWorld();
+    build(state, 'depot', 5, 5, { wood: 200, stone: 200 });
+    const route = straightRun({ column: 3, row: 2 }, { column: 14, row: 2 });
+    expect(executeCommand(state, gameData, { kind: 'layTrack', drawnTiles: route }).succeeded).toBe(true);
+    expect(Object.keys(state.works)).toHaveLength(1);
+    expect(debugFinishAllWorks(state, gameData)).toBe('Finished 1 works.');
+    expect(state.works).toEqual({});
+    expect(state.railways[Object.keys(state.railways)[0] ?? '']?.mainLine.tiles).toHaveLength(route.length);
   });
 
   it('complete the current milestone as the milestone system would', () => {

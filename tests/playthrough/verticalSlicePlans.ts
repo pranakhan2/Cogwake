@@ -19,7 +19,8 @@ import {
 import { buildDepotWhenStoresAreFull, buildProducerForARoad, layClosingStretch, layRoadToRoadProducer, lengthenTheTrain, waitForTrackWorks } from './laterHomeSteps';
 import { PlayerNotes, whenStillShortOfWorkers } from './playerNotes';
 import { waitForMilestone, waitForMilestoneWatching } from './playerSteps';
-import type { PlayerStep } from './scriptedPlayer';
+import type { PlayerPlan, PlayerStep } from './scriptedPlayer';
+import { connectBuildingsNoCartServes } from './chores';
 import {
   buildCottageForSmelter,
   buildCottageOnIronIsland,
@@ -34,10 +35,10 @@ import {
 } from './seaSteps';
 
 /** Mine on the iron island, ship the ore home and smelt it by the harbour. */
-export function shipOreHomePlan(): PlayerStep[] {
+export function shipOreHomePlan(): PlayerPlan {
   const notes = new PlayerNotes();
   const distantStationTile = (game: Parameters<PlayerStep['attempt']>[0]) => notes.station(game, 'distantStation')?.tile ?? depotTile(game);
-  return [
+  const steps = [
     surveyTheLoop(notes),
     buildInDepotReach(notes, 'lumberCamp', 'lumberCamp'),
     buildCottageNear(notes, 'firstCottage', 'lumberCamp', depotTile),
@@ -92,4 +93,5 @@ export function shipOreHomePlan(): PlayerStep[] {
     whenStillShortOfWorkers(notes, 'smelter', buildCottageForSmelter(notes, 'smelterCottage')),
     waitForMilestoneWatching('firstPour', buildDepotWhenStoresAreFull(notes, 'fourthDepot')),
   ];
+  return { steps, chores: [connectBuildingsNoCartServes(notes)] };
 }

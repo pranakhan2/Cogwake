@@ -7,9 +7,7 @@ const testTimeoutMilliseconds = 120_000;
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
-    // Skipped, awaiting interface port (see tests/helpers/skipReasons.ts): files
-    // that import code which no longer builds, so cannot even be loaded.
-    exclude: [...configDefaults.exclude, 'tests/debug/diagnosticReport.test.ts'],
+    exclude: [...configDefaults.exclude],
     environment: 'node',
     testTimeout: testTimeoutMilliseconds,
   },

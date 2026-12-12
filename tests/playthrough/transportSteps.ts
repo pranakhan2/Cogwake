@@ -7,6 +7,7 @@ import { gameData } from '../../src/game-data';
 import { type CartPlace, cartViewOf, type CommandResult, roadGroundOf, suggestRoad, suggestRoadFor, type TileCoordinate } from '../../src/simulation';
 import type { PlaceRole, PlayerNotes, StationRole } from './playerNotes';
 import type { PlaythroughGame } from './playthroughGame';
+import { tileKeyOf } from './siteFinding';
 import { done, type PlayerStep, type StepOutcome, waitingOn } from './scriptedPlayer';
 
 /** The outcome of a building command: done (remembering the works), saving up, or refused. */
@@ -24,8 +25,26 @@ function worksOutcome(notes: PlayerNotes, result: CommandResult, what: string): 
   return waitingOn(`${what} to be accepted (refused: ${JSON.stringify(refusal)})`);
 }
 
+/**
+ * Lays the drag. Where a road the player laid earlier lies across it at an
+ * angle, the player takes up the road on the drag and lays the track next
+ * look (a road can be laid again across the track, square-on).
+ */
 export function layTrackStep(description: string, drag: (game: PlaythroughGame) => readonly TileCoordinate[], notes: PlayerNotes): PlayerStep {
-  return { description, attempt: (game) => worksOutcome(notes, game.layTrack(drag(game)), 'track') };
+  return {
+    description,
+    attempt: (game) => {
+      const tiles = drag(game);
+      const result = game.layTrack(tiles);
+      const refusal = !result.succeeded && result.refusal.reason === 'trackNotBuildable' ? result.refusal.trackRefusal : null;
+      if (refusal !== null && refusal.reason === 'roadCrossingNotSquare') {
+        const roadInTheWay = tiles.filter((tile) => game.state.roads.tilesByKey[tileKeyOf(tile)] !== undefined);
+        roadInTheWay.forEach((tile) => game.simulation.submit({ kind: 'removeRoad', drawnTiles: [tile] }));
+        return waitingOn('the road taken up where the track goes');
+      }
+      return worksOutcome(notes, result, 'track');
+    },
+  };
 }
 
 export function placeStationStep(description: string, notes: PlayerNotes, role: StationRole): PlayerStep {

@@ -3,29 +3,23 @@
 // Actions are plain data, so the interface can carry them out and a test
 // can follow them exactly as a player would.
 
-import type { BuildingKind, ResourceKind } from '../../game-data';
-import type { BuildingId, IslandId, SeaRouteDirection, SeaRouteId, TileCoordinate } from '../../simulation';
+import type { BuildingKind, ResourceKind, WagonKind } from '../../game-data';
+import type { BuildingId, IslandId, SeaRouteDirection, SeaRouteId, TileCoordinate, TrainId } from '../../simulation';
 
-/** Where a suggested building should stand, so its job gets done. */
+/** Where a suggested building should stand, so its job gets done. Hubs are depots, harbours or stations, by id. */
 export type SitePurpose =
-  /**
-   * Inside the catchment of every one of these depots, harbours or stations,
-   * so they collect its goods or supply it; nearest the first.
-   */
-  | { readonly kind: 'collectedBy'; readonly serverIds: readonly BuildingId[] }
-  /**
-   * A station whose catchment covers the building, nearest to `towards` first.
-   * Sites that would also cover `otherEndId`, the building at the far end of
-   * the railway, come last: one station serving both ends leaves the train
-   * nothing to carry.
-   */
-  | { readonly kind: 'serving'; readonly servedId: BuildingId; readonly towards: TileCoordinate; readonly otherEndId: BuildingId }
-  /** Within a short walk of every one of the buildings (a cottage near work and food). */
-  | { readonly kind: 'withinWalkOf'; readonly buildingIds: readonly BuildingId[] }
-  /** Outside the storehouse's catchment but not far beyond it: a producer for the first railway to fetch from. */
-  | { readonly kind: 'beyondReachOf'; readonly storehouseId: BuildingId }
-  /** As near the tile as the building can stand (a harbour facing the other island). */
-  | { readonly kind: 'nearTile'; readonly tile: TileCoordinate };
+  /** In the cart reach of every one of these hubs, so they collect its goods or supply it; nearest the first. */
+  | { readonly kind: 'collectedBy'; readonly hubIds: readonly string[] }
+  /** In the hub's cart reach but beyond each of the others': goods only a train can fetch. */
+  | { readonly kind: 'collectedOnlyBy'; readonly hubId: string; readonly beyondHubIds: readonly string[] }
+  /** Beyond every hub's reach, but where the road the game suggests would bring it in; nearest the first hub. */
+  | { readonly kind: 'whereARoadBringsItIn'; readonly hubIds: readonly string[] }
+  /** Within a short walk of every one of these places (a cottage near work and food); nearest the first. */
+  | { readonly kind: 'withinWalkOf'; readonly placeIds: readonly string[] }
+  /** As near the tile as the building can stand. */
+  | { readonly kind: 'nearTile'; readonly tile: TileCoordinate }
+  /** A harbour with the most ore in its carts' reach, so a mine can stand beside it. */
+  | { readonly kind: 'besideOre' };
 
 export type GuidanceAction =
   /** Start placing the building, with the camera over the best site for it. */
@@ -35,8 +29,16 @@ export type GuidanceAction =
       readonly islandId: IslandId;
       readonly purpose: SitePurpose;
     }
-  /** Lay track between the two stations at once. */
-  | { readonly kind: 'connectStations'; readonly fromStationId: BuildingId; readonly toStationId: BuildingId }
+  /** Lay track along the tiles, as if the player had drawn them, and show where it goes. */
+  | { readonly kind: 'layTrack'; readonly drawnTiles: readonly TileCoordinate[] }
+  /** Put a station on the tile of finished track. */
+  | { readonly kind: 'placeStation'; readonly tile: TileCoordinate }
+  /** Lay a road along the tiles (the road the game suggests). */
+  | { readonly kind: 'layRoad'; readonly drawnTiles: readonly TileCoordinate[] }
+  /** Buy a train with these wagons, set on the track near the tile. */
+  | { readonly kind: 'buyTrain'; readonly islandId: IslandId; readonly wagons: readonly WagonKind[]; readonly nearTile: TileCoordinate }
+  /** Change a train's wagons. */
+  | { readonly kind: 'setTrainWagons'; readonly trainId: TrainId; readonly wagons: readonly WagonKind[] }
   /** Open a sea route between the two harbours at once. */
   | { readonly kind: 'chartSeaRoute'; readonly fromHarbourId: BuildingId; readonly toHarbourId: BuildingId }
   /** Set what the ship loads in one direction, then show the route. */
@@ -58,16 +60,24 @@ export type AdviceTone = 'step' | 'problem' | 'waiting';
 export type AdviceId =
   | 'buildLumberCamp'
   | 'buildFarm'
+  | 'buildQuarry'
   | 'buildCottageForWorkplace'
   | 'buildCottageForMoreWorkers'
-  | 'buildStationAtProducer'
-  | 'buildStationAtStorehouse'
-  | 'connectStations'
+  | 'layFirstStretch'
+  | 'placeStation'
+  | 'waitForTrack'
+  | 'buyTrain'
+  | 'buildProducerForRailway'
+  | 'buildProducerForRoad'
+  | 'layRoad'
+  | 'closeTheLoop'
+  | 'layBranch'
+  | 'lengthenTrain'
   | 'goodsNotCollected'
   | 'nobodyWorksThere'
   | 'cottageOutOfReachOfFood'
   | 'storesOutOfFood'
-  | 'buildProducerForRailway'
+  | 'storesFull'
   | 'buildHarbourAtHome'
   | 'buildHarbourOverseas'
   | 'chartSeaRoute'
@@ -91,9 +101,10 @@ export type AdviceId =
   | 'pantriesRefilling'
   | 'longCommute'
   | 'nobodyFreeToBuild'
-  | 'waitForWood'
-  | 'waitForFood'
-  | 'waitForCargo'
+  | 'waitForTrainLoads'
+  | 'waitForRoadGoods'
+  | 'waitForLoopLoads'
+  | 'waitForBranch'
   | 'waitForOre'
   | 'waitForIron'
   | 'allGoalsReached';

@@ -1,9 +1,20 @@
-// One row per workplace and per construction site for the population tab:
-// posts filled, who is assigned, who is on site, and why any post is empty.
+// One row per workplace, per construction site and per works (track, road or
+// station being built) for the population tab: posts filled, who is
+// assigned, who is on site, and why any post is empty.
 
 import type { GameData } from '../../../game-data';
-import type { Building, GameState } from '../../../simulation';
-import { buildersOnSite, constructionWorkRate, whyPostsAreEmpty, workersOnSite } from '../../state/simulationQueries';
+import type { Building, GameState, TileCoordinate, Works } from '../../../simulation';
+import {
+  buildersOnSite,
+  buildersOnWorks,
+  constructionWorkRate,
+  whyPostsAreEmpty,
+  workersOnSite,
+  worksProgress,
+  worksSiteTile,
+  worksWorkRate,
+} from '../../state/simulationQueries';
+import { worksLabel, worksOf } from '../../state/transportAccess';
 import {
   assignedWorkerIdsOf,
   builderIdsOf,
@@ -16,7 +27,10 @@ import {
 } from '../../state/stateAccess';
 
 export interface WorkplaceRow {
-  readonly buildingId: string;
+  /** A building id, or a works id. */
+  readonly workplaceId: string;
+  /** Where to look for works, which are not buildings; null for a building. */
+  readonly worksTile: TileCoordinate | null;
   readonly building: string;
   readonly island: string;
   readonly posts: string;
@@ -36,7 +50,8 @@ export function workplaceRows(state: GameState, data: GameData, islandFilter: st
   return buildingsOf(state)
     .filter((building) => islandFilter === 'all' || building.islandId === islandFilter)
     .filter((building) => constructionOf(building) !== null || workerPostsOf(data, building) > 0)
-    .map((building) => (constructionOf(building) === null ? workplaceRow(state, data, building) : siteRow(state, data, building)));
+    .map((building) => (constructionOf(building) === null ? workplaceRow(state, data, building) : siteRow(state, data, building)))
+    .concat(worksOf(state).filter((works) => islandFilter === 'all' || works.islandId === islandFilter).map((works) => worksRow(state, data, works)));
 }
 
 function workplaceRow(state: GameState, data: GameData, workplace: Building): WorkplaceRow {
@@ -44,7 +59,8 @@ function workplaceRow(state: GameState, data: GameData, workplace: Building): Wo
   const posts = workerPostsOf(data, workplace);
   const reason = whyPostsAreEmpty(state, data, workplace);
   return {
-    buildingId: workplace.id,
+    workplaceId: workplace.id,
+    worksTile: null,
     building: buildingLabel(workplace),
     island: islandNameOf(state, workplace.islandId),
     posts: `${assigned.length}/${posts}`,
@@ -62,12 +78,30 @@ function siteRow(state: GameState, data: GameData, site: Building): WorkplaceRow
   const percent = construction === null || construction.workRequiredSeconds <= 0 ? 100 : (100 * construction.workDoneSeconds) / construction.workRequiredSeconds;
   const rate = constructionWorkRate(state, data, site);
   return {
-    buildingId: site.id,
+    workplaceId: site.id,
+    worksTile: null,
     building: `${buildingLabel(site)} [site ${percent.toFixed(0)}%]`,
     island: islandNameOf(state, site.islandId),
     posts: `${builders.length}/${mostBuilders} builders`,
     assigned: idList(builders),
     onSite: idList(buildersOnSite(state, site).map((worker) => worker.id)),
+    vacancy: rate <= 0 ? 'no work being done' : `${rate.toFixed(2)} work-s per s`,
+    hasProblem: rate <= 0,
+  };
+}
+
+/** Works are raised like a site: the company crew and up to the site limit of jobless builders. */
+function worksRow(state: GameState, data: GameData, works: Works): WorkplaceRow {
+  const mostBuilders = data.construction?.mostBuildersPerSite ?? works.builderWorkerIds.length;
+  const rate = worksWorkRate(state, data, works);
+  return {
+    workplaceId: works.id,
+    worksTile: worksSiteTile(state, works),
+    building: `${worksLabel(works)} [${(100 * worksProgress(works)).toFixed(0)}%]`,
+    island: islandNameOf(state, works.islandId),
+    posts: `${works.builderWorkerIds.length}/${mostBuilders} builders`,
+    assigned: idList(works.builderWorkerIds),
+    onSite: idList(buildersOnWorks(state, works).map((worker) => worker.id)),
     vacancy: rate <= 0 ? 'no work being done' : `${rate.toFixed(2)} work-s per s`,
     hasProblem: rate <= 0,
   };

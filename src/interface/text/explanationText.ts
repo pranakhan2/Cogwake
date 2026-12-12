@@ -1,7 +1,8 @@
 // Plain explanations of the rules a new player is most likely to wonder
-// about: why a post is empty, why goods are not collected, where a cottage's
-// food comes from, how a ship gets its cargo and who pays on the iron island.
-// Numbers such as walking range come from game data and are passed in.
+// about: why a post is empty, why no cart fetches the goods, where a
+// cottage's food comes from, how a ship gets its cargo and who pays on the
+// iron island. Numbers such as the walking range come from game data and
+// are passed in.
 
 /** "half speed" for 0.5, otherwise "60% speed". */
 export function workSpeedWords(speedFactor: number): string {
@@ -17,30 +18,34 @@ export const staffingText = {
     `Every worker on ${islandName} is already busy. A new cottage nearby would fill these posts.`,
   nobodyLivesHere: (islandName: string) =>
     `Nobody lives on ${islandName} yet. Build a cottage nearby, with food in reach.`,
-  nobodyCanReach: (walkingRangeTiles: number) =>
-    `Nobody can get here. Workers walk up to ${walkingRangeTiles} tiles, or ride one train line. Build a cottage close by, or link a cottage and this place by rail.`,
+  nobodyCanReach: (walkingRangeSeconds: number) =>
+    `Nobody can get here. Workers walk up to ${walkingRangeSeconds} seconds, or ride a train between stations. Build a cottage close by, or a road to speed the walk.`,
   pipsLegend: (present: number, away: number, vacant: number) =>
     [`${present} working`, away > 0 ? `${away} resting or travelling` : '', vacant > 0 ? `${vacant} empty` : '']
       .filter((part) => part !== '')
       .join(' · '),
-  workerNoReachableJob: (walkingRangeTiles: number) =>
-    `No job with a free post is in reach. Workers walk up to ${walkingRangeTiles} tiles, ride one train line, and never cross the sea.`,
+  workerNoReachableJob: (walkingRangeSeconds: number) =>
+    `No job with a free post is in reach. Workers walk up to ${walkingRangeSeconds} seconds, ride the island's trains, and never cross the sea.`,
   workerNoFreePosts: 'Every job on this island is taken. Build another workplace a short walk away.',
 } as const;
 
 export const collectionText = {
-  nothingCollects: (radiusTiles: number) =>
-    `Nothing collects from here. Goods need a depot or harbour within ${radiusTiles} tiles, or a station with a train calling. A station is usually quickest.`,
-  storeFullNothingCollects: 'Its store is full to the rafters because nothing collects from here.',
+  nothingCollects: (cartRangeSeconds: number) =>
+    `No cart comes for these goods. Carts go ${cartRangeSeconds} seconds from a depot, harbour or station with a train calling; a road makes them three times quicker.`,
+  storeFullNothingCollects: 'Its store is full to the rafters because no cart comes for the goods.',
   storehouseFull: (resourceName: string, storehouseNames: string) =>
     `Stopped: ${storehouseNames} has no room for more ${resourceName}. Spend some, or build another storehouse in reach.`,
-  waitingForTrain: 'Its store is full. The goods are waiting for the next train.',
-  stationWithoutLine: 'No train calls here yet, so it collects nothing. Lay track to another station to get things moving.',
-  stationCollects: (radiusTiles: number, servedCount: number) =>
-    `Collects from and supplies ${servedCount === 1 ? '1 building' : `${servedCount} buildings`} within ${radiusTiles} tiles.`,
-  platformHeldOnPurpose: (resources: string) =>
-    `The ${resources} here is kept on purpose for buildings nearby that use it. Nothing is stuck.`,
-  platformAwaitingTrain: 'Other goods here are waiting for the next train.',
+  waitingForTrain: 'Its store is full. The goods are waiting for room on the platform or the next train.',
+  servedBy: (hubName: string, tripSeconds: number) => `Carts from ${hubName} serve it: about ${tripSeconds} s each way.`,
+  alsoInReach: (hubNames: string) => `Also in reach of ${hubNames}.`,
+  roadWouldBringIn: (hubName: string, tripSeconds: number) =>
+    `A road would bring it in: carts from ${hubName} would take about ${tripSeconds} s.`,
+  roadWouldShorten: (secondsNow: number, secondsWithRoad: number) =>
+    `A road would cut the cart trip from about ${secondsNow} s to ${secondsWithRoad} s.`,
+  layRoad: 'Lay that road',
+  hubServes: (count: number, cartRangeSeconds: number) =>
+    `Its carts serve ${count === 1 ? '1 building' : `${count} buildings`} within ${cartRangeSeconds} seconds.`,
+  hubServesNothing: (cartRangeSeconds: number) => `No building stands within a ${cartRangeSeconds}-second cart trip yet.`,
 } as const;
 
 export const foodText = {
@@ -48,8 +53,8 @@ export const foodText = {
   hungry: (speedWords: string) => `Hungry: residents work at ${speedWords} until food turns up.`,
   sources: (names: string) => `Fetches food from ${names}.`,
   sourcesEmpty: (names: string) => `The larder at ${names} is empty for now. It refills as farm food comes in.`,
-  noSourceInReach: (walkingRangeTiles: number) =>
-    `No store is within ${walkingRangeTiles} tiles’ walk, so no food reaches this cottage. Rebuild it nearer one: demolishing refunds it all.`,
+  noSourceInReach: (walkingRangeSeconds: number) =>
+    `No store or station is within a ${walkingRangeSeconds}-second walk, so no food reaches this cottage. Rebuild it nearer one, or lay a road: demolishing refunds it all.`,
   countsTowardMilestone: (milestoneTitle: string) => `Every meal eaten here counts toward “${milestoneTitle}”.`,
 } as const;
 
@@ -60,7 +65,7 @@ export const harbourText = {
     `The ship to ${destinationName} leaves with an empty hold. Open the sea route and choose its cargo.`,
   trainsSupply: (stationNames: string) => `Trains fill this harbour with those goods at ${stationNames}.`,
   noTrainSupply:
-    'No train brings goods here yet. Build a station by this harbour and lay track to one by the depot.',
+    'No train brings goods here yet. Run a branch to a station by this harbour, within its carts’ reach.',
   manifestHelp:
     'Tap a good to load it. The ship takes only what is in the harbour it leaves from; chosen goods share the hold.',
   sailsEmpty: (fromName: string) => `Nothing chosen: the ship leaves ${fromName} with an empty hold.`,
@@ -82,8 +87,7 @@ export const placementText = {
 } as const;
 
 export const railwayText = {
-  shortLineIsFine: 'A short line is a fine start: every load it carries counts.',
-  milestoneWaitsForCargo: (milestoneTitle: string) => `Every load this train delivers counts toward “${milestoneTitle}”.`,
+  milestoneWaitsForCargo: (milestoneTitle: string) => `Every load set down counts toward “${milestoneTitle}”.`,
 } as const;
 
 export const storageBarText = {
@@ -94,5 +98,7 @@ export const storageBarText = {
 export const namingText = {
   demolishedBuilding: 'a demolished building',
   numbered: (kindName: string, plateNumber: string) => `${kindName} No. ${plateNumber}`,
+  station: 'Station',
+  train: 'Train',
   withIsland: (name: string, islandName: string) => `${name}, ${islandName}`,
 } as const;

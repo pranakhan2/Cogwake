@@ -4,6 +4,7 @@
 import type { GameState, TileCoordinate } from '../../simulation';
 import type { Selection } from '../../session';
 import { buildingWithId } from './stateAccess';
+import { trainsOf } from './transportAccess';
 
 export function tileOfSelection(state: GameState, selection: Selection): TileCoordinate | null {
   switch (selection.kind) {
@@ -12,7 +13,7 @@ export function tileOfSelection(state: GameState, selection: Selection): TileCoo
     case 'worker':
       return roundedTile(state.workers?.[selection.workerId]?.position);
     case 'train':
-      return roundedTile(state.trainLines?.[selection.trainLineId]?.train?.position);
+      return frontTileOfTrain(state, selection.trainId);
     case 'ship':
       return roundedTile(state.seaRoutes?.[selection.seaRouteId]?.ship?.position);
     case 'tile':
@@ -20,6 +21,11 @@ export function tileOfSelection(state: GameState, selection: Selection): TileCoo
     default:
       return null;
   }
+}
+
+/** The tile the train's front is heading into. */
+function frontTileOfTrain(state: GameState, trainId: string): TileCoordinate | null {
+  return trainsOf(state).find((entry) => entry.train.id === trainId)?.train.trail.tiles[0] ?? null;
 }
 
 function roundedTile(position: { readonly column: number; readonly row: number } | undefined): TileCoordinate | null {

@@ -4,21 +4,23 @@
 // interface are built for one world and cannot swap it in place.
 
 import { writeAutosave, type GameSession } from '../../session';
+import type { LoadProblem } from '../../simulation';
 import { loadGameFromJson, saveGameToJson } from '../state/simulationQueries';
 
 export function saveAsText(session: GameSession): string {
   return saveGameToJson(session.state);
 }
 
-const loadProblems = {
+const loadProblems: Record<LoadProblem, string> = {
   notJson: 'That text is not JSON.',
   notASaveFile: 'That JSON is not a Cogwake save.',
   unsupportedVersion: 'That save is from a version of the game this build cannot read.',
-} as const;
+  tooOldToConvert: 'That save is from before hand-drawn railways, and its buildings do not fit the new land.',
+};
 
 /** Returns a problem to show, or reloads the page into the pasted save (and does not return). */
 export function continueFromPastedSave(session: GameSession, json: string): string {
-  const result = loadGameFromJson(json.trim());
+  const result = loadGameFromJson(json.trim(), session.gameData);
   if (!result.loaded) {
     return loadProblems[result.problem];
   }

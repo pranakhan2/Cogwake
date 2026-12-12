@@ -8,30 +8,31 @@
 //    These are taken out of the holder's change, so what is left is goods
 //    that moved.
 // 2. What is left is paired per resource and island: decreases (sources) with
-//    increases (destinations). Equal amounts that match one to one pair
-//    first. Then a single source shared between several destinations, or
-//    several sources feeding a single destination, pairs unambiguously.
-//    When several sources and several destinations remain, which went where
+//    increases (destinations), known partners first (a cart and the places
+//    its job names, a train and its station; see movementPairing). When
+//    several sources and several destinations remain, which went where
 //    cannot be told; each is logged as "moved" with the other end unknown.
-// 3. Unpaired leftovers: a decrease while a new construction site appeared
-//    was its payment; an increase while a building disappeared was its
-//    refund; otherwise goods were lost or appeared (or a debug tool did it).
+// 3. Unpaired leftovers: a decrease while a new construction site, works or
+//    train appeared was its payment (named when only one appeared); an
+//    increase while a building, station or works disappeared was its refund;
+//    otherwise goods were lost or appeared (or a debug tool did it).
+//
+// Carts never hand goods to one another: a cart that put goods down at a hub
+// in the same tick another took the same amount away there shows as one
+// cart's loss and the other's gain, and is logged as both steps via the hub.
 //
 // Limits: only net changes are seen. Goods that enter and leave the same
 // holder within one comparison cancel out and are invisible, and a
 // comparison over several ticks merges their movements.
 
 import type { ResourceKind } from '../../game-data';
-import type { HolderSnapshot, HoldingsSnapshot, MovementEnd } from './holdingsSnapshot';
+import type { HolderRole, HolderSnapshot, HoldingsSnapshot, MovementEnd } from './holdingsSnapshot';
+import { kindOfPairedMove, unpairedDecreaseKind, unpairedIncreaseKind } from './movementKinds';
+import { isLeft, negligibleAmount, pairChanges, type Change } from './movementPairing';
 import type { Movement, MovementCause, MovementKind } from './movementTypes';
 
-/** Changes smaller than this are floating-point dust, not goods. */
-const negligibleAmount = 1e-6;
-
-interface Change {
-  readonly end: MovementEnd;
-  remaining: number;
-}
+/** Holders that come and go in normal running (a train's holder for a destination empties, say), so never explain a refund. */
+const holdersThatComeAndGo: readonly HolderRole[] = ['train', 'cart', 'ship'];
 
 export function describeMovementsBetween(
   before: HoldingsSnapshot,
@@ -54,6 +55,7 @@ export function describeMovementsBetween(
     const islandId = later?.islandId ?? earlier?.islandId ?? null;
     const asSource = withIsland(endOf(earlier ?? later), islandId);
     const asDestination = withIsland(endOf(later ?? earlier), islandId);
+    const partnerKeys = new Set([...(earlier?.partnerKeys ?? []), ...(later?.partnerKeys ?? [])]);
     explainProductionAndEating(earlier, later, changes, asSource, asDestination, record);
     for (const [resource, change] of changes) {
       if (Math.abs(change) <= negligibleAmount) {
@@ -62,30 +64,33 @@ export function describeMovementsBetween(
       const group = `${resource}|${islandId ?? 'sea'}`;
       const target = change < 0 ? decreases : increases;
       const list = target.get(group) ?? [];
-      list.push({ end: change < 0 ? asSource : asDestination, remaining: Math.abs(change) });
+      list.push({ end: change < 0 ? asSource : asDestination, partnerKeys, remaining: Math.abs(change) });
       target.set(group, list);
     }
   }
 
-  const newSite = onlyItem([...after.holders.values()].filter((holder) => holder.role === 'constructionSite' && !before.holders.has(holder.key)));
-  const removedBuilding = onlyItem(
-    [...before.holders.values()].filter((holder) => holder.role !== 'train' && holder.role !== 'ship' && !after.holders.has(holder.key)),
-  );
+  const newPurchases = [...after.holders.values()].filter((holder) => holder.purchase !== null && holder.purchase !== before.holders.get(holder.key)?.purchase);
+  const paidTo = onlyItem(newPurchases);
+  const removedHolder = onlyItem([...before.holders.values()].filter((holder) => !holdersThatComeAndGo.includes(holder.role) && !after.holders.has(holder.key)));
   for (const group of new Set([...decreases.keys(), ...increases.keys()])) {
     const resource = group.split('|')[0] as ResourceKind;
     const sources = decreases.get(group) ?? [];
     const destinations = increases.get(group) ?? [];
-    pairChanges(sources, destinations, (source, destination, amount) =>
-      record(kindOfPairedMove(source, destination), resource, amount, source, destination),
-    );
+    pairChanges(sources, destinations, (source, destination, amount) => {
+      const hub = hubBetweenCarts(source, destination, before, after);
+      const steps: Array<readonly [MovementEnd, MovementEnd]> = hub === null ? [[source.end, destination.end]] : [[source.end, hub], [hub, destination.end]];
+      for (const [from, to] of steps) {
+        record(kindOfPairedMove(from, to), resource, amount, from, to);
+      }
+    });
     const bothSidesLeft = sources.some(isLeft) && destinations.some(isLeft);
     for (const source of sources.filter(isLeft)) {
-      const kind = bothSidesLeft ? 'moved' : unpairedDecreaseKind(cause, newSite, source.end);
-      record(kind, resource, source.remaining, source.end, kind === 'paidForConstruction' ? endOf(newSite) : null);
+      const kind = bothSidesLeft ? 'moved' : unpairedDecreaseKind(cause, newPurchases, source.end);
+      record(kind, resource, source.remaining, source.end, kind === 'paidForConstruction' && paidTo !== null ? endOf(paidTo) : null);
     }
     for (const destination of destinations.filter(isLeft)) {
-      const kind = bothSidesLeft ? 'moved' : unpairedIncreaseKind(cause, removedBuilding);
-      record(kind, resource, destination.remaining, kind === 'refunded' ? endOf(removedBuilding) : null, destination.end);
+      const kind = bothSidesLeft ? 'moved' : unpairedIncreaseKind(cause, removedHolder);
+      record(kind, resource, destination.remaining, kind === 'refunded' ? endOf(removedHolder) : null, destination.end);
     }
   }
   return movements;
@@ -140,72 +145,14 @@ function explainProductionAndEating(
   }
 }
 
-type PairFound = (source: MovementEnd, destination: MovementEnd, amount: number) => void;
-
-/** Pairs sources with destinations where it is unambiguous, reducing each change's `remaining`. */
-function pairChanges(sources: Change[], destinations: Change[], onPair: PairFound): void {
-  const move = (source: Change, destination: Change) => {
-    const amount = Math.min(source.remaining, destination.remaining);
-    source.remaining -= amount;
-    destination.remaining -= amount;
-    onPair(source.end, destination.end, amount);
-  };
-  for (const source of sources) {
-    const equal = destinations.filter((destination) => isLeft(destination) && sameAmount(destination, source));
-    const equalSources = sources.filter((other) => isLeft(other) && sameAmount(other, source));
-    const [only] = equal;
-    if (equal.length === 1 && equalSources.length === 1 && only !== undefined) {
-      move(source, only);
-    }
+/** The hub two carts both work from or to, when goods seem to pass from one cart to the other; null otherwise. */
+function hubBetweenCarts(source: Change, destination: Change, before: HoldingsSnapshot, after: HoldingsSnapshot): MovementEnd | null {
+  if (source.end.role !== 'cart' || destination.end.role !== 'cart') {
+    return null;
   }
-  const sourcesLeft = sources.filter(isLeft);
-  const destinationsLeft = destinations.filter(isLeft);
-  const [singleSource] = sourcesLeft;
-  const [singleDestination] = destinationsLeft;
-  if (sourcesLeft.length === 1 && singleSource !== undefined) {
-    destinationsLeft.forEach((destination) => move(singleSource, destination));
-  } else if (destinationsLeft.length === 1 && singleDestination !== undefined) {
-    sourcesLeft.forEach((source) => move(source, singleDestination));
-  }
-}
-
-function kindOfPairedMove(source: MovementEnd, destination: MovementEnd): MovementKind {
-  const isVehicle = (end: MovementEnd) => end.role === 'train' || end.role === 'ship';
-  if (isVehicle(source) && !isVehicle(destination)) {
-    return 'unloaded';
-  }
-  if (isVehicle(destination) && !isVehicle(source)) {
-    return 'loaded';
-  }
-  if (source.role === 'producer' && (destination.role === 'storehouse' || destination.role === 'station')) {
-    return 'collected';
-  }
-  if (destination.role === 'producer' || destination.role === 'cottage') {
-    return 'supplied';
-  }
-  return destination.role === 'constructionSite' ? 'deliveredToSite' : 'transferred';
-}
-
-function unpairedDecreaseKind(cause: MovementCause, newSite: HolderSnapshot | null, source: MovementEnd): MovementKind {
-  if (cause === 'debugTool') {
-    return 'removedByDebug';
-  }
-  return newSite !== null && source.key !== newSite.key ? 'paidForConstruction' : 'lost';
-}
-
-function unpairedIncreaseKind(cause: MovementCause, removedBuilding: HolderSnapshot | null): MovementKind {
-  if (cause === 'debugTool') {
-    return 'addedByDebug';
-  }
-  return removedBuilding !== null ? 'refunded' : 'appeared';
-}
-
-function isLeft(change: Change): boolean {
-  return change.remaining > negligibleAmount;
-}
-
-function sameAmount(first: Change, second: Change): boolean {
-  return Math.abs(first.remaining - second.remaining) <= negligibleAmount;
+  const sharedKey = [...source.partnerKeys].find((key) => destination.partnerKeys.has(key));
+  const hub = sharedKey === undefined ? undefined : (after.holders.get(sharedKey) ?? before.holders.get(sharedKey));
+  return hub === undefined ? null : withIsland(endOf(hub), source.end.islandId);
 }
 
 function onlyItem<Item>(items: readonly Item[]): Item | null {
@@ -220,6 +167,7 @@ function endOf(holder: HolderSnapshot | null | undefined): MovementEnd {
     label: holder?.label ?? 'unknown',
     islandId: holder?.islandId ?? null,
     buildingId: holder?.buildingId ?? null,
+    tile: holder?.tile ?? null,
   };
 }
 

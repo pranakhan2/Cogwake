@@ -10,23 +10,27 @@ export type MovementKind =
   | 'consumed'
   /** A cottage ate a unit of food from its pantry. */
   | 'eaten'
-  /** Producer output carried into a storehouse or onto a station platform. */
+  /** Producer output taken away: onto a cart that fetches it, or straight into a storehouse or onto a platform. */
   | 'collected'
-  /** Goods brought to a consumer: a producer's inputs, a cottage's pantry. */
+  /** Goods brought to a consumer: a producer's inputs (off a cart), a cottage's pantry. */
   | 'supplied'
-  /** Put aboard a train or ship. */
+  /** Put aboard a train (from a station platform) or a ship (from a harbour). */
   | 'loaded'
-  /** Taken off a train or ship. */
+  /** Taken off a train onto a platform, or off a ship into a harbour. */
   | 'unloaded'
-  /** Between two buildings that are neither producer nor consumer (platform to storehouse, depot to harbour). */
+  /** Taken from a storehouse or station platform onto one of the carts. */
+  | 'loadedOntoCart'
+  /** Put down by a cart in a storehouse or on a station platform. */
+  | 'unloadedFromCart'
+  /** Between two holders that are neither producer, consumer nor vehicle (a removed station's goods into storage). */
   | 'transferred'
   /** Into a construction site's own storage. */
   | 'deliveredToSite'
   /** Goods left or arrived somewhere, but several places changed at once and the other end cannot be told. */
   | 'moved'
-  /** Taken from island storage when a building was placed. */
+  /** Taken from island storage to pay for a building, works (track, a road, a station), a train or its wagons. */
   | 'paidForConstruction'
-  /** Returned to island storage when a building was demolished. */
+  /** Returned to island storage when a building was demolished or works were cancelled. */
   | 'refunded'
   /** Disappeared with no explanation, or with a demolished building. */
   | 'lost'

@@ -1,10 +1,12 @@
 // Every tab of the debug window and the sections it is made of, in order.
-// To show a new system (the hand-drawn railway, roads and carts), write a
-// section factory beside the others and add it to the right tab here.
+// To show a new system, write a section factory beside the others and add
+// it to the right tab here.
 
 import { buildingsSection } from './buildings/buildingSections';
 import type { DebugTabDefinition } from './DebugSection';
-import { seaRoutesSection, stationsSection, storehousesSection, trainLinesSection } from './logistics/logisticsSections';
+import { cartHubsSection, cartsSection } from './logistics/cartSections';
+import { logisticsProblemsSection, seaRoutesSection, storehousesSection, worksSection } from './logistics/logisticsSections';
+import { islandTransportSection, stationsSection, trainsSection } from './logistics/railwaySections';
 import { lastMinuteTotalsSection, movementLogSection } from './movements/movementSections';
 import { displaySection, entityCountsSection, framesSection } from './performance/performanceSections';
 import { workersSection, workplacesSection } from './population/populationSections';
@@ -18,7 +20,23 @@ export const debugTabCatalogue: readonly DebugTabDefinition[] = [
   { id: 'performance', title: 'Performance', shortTitle: 'Perf', refreshIntervalMilliseconds: 250, sections: [framesSection, displaySection, entityCountsSection] },
   { id: 'population', title: 'Population', shortTitle: 'Jobs', refreshIntervalMilliseconds: 500, sections: [settlementSection, workersSection, workplacesSection] },
   { id: 'buildings', title: 'Buildings', shortTitle: 'Bldgs', refreshIntervalMilliseconds: 500, sections: [buildingsSection] },
-  { id: 'logistics', title: 'Logistics', shortTitle: 'Logist.', refreshIntervalMilliseconds: 500, sections: [trainLinesSection, seaRoutesSection, stationsSection, storehousesSection] },
+  {
+    id: 'logistics',
+    title: 'Logistics',
+    shortTitle: 'Logist.',
+    refreshIntervalMilliseconds: 500,
+    sections: [
+      logisticsProblemsSection,
+      islandTransportSection,
+      stationsSection,
+      trainsSection,
+      cartHubsSection,
+      cartsSection,
+      worksSection,
+      seaRoutesSection,
+      storehousesSection,
+    ],
+  },
   { id: 'movements', title: 'Movements', shortTitle: 'Moves', refreshIntervalMilliseconds: 500, sections: [lastMinuteTotalsSection, movementLogSection] },
   { id: 'tools', title: 'State & tools', shortTitle: 'Tools', refreshIntervalMilliseconds: 500, sections: [worldStateSection, clockSection, overlaysSection, saveAndReportSection, cheatsSection] },
 ];

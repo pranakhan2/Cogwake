@@ -5,12 +5,14 @@
 import type { ResourceKind } from '../../../game-data';
 import type { DebugContext } from '../../DebugContext';
 import {
-  debugAddResourcesToStorehouse,
+  debugAddResources,
   debugAddSettlers,
   debugCompleteAllConstruction,
   debugCompleteCurrentMilestone,
+  debugFinishAllWorks,
 } from '../../tools/developmentCheats';
 import { buildingLabel, buildingsOf, isStorehouseKind } from '../../state/stateAccess';
+import { stationLabel, stationsOf } from '../../state/transportAccess';
 import { choiceField, debugButton, element, setTextIfChanged, textField, toolbar } from '../../window/dom';
 import type { DebugSection } from '../DebugSection';
 import { islandChoices } from '../islandFilter';
@@ -20,11 +22,13 @@ export function cheatsSection(context: DebugContext): DebugSection {
   const status = element('p', 'debug-note');
   const run = (cheat: () => string) => setTextIfChanged(status, context.applyDebugChange(cheat));
 
-  const storehouseChoices = () =>
-    buildingsOf(session.state)
+  const holderChoices = () => [
+    ...buildingsOf(session.state)
       .filter((building) => isStorehouseKind(session.gameData, building))
-      .map((building) => ({ value: building.id, label: buildingLabel(building) }));
-  const storehouse = choiceField('Storehouse', storehouseChoices(), storehouseChoices()[0]?.value ?? '', () => undefined);
+      .map((building) => ({ value: building.id, label: buildingLabel(building) })),
+    ...stationsOf(session.state).map(({ station }) => ({ value: station.id, label: stationLabel(station.id) })),
+  ];
+  const holder = choiceField('Storehouse or platform', holderChoices(), holderChoices()[0]?.value ?? '', () => undefined);
   const resource = choiceField<ResourceKind>(
     'Resource',
     session.gameData.resourceKinds.map((kind) => ({ value: kind, label: kind })),
@@ -42,12 +46,12 @@ export function cheatsSection(context: DebugContext): DebugSection {
       'debug-cheats',
       element('p', 'debug-note is-warning', 'These bypass the game rules. Any use marks this session as debug-modified in the report.'),
       toolbar(
-        storehouse.element,
+        holder.element,
         resource.element,
         amount.element,
         debugButton(
-          'Add to storehouse',
-          () => run(() => debugAddResourcesToStorehouse(session.state, session.gameData, storehouse.select.value, resource.select.value as ResourceKind, Number(amount.input.value))),
+          'Add goods',
+          () => run(() => debugAddResources(session.state, session.gameData, holder.select.value, resource.select.value as ResourceKind, Number(amount.input.value))),
           'is-cheat',
         ),
       ),
@@ -58,12 +62,13 @@ export function cheatsSection(context: DebugContext): DebugSection {
       ),
       toolbar(
         debugButton('Complete all construction', () => run(() => debugCompleteAllConstruction(session.state, session.gameData)), 'is-cheat'),
+        debugButton('Finish all works', () => run(() => debugFinishAllWorks(session.state, session.gameData)), 'is-cheat'),
         debugButton('Complete current milestone', () => run(() => debugCompleteCurrentMilestone(session.state, session.gameData)), 'is-cheat'),
       ),
       status,
     ),
     refresh() {
-      storehouse.setChoices(storehouseChoices());
+      holder.setChoices(holderChoices());
       settlerIsland.setChoices(islandChoices(session.state).slice(1));
     },
   };

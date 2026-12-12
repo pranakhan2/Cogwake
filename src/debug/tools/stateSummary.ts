@@ -13,9 +13,9 @@ import {
   islandsOf,
   seaRoutesOf,
   shortId,
-  trainLinesOf,
   workersOf,
 } from '../state/stateAccess';
+import { summariseTransport, type TransportSummary } from './transportSummary';
 
 export interface StateSummary {
   readonly seed: number;
@@ -26,7 +26,7 @@ export interface StateSummary {
   readonly currentMilestone: string | null;
   readonly currentMilestoneProgress: string | null;
   readonly islands: readonly IslandSummary[];
-  readonly trainLines: readonly string[];
+  readonly transport: TransportSummary;
   readonly seaRoutes: readonly string[];
 }
 
@@ -52,9 +52,7 @@ export function summariseState(state: GameState, data: GameData): StateSummary {
     currentMilestone: currentMilestone(state, data)?.id ?? null,
     currentMilestoneProgress: progress === null ? null : `${progress.achieved} of ${progress.required}`,
     islands: islandsOf(state).map((island) => summariseIsland(state, data, island.id, island.name)),
-    trainLines: trainLinesOf(state).map(
-      (line) => `${shortId(line.id)}: stops ${line.stopStationIds.map(shortId).join(' – ')}; cargo ${line.train.cargo.map((load) => `${load.amount.toFixed(1)} ${load.resource} for ${shortId(load.destinationStationId)}`).join(', ') || 'none'}`,
-    ),
+    transport: summariseTransport(state, data),
     seaRoutes: seaRoutesOf(state).map(
       (route) =>
         `${shortId(route.id)}: ${shortId(route.originHarbourId)} → ${shortId(route.destinationHarbourId)}; out [${route.manifests.outbound.join(', ')}], back [${route.manifests.return.join(', ')}]; hold ${JSON.stringify(route.ship.cargo)}`,

@@ -29,9 +29,9 @@ interface TrainView extends EntityView {
   shownSpeed: number;
 }
 
-/** The selection a tap on a train makes. The session still names it by line; a train is its own line now. */
+/** The selection a tap on a train makes. */
 export function trainSelection(train: Train): Selection {
-  return { kind: 'train', trainLineId: train.id };
+  return { kind: 'train', trainId: train.id };
 }
 
 export class TrainViews {

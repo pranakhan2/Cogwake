@@ -105,4 +105,16 @@ describe('buildings and stations are reached from the tiles beside them', () => 
     const toStation = pathTo(travelReachFrom(gridOf(fromBelow), at(3, 2), walk, 100), at(3, 0));
     expect(toStation?.tiles).toEqual([at(3, 2), at(3, 1), at(3, 0)]);
   });
+
+  it('lets carts cross a railway line but never run along it, while walkers may follow the track', () => {
+    // A strip one tile wide between water: the only way along it is the track itself.
+    const world = roadWorld(['~~~~~~~~~', '000000000', '~~~~~~~~~']);
+    lay({ map: world.ground.map, heights: world.ground.heights }, world.railways, path([1, 1], [7, 1]));
+    const grid = gridOf(world);
+    expect(secondsTo(travelReachFrom(grid, at(0, 1), walk, 100), at(8, 1))).not.toBeNull();
+    expect(secondsTo(travelReachFrom(grid, at(0, 1), settings.carts.pace, 100), at(8, 1))).toBeNull();
+    const across = roadWorld(flatRows(3, 3));
+    lay({ map: across.ground.map, heights: across.ground.heights }, across.railways, path([0, 1], [2, 1]));
+    expect(secondsTo(travelReachFrom(gridOf(across), at(1, 0), settings.carts.pace, 100), at(1, 2))).toBeCloseTo(2 / settings.carts.pace.offRoadTilesPerSecond);
+  });
 });

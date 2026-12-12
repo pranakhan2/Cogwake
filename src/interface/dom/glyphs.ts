@@ -14,7 +14,11 @@ export type GlyphName =
   | 'check'
   | 'star'
   | 'lock'
-  | 'arrow';
+  | 'arrow'
+  | 'road'
+  | 'train'
+  | 'eraser'
+  | 'loop';
 
 const glyphPaths: Readonly<Record<GlyphName, string>> = {
   pause: '<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>',
@@ -34,6 +38,12 @@ const glyphPaths: Readonly<Record<GlyphName, string>> = {
   lock:
     '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/>',
   arrow: '<path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  road: '<path d="M8 3L4 21M16 3l4 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 4v3M12 10.5v3M12 17v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  train:
+    '<rect x="5" y="3.5" width="14" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 10h14M8 20l2-3.5M16 20l-2-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="13.3" r="1.2"/><circle cx="15" cy="13.3" r="1.2"/>',
+  eraser:
+    '<path d="M14.5 4.5l5 5-9 9H6l-2.5-2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 9.5l5 5M11 19h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  loop: '<path d="M18.5 9A7 7 0 1 0 19 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15 9h4V5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 
 export function glyph(name: GlyphName): SVGSVGElement {

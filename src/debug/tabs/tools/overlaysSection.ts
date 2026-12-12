@@ -6,7 +6,7 @@ import { element } from '../../window/dom';
 import type { DebugSection } from '../DebugSection';
 
 const overlayDescriptions: Record<OverlayName, string> = {
-  catchments: 'Catchment of storehouses (blue) and stations (orange)',
+  cartTrips: 'Cart trips ahead (orange loaded, blue empty)',
   journeys: 'Worker journeys (green to work, violet home)',
   labels: 'Building ids',
   stalled: 'Stalled producers (red ring and reason)',

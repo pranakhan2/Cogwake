@@ -75,10 +75,14 @@ export function entityCountsSection(context: DebugContext): DebugSection {
   const figures = {
     buildings: new Figure('Buildings (of which sites)'),
     workers: new Figure('Workers'),
-    trainLines: new Figure('Train lines'),
-    ships: new Figure('Ships'),
+    railways: new Figure('Railways'),
     trackTiles: new Figure('Track tiles'),
-    railways: new Figure('Hand-drawn railways'),
+    stations: new Figure('Stations'),
+    trains: new Figure('Trains'),
+    roadTiles: new Figure('Road tiles'),
+    carts: new Figure('Carts'),
+    works: new Figure('Works under way'),
+    ships: new Figure('Ships'),
     movements: new Figure('Movement log entries'),
   };
   return {
@@ -88,10 +92,14 @@ export function entityCountsSection(context: DebugContext): DebugSection {
       const counts = countEntities(context.session.state);
       figures.buildings.set(`${counts.buildings} (${counts.constructionSites})`);
       figures.workers.set(String(counts.workers));
-      figures.trainLines.set(String(counts.trainLines));
-      figures.ships.set(String(counts.ships));
+      figures.railways.set(String(counts.railways));
       figures.trackTiles.set(String(counts.trackTiles));
-      figures.railways.set(counts.railways === 0 ? 'none (not wired in yet)' : String(counts.railways));
+      figures.stations.set(String(counts.stations));
+      figures.trains.set(String(counts.trains));
+      figures.roadTiles.set(String(counts.roadTiles));
+      figures.carts.set(String(counts.carts));
+      figures.works.set(String(counts.works));
+      figures.ships.set(String(counts.ships));
       figures.movements.set(String(context.recorder.entries.length));
     },
   };

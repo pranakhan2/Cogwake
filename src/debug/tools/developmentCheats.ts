@@ -6,6 +6,7 @@
 import type { GameData, ResourceKind } from '../../game-data';
 import type { Building, GameState, IslandId } from '../../simulation';
 import {
+  advanceWorks,
   completeConstruction,
   cottageForNextSettler,
   currentMilestone,
@@ -13,23 +14,41 @@ import {
   moveResidentsIn,
 } from '../state/simulationQueries';
 import { buildingLabel, buildingWithId, buildingsOf, islandNameOf, storageCapacityOf } from '../state/stateAccess';
+import { stationLabel, stationWithId, worksOf } from '../state/transportAccess';
 
-/** Adds goods to a storehouse, up to its capacity; returns what it did. */
-export function debugAddResourcesToStorehouse(
-  state: GameState,
-  data: GameData,
-  storehouseId: string,
-  resource: ResourceKind,
-  amount: number,
-): string {
-  const storehouse = buildingWithId(state, storehouseId);
-  if (storehouse === null || !(amount > 0)) {
-    return 'Nothing added: no such storehouse, or no amount.';
+/** More rounds than any works has steps, so finishing them all cannot loop for ever if a step keeps failing. */
+const mostWorksRounds = 10_000;
+
+/** Adds goods to a storehouse or a station's platform, up to its capacity; returns what it did. */
+export function debugAddResources(state: GameState, data: GameData, holderId: string, resource: ResourceKind, amount: number): string {
+  const storehouse = buildingWithId(state, holderId);
+  const station = stationWithId(state, holderId)?.station ?? null;
+  const storage = storehouse?.storage ?? station?.storage ?? null;
+  if (storage === null || !(amount > 0)) {
+    return 'Nothing added: no such storehouse or station, or no amount.';
   }
-  const held = storehouse.storage[resource] ?? 0;
-  const added = Math.min(amount, Math.max(0, storageCapacityOf(data, storehouse) - held));
-  storehouse.storage[resource] = held + added;
-  return `Added ${added} ${resource} to ${buildingLabel(storehouse)}${added < amount ? ' (capacity reached)' : ''}.`;
+  const capacity = storehouse === null ? data.railway.stationPlatformCapacityPerResource : storageCapacityOf(data, storehouse);
+  const held = storage[resource] ?? 0;
+  const added = Math.min(amount, Math.max(0, capacity - held));
+  storage[resource] = held + added;
+  const holder = storehouse === null ? stationLabel(holderId) : buildingLabel(storehouse);
+  return `Added ${added} ${resource} to ${holder}${added < amount ? ' (capacity reached)' : ''}.`;
+}
+
+/**
+ * Finishes every works at once, step by step through the works system's own
+ * rules, as if the builders had done the work: each step is laid as it would
+ * be, so a step the world no longer allows still cancels its works with a refund.
+ */
+export function debugFinishAllWorks(state: GameState, data: GameData): string {
+  const started = worksOf(state).length;
+  for (let round = 0; round < mostWorksRounds && worksOf(state).length > 0; round += 1) {
+    for (const works of worksOf(state)) {
+      works.workDoneOnStepSeconds = works.remainingSteps[0]?.workRequiredSeconds ?? 0;
+    }
+    advanceWorks(state, data);
+  }
+  return `Finished ${started} works${worksOf(state).length > 0 ? ` (${worksOf(state).length} could not be finished)` : ''}.`;
 }
 
 /** Finishes every construction site at once, as if its builders had done the work. */

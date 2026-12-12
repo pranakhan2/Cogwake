@@ -12,8 +12,6 @@ import type {
   Island,
   IslandId,
   SeaRoute,
-  TrackSegment,
-  TrainLine,
   Worker,
 } from '../../simulation';
 
@@ -25,16 +23,8 @@ export function workersOf(state: GameState): Worker[] {
   return Object.values(state.workers ?? {});
 }
 
-export function trainLinesOf(state: GameState): TrainLine[] {
-  return Object.values(state.trainLines ?? {});
-}
-
 export function seaRoutesOf(state: GameState): SeaRoute[] {
   return Object.values(state.seaRoutes ?? {});
-}
-
-export function trackSegmentsOf(state: GameState): TrackSegment[] {
-  return Object.values(state.trackSegments ?? {});
 }
 
 export function islandsOf(state: GameState): Island[] {
@@ -93,10 +83,6 @@ export function storageCapacityOf(data: GameData, building: Building): number {
   return data.buildings[building.kind]?.storageCapacityPerResource ?? 0;
 }
 
-export function catchmentRadiusOf(data: GameData, building: Building): number | null {
-  return data.buildings[building.kind]?.catchmentRadiusTiles ?? null;
-}
-
 export function isStorehouseKind(data: GameData, building: Building): boolean {
   return data.buildings[building.kind]?.isStorehouse ?? false;
 }
@@ -130,14 +116,4 @@ export function buildingLabelById(state: GameState, buildingId: string | null | 
     return buildingLabel(building);
   }
   return buildingId === null || buildingId === undefined ? '—' : `${shortId(buildingId)} (gone)`;
-}
-
-/**
- * The hand-drawn railways (src/simulation/railway) are not yet part of the
- * GameState; once integrated they are expected under `railways`. Returns an
- * empty record until then, so railway sections can be added without guards.
- */
-export function railwaysOf(state: GameState): Record<string, unknown> {
-  const railways = (state as unknown as { railways?: unknown }).railways;
-  return typeof railways === 'object' && railways !== null ? (railways as Record<string, unknown>) : {};
 }

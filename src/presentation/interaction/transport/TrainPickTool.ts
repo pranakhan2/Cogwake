@@ -13,7 +13,7 @@ export class TrainPickTool implements TransportToolHandler {
     const picked = this.context.picker.thingAt(screenPoint);
     if (picked?.kind === 'train') {
       this.context.select(picked);
-      this.context.announceTrainPicked(picked.trainLineId);
+      this.context.announceTrainPicked(picked.trainId);
     }
   }
 

@@ -1,18 +1,24 @@
 // "Would a road help?" for a building's panel: the road that would give the
-// building its quickest cart trip to any storehouse or station, whether that
+// building its quickest cart trip to a hub that would serve it (a storehouse,
+// or a station a train calls at; a station without trains takes nothing on),
+// whether that
 // brings it into the carts' range or shortens a trip it already has, and the
 // tiles to lay. The route reuses existing road where that is as quick, keeps
-// to tiles a road may be laid on (land of the island, no building, no
-// track, no tile promised to a job, a climb of at most one level per tile)
-// and builds no bridges, so planRoad accepts it as drawn.
+// to tiles a road may be laid on (land of the island, no building, no tile
+// promised to a job, a climb of at most one level per tile), crosses track
+// only as a level crossing (straight over a plain straight piece, at right
+// angles, not beside another crossing) and builds no bridges, so planRoad
+// accepts it as drawn.
 
 import type { RoadSettings } from '../../game-data/roads';
-import { tileKey } from '../railway/tileSteps';
+import { stepFrom, tileKey, type TileEdge } from '../railway/tileSteps';
+import type { TrackPiece } from '../railway/trackPieces';
+import { trackFinder } from './roadChecks';
 import { MinimumPriorityQueue } from '../world/minimumPriorityQueue';
 import type { TileCoordinate } from '../world/worldState';
 import { isHub, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
-import { servingHubOf } from './cartQueries';
+import { hubsInReach } from './cartService';
 import type { RoadGround } from './roadPlan';
 import { indexOfTile, tileOfIndex, type TravelGrid } from './travelGrid';
 
@@ -35,13 +41,14 @@ const worthwhileSavingSeconds = 0.5;
 
 export function suggestRoad(view: CartView, ground: RoadGround, place: CartPlace, settings: RoadSettings): RoadSuggestion | null {
   const grid = view.grid(place.islandId);
-  const route = quickestRoadRoute(grid, ground, place, view.hubs, settings);
+  const servingHubs = view.hubs.filter(wouldServe);
+  const route = quickestRoadRoute(grid, ground, trackFinder(ground, place.islandId), place, servingHubs, settings);
   if (route === null || route.tiles.length < 3) {
     return null;
   }
   const routeTiles = route.tiles.slice(1, -1);
   const tripSecondsWithRoad = (route.tiles.length - 1) / settings.carts.pace.onRoadTilesPerSecond;
-  const tripSecondsNow = servingHubOf(view, place)?.tripSeconds ?? null;
+  const tripSecondsNow = hubsInReach(view, place).find((entry) => wouldServe(entry.hub))?.tripSeconds ?? null;
   const bringsIntoRange = tripSecondsNow === null && tripSecondsWithRoad <= settings.carts.rangeSeconds;
   const shortensTrip = tripSecondsNow !== null && tripSecondsWithRoad < tripSecondsNow - worthwhileSavingSeconds;
   return {
@@ -58,6 +65,7 @@ export function suggestRoad(view: CartView, ground: RoadGround, place: CartPlace
 function quickestRoadRoute(
   grid: TravelGrid,
   ground: RoadGround,
+  trackAt: (tile: TileCoordinate) => TrackPiece | null,
   place: CartPlace,
   hubs: readonly CartPlace[],
   settings: RoadSettings,
@@ -70,23 +78,40 @@ function quickestRoadRoute(
   const stepSeconds = 1 / settings.carts.pace.onRoadTilesPerSecond;
   const costByIndex = new Map<number, number>([[start, 0]]);
   const previous = new Map<number, number>();
+  /** The track tile a level crossing passes over on the way to a tile, for tiles reached by crossing. */
+  const crossedOnTheWay = new Map<number, number>();
   const queue = new MinimumPriorityQueue<number>();
   queue.add(start, 0);
   for (let index = queue.takeSmallest(); index !== undefined; index = queue.takeSmallest()) {
     const hub = hubByIndex.get(index);
     if (hub !== undefined) {
-      return { tiles: tilesBack(grid, previous, index), hubId: hub.id };
+      return { tiles: tilesBack(grid, previous, crossedOnTheWay, index), hubId: hub.id };
     }
     if (index !== start && grid.cells[index] === 'place') {
       continue;
     }
-    for (const neighbour of edgeNeighbourIndices(grid, index)) {
-      const extra = roadStepExtra(grid, ground, index, neighbour, hubByIndex.has(neighbour), settings);
-      const cost = (costByIndex.get(index) ?? 0) + (extra === null ? Number.POSITIVE_INFINITY : stepSeconds + extra);
-      if (cost < (costByIndex.get(neighbour) ?? Number.POSITIVE_INFINITY)) {
-        costByIndex.set(neighbour, cost);
-        previous.set(neighbour, index);
-        queue.add(neighbour, cost);
+    const reachOnward = (onward: number, extra: number | null, steps: number, crossed: number | null) => {
+      const cost = (costByIndex.get(index) ?? 0) + (extra === null ? Number.POSITIVE_INFINITY : steps * stepSeconds + extra);
+      if (cost < (costByIndex.get(onward) ?? Number.POSITIVE_INFINITY)) {
+        costByIndex.set(onward, cost);
+        previous.set(onward, index);
+        if (crossed === null) {
+          crossedOnTheWay.delete(onward);
+        } else {
+          crossedOnTheWay.set(onward, crossed);
+        }
+        queue.add(onward, cost);
+      }
+    };
+    for (const edge of edges) {
+      const neighbour = indexOfTile(grid, stepFrom(tileOfIndex(grid, index), edge));
+      if (neighbour === null) {
+        continue;
+      }
+      reachOnward(neighbour, roadStepExtra(grid, ground, index, neighbour, hubByIndex.has(neighbour), settings), 1, null);
+      const beyond = levelCrossingBeyond(grid, trackAt, index, neighbour, edge, settings);
+      if (beyond !== null) {
+        reachOnward(beyond, roadStepExtra(grid, ground, neighbour, beyond, hubByIndex.has(beyond), settings), 2, neighbour);
       }
     }
   }
@@ -110,22 +135,46 @@ function roadStepExtra(grid: TravelGrid, ground: RoadGround, from: number, to: n
   return newRoadTilePreferenceSeconds;
 }
 
-function edgeNeighbourIndices(grid: TravelGrid, index: number): number[] {
-  const tile = tileOfIndex(grid, index);
-  return [
-    { column: tile.column, row: tile.row - 1 },
-    { column: tile.column + 1, row: tile.row },
-    { column: tile.column, row: tile.row + 1 },
-    { column: tile.column - 1, row: tile.row },
-  ]
-    .map((neighbour) => indexOfTile(grid, neighbour))
-    .filter((neighbour): neighbour is number => neighbour !== null);
+function wouldServe(hub: CartPlace): boolean {
+  return hub.role === 'storehouse' || hub.hasTrainService;
 }
 
-function tilesBack(grid: TravelGrid, previous: ReadonlyMap<number, number>, end: number): TileCoordinate[] {
+const edges: readonly TileEdge[] = ['north', 'east', 'south', 'west'];
+
+/**
+ * The tile beyond a level crossing: if `trackIndex` is plain straight track
+ * running across the step from `from` (no station, bridge or crossing beside
+ * it on the same track) and the land climbs gently, the index one further on;
+ * otherwise null.
+ */
+function levelCrossingBeyond(
+  grid: TravelGrid,
+  trackAt: (tile: TileCoordinate) => TrackPiece | null,
+  from: number,
+  trackIndex: number,
+  edge: TileEdge,
+  settings: RoadSettings,
+): number | null {
+  const trackTile = tileOfIndex(grid, trackIndex);
+  const piece = grid.isTrack[trackIndex] === true && grid.cells[trackIndex] === 'ground' ? trackAt(trackTile) : null;
+  const beyond = indexOfTile(grid, stepFrom(trackTile, edge));
+  // A building or station is never entered from track, so a crossing cannot start at its door.
+  if (piece === null || beyond === null || grid.cells[from] === 'place' || piece.shape !== 'straight' || piece.stationId !== null || piece.isBridge || piece.connectedEdges.includes(edge)) {
+    return null;
+  }
+  const besideAnotherCrossing = piece.connectedEdges.some((along) => grid.cells[indexOfTile(grid, stepFrom(trackTile, along)) ?? -1] === 'road');
+  const climb = Math.abs((grid.levels[from] ?? 0) - (grid.levels[trackIndex] ?? 0));
+  return besideAnotherCrossing || climb > settings.steepestRoadClimbLevels ? null : beyond;
+}
+
+function tilesBack(grid: TravelGrid, previous: ReadonlyMap<number, number>, crossedOnTheWay: ReadonlyMap<number, number>, end: number): TileCoordinate[] {
   const tiles: TileCoordinate[] = [];
   for (let index: number | undefined = end; index !== undefined; index = previous.get(index)) {
     tiles.push(tileOfIndex(grid, index));
+    const crossed = crossedOnTheWay.get(index);
+    if (crossed !== undefined) {
+      tiles.push(tileOfIndex(grid, crossed));
+    }
   }
   return tiles.reverse();
 }

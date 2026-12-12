@@ -76,14 +76,12 @@ function workplaceTilesOf(game: PlaythroughGame, cottage: Building): TileCoordin
 
 /** The island's travel grid with planned buildings standing on the tiles (track already there stays track). */
 export function gridWithPlacesAt(game: PlaythroughGame, islandId: string, placeTiles: readonly TileCoordinate[]): TravelGrid {
-  if (placeTiles.length === 0) {
-    return travelGridOf(game.state, gameData, islandId);
-  }
   const map = game.state.map;
-  const indices = new Set(placeTiles.map((tile) => tile.row * map.widthTiles + tile.column));
-  const tiles = map.tiles.map((mapTile, at) => (indices.has(at) ? { ...mapTile, buildingId: mapTile.buildingId ?? 'planned-building' } : mapTile));
+  const indexOf = (tile: TileCoordinate) => tile.row * map.widthTiles + tile.column;
+  const placeIndices = new Set(placeTiles.map(indexOf));
+  const tiles = map.tiles.map((mapTile, at) => (placeIndices.has(at) ? { ...mapTile, buildingId: mapTile.buildingId ?? 'planned-building' } : mapTile));
   const railway = game.state.railways[islandId] ?? null;
-  return buildTravelGrid({ map: { ...map, tiles }, heights: game.state.heights, roads: game.state.roads, railway }, islandId);
+  return placeTiles.length === 0 ? travelGridOf(game.state, gameData, islandId) : buildTravelGrid({ map: { ...map, tiles }, heights: game.state.heights, roads: game.state.roads, railway }, islandId);
 }
 
 function sameTile(first: TileCoordinate, second: TileCoordinate): boolean {

@@ -5,7 +5,7 @@
 // the interface offers confirm and cancel. Picking a train announces it on
 // `trainPicked` and selects it.
 //
-// Drawing rules (also in docs/RAILWAY_AND_ROADS.md terms):
+// Drawing rules (docs/GAME_DESIGN.md sections 8 and 11):
 // - One finger, or the left mouse button, draws. Two fingers pan, pinch to
 //   zoom and twist to turn, as always; a second finger landing mid-drag ends
 //   the stroke and keeps it if it already covers two tiles.

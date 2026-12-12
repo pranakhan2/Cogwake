@@ -1,5 +1,6 @@
-// While the map is in a mode other than browsing, a bar at the bottom of the
-// screen says what the mode is, what to tap next, and offers Cancel.
+// While the map is placing a building or charting a sea route, a bar says
+// what the mode is, what to tap next, and offers Cancel. Track drawing has
+// the drawing bar instead (see src/interface/transport).
 
 import type { InteractionMode } from '../../session';
 import { buildingPictureUrl } from '../art';
@@ -11,7 +12,7 @@ import type { BuildingKind } from '../../game-data';
 import { payingIslandFor } from '../queries/affordability';
 import { islandName, viewedIslandId } from '../queries/islandOverview';
 import { buildingName } from '../queries/names';
-import { buildingPlacementHints, modeHintText, placementText, railwayText } from '../text';
+import { buildingPlacementHints, modeHintText, placementText } from '../text';
 
 interface HintContent {
   /** Identifies the picture, so it is only rebuilt when the mode changes. */
@@ -55,6 +56,7 @@ export class ModeHintBar implements LivePart {
     const { state, gameData } = this.context.session;
     switch (mode.kind) {
       case 'browsing':
+      case 'layingTrack':
         return null;
       case 'placingBuilding':
         return {
@@ -62,16 +64,9 @@ export class ModeHintBar implements LivePart {
           picture: () => iconImage(buildingPictureUrl(mode.buildingKind), 'mode-hint-bar__image'),
           title: modeHintText.placing(gameData.buildings[mode.buildingKind].displayName),
           hint: joinSentences(
-            buildingPlacementHints[mode.buildingKind](gameData.buildings.depot.catchmentRadiusTiles ?? 0),
+            buildingPlacementHints[mode.buildingKind](gameData.roads.carts.rangeSeconds),
             this.paymentNote(mode.buildingKind),
           ),
-        };
-      case 'layingTrack':
-        return {
-          pictureKey: 'track',
-          picture: () => glyph('track'),
-          title: `${modeHintText.layingTrack} · ${buildingName(state, gameData, mode.fromStationId)}`,
-          hint: joinSentences(modeHintText.layingTrackHint, this.hasAnyTrainLine() ? '' : railwayText.shortLineIsFine),
         };
       case 'chartingSeaRoute':
         return {
@@ -95,10 +90,6 @@ export class ModeHintBar implements LivePart {
     }
     const isHomeIsland = session.state.islands[islandId]?.role === 'home';
     return isHomeIsland ? '' : placementText.remoteIsland(islandName(session.state, islandId));
-  }
-
-  private hasAnyTrainLine(): boolean {
-    return Object.keys(this.context.session.state.trainLines).length > 0;
   }
 }
 
