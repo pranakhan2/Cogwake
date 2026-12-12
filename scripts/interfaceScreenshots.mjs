@@ -1,22 +1,27 @@
-// Takes a screenshot of every interface panel and state at phone, tablet and
-// desktop sizes, in landscape and portrait, into docs/screenshots/interface/. Uses the
-// development preview worlds and `window.cogwakeDevelopment` to reach each
-// state. Run with `npm run screenshots`; fails if the page logs an error.
+// Takes a screenshot of every interface panel and state at desktop, iPad Pro
+// (landscape and portrait) and landscape phone sizes into
+// docs/screenshots/interface/. Uses the development preview worlds and
+// `window.cogwakeDevelopment` to reach each state; the drawing scenes drag a
+// real pointer across the map. Run with `npm run screenshots`; fails if the
+// page logs an error.
 
 import { mkdir } from 'node:fs/promises';
-import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+import { collectPageErrors, dragAlongTiles, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
 
 const outputFolder = new URL('../docs/screenshots/interface/', import.meta.url);
 
 const viewports = [
   { name: 'phone', width: 844, height: 390, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
-  { name: 'phone-portrait', width: 390, height: 844, deviceScaleFactor: 2, hasTouch: true, isMobile: true },
   { name: 'tablet-landscape', width: 1366, height: 1024, deviceScaleFactor: 1, hasTouch: true, isMobile: true },
   { name: 'tablet-portrait', width: 1024, height: 1366, deviceScaleFactor: 1, hasTouch: true, isMobile: true },
   { name: 'desktop', width: 1440, height: 900, deviceScaleFactor: 1, hasTouch: false, isMobile: false },
 ];
 
-/** Each scene opens a preview world, then puts the interface into one state. */
+/**
+ * Each scene opens a preview world, then puts the interface into one state:
+ * `act` runs in the page with the development handle; `drive` runs here with
+ * the Playwright page, for scenes a pointer has to reach.
+ */
 const scenes = [
   { name: 'first-run-hint-1', world: 'fresh', act: (dev) => dev.showFirstRunHint(0) },
   { name: 'first-run-hint-2', world: 'fresh', act: (dev) => dev.showFirstRunHint(1) },
@@ -24,6 +29,10 @@ const scenes = [
   { name: 'first-run-hint-4', world: 'fresh', act: (dev) => dev.showFirstRunHint(3) },
   { name: 'build-menu-start', world: 'fresh', act: (dev) => dev.openBuildMenu() },
   { name: 'placing-building', world: 'fresh', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'lumberCamp' }) },
+  { name: 'draw-track-start', world: 'fresh', act: (dev) => dev.useTransportTool('drawTrack') },
+  { name: 'draw-track-buildable', world: 'fresh', drive: (page) => drawStretch(page, 'buildable') },
+  { name: 'draw-track-refused', world: 'fresh', drive: (page) => drawStretch(page, 'refused') },
+  { name: 'draw-road', world: 'fresh', act: (dev) => dev.useTransportTool('drawRoad') },
   // Moves the camera to the iron island, so it comes after the other fresh-world scenes.
   {
     name: 'build-menu-iron-island',
@@ -75,11 +84,21 @@ const scenes = [
   { name: 'inspect-cottage', world: 'established', act: (dev) => dev.inspectBuilding('cottage') },
   { name: 'inspect-hungry-cottage', world: 'established', act: (dev) => dev.inspectBuilding('cottage', 'iron') },
   { name: 'inspect-iron-mine', world: 'established', act: (dev) => dev.inspectBuilding('ironMine', 'iron') },
-  { name: 'inspect-station', world: 'established', act: (dev) => dev.inspectBuilding('station') },
+  { name: 'railway-panel', world: 'established', act: (dev) => dev.openRailwayPanel() },
+  { name: 'inspect-station', world: 'established', act: (dev) => dev.inspectStation('first') },
+  { name: 'inspect-far-station', world: 'established', act: (dev) => dev.inspectStation('last') },
+  { name: 'inspect-train', world: 'established', act: (dev) => dev.inspectTrain() },
+  {
+    name: 'inspect-train-orders',
+    world: 'established',
+    act: (dev) => {
+      dev.inspectTrain();
+      setTimeout(() => document.querySelector('.train-orders')?.setAttribute('open', ''), 100);
+    },
+  },
   { name: 'inspect-harbour', world: 'established', act: (dev) => dev.inspectBuilding('harbour') },
   { name: 'inspect-remote-cottage', world: 'established', act: (dev) => dev.inspectBuilding('cottage', 'home', 'newest') },
   { name: 'inspect-unreachable-farm', world: 'established', act: (dev) => dev.inspectBuilding('farm', 'home', 'newest') },
-  { name: 'inspect-station-without-line', world: 'established', act: (dev) => dev.inspectBuilding('station', 'home', 'newest') },
   {
     name: 'inspect-jobless-worker',
     world: 'established',
@@ -88,18 +107,9 @@ const scenes = [
       dev.session.interaction.select(worker === undefined ? null : { kind: 'worker', workerId: worker.id });
     },
   },
-  { name: 'inspect-train-line', world: 'established', act: (dev) => dev.select('train') },
   { name: 'inspect-sea-route', world: 'established', act: (dev) => dev.select('ship') },
   { name: 'inspect-worker', world: 'established', act: (dev) => dev.select('worker') },
   { name: 'inspect-tile', world: 'established', act: (dev) => dev.select('tile') },
-  {
-    name: 'laying-track',
-    world: 'established',
-    act: (dev) => {
-      dev.inspectBuilding('station');
-      document.querySelector('[data-testid="lay-track"]').click();
-    },
-  },
   {
     name: 'charting-sea-route',
     world: 'established',
@@ -108,7 +118,16 @@ const scenes = [
       document.querySelector('[data-testid="chart-sea-route"]').click();
     },
   },
-  { name: 'refusal-toasts', world: 'established', act: (dev) => ['cannotAfford', 'stationsOnDifferentIslands', 'tileHasTrack'].forEach((reason) => dev.showRefusal(reason)) },
+  {
+    name: 'refusal-toasts',
+    world: 'established',
+    act: (dev) =>
+      [
+        { reason: 'cannotAfford', missingResources: { stone: 12, wood: 5 } },
+        { reason: 'trackNotBuildable', trackRefusal: { reason: 'tooSteep', tile: { column: 0, row: 0 }, fromLevel: 1, toLevel: 3 } },
+        { reason: 'stationNotPlaceable', stationRefusal: 'needsStraightTrack' },
+      ].forEach((refusal) => dev.showRefusal(refusal)),
+  },
   { name: 'milestone-celebration', world: 'established', act: (dev) => dev.celebrateMilestone(1) },
   { name: 'completion-screen', world: 'established', act: (dev) => dev.showCompletionScreen() },
   { name: 'game-menu', world: 'established', act: (dev) => dev.openGameMenu() },
@@ -131,6 +150,14 @@ const scenes = [
   { name: 'paused', world: 'established', act: (dev) => dev.session.togglePause() },
   { name: 'placing-harbour', world: 'established', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'harbour' }) },
   // The scenes from here on change the world, so they come last.
+  {
+    name: 'inspect-works',
+    world: 'established',
+    act: (dev) => {
+      dev.startARoad();
+      dev.inspectWorks();
+    },
+  },
   {
     name: 'inspect-sea-route-empty-manifest',
     world: 'established',
@@ -159,7 +186,7 @@ const scenes = [
         if (building.islandId === 'island-home' && gameData.buildings[building.kind].isStorehouse) {
           building.storage.wood = gameData.buildings[building.kind].storageCapacityPerResource;
         }
-        if (building.kind === 'lumberCamp' || building.kind === 'station') {
+        if (building.kind === 'lumberCamp') {
           building.storage.wood = gameData.buildings[building.kind].storageCapacityPerResource;
         }
       }
@@ -192,7 +219,7 @@ async function takeScreenshots() {
   const browser = await launchBrowser();
   const failures = [];
   try {
-    for (const viewport of viewports) {
+    for (const viewport of selectedViewports()) {
       const context = await browser.newContext({ viewport, deviceScaleFactor: viewport.deviceScaleFactor, hasTouch: viewport.hasTouch, isMobile: viewport.isMobile });
       const loadedWorlds = new Map();
       for (const scene of selectedScenes()) {
@@ -201,7 +228,11 @@ async function takeScreenshots() {
         await waitForGame(page);
         await page.evaluate(() => window.cogwakeDevelopment.closeEverything());
         await page.waitForTimeout(150);
-        await page.evaluate(`(${scene.act.toString()})(window.cogwakeDevelopment)`);
+        if (scene.drive === undefined) {
+          await page.evaluate(`(${scene.act.toString()})(window.cogwakeDevelopment)`);
+        } else {
+          await scene.drive(page);
+        }
         await page.waitForTimeout(700);
         const file = new URL(`${viewport.name}-${scene.name}.png`, outputFolder);
         await page.screenshot({ path: file.pathname });
@@ -222,6 +253,13 @@ async function takeScreenshots() {
   }
 }
 
+/** Takes up the track tool and drags along a stretch, leaving it pending for Confirm or Cancel. */
+async function drawStretch(page, kind) {
+  await page.evaluate(() => window.cogwakeDevelopment.useTransportTool('drawTrack'));
+  const stretch = await page.evaluate((which) => window.cogwakeDevelopment.stretchToDraw(which), kind);
+  await dragAlongTiles(page, stretch);
+}
+
 async function openWorld(context, baseUrl, world, failures) {
   const page = await context.newPage();
   const errors = collectPageErrors(page);
@@ -236,6 +274,12 @@ async function openWorld(context, baseUrl, world, failures) {
 function selectedScenes() {
   const filter = process.argv[2];
   return filter === undefined ? scenes : scenes.filter((scene) => scene.name.includes(filter));
+}
+
+/** A second argument, such as `desktop`, takes only that size: `node scripts/interfaceScreenshots.mjs '' desktop`. */
+function selectedViewports() {
+  const name = process.argv[3];
+  return name === undefined ? viewports : viewports.filter((viewport) => viewport.name === name);
 }
 
 await takeScreenshots();

@@ -10,7 +10,7 @@
 // Run with `npm run smoke`.
 
 import { mkdir } from 'node:fs/promises';
-import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+import { collectPageErrors, dragAlongTiles, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
 
 const phoneViewport = { width: 844, height: 390 };
 const debugScreenshotFolder = new URL('../docs/screenshots/debug/', import.meta.url);
@@ -95,7 +95,7 @@ async function drawTrackByDragging(page, steps) {
 
   const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('buildable'));
   assert(stretch.length >= 2, 'the world offers no stretch to draw');
-  await dragAlongTiles(page, stretch);
+  assert(await dragAlongTiles(page, stretch), 'part of the stretch is behind the camera');
   const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
   assert(preview?.isPending === true, 'letting go did not leave the stretch waiting for Confirm');
   assert(preview.refusal === null, `the stretch was refused: ${preview.refusal}`);
@@ -112,7 +112,7 @@ async function drawTrackByDragging(page, steps) {
 
 async function drawARefusedStretch(page, steps) {
   const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('refused'));
-  await dragAlongTiles(page, stretch);
+  assert(await dragAlongTiles(page, stretch), 'part of the refused stretch is behind the camera');
   const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
   assert(preview?.refusal !== null && preview?.refusal !== undefined, 'a stretch through the depot was not refused');
   const message = (await page.locator('.drawing-bar__message.is-refused').textContent()).trim();
@@ -120,23 +120,6 @@ async function drawARefusedStretch(page, steps) {
   assert(await page.getByTestId('drawing-confirm').isDisabled(), 'Confirm stays enabled for a refused stretch');
   steps.push(`a stretch through the depot is refused (${preview.refusal}): "${message}"`);
   await page.getByTestId('drawing-cancel').click();
-}
-
-/** Centres the camera on the stretch, then drags the left button through each tile's centre. */
-async function dragAlongTiles(page, tiles) {
-  const middle = tiles[Math.floor(tiles.length / 2)];
-  await page.evaluate((tile) => window.cogwakeDevelopment.lookAtTile(tile), middle);
-  await page.waitForTimeout(1800);
-  const points = await page.evaluate((stretch) => stretch.map((tile) => window.cogwakeDevelopment.tileOnScreen(tile)), tiles);
-  assert(points.every((point) => point !== null), 'part of the stretch is behind the camera');
-  const [first, ...rest] = points;
-  await page.mouse.move(first.left, first.top);
-  await page.mouse.down();
-  for (const point of rest) {
-    await page.mouse.move(point.left, point.top, { steps: 4 });
-  }
-  await page.mouse.up();
-  await page.waitForTimeout(200);
 }
 
 async function waitForTheTrackToBeBuilt(page, steps) {

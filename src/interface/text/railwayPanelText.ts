@@ -7,7 +7,6 @@ export const railwayPanelText = {
   title: (islandName: string) => `${islandName} railway`,
   openLine: (tiles: number) => `Open line · ${tiles} tiles`,
   loop: (tiles: number) => `Loop · ${tiles} tiles`,
-  noTrackYet: 'No track yet',
   openLineNote: 'An open line: trains run as a convoy and turn round together at the ends. Close the loop to keep them rolling.',
   loopNote: 'A closed loop: every train runs round the same way, keeping its distance.',
   direction: 'Trains run',

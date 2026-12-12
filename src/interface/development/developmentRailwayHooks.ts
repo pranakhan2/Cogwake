@@ -4,7 +4,7 @@
 // railway panel and inspectors directly.
 
 import type { WorldView } from '../../presentation';
-import { islandIdFor, worksSiteTile, type GameState, type TileCoordinate } from '../../simulation';
+import { islandIdFor, suggestRoadFor, worksSiteTile, type GameState, type TileCoordinate } from '../../simulation';
 import type { GameSession } from '../../session';
 import { homeLoopPlanOf } from '../guidance/homeLoopPlan';
 import { railwayPanelTile } from '../queries/railwayFigures';
@@ -18,6 +18,8 @@ export interface DevelopmentRailwayHandle {
   inspectTrain(): boolean;
   /** Inspects the first track, road or station still being built. */
   inspectWorks(): boolean;
+  /** Lays the longest road the game would suggest for a home island building, so there are works to inspect. */
+  startARoad(): boolean;
   useTransportTool(tool: DrawingToolKind): void;
   /**
    * A straight stretch on the home island: 'buildable' follows the start of
@@ -66,6 +68,10 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
       const works = Object.values(session.state.works)[0];
       return selectTile(works === undefined ? null : worksSiteTile(session.state, works));
     },
+    startARoad: () => {
+      const road = longestSuggestedRoad(session);
+      return road !== null && session.submit({ kind: 'layRoad', drawnTiles: road }).succeeded;
+    },
     useTransportTool: (tool) => transport.use(tool),
     stretchToDraw: (kind) => (kind === 'buildable' ? buildableStretch(session) : stretchThroughTheDepot(session.state)),
     lookAtTile: (tile) => worldView?.focusOnTile(tile, closeUpZoomTiles),
@@ -87,6 +93,16 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
     homeTrackTileCount: () => homeRailway()?.mainLine.tiles.length ?? 0,
     worksCount: () => Object.keys(session.state.works).length,
   };
+}
+
+function longestSuggestedRoad(session: GameSession): TileCoordinate[] | null {
+  const homeId = islandIdFor('home');
+  const roads = Object.values(session.state.buildings)
+    .filter((building) => building.islandId === homeId)
+    .map((building) => suggestRoadFor(session.state, session.gameData, building.id))
+    .filter((road) => road !== null)
+    .sort((first, second) => second.newRoadTiles.length - first.newRoadTiles.length);
+  return roads[0]?.routeTiles.slice() ?? null;
 }
 
 function buildableStretch(session: GameSession): TileCoordinate[] {

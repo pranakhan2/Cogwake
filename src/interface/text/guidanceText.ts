@@ -41,8 +41,6 @@ export const guidanceText = {
   buildLumberCamp: (cartRangeSeconds: number) =>
     `Rails want timber. A lumber camp by the forest, within a ${cartRangeSeconds}-second cart trip of the depot, would keep the planks coming.`,
   buildFarm: 'A farm on fertile soil near the depot would keep the crews fed while the rails go down.',
-  buildCottage: (housed: number, wanted: number) =>
-    `Another cottage a short stroll from the depot would bring more hands. ${housed} of ${wanted} workers have a roof so far.`,
   buildQuarry: 'Track eats stone. A quarry by the rocks, in the depot’s cart reach, would help it along.',
   layFirstStretch:
     'Time for rails! Tap here and the foreman stakes out a first stretch, from beside the depot some way round the island. (Or draw your own: Track, in the build menu.)',
@@ -63,8 +61,6 @@ export const guidanceText = {
   // Road inland
   buildProducerForRoad: (producerName: string) =>
     `Carts only get so far over rough ground. ${capitalised(withArticle(producerName))} a little beyond their reach, where a road could bring it in, would show what roads are for.`,
-  layRoadFor: (buildingName: string) =>
-    `${buildingName} is just out of the carts’ reach. Tap to lay the road the foreman suggests: carts go much faster on it.`,
   waitForRoad: (secondsToGo: number) => `The road gang is at it: about ${secondsToGo} seconds to go.`,
   waitForRoadGoods: (brought: number, required: number) =>
     `The carts are rattling down the new road: ${Math.floor(brought)} of ${required} loads in.`,

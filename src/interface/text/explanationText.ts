@@ -86,7 +86,6 @@ export const placementText = {
 } as const;
 
 export const railwayText = {
-  milestoneWaitsForCargo: (milestoneTitle: string) => `Every load set down counts toward “${milestoneTitle}”.`,
 } as const;
 
 export const storageBarText = {
