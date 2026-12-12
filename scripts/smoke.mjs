@@ -22,17 +22,17 @@ async function runSmokeTest() {
   const browser = await launchBrowser();
   const steps = [];
   const failures = [];
-  const errors = [];
+  const errors = { game: [], debug: [] };
   try {
     const page = await browser.newPage({ viewport: phoneViewport, hasTouch: true });
-    errors.push(...watchErrors(page, 'game'));
+    errors.game = collectPageErrors(page);
     await page.goto(`${server.url}?seed=1234`);
     await waitForGame(page);
     await playTheGame(page, steps);
     await page.close();
 
     const debugPage = await browser.newPage({ viewport: { width: 1366, height: 1024 } });
-    errors.push(...watchErrors(debugPage, 'debug'));
+    errors.debug = collectPageErrors(debugPage);
     await debugPage.goto(`${server.url}?seed=1234&debug=1`);
     await waitForGame(debugPage);
     await clickThroughTheDebugTabs(debugPage, steps);
@@ -44,16 +44,6 @@ async function runSmokeTest() {
     await server.close();
   }
   report(steps, failures, errors);
-}
-
-/** The page's errors land in the returned list as they happen. */
-function watchErrors(page, label) {
-  const live = collectPageErrors(page);
-  return {
-    [Symbol.iterator]: function* () {
-      yield* live.map((error) => `[${label}] ${error}`);
-    },
-  };
 }
 
 async function playTheGame(page, steps) {
@@ -254,7 +244,7 @@ async function clickThroughTheDebugTabs(page, steps) {
 }
 
 function report(steps, failures, errors) {
-  const pageErrors = [...errors];
+  const pageErrors = Object.entries(errors).flatMap(([page, list]) => list.map((error) => `[${page}] ${error}`));
   for (const step of steps) {
     console.log(`ok   ${step}`);
   }
