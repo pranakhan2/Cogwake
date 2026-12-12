@@ -19,7 +19,7 @@ import {
 } from '../../simulation';
 import type { GuidanceAction } from './adviceTypes';
 import { acceptableSites, nearestFirst, roomiestFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
-import { keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
+import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
 import { stationsOn, storehousesOf } from './islandFacts';
 import { isBeyondCartReach, isInCartReach, shortWalkSeconds } from './travelReach';
 
@@ -28,7 +28,9 @@ type BuildAction = Extract<GuidanceAction, { kind: 'build' }>;
 /** A producer for a road stands no farther than this from the hub it is near, in tiles. */
 const farthestRoadProducerTiles = 14;
 /** Sites tried for a road, nearest first: each needs a road search. */
-const roadSitesTried = 8;
+const roadSitesTried = 16;
+/** Enough road-served sites to choose from. */
+const roadSitesWanted = 4;
 /** Ore farther than this from a harbour site is not worth measuring cart times to. */
 const oreSearchTiles = 8;
 
@@ -102,7 +104,7 @@ function walkableFrom(state: GameState, data: GameData, sites: readonly TileCoor
   return roomiestFirst(state, walkable);
 }
 
-/** Beyond every hub's reach, near the first hub, where the road the game would suggest brings the building in. */
+/** Beyond every hub's reach, near one of the hubs, where the road the game would suggest brings the building in. */
 function sitesARoadBringsIn(state: GameState, data: GameData, sites: readonly TileCoordinate[], action: BuildAction, hubs: readonly TileCoordinate[]): TileCoordinate[] {
   const allHubs = [...storehousesOf(state, data, action.islandId).map((storehouse) => storehouse.tile), ...stationsOn(state, action.islandId).map((station) => station.tile)];
   const nearestHubTiles = (site: TileCoordinate) => Math.min(...hubs.map((hub) => chebyshevDistanceTiles(site, hub)));
@@ -112,12 +114,12 @@ function sitesARoadBringsIn(state: GameState, data: GameData, sites: readonly Ti
   const roadGround = roadGroundKeepingClear(state, data);
   const view = cartViewOf(state, data);
   const helped: TileCoordinate[] = [];
-  for (const site of beyondReach) {
-    if (helped.length >= roadSitesTried) {
+  for (const site of beyondReach.slice(0, roadSitesTried)) {
+    if (helped.length >= roadSitesWanted) {
       break;
     }
     const suggestion = suggestRoad(view, roadGround, plannedProducer(data, action, site), data.roads);
-    if (suggestion !== null && suggestion.bringsIntoRange) {
+    if (suggestion !== null && suggestion.bringsIntoRange && isRoadKeepingClear(state, data, suggestion.routeTiles)) {
       helped.push(site);
     }
   }

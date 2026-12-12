@@ -17,7 +17,7 @@ import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceWhenSettlersCannotEat } from './hungerAdvice';
 import { buildingsOfKind, hasWorkersAssigned, isCollected, servedStationFor, storehousesOf } from './islandFacts';
-import { roadGroundKeepingClear } from './keptClear';
+import { isRoadKeepingClear, roadGroundKeepingClear } from './keptClear';
 import { adviceToLayRoad, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { shortWalkSeconds } from './travelReach';
 
@@ -62,7 +62,7 @@ export function adviceToCollect(state: GameState, data: GameData, producer: Buil
 /** The roads the game suggests that would bring the place into reach: round the tiles kept clear for track first, then across them. */
 export function roadsThatBringIn(state: GameState, data: GameData, placeId: string): RoadSuggestion[] {
   const suggestion = suggestRoadFor(state, data, placeId, roadGroundKeepingClear(state, data));
-  return suggestion !== null && suggestion.bringsIntoRange ? [suggestion] : [];
+  return suggestion !== null && suggestion.bringsIntoRange && isRoadKeepingClear(state, data, suggestion.routeTiles) ? [suggestion] : [];
 }
 
 /**

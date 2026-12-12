@@ -74,14 +74,14 @@ stations, roads and trains are paid from it too. Goods on a station's
 platform are not storage: carts take them on to a storehouse.
 
 **Nothing is collected by a radius.** Depots and harbours keep three hand
-carts each and stations two; a building is served only if a cart can reach
+carts each, and stations three; a building is served only if a cart can reach
 it (section 8).
 
 **Construction takes time and people.** Placing a building pays its cost and
 puts up scaffolding; the building is raised by the island's people and
 provides nothing (no storage, homes, work, food, carts or service) until
 it is finished. A cottage goes up in roughly 20–30 seconds with a crew, a
-harbour, iron mine or smelter in about a minute. The rules are in section 13.
+harbour or iron mine in under a minute, a smelter in about a minute. The rules are in section 13.
 
 ## 7. Workers
 
@@ -181,7 +181,7 @@ beat a short steep one.
   curve, junction, bridge or level crossing; a buffer stop counts as
   straight, so a branch may end at a station. There is one station concept:
   the old station building is gone. A station holds goods on its platform
-  (up to 30 of each), keeps two carts, and is where workers board. A train
+  (up to 30 of each), keeps three carts, and is where workers board. A train
   stops at every station it passes unless told to skip it.
 
 ### Trains
@@ -219,7 +219,7 @@ beat a short steep one.
   measured in time, so roads extend how far people can live from work,
   stations and food.
 - **Hand carts replace the collection radius.** Depots and harbours keep
-  three carts each, stations two. Carts carry five units, fetching producer
+  three carts each, and so do stations. Carts carry five units, fetching producer
   output and delivering supplies, three times faster on roads than across
   open ground. A building is served only if a cart reaches it within 20
   seconds one way — so a road is what brings a distant quarry into reach.
@@ -230,8 +230,22 @@ beat a short steep one.
   hold load of each good its ship loads), or all of a station's platform
   stock. A station's goods beyond what trains and its consumers want go on
   to a storehouse.
+- A consumer is given the good it is shortest of (for what it wants) first,
+  so a good that keeps coming never crowds out another it also needs.
+- A cart that comes home with goods its full home cannot take carries them
+  on to a building in its reach that wants them, or to a storehouse with
+  room, rather than standing loaded and idle.
 - Buildings and stations are entered only across an edge from open ground;
   carts and walkers never cut diagonally past them.
+- **Carts keep off the rails.** A cart crosses a line, square or at a level
+  crossing, but never runs along plain track (on a road over a level
+  crossing it may). Walkers may follow the track. Carts are not limited to
+  roads: open ground is slow but allowed, so the first wood and food come
+  in before any road, and a road is what brings the far buildings in.
+- "Would a road help?" suggests a road to a hub that would really serve the
+  building (a storehouse, or a station a train calls at), or, only where no
+  such road helps, to any station. A suggested road may cross the railway
+  square-on as a level crossing.
 - The player can see every cart, and a building's panel says which
   storehouse or station serves it, how long the trip takes, and whether a
   road would help.
@@ -266,9 +280,9 @@ go overseas.
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | 15 loads delivered by train | — |
+| 2 | *The iron horse* (`ironHorse`) | 12 loads delivered by train | — |
 | 3 | *A road inland* (`roadInland`) | 10 goods brought in from a building only a road puts in cart reach | — |
-| 4 | *Close the loop* (`closeTheLoop`) | 10 loads delivered by trains on a closed loop | — (celebrated) |
+| 4 | *Close the loop* (`closeTheLoop`) | 8 loads delivered by trains on a closed loop | — (celebrated) |
 | 5 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
 | 6 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
 | 7 | *Set sail* (`setSail`) | 20 goods landed on the iron island | Iron mine |
@@ -285,9 +299,29 @@ loop is closed.
 **Pace.** The target is the first pour in 20–30 minutes of game time for a
 competent player, building time and settlers' arrival included. The
 scripted player (tests/playthrough), which plays every seed without
-foresight, currently finishes in about 29–45 minutes where it finishes at
-all; its timelines are printed with `PRINT_PLAYTHROUGH=1`. Closing that gap
-is balance work in `src/game-data`.
+foresight, finishes all twelve seeds it plays in about 18–33 minutes
+(median about 25); eleven of the twelve are within 30 minutes. Its
+timelines, with what each goal waited on, are printed with
+`PRINT_PLAYTHROUGH=1`. Average minutes per goal across the twelve seeds:
+
+| Goal | Before balancing | Now |
+|---|---|---|
+| A first line | 0:15 | 0:15 |
+| The iron horse | 7:13 | 3:59 |
+| A road inland | 2:20 | 2:16 |
+| Close the loop | 3:42 | 3:06 |
+| Reach farther | 0:06 | 0:07 |
+| A harbour | 3:16 | 1:49 |
+| Set sail | 4:56 | 4:48 |
+| A foothold | 3:51 | 3:04 |
+| The first pour | 9:30 | 5:39 |
+| **Total** | **35:09** (27–46) | **25:08** (18–33) |
+
+The slowest seed is slow where its far station stands within the depot's
+cart reach: carts then carry that station's goods straight to the depot,
+the train has little to carry, and *Close the loop* waits on passengers.
+The pace is balanced in `src/game-data` (build times, production, carts
+per station, the counted goals), not by special rules.
 
 One goal is shown at a time on the **goal card**: its title, one line about
 it, a progress bar, what it unlocks, and the foreman's advice for the next
@@ -405,8 +439,10 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   against it (and settlers still walking home), so a workplace nobody can
   reach still draws settlers to the cottages that can.
   With no food in reach of a spare bed nobody comes, with one exception so a
-  starving or empty island can always recover: on an island where nobody
-  lives, settlers come for a farm's free posts even with no food. They land
+  starving or empty island can always recover: while nobody on the island
+  works a farm, settlers come for a farm's free posts even with no food, to
+  a bed from which they could get to that farm (any bed where nobody lives
+  at all); the first farmhands bring their own rations. They land
   at a finished harbour, or else at a storehouse, and walk home; they are
   ready for work on arrival. Arrivals are counted in whole settlers, so the
   rule is deterministic.
@@ -429,7 +465,13 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   wood and food come in without a railway or road.
 - **Stations feed what they serve.** A consumer in a station's cart reach
   may draw on everything on that platform; a storehouse gives only what is
-  beyond what its own buildings want.
+  beyond what its own buildings want. A station asks trains for what a
+  consumer in its reach wants unless a storehouse serving that consumer has
+  the good to spare (a harbour that ships no wood does not look after the
+  smelter beside it).
+- **Works step over level crossings.** Track laid across a road is built
+  with the crossing and the next tile as one step, so it is never cancelled
+  at the crossing.
 - **A good loaded in both directions comes straight back.** The ship
   unloads it at the far harbour and loads it again for the way home, so the
   far island keeps none. The manifest editor labels each direction by island

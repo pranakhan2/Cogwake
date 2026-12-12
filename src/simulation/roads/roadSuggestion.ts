@@ -1,9 +1,8 @@
 // "Would a road help?" for a building's panel: the road that would give the
 // building its quickest cart trip to a hub that would serve it (a storehouse,
 // or a station a train calls at; a station without trains takes nothing on),
-// whether that
-// brings it into the carts' range or shortens a trip it already has, and the
-// tiles to lay. The route reuses existing road where that is as quick, keeps
+// else, where no such road helps, to any hub; whether that brings it into
+// the carts' range or shortens a trip it already has, and the tiles to lay. The route reuses existing road where that is as quick, keeps
 // to tiles a road may be laid on (land of the island, no building, no tile
 // promised to a job, a climb of at most one level per tile), crosses track
 // only as a level crossing (straight over a plain straight piece, at right
@@ -40,15 +39,23 @@ const newRoadTilePreferenceSeconds = 0.01;
 const worthwhileSavingSeconds = 0.5;
 
 export function suggestRoad(view: CartView, ground: RoadGround, place: CartPlace, settings: RoadSettings): RoadSuggestion | null {
+  const toServingHub = suggestRoadTo(view, ground, place, settings, wouldServe);
+  if (toServingHub !== null && (toServingHub.bringsIntoRange || toServingHub.shortensTrip)) {
+    return toServingHub;
+  }
+  // No road to a hub that serves it now helps; a station a train may call at later is the next best thing.
+  return suggestRoadTo(view, ground, place, settings, () => true) ?? toServingHub;
+}
+
+function suggestRoadTo(view: CartView, ground: RoadGround, place: CartPlace, settings: RoadSettings, isWanted: (hub: CartPlace) => boolean): RoadSuggestion | null {
   const grid = view.grid(place.islandId);
-  const servingHubs = view.hubs.filter(wouldServe);
-  const route = quickestRoadRoute(grid, ground, trackFinder(ground, place.islandId), place, servingHubs, settings);
+  const route = quickestRoadRoute(grid, ground, trackFinder(ground, place.islandId), place, view.hubs.filter(isWanted), settings);
   if (route === null || route.tiles.length < 3) {
     return null;
   }
   const routeTiles = route.tiles.slice(1, -1);
   const tripSecondsWithRoad = (route.tiles.length - 1) / settings.carts.pace.onRoadTilesPerSecond;
-  const tripSecondsNow = hubsInReach(view, place).find((entry) => wouldServe(entry.hub))?.tripSeconds ?? null;
+  const tripSecondsNow = hubsInReach(view, place).find((entry) => isWanted(entry.hub))?.tripSeconds ?? null;
   const bringsIntoRange = tripSecondsNow === null && tripSecondsWithRoad <= settings.carts.rangeSeconds;
   const shortensTrip = tripSecondsNow !== null && tripSecondsWithRoad < tripSecondsNow - worthwhileSavingSeconds;
   return {

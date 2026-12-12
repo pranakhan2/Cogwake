@@ -7,13 +7,13 @@
 // playthrough can do no more than a human could through the interface.
 
 import type { TravelGrid } from '../../src/simulation/roads/travelGrid';
+import { secondsThroughDoors, withPlaceAt } from './doorReach';
 import { gridWithPlacesAt } from './serviceGuard';
 import { gameData, type BuildingKind, type MilestoneId, type TerrainKind, type TravelPace, type WagonKind } from '../../src/game-data';
 import {
   type Building,
   type CommandResult,
   createNewGame,
-  edgeNeighboursOf,
   currentMilestone,
   findPlacementRefusal,
   type GameState,
@@ -21,9 +21,7 @@ import {
   islandIdFor,
   loadGameFromJson,
   saveGameToJson,
-  secondsTo,
   Simulation,
-  stepSeconds,
   tileAt,
   type TileCoordinate,
   travelReachFrom,
@@ -180,20 +178,7 @@ export class PlaythroughGame {
     // A building not built yet will be left as buildings are, so the walk starts from it standing there.
     const reach = this.reaches.get(key) ?? travelReachFrom(withPlaceAt(grid, from), from, pace, rangeSeconds);
     this.reaches.set(key, reach);
-    const toIndex = to.row * grid.widthTiles + to.column;
-    if (grid.cells[toIndex] === 'place') {
-      return secondsTo(reach, to);
-    }
-    // A building not built yet will be entered as buildings are: across an edge from open ground that is not track.
-    const viaDoor = edgeNeighboursOf(this.state.map, to).map((door) => {
-      const doorIndex = door.row * grid.widthTiles + door.column;
-      const toDoor = secondsTo(reach, door);
-      const isOpen = grid.cells[doorIndex] === 'ground' || grid.cells[doorIndex] === 'road';
-      const lastStep = isOpen && grid.isTrack[doorIndex] !== true ? stepSeconds(grid, pace, doorIndex, toIndex) : null;
-      return toDoor === null || lastStep === null ? Number.POSITIVE_INFINITY : toDoor + lastStep;
-    });
-    const quickest = Math.min(...viaDoor);
-    return quickest <= rangeSeconds ? quickest : null;
+    return secondsThroughDoors(this.state.map, grid, reach, pace, to, rangeSeconds);
   }
 
   /** The island's travel grid with the planned stations standing, as the player pictures it; one per tick. */
@@ -214,9 +199,4 @@ export class PlaythroughGame {
     }
     return island;
   }
-}
-
-function withPlaceAt(grid: TravelGrid, tile: TileCoordinate): TravelGrid {
-  const index = tile.row * grid.widthTiles + tile.column;
-  return grid.cells[index] === 'place' ? grid : { ...grid, cells: grid.cells.map((cell, at) => (at === index ? 'place' : cell)) };
 }

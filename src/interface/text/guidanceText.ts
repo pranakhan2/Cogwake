@@ -96,7 +96,7 @@ export const guidanceText = {
     `${producerName}’s ${goods} sits waiting: no cart comes that far. Tap to lay a road and the carts will trundle over.`,
   nothingFetchesGoods: (producerName: string, goods: string) =>
     `No cart reaches ${producerName}’s ${goods}, and no road would help. Tap to knock it down for a full refund, then build it nearer a depot.`,
-  cartsBusy: (farmName: string) => `The depot’s two carts cannot keep up, and ${farmName}’s food is piling up. Tap to lay a road: carts run three times faster on one.`,
+  cartsBusy: (farmName: string) => `The carts cannot keep up, and ${farmName}’s food is piling up. Tap to lay a road: carts run three times faster on one.`,
   storesFull: 'The depot is bursting at the seams, so trains and carts have nowhere to unload. Another depot by a far station would give them room.',
 
   // Workers and food

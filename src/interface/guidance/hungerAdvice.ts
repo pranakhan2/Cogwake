@@ -13,6 +13,7 @@ import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
 import { buildingsOfKind, homeIslandId, isHungryWithNoFoodInReach, storedOnIsland, storehousesOf, workingProducers } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
+import { adviceWhenCartsCannotKeepUp } from './storesAdvice';
 
 /** A cottage nobody can feed, or an island whose stores have run dry. Null when everyone can eat. */
 export function adviceOnFood(state: GameState, data: GameData, islandId: string): Advice | null {
@@ -77,7 +78,7 @@ export function adviceWhenSettlersCannotEat(state: GameState, data: GameData, is
 let isWorkingOutSettlers = false;
 
 function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: string): Advice {
-  const foodFix = adviceOnFood(state, data, islandId) ?? adviceOnBareStores(state, data, islandId) ?? (islandId === homeIslandId ? adviceWhenFoodRunsShort(state, data) : null);
+  const foodFix = adviceOnFood(state, data, islandId) ?? adviceOnBareStores(state, data, islandId) ?? (islandId === homeIslandId ? (adviceWhenCartsCannotKeepUp(state, data) ?? adviceWhenFoodRunsShort(state, data)) : null);
   if (foodFix !== null) {
     return foodFix;
   }
@@ -95,7 +96,10 @@ function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: s
       return farmFix;
     }
   }
-  const strandedCottage = hungryForSettlers.find((cottage) => foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').length === 0);
+  // A platform feeds walkers only once trains bring food to it: a cottage with no storehouse in walking range is stranded.
+  const strandedCottage = hungryForSettlers.find(
+    (cottage) => !foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').some((source) => isStorehouseSource(state, source)),
+  );
   if (strandedCottage === undefined) {
     return waiting('settlersHeldBack', populationText.noFoodForNewcomers, null);
   }

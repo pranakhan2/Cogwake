@@ -1,7 +1,10 @@
 // Tiles the guidance keeps free of the buildings it suggests, so the track it
 // will suggest later still has a way through: the planned loop until it is
 // closed, the ground beside every station (planned or standing) so carts can
-// still reach a platform, and the planned branch until one is laid. Worked out once per state and tick.
+// still reach a platform, and the planned branch until one is laid. Roads
+// are kept off the planned station tiles, the ends of the first stretch and
+// the branch, and may cross the planned loop only squarely, as a level
+// crossing. Worked out once per state and tick.
 
 import type { GameData } from '../../game-data';
 import { allNeighboursOf, roadGroundOf, type GameState, type TileCoordinate } from '../../simulation';
@@ -13,6 +16,10 @@ import { buildingsOfKind, homeIslandId, railwayOn } from './islandFacts';
 interface KeptClear {
   readonly tick: number;
   readonly keys: ReadonlySet<string>;
+  /** Tiles no suggested road may use. */
+  readonly roadFence: ReadonlySet<string>;
+  /** The planned loop in order, while it is not closed. */
+  readonly loopTiles: readonly TileCoordinate[];
   readonly branch: BranchPlan | null;
 }
 
@@ -22,10 +29,42 @@ export function keptClearTileKeys(state: GameState, data: GameData): ReadonlySet
   return keptClearFor(state, data).keys;
 }
 
-/** The ground for road searches with the kept-clear tiles fenced off, so a suggested road never blocks the track to come. */
+/** The ground for road searches with the planned stations and branch fenced off. */
 export function roadGroundKeepingClear(state: GameState, data: GameData): ReturnType<typeof roadGroundOf> {
   const ground = roadGroundOf(state);
-  return { ...ground, reservedTileKeys: new Set([...(ground.reservedTileKeys ?? []), ...keptClearTileKeys(state, data)]) };
+  return { ...ground, reservedTileKeys: new Set([...(ground.reservedTileKeys ?? []), ...keptClearFor(state, data).roadFence]) };
+}
+
+/**
+ * True when the road keeps off the planned stations and branch (a road may
+ * jump existing track, fence or not) and crosses the planned loop only
+ * squarely, one tile at a time, the way a level crossing must: running along
+ * it, or across it on a bend, would leave the loop no way through.
+ */
+export function isRoadKeepingClear(state: GameState, data: GameData, roadTiles: readonly TileCoordinate[]): boolean {
+  const { loopTiles, roadFence } = keptClearFor(state, data);
+  if (roadTiles.some((tile) => roadFence.has(tileKeyOf(tile)))) {
+    return false;
+  }
+  const loopIndexByKey = new Map(loopTiles.map((tile, index) => [tileKeyOf(tile), index]));
+  return roadTiles.every((tile, index) => {
+    const loopIndex = loopIndexByKey.get(tileKeyOf(tile));
+    if (loopIndex === undefined) {
+      return true;
+    }
+    const before = roadTiles[index - 1];
+    const after = roadTiles[index + 1];
+    const loopBefore = loopTiles[(loopIndex - 1 + loopTiles.length) % loopTiles.length];
+    const loopAfter = loopTiles[(loopIndex + 1) % loopTiles.length];
+    if (before === undefined || after === undefined || loopBefore === undefined || loopAfter === undefined) {
+      return false;
+    }
+    const loopRunsAcrossColumns = loopBefore.row === loopAfter.row;
+    const loopRunsDownRows = loopBefore.column === loopAfter.column;
+    const roadRunsDownRows = before.column === tile.column && after.column === tile.column;
+    const roadRunsAcrossColumns = before.row === tile.row && after.row === tile.row;
+    return (loopRunsAcrossColumns && roadRunsDownRows) || (loopRunsDownRows && roadRunsAcrossColumns);
+  });
 }
 
 /** The branch the guidance has in mind, once the loop is closed and while no branch or home harbour exists. */
@@ -45,7 +84,9 @@ function keptClearFor(state: GameState, data: GameData): KeptClear {
     railway !== null && railway.mainLine.isLoop && Object.keys(railway.branches).length === 0 && buildingsOfKind(state, homeIslandId, 'harbour').length === 0;
   const branch = wantsBranch ? branchPlanFor(state, data, railway, loopKeys) : null;
   const keys = new Set([...loopKeys, ...(branch?.drag ?? []).map(tileKeyOf), ...besideStations(state, data).map(tileKeyOf)]);
-  const fresh = { tick: state.tick, keys, branch };
+  const plannedStations = plannedStationTiles(state, data).map(tileKeyOf);
+  const roadFence = new Set([...(branch?.drag ?? []).map(tileKeyOf), ...plannedStations, ...firstStretchEnds(state, data).map(tileKeyOf)]);
+  const fresh = { tick: state.tick, keys, roadFence, loopTiles, branch };
   keptClearByState.set(state, fresh);
   return fresh;
 }
@@ -61,8 +102,19 @@ function plannedLoopTiles(state: GameState, data: GameData): readonly TileCoordi
  * the station off.
  */
 function besideStations(state: GameState, data: GameData): TileCoordinate[] {
-  const plan = homeLoopPlanOf(state, data);
-  const planned = plan === null ? [] : [plan.depotStationTile, plan.distantStationTile];
   const standing = Object.values(state.railways).flatMap((railway) => Object.values(railway.stations).map((station) => station.tile));
-  return [...planned, ...standing].flatMap((tile) => allNeighboursOf(state.map, tile));
+  return [...plannedStationTiles(state, data), ...standing].flatMap((tile) => allNeighboursOf(state.map, tile));
+}
+
+/** Until the first stretch is down its ends must stay free of roads: a line may not end on a level crossing. */
+function firstStretchEnds(state: GameState, data: GameData): TileCoordinate[] {
+  const stretch = homeLoopPlanOf(state, data)?.firstStretch ?? [];
+  const hasTrack = (railwayOn(state, homeIslandId)?.mainLine.tiles.length ?? 0) > 0;
+  const ends = [stretch[0], stretch[stretch.length - 1]].filter((tile): tile is TileCoordinate => tile !== undefined);
+  return hasTrack ? [] : ends;
+}
+
+function plannedStationTiles(state: GameState, data: GameData): TileCoordinate[] {
+  const plan = homeLoopPlanOf(state, data);
+  return plan === null ? [] : [plan.depotStationTile, plan.distantStationTile];
 }

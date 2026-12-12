@@ -12,7 +12,7 @@ import { guidanceText } from '../text';
 import { buildOrSaveUp, step, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { buildingsOfKind, homeIslandId, mainStorehouseOf, stationsOn, storehousesOf } from './islandFacts';
-import { roadGroundKeepingClear } from './keptClear';
+import { isRoadKeepingClear, roadGroundKeepingClear } from './keptClear';
 import { adviceToLayRoad, worksUnderWay } from './railwaySteps';
 import { isBeyondCartReach } from './travelReach';
 
@@ -39,8 +39,8 @@ export function adviceWhenStoresAreFull(state: GameState, data: GameData): Advic
 }
 
 /**
- * A road to a farm whose food piles up while a storehouse with room collects
- * it: carts run three times faster on a road, so the same two carts keep up.
+ * A road to a farm whose food piles up while a storehouse or station with
+ * room collects it: carts run three times faster on a road, so the same two carts keep up.
  * Null when no farm is held up, or no road would shorten the trip.
  */
 export function adviceWhenCartsCannotKeepUp(state: GameState, data: GameData): Advice | null {
@@ -49,10 +49,9 @@ export function adviceWhenCartsCannotKeepUp(state: GameState, data: GameData): A
   }
   for (const farm of buildingsOfKind(state, homeIslandId, 'farm')) {
     const [collector] = collectingHubs(state, data, farm);
-    const storehouse = collector === undefined ? undefined : state.buildings[collector.hub.id];
-    const hasRoom = storehouse !== undefined && (storehouse.storage.food ?? 0) < nearlyFullFraction * data.buildings[storehouse.kind].storageCapacityPerResource;
+    const hasRoom = collector !== undefined && (collector.hub.storage.food ?? 0) < nearlyFullFraction * collector.hub.capacityPerResource;
     const road = suggestRoadFor(state, data, farm.id, roadGroundKeepingClear(state, data));
-    if (farm.production?.stall !== 'outputStorageFull' || !hasRoom || road === null || !road.shortensTrip) {
+    if (farm.production?.stall !== 'outputStorageFull' || !hasRoom || road === null || !road.shortensTrip || !isRoadKeepingClear(state, data, road.routeTiles)) {
       continue;
     }
     const advice = step('cartsBusy', guidanceText.cartsBusy(buildingName(state, data, farm.id)), { kind: 'layRoad', drawnTiles: road.routeTiles }, farm.id);

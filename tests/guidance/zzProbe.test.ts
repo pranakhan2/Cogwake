@@ -4,12 +4,14 @@ import { gameData } from '../../src/game-data';
 import { cartServiceOf, cartViewOf, hubsInReach } from '../../src/simulation';
 import { PlaythroughGame } from '../playthrough/playthroughGame';
 import { followTheGoalCard } from './guidedPlayer';
+import { wrongStarts } from './wrongStarts';
 import { adviceWhenFoodRunsShort } from '../../src/interface/guidance/farmingAdvice';
 import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 
 it('probe', () => {
   const out: unknown[][] = [];
   const game = new PlaythroughGame(Number(process.env.SEED ?? 1));
+  if (process.env.START !== undefined) wrongStarts.find((start) => start.name.includes(process.env.START!))!.play(game);
   followTheGoalCard(game, Number(process.env.UNTIL ?? 800));
   out.push(['advice', JSON.stringify(adviseOnCurrentGoal(game.state, gameData))]);
   out.push(['foodShort', JSON.stringify(adviceWhenFoodRunsShort(game.state, gameData))]);

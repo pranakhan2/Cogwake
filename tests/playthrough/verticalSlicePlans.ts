@@ -21,13 +21,12 @@ import { PlayerNotes, whenStillShortOfWorkers } from './playerNotes';
 import { waitForMilestone, waitForMilestoneWatching } from './playerSteps';
 import type { PlayerPlan, PlayerStep } from './scriptedPlayer';
 import { connectBuildingsNoCartServes } from './chores';
+import { buildCottageForSmelter, buildSmelterBesideHomeHarbour } from './smelterSteps';
 import {
-  buildCottageForSmelter,
   buildCottageOnIronIsland,
   buildHomeHarbour,
   buildIronHarbourNearOre,
   buildIronMineNearIronHarbour,
-  buildSmelterBesideHomeHarbour,
   chooseHarbourSite,
   layBranchTowardsHarbour,
   openSeaRouteToIronIsland,

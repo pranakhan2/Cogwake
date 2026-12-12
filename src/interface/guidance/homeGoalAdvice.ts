@@ -146,7 +146,11 @@ export function adviseOnIronHorse(state: GameState, data: GameData, progress: Go
   if (shortHanded !== undefined) {
     return adviceToFillPosts(state, data, shortHanded);
   }
-  return fix.wait ?? adviceWhileWaiting(state, data, waiting('waitForTrainLoads', guidanceText.waitForTrainLoads(progress.achieved, progress.required)));
+  return (
+    adviceWhenStoresAreFull(state, data) ??
+    fix.wait ??
+    adviceWhileWaiting(state, data, waiting('waitForTrainLoads', guidanceText.waitForTrainLoads(progress.achieved, progress.required)))
+  );
 }
 
 /** Producers worth a road, the likeliest to find a site first. */

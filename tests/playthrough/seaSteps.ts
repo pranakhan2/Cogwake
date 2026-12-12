@@ -1,18 +1,18 @@
 // Steps of the scripted player's plan from the branch to the end of the
 // slice: a branch towards the shore where the home harbour will stand, the
 // harbour and a station beside it, a harbour on the iron island, the sea
-// route and its manifests, a foothold on the iron island, and a smelter
-// beside the home harbour for the ore shipped home.
+// route and its manifests, and a foothold on the iron island. The smelter
+// for the ore shipped home is in smelterSteps.
 
 import { gameData, type BuildingKind, type ResourceKind } from '../../src/game-data';
 import { chebyshevDistanceTiles, findPlacementRefusal, type SeaRouteDirection, type TileCoordinate } from '../../src/simulation';
 import { clearOf } from './homeIslandSteps';
-import type { PlaceRole, PlayerNotes } from './playerNotes';
+import type { PlayerNotes } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
 import { branchDragTowards } from './branchPlanning';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
-import { cottageSitesFor, isInCartReach, isOnOrNextToAny, isShortWalk, nearestFirst, tileKeyOf } from './siteFinding';
+import { isInCartReach, isOnOrNextToAny, isShortWalk, nearestFirst, tileKeyOf } from './siteFinding';
 import { layTrackStep } from './transportSteps';
 
 /** The branch ends this close to the harbour site, so the station there serves it by cart. */
@@ -190,35 +190,5 @@ export function buildIronMineNearIronHarbour(notes: PlayerNotes): PlayerStep {
       );
     },
     remember: notes.remember('ironMine'),
-  });
-}
-
-// First pour
-
-export function buildSmelterBesideHomeHarbour(notes: PlayerNotes): PlayerStep {
-  return buildStep('build a smelter in the home harbour\'s cart reach, where the ore lands', {
-    kind: 'smelter',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const harbour = notes.get(game, 'homeHarbour');
-      return nearestFirst(
-        clearOf(notes, sites).filter((site) => isInCartReach(game, harbour, site)),
-        harbour,
-      );
-    },
-    remember: notes.remember('smelter'),
-  });
-}
-
-export function buildCottageForSmelter(notes: PlayerNotes, role: PlaceRole): PlayerStep {
-  return buildStep('build a cottage a short walk from the smelter and the harbour', {
-    kind: 'cottage',
-    island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const smelter = notes.get(game, 'smelter');
-      const harbour = notes.get(game, 'homeHarbour');
-      return cottageSitesFor(game, clearOf(notes, sites), smelter, harbour.tile);
-    },
-    remember: notes.remember(role),
   });
 }
