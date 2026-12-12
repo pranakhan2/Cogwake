@@ -98,7 +98,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'reachFarther',
-    condition: { kind: 'branchOrBridgeTrack', tiles: 5 },
+    condition: { kind: 'branchOrBridgeTrack', tiles: 3 },
     unlocksBuildings: ['harbour'],
     isCelebrated: false,
   },

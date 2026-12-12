@@ -42,9 +42,15 @@ export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace 
   const before = await page.evaluate(() => ({
     state: window.cogwakeSound?.contextState,
     loaded: performance.getEntriesByType('resource').some((entry) => entry.name.includes('SoundSystem')),
+    // A browser launched to allow autoplay reports a gesture from the start, and sound rightly begins at once.
+    activated: navigator.userActivation?.isActive === true,
   }));
-  assert(before.state === 'not started' && !before.loaded, `sound started before any gesture (${JSON.stringify(before)})`);
-  lines.push('nothing of the sound system is loaded or running before the first gesture');
+  if (before.activated) {
+    lines.push('this browser counts the page as already activated (autoplay allowed), so sound started at once');
+  } else {
+    assert(before.state === 'not started' && !before.loaded, `sound started before any gesture (${JSON.stringify(before)})`);
+    lines.push('nothing of the sound system is loaded or running before the first gesture');
+  }
 
   await page.mouse.click(tabletViewport.width / 2, tabletViewport.height / 2);
   await page.waitForFunction(() => window.cogwakeSound?.contextState === 'running' && window.cogwakeSound.system !== null, null, { timeout: 15000 });
@@ -72,6 +78,8 @@ export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace 
 }
 
 async function pressThroughTheInterface(page) {
+  // The first click may have selected something on the map; its panel hides the build button.
+  await page.keyboard.press('Escape');
   await page.getByTestId('build-button').click();
   await page.getByTestId('build-tray').waitFor({ state: 'visible' });
   await page.locator('.build-card[data-transport-tool="drawTrack"]').click();

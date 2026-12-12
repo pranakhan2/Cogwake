@@ -46,13 +46,14 @@ export class CrossfadeLoop {
     active.gain.gain.value = 1;
     resting.gain.gain.value = 0;
     active.audio.preload = 'auto';
-    const primed = resting.audio.play().then(
+    // Both play() calls are made now, inside the gesture; neither waits for the other to load.
+    const starting = active.audio.play();
+    void resting.audio.play().then(
       () => resting.audio.pause(),
       () => undefined,
     );
-    await active.audio.play();
+    await starting;
     this.playing = true;
-    await primed;
   }
 
   /** Both players stop where they are (a hidden tab, or the music's end). */
