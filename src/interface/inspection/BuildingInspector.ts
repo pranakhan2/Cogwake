@@ -4,7 +4,7 @@
 // cannot deliver says what to do about it first.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
-import { seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
+import { groundHarvestedBy, seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { element, iconImage } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
@@ -14,6 +14,7 @@ import { confirmDemolition } from './demolition';
 import { CartServiceSection } from './cartServiceSection';
 import { FixSection } from './guidanceSections';
 import { HarbourCargoSection } from './harbourCargoSection';
+import { LandStockSection } from './landStockSection';
 import { ProductionSection, TransportLinksSection, WorkforceSection, type BuildingSection } from './buildingSections';
 import { ResidentsSection } from './residentsSection';
 import { inspectorActions, inspectorSection, InspectorHeading, type Inspector, type InspectorAction } from './Inspector';
@@ -68,6 +69,9 @@ export class BuildingInspector implements Inspector {
     }
     if (definition.production !== null) {
       sections.push(new ProductionSection(data, building));
+    }
+    if (groundHarvestedBy(data, building.kind) !== null) {
+      sections.push(new LandStockSection(data));
     }
     if (definition.workerPosts > 0) {
       sections.push(new WorkforceSection(data));

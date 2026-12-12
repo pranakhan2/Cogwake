@@ -6,7 +6,8 @@
 // cart stops). With `--frames` it also saves a contact sheet of frames
 // following the cart to docs/screenshots/world/cart-animation-<place>.png.
 //
-// Run with `node scripts/cartAnimationCheck.mjs [--frames] [--skip-preview|--skip-game]`. The smoke test
+// Run with `node scripts/cartAnimationCheck.mjs [--frames]`, adding
+// `--skip-preview` or `--skip-game` to watch one place only. The smoke test
 // runs the preview check without frames. Fails on any console error.
 
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -16,6 +17,7 @@ const screenshotFolder = new URL('../docs/screenshots/world/', import.meta.url);
 const viewport = { width: 900, height: 640 };
 const framesOnTheSheet = 8;
 const closestZoomTiles = 1.5;
+const clearanceFromBuildingsTiles = 1.6;
 /** A walking pusher's legs swing at least this far, in radians. */
 const smallestWalkingSwing = 0.3;
 
@@ -28,6 +30,7 @@ const places = {
       const { view, session } = window.cogwakePreview;
       window.cartCheck = {
         carts: () => view.cartAnimations(),
+        buildingTiles: () => Object.values(session.state.buildings).map((building) => building.tile),
         lookAt: (cart, zoom) => view.focusOnTile({ column: cart.column, row: cart.row }, zoom),
         onScreen: (cart) => view.screenPositionOf(cart.column, view.groundHeightAt(cart.column, cart.row), cart.row),
         togglePause: () => session.togglePause(),
@@ -41,6 +44,7 @@ const places = {
       const development = window.cogwakeDevelopment;
       window.cartCheck = {
         carts: () => development.cartAnimations(),
+        buildingTiles: () => Object.values(development.session.state.buildings).map((building) => building.tile),
         lookAt: (cart, zoom) => development.lookAtTile({ column: cart.column, row: cart.row }, zoom),
         onScreen: (cart) => development.tileOnScreen({ column: cart.column, row: cart.row }),
         togglePause: () => development.session.togglePause(),
@@ -81,15 +85,20 @@ export async function checkCartAnimation(browser, serverUrl, placeName, { saveFr
   }
 }
 
+/** A cart on its way, away from buildings, whose roofs would hide it from the camera. */
 async function waitForAMovingCart(page) {
   for (let look = 0; look < 90; look += 1) {
-    const moving = (await page.evaluate(() => window.cartCheck.carts())).find((cart) => cart.isMoving && cart.groundSpeedTilesPerSecond > 0.2);
-    if (moving !== undefined) {
+    const moving = await page.evaluate((clearance) => {
+      const buildings = window.cartCheck.buildingTiles();
+      const isInTheOpen = (cart) => buildings.every((tile) => Math.hypot(tile.column - cart.column, tile.row - cart.row) > clearance);
+      return window.cartCheck.carts().find((cart) => cart.isMoving && cart.groundSpeedTilesPerSecond > 0.2 && isInTheOpen(cart)) ?? null;
+    }, clearanceFromBuildingsTiles);
+    if (moving !== null) {
       return moving;
     }
     await page.waitForTimeout(1000);
   }
-  throw new Error('no cart set off within 90 seconds');
+  throw new Error('no cart was on its way in the open within 90 seconds');
 }
 
 /** Frames of the cart on its way, with what the hooks say about it in each; the camera keeps it in view. */
