@@ -8,6 +8,7 @@ import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import {
   islandIdFor,
   islandStorageTotals,
+  nearestStorehouseByCart,
   stationHasTrainService,
   storehousesOnIsland,
   type Building,
@@ -64,11 +65,26 @@ export function producerKindsOf(data: GameData, resource: ResourceKind): Buildin
 /**
  * A cottage whose residents are hungry and who cannot walk to any depot,
  * harbour or station, finished or still being built (one going up nearby
- * will feed them). A cottage still under construction has nobody to feed.
+ * will feed them), and to whose pantry no cart can bring food from the
+ * stores either. A cottage still under construction has nobody to feed.
  */
 export function isHungryWithNoFoodInReach(state: GameState, data: GameData, cottage: Building): boolean {
   const hasResidents = (cottage.housing?.residentWorkerIds.length ?? 0) > 0;
-  return hasResidents && cottage.housing?.residentsAreFed === false && foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').length === 0;
+  return (
+    hasResidents &&
+    cottage.housing?.residentsAreFed === false &&
+    foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').length === 0 &&
+    !canGetFoodByCart(state, data, cottage)
+  );
+}
+
+/**
+ * Whether carts can long-haul food from the stores to the cottage's pantry:
+ * a storehouse on its island reaches it by cart, however far, and the
+ * island has food in store.
+ */
+export function canGetFoodByCart(state: GameState, data: GameData, cottage: Building): boolean {
+  return nearestStorehouseByCart(state, data, cottage.id) !== null && storedOnIsland(state, data, cottage.islandId, 'food') >= 1;
 }
 
 export function workersHousedOn(state: GameState, islandId: IslandId): number {

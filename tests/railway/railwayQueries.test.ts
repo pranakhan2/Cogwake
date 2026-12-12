@@ -16,6 +16,17 @@ import { buyTrain } from '../../src/simulation/railway/trainPurchase';
 import { runRailway } from './railwayRunner';
 import { at, flatGround, groundFromRows, idIssuer, lay, path, rectangleLoop, settings } from './railwayTestGround';
 
+/** Track cost from the settings, so the tests follow the balance: plain tiles and bridge tiles. */
+function trackCost(plainTiles: number, bridgeTiles = 0, share = 1): Record<string, number> {
+  const cost: Record<string, number> = {};
+  for (const [amounts, tiles] of [[settings.trackCostPerTile, plainTiles], [settings.bridgeCostPerTile, bridgeTiles]] as const) {
+    for (const [resource, amount] of Object.entries(amounts)) {
+      cost[resource] = (cost[resource] ?? 0) + (amount ?? 0) * tiles * share;
+    }
+  }
+  return Object.fromEntries(Object.entries(cost).map(([resource, amount]) => [resource, Math.floor(amount)]).filter(([, amount]) => amount !== 0));
+}
+
 const hillRow = '0012343210000000';
 const hillyGround = () => groundFromRows(Array.from({ length: 8 }, () => hillRow));
 
@@ -177,7 +188,7 @@ describe('railway panel figures', () => {
     const railway = lay(groundFromRows(['000~~000']), {}, path([0, 0], [7, 0]));
     const summary = trackSummary(railway, settings);
     expect(summary).toMatchObject({ trackLengthTiles: 8, mainLineTiles: 8, isLoop: false, branchCount: 0, stationCount: 0 });
-    expect(summary.trackCost).toEqual({ wood: 6 * 2 + 2 * 8, stone: 6 * 1 + 2 * 6 });
+    expect(summary.trackCost).toEqual(trackCost(6, 2));
     expect(summary.bridges).toEqual([{ tiles: [at(3, 0), at(4, 0)], spanTiles: 2 }]);
   });
 

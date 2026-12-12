@@ -19,7 +19,7 @@ import { secondsRoundCircuit } from './circuitTiming';
 import type { LoopRailway, LoopTrackTile } from './loopRailwayState';
 import { findTrackProblems } from './networkInvariant';
 import { edgeBetween } from './routeTiles';
-import { buildNetwork } from './trackNetwork';
+import { networkOfTrack } from './trackNetwork';
 import { networkHoldsTrains, wagonCountsOf } from './trainCapacity';
 
 export interface CircuitPlanningOptions {
@@ -121,7 +121,7 @@ function networkRefusals(
 ): CircuitRefusal[] {
   const lastTile = pieces[pieces.length - 1]?.tile ?? { column: 0, row: 0 };
   const track = trackWith(plannedTrack, pieces, leavesFrom);
-  const network = buildNetwork(track);
+  const network = networkOfTrack(track);
   const problem = findTrackProblems(track, network)[0];
   if (problem !== undefined) {
     return [{ reason: 'wouldBreakNetwork', tile: problem.tile }];

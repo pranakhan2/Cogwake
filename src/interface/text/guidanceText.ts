@@ -1,6 +1,6 @@
 // What the goal card says: the next step towards the current goal, what is
 // stuck and how to mend it, or what the player is waiting for. Written in
-// the guide's voice, Miss Brasswick the company surveyor (see "Voice" in
+// the voice of the guide, the company surveyor (see "Voice" in
 // docs/GAME_DESIGN.md): the instruction always comes through plainly, the
 // flavour rides along.
 

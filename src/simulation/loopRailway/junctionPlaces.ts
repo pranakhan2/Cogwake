@@ -18,8 +18,22 @@ export interface JunctionPlace {
   readonly sideHeadings: readonly number[];
 }
 
-export function junctionPlacesOf(network: TrackNetwork, stations: readonly LoopStation[]): JunctionPlace[] {
+const placesCache = new WeakMap<TrackNetwork, { readonly stationsKey: string; readonly places: readonly JunctionPlace[] }>();
+
+/** Every place a side loop may leave or rejoin, in map order; kept while the network and stations stay as they are. */
+export function junctionPlacesOf(network: TrackNetwork, stations: readonly LoopStation[]): readonly JunctionPlace[] {
   const stationKeys = new Set(stations.map((station) => tileKey(station.tile)));
+  const stationsKey = [...stationKeys].sort().join('|');
+  const cached = placesCache.get(network);
+  if (cached !== undefined && cached.stationsKey === stationsKey) {
+    return cached.places;
+  }
+  const places = findJunctionPlaces(network, stationKeys);
+  placesCache.set(network, { stationsKey, places });
+  return places;
+}
+
+function findJunctionPlaces(network: TrackNetwork, stationKeys: ReadonlySet<string>): JunctionPlace[] {
   const places: JunctionPlace[] = [];
   network.tiles.forEach((trackTile, index) => {
     const exit = exitEdgesOf(network, index)[0];
@@ -31,6 +45,6 @@ export function junctionPlacesOf(network: TrackNetwork, stations: readonly LoopS
   return places;
 }
 
-export function sideEdgesOf(edge: TileEdge): TileEdge[] {
+function sideEdgesOf(edge: TileEdge): TileEdge[] {
   return edge === 'north' || edge === 'south' ? ['east', 'west'] : ['north', 'south'];
 }

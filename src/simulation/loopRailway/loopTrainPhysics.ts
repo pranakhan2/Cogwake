@@ -18,7 +18,7 @@ export function loopTrainWeightTonnes(train: Pick<LoopTrain, 'wagons' | 'goods'>
 }
 
 /** A locomotive and the reference number of empty goods wagons, as route previews quote times for. */
-export function referenceWeightTonnes(settings: LoopRailwaySettings): number {
+function referenceWeightTonnes(settings: LoopRailwaySettings): number {
   const wagons = Array.from({ length: settings.track.trains.referenceWagonCount }, () => 'goodsWagon' as const);
   return emptyTrainWeightTonnes(wagons, settings.track);
 }

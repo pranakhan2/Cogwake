@@ -33,11 +33,11 @@ import { refusedRoute } from './refusedRoute';
 import { findReturnLeg } from './returnLeg';
 import { tilesOfIndices } from './routeTiles';
 import { sideLoopEnds } from './sideLoopEnds';
-import { buildNetwork, exitEdgesOf, type TrackNetwork } from './trackNetwork';
+import { exitEdgesOf, networkOfTrack, type TrackNetwork } from './trackNetwork';
 
 export function routeSideLoop(ground: TrackGround, railway: LoopRailway, request: RouteRequest, settings: LoopRailwaySettings, options: CircuitPlanningOptions = {}): CircuitRoute {
   const plannedTrack = plannedTrackOf(railway);
-  const network = buildNetwork(plannedTrack);
+  const network = networkOfTrack(plannedTrack);
   const grid = buildCircuitRouteGrid(ground, plannedTrack, railway.islandId);
   const places = junctionPlacesOf(network, Object.values(railway.stations));
   if (places.length === 0) {
@@ -73,7 +73,7 @@ export function routeSideLoop(ground: TrackGround, railway: LoopRailway, request
 /** For converting an old dead-end branch: a side loop out along its tiles (junction first) and back to the track. */
 export function closeSideLoopFromTiles(ground: TrackGround, railway: LoopRailway, branchTiles: readonly TileCoordinate[], settings: LoopRailwaySettings): CircuitRouteInput | null {
   const plannedTrack = plannedTrackOf(railway);
-  const network = buildNetwork(plannedTrack);
+  const network = networkOfTrack(plannedTrack);
   const grid = buildCircuitRouteGrid(ground, plannedTrack, railway.islandId);
   const places = junctionPlacesOf(network, Object.values(railway.stations));
   const drawn = branchTiles.map((tile) => tile.row * grid.widthTiles + tile.column);

@@ -26,7 +26,25 @@ export function addCircuitToTrack(track: Record<string, LoopTrackTile>, circuit:
 }
 
 /** A copy of the track in service with every unfinished circuit added. */
-export function plannedTrackOf(railway: LoopRailway): Record<string, LoopTrackTile> {
+const plannedTrackCache = new WeakMap<LoopRailway, { readonly inService: object; readonly unfinishedKey: string; readonly track: Readonly<Record<string, LoopTrackTile>> }>();
+
+/**
+ * The track as it will be once every unfinished circuit is built, kept
+ * until the track in service or the circuits being built change. Callers
+ * must not change it: copy what they alter.
+ */
+export function plannedTrackOf(railway: LoopRailway): Readonly<Record<string, LoopTrackTile>> {
+  const unfinishedKey = Object.keys(railway.unfinishedCircuits).sort().join('|');
+  const cached = plannedTrackCache.get(railway);
+  if (cached !== undefined && cached.inService === railway.track && cached.unfinishedKey === unfinishedKey) {
+    return cached.track;
+  }
+  const track = buildPlannedTrack(railway);
+  plannedTrackCache.set(railway, { inService: railway.track, unfinishedKey, track });
+  return track;
+}
+
+function buildPlannedTrack(railway: LoopRailway): Record<string, LoopTrackTile> {
   const track = copyTrack(railway.track);
   const unfinished = Object.values(railway.unfinishedCircuits).sort((first, second) => first.id.localeCompare(second.id));
   for (const circuit of unfinished) {
@@ -43,6 +61,6 @@ export function copyTrack(track: Readonly<Record<string, LoopTrackTile>>): Recor
   return copy;
 }
 
-export function copyTrackTile(trackTile: LoopTrackTile): LoopTrackTile {
+function copyTrackTile(trackTile: LoopTrackTile): LoopTrackTile {
   return { ...trackTile, tile: { ...trackTile.tile }, exitEdges: [...trackTile.exitEdges] };
 }

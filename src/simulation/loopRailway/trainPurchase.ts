@@ -13,7 +13,7 @@ import type { TileCoordinate } from '../world/worldState';
 import { plannedTrackOf } from './circuitApplication';
 import type { IssueLoopRailwayId, LoopRailway, LoopTrain, LoopTrainId } from './loopRailwayState';
 import { holdingOf, releaseHeld } from './trackHolding';
-import { buildNetwork, networkOf } from './trackNetwork';
+import { networkOf, networkOfTrack } from './trackNetwork';
 import { networkHoldsTrains, wagonCountsOf } from './trainCapacity';
 import { freePlacesOnNetwork } from './trainPlacement';
 
@@ -33,7 +33,7 @@ export function loopTrainCost(wagons: readonly WagonKind[], settings: LoopRailwa
 
 /** Whether trains with these wagon counts fit the network in service and as planned. */
 export function railwayHoldsTrains(railway: LoopRailway, wagonCounts: readonly number[], settings: LoopRailwaySettings): boolean {
-  return networkHoldsTrains(networkOf(railway), wagonCounts, settings) && networkHoldsTrains(buildNetwork(plannedTrackOf(railway)), wagonCounts, settings);
+  return networkHoldsTrains(networkOf(railway), wagonCounts, settings) && networkHoldsTrains(networkOfTrack(plannedTrackOf(railway)), wagonCounts, settings);
 }
 
 export function findLoopTrainPurchaseRefusal(railway: LoopRailway, wagons: readonly WagonKind[], settings: LoopRailwaySettings): LoopTrainPurchaseRefusal | null {

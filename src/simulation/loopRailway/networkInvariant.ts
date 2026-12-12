@@ -58,7 +58,7 @@ function firstTileNotReachingEverywhere(network: TrackNetwork): TileCoordinate |
 }
 
 /** Marks (with 1) every tile reachable from `start` following `links`. */
-export function reachableFrom(start: number, links: readonly (readonly number[])[], tileCount: number): Uint8Array {
+function reachableFrom(start: number, links: readonly (readonly number[])[], tileCount: number): Uint8Array {
   const reached = new Uint8Array(tileCount);
   const queue = [start];
   reached[start] = 1;

@@ -17,7 +17,7 @@ import type { TileCoordinate } from '../world/worldState';
 import type { CircuitKind, CircuitRefusal } from './circuitPlan';
 import { junctionPlacesOf } from './junctionPlaces';
 import type { LoopStation, LoopTrackTile } from './loopRailwayState';
-import { buildNetwork } from './trackNetwork';
+import { networkOfTrack } from './trackNetwork';
 import { headingOf } from '../routing/routeGrid';
 
 export interface CheckedCircuitRoute {
@@ -102,7 +102,7 @@ function checkSideLoopEnds(
   line: readonly TileCoordinate[],
   refuse: (index: number, refusal: CircuitRefusal) => void,
 ): void {
-  const places = new Map(junctionPlacesOf(buildNetwork(plannedTrack), stations).map((place) => [tileKey(place.tile), place]));
+  const places = new Map(junctionPlacesOf(networkOfTrack(plannedTrack), stations).map((place) => [tileKey(place.tile), place]));
   const ends = [
     { routeIndex: 0, junction: line[0], newNeighbour: line[1] },
     { routeIndex: line.length - 1, junction: line[line.length - 1], newNeighbour: line[line.length - 2] },

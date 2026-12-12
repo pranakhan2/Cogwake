@@ -7,10 +7,10 @@ import { tileKey } from '../railway/tileSteps';
 import type { PlannedPiece } from './circuitPlan';
 import type { LoopTrackTile } from './loopRailwayState';
 import { stepSecondsBetween, travelSeconds } from './networkTravel';
-import { buildNetwork } from './trackNetwork';
+import { networkOfTrack } from './trackNetwork';
 
 export function secondsRoundCircuit(trackWithPlan: Readonly<Record<string, LoopTrackTile>>, pieces: readonly PlannedPiece[], settings: LoopRailwaySettings): number | null {
-  const network = buildNetwork(trackWithPlan);
+  const network = networkOfTrack(trackWithPlan);
   const first = pieces[0] === undefined ? undefined : network.indexByKey.get(tileKey(pieces[0].tile));
   const comesFrom = first === undefined ? undefined : network.entries[first]?.[0];
   if (first === undefined || comesFrom === undefined) {

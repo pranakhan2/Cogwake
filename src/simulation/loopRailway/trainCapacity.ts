@@ -30,7 +30,7 @@ export function junctionClearanceTiles(wagonCount: number, settings: LoopRailway
  * and the one its front is heading into, its following gap, and the next
  * tile, or with junctions about, the longest junction-and-run it may need.
  */
-export function trainFootprintTiles(network: TrackNetwork, wagonCount: number, settings: LoopRailwaySettings): number {
+function trainFootprintTiles(network: TrackNetwork, wagonCount: number, settings: LoopRailwaySettings): number {
   const held = Math.ceil(trainLengthTiles(wagonCount, settings.track.trains)) + 2 + Math.ceil(settings.trains.followingGapTiles);
   const hasJunctions = network.tiles.some((_trackTile, index) => isJunction(network, index));
   const wanted = hasJunctions ? longestClearanceRunTiles(network, junctionClearanceTiles(wagonCount, settings)) : 1;

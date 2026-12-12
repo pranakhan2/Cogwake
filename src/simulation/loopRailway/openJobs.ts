@@ -27,7 +27,7 @@ export function passengerLotKey(toStationId: LoopStationId): string {
 }
 
 /** Units promised by trains' rounds, per station and lot (key "station|lot"). */
-export function promisedPickups(railway: LoopRailway): Map<string, number> {
+function promisedPickups(railway: LoopRailway): Map<string, number> {
   const promised = new Map<string, number>();
   for (const train of Object.values(railway.trains)) {
     for (const call of train.plan) {

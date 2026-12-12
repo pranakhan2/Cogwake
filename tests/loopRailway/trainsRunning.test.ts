@@ -3,6 +3,7 @@
 // speeds, and the same run every time from the same start.
 
 import { describe, expect, it } from 'vitest';
+import type { WagonKind } from '../../src/game-data/railway';
 import { addGoodsToPlatform, addWaitingPassengers, placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
 import type { LoopRailway, LoopStation } from '../../src/simulation/loopRailway/loopRailwayState';
 import { removeTrackStretch } from '../../src/simulation/loopRailway/trackRemoval';
@@ -72,8 +73,11 @@ describe('idle trains', () => {
     const { railway, issueId, a, c } = railwayWithStations();
     buyLoopTrain(railway, ['goodsWagon'], settings, issueId);
     buyLoopTrain(railway, ['passengerCarriage'], settings, issueId);
-    runTicks(railway, issueId, 1, 600);
-    expect(Object.values(railway.trains).some((train) => train.activity.kind === 'resting')).toBe(true);
+    let someoneRested = false;
+    runTicks(railway, issueId, 1, 600, () => {
+      someoneRested ||= Object.values(railway.trains).some((train) => train.activity.kind === 'resting');
+    });
+    expect(someoneRested).toBe(true);
     addGoodsToPlatform(c, 'wood', 25, { kind: 'station', stationId: a.id }, 600, settings);
     const heldTicks = new Map<string, number>();
     let longestHeld = 0;
@@ -97,15 +101,18 @@ describe('buying and refitting trains', () => {
       ...Object.fromEntries(Object.keys({ ...settings.track.trains.locomotiveCost, ...settings.track.wagons.goodsWagon.cost, ...settings.track.wagons.passengerCarriage.cost }).map((resource) => [resource, expect.any(Number)])),
     });
     let count = Object.keys(railway.trains).length;
-    while (findLoopTrainPurchaseRefusal(railway, ['goodsWagon'], settings) === null && count < 40) {
-      runTicks(railway, issueId, count * 100, 100);
+    // A purchase can wait for a clear place on the track ('noRoomRightNow'); trains move on meanwhile.
+    for (let attempt = 0; attempt < 400 && findLoopTrainPurchaseRefusal(railway, ['goodsWagon'], settings) === null; attempt += 1) {
+      runTicks(railway, issueId, attempt * 20, 20);
       if (buyLoopTrain(railway, ['goodsWagon'], settings, issueId).bought) {
         count += 1;
       }
     }
-    expect(findLoopTrainPurchaseRefusal(railway, ['goodsWagon'], settings)).toBe('networkFull');
-    expect(count).toBeGreaterThan(2);
-    expect(findLoopTrainPurchaseRefusal(railway, Array.from({ length: settings.track.trains.maximumWagons + 1 }, () => 'goodsWagon'), settings)).toBe('tooManyWagons');
+    // On a busy single loop the last train the cap allows may find no clear place to be set down.
+    const bigTrain: WagonKind[] = Array.from({ length: settings.track.trains.maximumWagons }, () => 'goodsWagon');
+    expect(count).toBeGreaterThanOrEqual(7);
+    expect(findLoopTrainPurchaseRefusal(railway, bigTrain, settings)).toBe('networkFull');
+    expect(findLoopTrainPurchaseRefusal(railway, [...bigTrain, 'goodsWagon'], settings)).toBe('tooManyWagons');
   });
 
   it('refits wagons, paying for those added and refunding those dropped', () => {

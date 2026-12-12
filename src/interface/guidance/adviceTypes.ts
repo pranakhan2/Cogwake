@@ -107,6 +107,7 @@ export type AdviceId =
   | 'waitForSettlers'
   | 'settlersHeldBack'
   | 'foodComingByTrain'
+  | 'foodComingByCart'
   | 'morePeopleThanPosts'
   | 'morePostsThanPeople'
   | 'pantriesRefilling'

@@ -11,7 +11,7 @@ import { buildOrSaveUp, problem, waiting, type BuildAction } from './adviceBuild
 import type { Advice } from './adviceTypes';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
-import { buildingsOfKind, homeIslandId, isHungryWithNoFoodInReach, storedOnIsland, storehousesOf, workingProducers } from './islandFacts';
+import { buildingsOfKind, canGetFoodByCart, homeIslandId, isHungryWithNoFoodInReach, storedOnIsland, storehousesOf, workingProducers } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp } from './storesAdvice';
 import { isLinkedToStoresByTrain } from './trainFreight';
@@ -60,8 +60,9 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
 /**
  * Settlers are held back because no spare bed has food in reach: the food
  * fix for the island if its stores are bare; a farm for an empty store by
- * the spare beds; otherwise, for beds with no store in reach at all,
- * rebuild the cottage nearer the stores (a full refund).
+ * the spare beds; a wait while carts bring food to a pantry nothing is in
+ * walking reach of; otherwise, for beds no food can reach at all, rebuild
+ * the cottage nearer the stores (a full refund).
  */
 export function adviceWhenSettlersCannotEat(state: GameState, data: GameData, islandId: string): Advice {
   // Mending a farm can lead back here (its staff are the settlers held back): say what is wrong instead of going round.
@@ -102,7 +103,12 @@ function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: s
     foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').some(
       (source) => isStorehouseSource(state, source) || isLinkedToStoresByTrain(state, data, source.id),
     );
-  const strandedCottage = hungryForSettlers.find((cottage) => !isFedSomehow(cottage));
+  const strandedCottage = hungryForSettlers.find((cottage) => !isFedSomehow(cottage) && !canGetFoodByCart(state, data, cottage));
+  const byCart = hungryForSettlers.find((cottage) => !isFedSomehow(cottage));
+  if (strandedCottage === undefined && byCart !== undefined) {
+    // Nothing to walk to, but carts long-haul food to its pantry: wait for them.
+    return waiting('foodComingByCart', populationText.foodComingByCart(buildingName(state, data, byCart.id)), byCart.id);
+  }
   if (strandedCottage === undefined) {
     const byTrain = hungryForSettlers.find((cottage) => !foodSourcesWithinWalk(state, data, cottage).some((source) => isStorehouseSource(state, source)));
     return byTrain === undefined

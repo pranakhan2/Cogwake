@@ -8,6 +8,17 @@ import { planTrack } from '../../src/simulation/railway/trackPlanning';
 import { placeStation } from '../../src/simulation/railway/stations';
 import { at, flatGround, groundFromRows, homeIslandId, idIssuer, lay, path, rectangleLoop, settings } from './railwayTestGround';
 
+/** Track cost from the settings, so the tests follow the balance: plain tiles and bridge tiles. */
+function trackCost(plainTiles: number, bridgeTiles = 0, share = 1): Record<string, number> {
+  const cost: Record<string, number> = {};
+  for (const [amounts, tiles] of [[settings.trackCostPerTile, plainTiles], [settings.bridgeCostPerTile, bridgeTiles]] as const) {
+    for (const [resource, amount] of Object.entries(amounts)) {
+      cost[resource] = (cost[resource] ?? 0) + (amount ?? 0) * tiles * share;
+    }
+  }
+  return Object.fromEntries(Object.entries(cost).map(([resource, amount]) => [resource, Math.floor(amount)]).filter(([, amount]) => amount !== 0));
+}
+
 const noRailways: Record<string, Railway> = {};
 
 describe('the player draws the route: track goes exactly where it is drawn', () => {
@@ -51,7 +62,7 @@ describe('the preview shows length, cost, steepest climb, slopes and bridges', (
   it('reports the length and cost of the new track', () => {
     const plan = planTrack(flatGround(10, 4), noRailways, path([1, 1], [6, 1]), settings);
     expect(plan.lengthTiles).toBe(6);
-    expect(plan.cost).toEqual({ wood: 12, stone: 6 });
+    expect(plan.cost).toEqual(trackCost(6));
   });
 
   it('reports the steepest climb and counts slopes', () => {
@@ -66,7 +77,7 @@ describe('the preview shows length, cost, steepest climb, slopes and bridges', (
     const plan = planTrack(ground, noRailways, path([0, 0], [7, 0]), settings);
     expect(plan.isBuildable).toBe(true);
     expect(plan.bridges).toEqual([{ fromBank: at(2, 0), toBank: at(5, 0), spanTiles: 2 }]);
-    expect(plan.cost).toEqual({ wood: 6 * 2 + 2 * 8, stone: 6 * 1 + 2 * 6 });
+    expect(plan.cost).toEqual(trackCost(6, 2));
     expect(plan.newTiles.filter((tile) => tile.isBridge)).toHaveLength(2);
   });
 

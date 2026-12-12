@@ -27,12 +27,12 @@ export function callAtStation(railway: LoopRailway, train: LoopTrain, call: Trai
   if (station === undefined) {
     return 0;
   }
+  events.push({ kind: 'trainArrived', trainId: train.id, stationId: station.id });
   const unloaded: Moved = { goodsByResource: new Map(), passengers: 0 };
   const loaded: Moved = { goodsByResource: new Map(), passengers: 0 };
   setDown(railway, train, station, tick, settings, unloaded, events);
   pickUp(railway, train, station, call, tick, settings, loaded, events);
   railway.tally.lastCallTickByStationId[station.id] = tick;
-  events.push({ kind: 'trainArrived', trainId: train.id, stationId: station.id });
   const trains = settings.trains;
   const goodsRounds = (moved: Moved) => Math.ceil(Math.max(0, ...moved.goodsByResource.values()) / trains.loadingRoundUnits);
   const passengerRounds = Math.ceil((unloaded.passengers + loaded.passengers) / trains.passengersPerLoadingRound);

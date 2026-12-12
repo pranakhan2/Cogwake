@@ -36,6 +36,23 @@ export function buildNetwork(track: Readonly<Record<string, LoopTrackTile>>): Tr
   return { tiles, indexByKey, exits, entries };
 }
 
+const networkByTrack = new WeakMap<Readonly<Record<string, LoopTrackTile>>, TrackNetwork>();
+
+/**
+ * The index of a track record that is never changed once built (a planned
+ * track, or one being checked), kept as long as the record is: previews
+ * look at the same records several times.
+ */
+export function networkOfTrack(track: Readonly<Record<string, LoopTrackTile>>): TrackNetwork {
+  const cached = networkByTrack.get(track);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const network = buildNetwork(track);
+  networkByTrack.set(track, network);
+  return network;
+}
+
 const networkCache = new WeakMap<LoopRailway, { readonly revision: number; readonly network: TrackNetwork }>();
 
 /** The index of the railway's track in service, kept until the track changes (trackRevision). */
