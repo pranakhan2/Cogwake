@@ -1,7 +1,7 @@
 // Converting an old hand-drawn railway into a loop railway (pure: the old
 // railway is left as it was). Track and stations convert as
 // oldTrackConversion says. Trains keep their ids, wagons, loads and odometer and are set
-// down near where they stood; goods bound for a station that went come off
+// down near where they stood (or come on at the first gap); goods bound for a station that went come off
 // at the next call, as do passengers (old trains did not record where they
 // were going). Whatever cannot be carried over is refunded in full and
 // listed, with the goods and workers it held, for integration to hand back.
@@ -14,9 +14,10 @@ import type { Railway, RailwayStationId, Train, TrainId } from '../railway/railw
 import type { TrackGround } from '../railway/trackGround';
 import { createEmptyLoopRailway, type LoopRailway, type LoopTrain } from './loopRailwayState';
 import { convertOldTrack } from './oldTrackConversion';
-import { holdingOf, markHeld } from './trackHolding';
+import { holdingOf } from './trackHolding';
 import { networkOf } from './trackNetwork';
-import { freePlacesOnNetwork } from './trainPlacement';
+import { wagonCountsOf } from './trainCapacity';
+import { setDownOrSend } from './trainDeliveries';
 import { loopTrainCost, railwayHoldsTrains } from './trainPurchase';
 
 export interface OldRailwayConversion {
@@ -62,10 +63,8 @@ function convertTrains(old: Railway, railway: LoopRailway, settings: LoopRailway
   const removed: Train[] = [];
   let refund: ResourceAmounts = {};
   for (const oldTrain of Object.values(old.trains).sort((first, second) => first.id.localeCompare(second.id))) {
-    const wagonCounts = [...Object.values(railway.trains).map((train) => train.wagons.length), oldTrain.wagons.length];
-    const fits = network.tiles.length > 0 && railwayHoldsTrains(railway, wagonCounts, settings);
-    const [trail] = fits ? freePlacesOnNetwork(network, oldTrain.wagons.length, holding, settings, oldTrain.trail.tiles[0] ?? null) : [];
-    if (trail === undefined) {
+    const fits = network.tiles.length > 0 && railwayHoldsTrains(railway, [...wagonCountsOf(railway), oldTrain.wagons.length], settings);
+    if (!fits) {
       removed.push(oldTrain);
       refund = addAmounts(refund, loopTrainCost(oldTrain.wagons, settings));
       continue;
@@ -73,7 +72,7 @@ function convertTrains(old: Railway, railway: LoopRailway, settings: LoopRailway
     const train: LoopTrain = {
       id: oldTrain.id,
       wagons: [...oldTrain.wagons],
-      trail,
+      trail: { tiles: [], frontProgressTiles: 1 },
       reservedTiles: [],
       speedTilesPerSecond: 0,
       activity: { kind: 'running' },
@@ -85,8 +84,7 @@ function convertTrains(old: Railway, railway: LoopRailway, settings: LoopRailway
       odometerTiles: oldTrain.odometerTiles,
       timeSpent: { movingSeconds: oldTrain.timeSpent.movingSeconds, atStationSeconds: oldTrain.timeSpent.atStationSeconds, waitingSeconds: 0, restingSeconds: 0 },
     };
-    railway.trains[train.id] = train;
-    markHeld(holding, train, settings);
+    setDownOrSend(railway, train, oldTrain.trail.tiles[0] ?? null, settings, holding);
   }
   return { removed, refund };
 }

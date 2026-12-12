@@ -56,8 +56,8 @@ export const guidanceText = {
     `${capitalised(withArticle(producerName))} by the far station, out of the depot’s reach, would give the train something worth fetching.`,
   moreHandsForRailway: (producerName: string) =>
     `${producerName} is short-handed, so the train waits for loads. A cottage a short walk from it would sort that out.`,
-  waitForTrainLoads: (carried: number, required: number) =>
-    `${Math.floor(carried)} of ${required} loads delivered so far, by my count. Do sit back and watch them go.`,
+  waitForTrainLoads: (calls: number, required: number) =>
+    `${Math.floor(calls)} of ${required} station calls so far, by my count. Do sit back and watch it go round.`,
 
   // Road inland
   buildProducerForRoad: (producerName: string) =>

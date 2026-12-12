@@ -45,6 +45,12 @@ export interface LoopTrainSettings {
   readonly passengersPerLoadingRound: number;
   /** A train with nothing to do may rest at a station only while no other train is this close behind it. */
   readonly idleRestClearBehindTiles: number;
+  /**
+   * A train kept waiting this long at a junction takes any free way on, not
+   * only the one towards its call; this is what keeps trains from ever
+   * holding each other up for good.
+   */
+  readonly detourAfterWaitingSeconds: number;
 }
 
 /** How the dispatcher weighs work against work when it gives a free train something to do. */
@@ -107,6 +113,7 @@ export const loopRailwaySettings: LoopRailwaySettings = {
     loadingRoundUnits: 5,
     passengersPerLoadingRound: 4,
     idleRestClearBehindTiles: 8,
+    detourAfterWaitingSeconds: 6,
   },
   dispatch: {
     urgencyPerSecondWaiting: 1,

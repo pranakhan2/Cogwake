@@ -73,10 +73,10 @@ describe('complexity levels', () => {
   it('Leisurely is gentler and Intricate harder than Steady on every lever', () => {
     const leisurely = gameDataAtComplexity(gameData, 'leisurely');
     const intricate = gameDataAtComplexity(gameData, 'intricate');
-    const firstGoalWithAmount = 1; // ironHorse: deliveries round the loop
+    const firstGoalWithAmount = 1; // ironHorse: station calls round the loop
     const deliveries = (data: GameData) => {
       const condition = data.milestones[firstGoalWithAmount]?.condition;
-      return condition?.kind === 'deliveriesAroundLoop' ? condition.deliveries : Number.NaN;
+      return condition?.kind === 'trainCallsAroundLoop' ? condition.calls : Number.NaN;
     };
     expect(leisurely.homeDepotStartingStock.wood).toBeGreaterThan(gameData.homeDepotStartingStock.wood ?? 0);
     expect(intricate.homeDepotStartingStock.wood).toBeLessThan(gameData.homeDepotStartingStock.wood ?? 0);

@@ -1,8 +1,10 @@
 // Buying, refitting and removing loop-railway trains: simple commands with
 // costs. A train is set down on the network near the tile asked for, ready
-// to go about its own business; there are no orders to give. The network
-// must hold every train under the no-gridlock cap (trainCapacity), as it is
-// now and once the circuits being built are finished.
+// to go about its own business; there are no orders to give. With no clear
+// place just then it is sent on its way and comes on at the first gap
+// (trainDeliveries). The network must hold every train, on it or on the
+// way, under the no-gridlock cap (trainCapacity), as it is now and once the
+// circuits being built are finished.
 
 import type { ResourceAmounts } from '../../game-data';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
@@ -12,19 +14,22 @@ import { scaledDown } from '../railway/trainPurchase';
 import type { TileCoordinate } from '../world/worldState';
 import { plannedTrackOf } from './circuitApplication';
 import type { IssueLoopRailwayId, LoopRailway, LoopTrain, LoopTrainId } from './loopRailwayState';
+import { trimTrail } from '../railway/trainTrail';
+import { loopTrainLengthTiles } from './loopTrainPhysics';
 import { holdingOf, releaseHeld } from './trackHolding';
 import { networkOf, networkOfTrack } from './trackNetwork';
 import { networkHoldsTrains, wagonCountsOf } from './trainCapacity';
+import { setDownOrSend } from './trainDeliveries';
 import { freePlacesOnNetwork } from './trainPlacement';
 
 export type LoopTrainPurchaseRefusal =
   | 'noTrack' // The island has no finished circuit yet.
   | 'tooManyWagons'
-  | 'networkFull' // Another train could jam the network; lay more track first.
-  | 'noRoomRightNow'; // There is room in all, but no clear place for it just now; try again shortly.
+  | 'networkFull'; // Another train could jam the network; lay more track first.
 
 export type LoopTrainPurchaseResult =
-  | { readonly bought: true; readonly train: LoopTrain; readonly cost: ResourceAmounts }
+  /** onTheWay: no clear place just now; the train comes on at the first gap (event trainDelivered). */
+  | { readonly bought: true; readonly train: LoopTrain; readonly cost: ResourceAmounts; readonly onTheWay: boolean }
   | { readonly bought: false; readonly refusal: LoopTrainPurchaseRefusal };
 
 export function loopTrainCost(wagons: readonly WagonKind[], settings: LoopRailwaySettings): ResourceAmounts {
@@ -51,14 +56,10 @@ export function buyLoopTrain(railway: LoopRailway, wagons: readonly WagonKind[],
   if (refusal !== null) {
     return { bought: false, refusal };
   }
-  const [trail] = freePlacesOnNetwork(networkOf(railway), wagons.length, holdingOf(railway, settings), settings, nearTile);
-  if (trail === undefined) {
-    return { bought: false, refusal: 'noRoomRightNow' };
-  }
   const train: LoopTrain = {
     id: issueId('loopTrain'),
     wagons: [...wagons],
-    trail,
+    trail: { tiles: [], frontProgressTiles: 1 },
     reservedTiles: [],
     speedTilesPerSecond: 0,
     activity: { kind: 'running' },
@@ -70,21 +71,26 @@ export function buyLoopTrain(railway: LoopRailway, wagons: readonly WagonKind[],
     odometerTiles: 0,
     timeSpent: { movingSeconds: 0, atStationSeconds: 0, waitingSeconds: 0, restingSeconds: 0 },
   };
-  railway.trains[train.id] = train;
-  return { bought: true, train, cost: loopTrainCost(wagons, settings) };
+  const setDown = setDownOrSend(railway, train, nearTile, settings);
+  return { bought: true, train, cost: loopTrainCost(wagons, settings), onTheWay: !setDown };
 }
 
-/** Takes the train off the railway: returns it (with what it carries, for integration to hand back) and the refund. */
+/** Takes the train off the railway (or calls it back on its way): returns it, with what it carries for integration to hand back, and the refund. */
 export function removeLoopTrain(railway: LoopRailway, trainId: LoopTrainId, settings: LoopRailwaySettings): { readonly train: LoopTrain; readonly refund: ResourceAmounts } | null {
-  const train = railway.trains[trainId];
+  const train = railway.trains[trainId] ?? railway.trainsOnTheWay.find((delivery) => delivery.train.id === trainId)?.train;
   if (train === undefined) {
     return null;
   }
   delete railway.trains[trainId];
+  railway.trainsOnTheWay = railway.trainsOnTheWay.filter((delivery) => delivery.train.id !== trainId);
   return { train, refund: scaledDown(loopTrainCost(train.wagons, settings), settings.track.trainRefundFraction) };
 }
 
-export type LoopTrainRefitRefusal = LoopTrainPurchaseRefusal | 'noSuchTrain' | 'goodsWouldNotFit';
+export type LoopTrainRefitRefusal =
+  | Exclude<LoopTrainPurchaseRefusal, 'noTrack'>
+  | 'noSuchTrain'
+  | 'goodsWouldNotFit'
+  | 'noRoomRightNow'; // A longer train has no clear place just now; try again shortly.
 
 export type LoopTrainRefitResult =
   | { readonly refitted: true; readonly train: LoopTrain; readonly extraCost: ResourceAmounts; readonly refund: ResourceAmounts }
@@ -92,19 +98,22 @@ export type LoopTrainRefitResult =
 
 /**
  * Gives a train new wagons, paying for those added and refunding those
- * dropped. It is lifted and set down afresh near where it was, standing
- * still, with its round of work kept. Refused while it carries more than
- * the new wagons would hold.
+ * dropped. A train no longer than before keeps its place and what it is
+ * doing; a longer one is lifted and set down afresh near where it was,
+ * standing still, or refused if there is no clear place just now. A train
+ * on its way simply comes with its new wagons. Refused while it carries more
+ * than the new wagons would hold.
  */
 export function refitLoopTrain(railway: LoopRailway, trainId: LoopTrainId, wagons: readonly WagonKind[], settings: LoopRailwaySettings): LoopTrainRefitResult {
-  const train = railway.trains[trainId];
+  const onTheWay = railway.trainsOnTheWay.find((delivery) => delivery.train.id === trainId)?.train;
+  const train = railway.trains[trainId] ?? onTheWay;
   if (train === undefined) {
     return { refitted: false, refusal: 'noSuchTrain' };
   }
   if (wagons.length > settings.track.trains.maximumWagons) {
     return { refitted: false, refusal: 'tooManyWagons' };
   }
-  const others = Object.values(railway.trains).filter((other) => other.id !== trainId).map((other) => other.wagons.length);
+  const others = wagonCountsOf(railway).filter((_count, index) => index !== trainIndexInCounts(railway, trainId));
   if (!railwayHoldsTrains(railway, [...others, wagons.length], settings)) {
     return { refitted: false, refusal: 'networkFull' };
   }
@@ -114,15 +123,29 @@ export function refitLoopTrain(railway: LoopRailway, trainId: LoopTrainId, wagon
   if (goodsAboard > capacity(wagons, 'cargoCapacityUnits') || passengersAboard > capacity(wagons, 'passengerCapacity')) {
     return { refitted: false, refusal: 'goodsWouldNotFit' };
   }
+  const costs = refitCostsOf(train.wagons, wagons, settings);
+  if (onTheWay !== undefined || wagons.length <= train.wagons.length) {
+    train.wagons = [...wagons];
+    if (onTheWay === undefined) {
+      trimTrail(train.trail, loopTrainLengthTiles(train, settings));
+    }
+    return { refitted: true, train, ...costs };
+  }
   const holding = holdingOf(railway, settings);
   releaseHeld(holding, trainId);
   const [trail] = freePlacesOnNetwork(networkOf(railway), wagons.length, holding, settings, train.trail.tiles[0] ?? null);
   if (trail === undefined) {
     return { refitted: false, refusal: 'noRoomRightNow' };
   }
-  const refitted: LoopTrain = { ...train, wagons: [...wagons], trail, reservedTiles: [], speedTilesPerSecond: 0, activity: { kind: 'running' }, plan: [], waitingSinceTick: null };
+  const refitted: LoopTrain = { ...train, wagons: [...wagons], trail, reservedTiles: [], speedTilesPerSecond: 0, activity: { kind: 'running' }, plan: [], waitingSinceTick: null, holdReason: null };
   railway.trains[trainId] = refitted;
-  return { refitted: true, train: refitted, ...refitCostsOf(train.wagons, wagons, settings) };
+  return { refitted: true, train: refitted, ...costs };
+}
+
+/** Where the train's wagon count sits in wagonCountsOf (trains ordered by id). */
+function trainIndexInCounts(railway: LoopRailway, trainId: LoopTrainId): number {
+  const ids = [...Object.keys(railway.trains), ...railway.trainsOnTheWay.map((delivery) => delivery.train.id)];
+  return ids.sort((first, second) => first.localeCompare(second)).indexOf(trainId);
 }
 
 function refitCostsOf(current: readonly WagonKind[], wanted: readonly WagonKind[], settings: LoopRailwaySettings): { extraCost: ResourceAmounts; refund: ResourceAmounts } {

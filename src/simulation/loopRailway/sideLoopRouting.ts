@@ -14,6 +14,7 @@ import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { stepVector, tileKey } from '../railway/tileSteps';
 import { islandOfLand, type TrackGround } from '../railway/trackGround';
 import { fingerPullOf } from '../routing/fingerPull';
+import type { SearchResult } from '../routing/headingSearch';
 import { tileOfIndexIn, type RouteGrid } from '../routing/routeGrid';
 import type { RouteRequest } from '../routing/routeTypes';
 import { isBesideIsland } from '../routing/whyRouteStops';
@@ -24,10 +25,10 @@ import type { CircuitPlanningOptions, CircuitRouteInput } from './circuitPlannin
 import { buildCircuitRouteGrid } from './circuitRouteGrid';
 import { settleCircuit, smallerCircuitShares } from './circuitSettling';
 import { drawnLegShape } from './drawnLegShape';
-import { junctionPlacesOf, type JunctionPlace } from './junctionPlaces';
+import { junctionPlacesOf, rejoinPlacesFor, type JunctionPlace } from './junctionPlaces';
 import { searchLeg, type LegRequest } from './legSearch';
 import { whyLegStops } from './legStops';
-import type { LoopRailway } from './loopRailwayState';
+import type { LoopRailway, LoopStation } from './loopRailwayState';
 import { stepsAlongTrack, unreachableSteps } from './networkMeasures';
 import { refusedRoute } from './refusedRoute';
 import { findReturnLeg } from './returnLeg';
@@ -39,17 +40,18 @@ export function routeSideLoop(ground: TrackGround, railway: LoopRailway, request
   const plannedTrack = plannedTrackOf(railway);
   const network = networkOfTrack(plannedTrack);
   const grid = buildCircuitRouteGrid(ground, plannedTrack, railway.islandId);
-  const places = junctionPlacesOf(network, Object.values(railway.stations));
+  const stations = Object.values(railway.stations);
+  const places = junctionPlacesOf(network, stations, settings);
   if (places.length === 0) {
     return refusedRoute('sideLoop', [request.from, request.to], { reason: 'cannotJoinHere', tile: request.from });
   }
   const ends = sideLoopEnds(grid, network.tiles.map((trackTile) => trackTile.tile), places, request, settings.track);
   const pull = fingerPullOf(grid.widthTiles, grid.heightTiles, ends.fingerFrom, ends.fingerThrough, ends.target, settings.track.routeDrawing);
   const leg: LegRequest = { grid, starts: ends.starts, goals: ends.goals, goalCosts: ends.goalCosts, pull, settings: settings.track };
-  const outward = searchLeg(leg);
+  const outward = keepingStationsRoom(searchLeg(leg), leg, network, places, stations, settings);
   const drawn = outward.tileIndices;
   const settle = (input: CircuitRouteInput, stop: CircuitStop | null) =>
-    settleCircuit({ ground, railway, input, stop, settings, options, smallerCircuits: () => smallerSideLoops(grid, network, places, drawn, settings) });
+    settleCircuit({ ground, railway, input, stop, settings, options, smallerCircuits: () => smallerSideLoops(grid, network, places, drawn, stations, settings) });
   if (drawn.length < 2) {
     return refusedRoute('sideLoop', [request.from, request.to], { reason: 'cannotJoinHere', tile: ends.target });
   }
@@ -61,11 +63,11 @@ export function routeSideLoop(ground: TrackGround, railway: LoopRailway, request
   const targetIsElsewhere = islandAt(request.to) !== railway.islandId && !isBesideIsland(islandAt, request.to, railway.islandId);
   const openLeg: LegRequest = ends.endsOnTrack ? { ...leg, goals: new Map([[drawn[drawn.length - 1] ?? 0, null]]) } : leg;
   const legStop = outward.reachedGoal ? null : whyLegStops(openLeg, stoppedAt, ends.target, targetIsElsewhere, settings.track);
-  const whole = closeSideLoop(grid, network, places, drawn, settings);
+  const whole = closeSideLoop(grid, network, places, drawn, stations, settings);
   if (whole !== null) {
     return settle(whole, legStop);
   }
-  const [partial] = smallerSideLoops(grid, network, places, drawn, settings);
+  const [partial] = smallerSideLoops(grid, network, places, drawn, stations, settings);
   const noWayBack: CircuitStop = { reason: 'noWayBack', tile: stoppedAt };
   return partial === undefined ? refusedRoute('sideLoop', tilesOfIndices(grid.widthTiles, drawn), noWayBack) : settle(partial, noWayBack);
 }
@@ -75,23 +77,47 @@ export function closeSideLoopFromTiles(ground: TrackGround, railway: LoopRailway
   const plannedTrack = plannedTrackOf(railway);
   const network = networkOfTrack(plannedTrack);
   const grid = buildCircuitRouteGrid(ground, plannedTrack, railway.islandId);
-  const places = junctionPlacesOf(network, Object.values(railway.stations));
+  const stations = Object.values(railway.stations);
+  const places = junctionPlacesOf(network, stations, settings);
   const drawn = branchTiles.map((tile) => tile.row * grid.widthTiles + tile.column);
   const leaving = networkIndexOf(network, grid, drawn[0] ?? 0);
-  return places.some((place) => place.networkIndex === leaving) ? closeSideLoop(grid, network, places, drawn, settings) : null;
+  return places.some((place) => place.networkIndex === leaving) ? closeSideLoop(grid, network, places, drawn, stations, settings) : null;
 }
 
-function* smallerSideLoops(grid: RouteGrid, network: TrackNetwork, places: readonly JunctionPlace[], drawn: readonly number[], settings: LoopRailwaySettings): Generator<CircuitRouteInput> {
+function* smallerSideLoops(grid: RouteGrid, network: TrackNetwork, places: readonly JunctionPlace[], drawn: readonly number[], stations: readonly LoopStation[], settings: LoopRailwaySettings): Generator<CircuitRouteInput> {
   for (const share of smallerCircuitShares) {
-    const smaller = closeSideLoop(grid, network, places, drawn.slice(0, Math.max(2, Math.round(drawn.length * share))), settings);
+    const smaller = closeSideLoop(grid, network, places, drawn.slice(0, Math.max(2, Math.round(drawn.length * share))), stations, settings);
     if (smaller !== null) {
       yield smaller;
     }
   }
 }
 
+/** A leg from track to track whose two ends would crowd a station between them is searched again, rejoining only where that start allows. */
+function keepingStationsRoom(found: SearchResult, leg: LegRequest, network: TrackNetwork, places: readonly JunctionPlace[], stations: readonly LoopStation[], settings: LoopRailwaySettings): SearchResult {
+  const first = found.tileIndices[0];
+  const leaving = first === undefined ? null : networkIndexOf(network, leg.grid, first);
+  if (!found.reachedGoal || leaving === null || leg.goalCosts === undefined) {
+    return found;
+  }
+  const rejoins = new Set(rejoinPlacesFor(network, places, leaving, stations, settings).map((place) => place.tile.row * leg.grid.widthTiles + place.tile.column));
+  const last = found.tileIndices[found.tileIndices.length - 1] ?? -1;
+  if (rejoins.has(last)) {
+    return found;
+  }
+  const goals = new Map([...leg.goals].filter(([index]) => rejoins.has(index)));
+  return searchLeg({ ...leg, starts: leg.starts.filter((start) => start.tileIndex === first), goals });
+}
+
 /** The side loop made of the drawn leg (from the track) and the way back to the track, or null if there is none. */
-function closeSideLoop(grid: RouteGrid, network: TrackNetwork, places: readonly JunctionPlace[], drawn: readonly number[], settings: LoopRailwaySettings): CircuitRouteInput | null {
+function closeSideLoop(
+  grid: RouteGrid,
+  network: TrackNetwork,
+  places: readonly JunctionPlace[],
+  drawn: readonly number[],
+  stations: readonly LoopStation[],
+  settings: LoopRailwaySettings,
+): CircuitRouteInput | null {
   const leaving = networkIndexOf(network, grid, drawn[0] ?? 0);
   if (leaving === null) {
     return null;
@@ -100,7 +126,7 @@ function closeSideLoop(grid: RouteGrid, network: TrackNetwork, places: readonly 
   const backwards = stepsAlongTrack(network, leaving, 'backwards');
   const goals = new Map<number, readonly number[] | null>();
   const goalCosts = new Map<number, number>();
-  for (const place of places) {
+  for (const place of rejoinPlacesFor(network, places, leaving, stations, settings)) {
     const gridIndex = place.tile.row * grid.widthTiles + place.tile.column;
     if (place.networkIndex !== leaving) {
       const alongTrack = Math.min(forwards[place.networkIndex] ?? 0, backwards[place.networkIndex] ?? 0);

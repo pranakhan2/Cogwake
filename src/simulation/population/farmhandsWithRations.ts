@@ -4,8 +4,9 @@
 // new. The first farmhands therefore bring their own rations: while no farm
 // on the island is worked and one has free posts, a bed counts as having
 // food in reach if a resident could get from it to such a farm (or, where
-// nobody lives at all, any bed does). Once anyone works a farm, settlers
-// need real food again.
+// nobody lives at all, any bed does). Once anyone works a farm with land
+// left to till, settlers need real food again: hands on a farm whose soil is
+// worked out (or built over) grow nothing, so they do not count.
 
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
@@ -19,8 +20,9 @@ export type FarmhandBedTest = (cottage: Building) => boolean;
 
 export function bedsForFarmhandsOn(state: GameState, data: GameData, islandId: IslandId): FarmhandBedTest | null {
   const farms = Object.values(state.buildings).filter((building) => building.islandId === islandId && building.kind === 'farm');
-  const freeFarms = farms.filter((farm) => hasVacancy(farm, data));
-  const someoneFarms = farms.some((farm) => farm.assignedWorkerIds.length > 0);
+  const growsFood = (farm: Building) => state.naturalResources.producers[farm.id]?.pace !== 0;
+  const freeFarms = farms.filter((farm) => hasVacancy(farm, data) && growsFood(farm));
+  const someoneFarms = farms.some((farm) => farm.assignedWorkerIds.length > 0 && growsFood(farm));
   if (freeFarms.length === 0 || someoneFarms) {
     return null;
   }

@@ -1,5 +1,6 @@
 // Long randomized runs: networks of loops with random side loops, as many
-// trains as the network takes, and random supply and demand. Trains must
+// trains as the network takes (at least one per 25 tiles of track), and
+// random supply and demand. Trains must
 // never collide (share a tile), none may stand stuck while it has work,
 // and everything asked for must be delivered once demand stops.
 
@@ -7,11 +8,9 @@ import { describe, expect, it } from 'vitest';
 import type { WagonKind } from '../../src/game-data/railway';
 import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
 import { inputOfPlan } from '../../src/simulation/loopRailway/circuitWorks';
-import { junctionPlacesOf } from '../../src/simulation/loopRailway/junctionPlaces';
-import type { LoopRailway, LoopStation } from '../../src/simulation/loopRailway/loopRailwayState';
-import { addGoodsToPlatform, addWaitingPassengers, placeLoopStation, setStationWants } from '../../src/simulation/loopRailway/loopStations';
+import type { LoopRailway, LoopStation, LoopTrain } from '../../src/simulation/loopRailway/loopRailwayState';
+import { addGoodsToPlatform, addWaitingPassengers, legalStationTiles, placeLoopStation, setStationWants } from '../../src/simulation/loopRailway/loopStations';
 import { findNetworkProblems } from '../../src/simulation/loopRailway/networkInvariant';
-import { networkOf } from '../../src/simulation/loopRailway/trackNetwork';
 import { buyLoopTrain, findLoopTrainPurchaseRefusal } from '../../src/simulation/loopRailway/trainPurchase';
 import { flatGround, idIssuer, layFinishedCircuit, rectangleRailway, runTicks, seededRandom, settings, tile, tilesHeldTwice } from './loopTestGround';
 
@@ -19,6 +18,7 @@ const ground = flatGround(40, 28);
 const demandTicks = 6000;
 const drainTicks = 24000;
 const longestStandStillTicks = 1200;
+const packedTicks = 12000;
 const wagonMixes: WagonKind[][] = [['goodsWagon'], ['passengerCarriage'], ['goodsWagon', 'passengerCarriage'], ['goodsWagon', 'goodsWagon']];
 
 function randomNetwork(seed: number): { railway: LoopRailway; stations: LoopStation[]; issueId: ReturnType<typeof idIssuer>; random: () => number } {
@@ -35,10 +35,10 @@ function randomNetwork(seed: number): { railway: LoopRailway; stations: LoopStat
     }
   }
   const stations: LoopStation[] = [];
-  const places = junctionPlacesOf(networkOf(railway), []);
+  const places = legalStationTiles(railway, settings);
   for (let attempt = 0; attempt < 30 && stations.length < 6; attempt += 1) {
     const place = places[Math.floor(random() * places.length)];
-    const result = place === undefined ? null : placeLoopStation(railway, place.tile, settings, issueId);
+    const result = place === undefined ? null : placeLoopStation(railway, place, settings, issueId);
     if (result?.placed === true) {
       stations.push(result.station);
     }
@@ -46,16 +46,38 @@ function randomNetwork(seed: number): { railway: LoopRailway; stations: LoopStat
   return { railway, stations, issueId, random };
 }
 
-function buyTrainsUntilFull(railway: LoopRailway, issueId: ReturnType<typeof idIssuer>, random: () => number): void {
-  for (let attempt = 0; attempt < 40 && Object.keys(railway.trains).length < 12; attempt += 1) {
+/** Buys trains of random mixes up to `most` or until the network takes no more; trains with no clear place come on as gaps appear. */
+function buyTrains(railway: LoopRailway, issueId: ReturnType<typeof idIssuer>, random: () => number, most: number): void {
+  for (let attempt = 0; attempt < most; attempt += 1) {
     const wagons = wagonMixes[Math.floor(random() * wagonMixes.length)] ?? ['goodsWagon'];
     if (findLoopTrainPurchaseRefusal(railway, wagons, settings) === 'networkFull') {
       return;
     }
-    if (!buyLoopTrain(railway, wagons, settings, issueId).bought) {
-      runTicks(railway, issueId, 0, 30);
-    }
+    buyLoopTrain(railway, wagons, settings, issueId);
+    runTicks(railway, issueId, attempt * 5, 5);
   }
+  for (let tick = 0; tick < 3000 && railway.trainsOnTheWay.length > 0; tick += 1) {
+    runTicks(railway, issueId, 1000 + tick, 1);
+  }
+}
+
+/** Tracks how long each train has stood still; `counts` says which trains to watch this tick. */
+function standStillWatch(): { update: (railway: LoopRailway, tick: number, counts: (train: LoopTrain) => boolean) => void; longest: () => number } {
+  const lastMoved = new Map<string, { odometer: number; tick: number }>();
+  let longest = 0;
+  return {
+    update: (railway, tick, counts) => {
+      for (const train of Object.values(railway.trains)) {
+        const last = lastMoved.get(train.id);
+        if (last === undefined || train.odometerTiles !== last.odometer || !counts(train)) {
+          lastMoved.set(train.id, { odometer: train.odometerTiles, tick });
+        } else {
+          longest = Math.max(longest, tick - last.tick);
+        }
+      }
+    },
+    longest: () => longest,
+  };
 }
 
 function addRandomDemand(stations: readonly LoopStation[], random: () => number, tick: number): number {
@@ -90,17 +112,17 @@ function nothingLeftToDo(railway: LoopRailway): boolean {
 
 describe('long randomized runs', () => {
   for (let seed = 1; seed <= 12; seed += 1) {
-    it(`never collide, never stick and deliver everything on seed ${seed}`, () => {
+    it(`never collide, never stick and deliver everything with a train per 20 tiles, seed ${seed}`, () => {
       const { railway, stations, issueId, random } = randomNetwork(seed);
       expect(findNetworkProblems(railway)).toEqual([]);
       expect(stations.length).toBeGreaterThan(2);
-      buyTrainsUntilFull(railway, issueId, random);
+      buyTrains(railway, issueId, random, Math.ceil(Object.keys(railway.track).length / 20));
+      expect(railway.trainsOnTheWay).toEqual([]);
       const trainCount = Object.keys(railway.trains).length;
-      expect(trainCount).toBeGreaterThan(2);
+      expect(trainCount).toBeGreaterThanOrEqual(Object.keys(railway.track).length / 20);
       let asked = 0;
       let delivered = 0;
-      const lastMovedTick = new Map<string, { odometer: number; tick: number }>();
-      let longestStandStill = 0;
+      const watch = standStillWatch();
       let finishedAt: number | null = null;
       for (let tick = 1; tick <= demandTicks + drainTicks && finishedAt === null; tick += 1) {
         if (tick <= demandTicks && tick % 100 === 0) {
@@ -111,15 +133,7 @@ describe('long randomized runs', () => {
             delivered += event.kind === 'goodsDelivered' ? event.amount : event.count;
           }
         }
-        for (const train of Object.values(railway.trains)) {
-          const last = lastMovedTick.get(train.id);
-          const hasWork = train.plan.length > 0 && train.activity.kind === 'running';
-          if (last === undefined || train.odometerTiles !== last.odometer || !hasWork) {
-            lastMovedTick.set(train.id, { odometer: train.odometerTiles, tick });
-          } else {
-            longestStandStill = Math.max(longestStandStill, tick - last.tick);
-          }
-        }
+        watch.update(railway, tick, (train) => train.plan.length > 0 && train.activity.kind === 'running');
         if (tick % 10 === 0) {
           expect(tilesHeldTwice(railway)).toEqual([]);
         }
@@ -127,10 +141,39 @@ describe('long randomized runs', () => {
           finishedAt = tick;
         }
       }
-      expect(longestStandStill).toBeLessThan(longestStandStillTicks);
+      expect(watch.longest()).toBeLessThan(longestStandStillTicks);
       expect(finishedAt).not.toBeNull();
       expect(delivered).toBe(asked);
       expect(Object.keys(railway.trains)).toHaveLength(trainCount);
+    });
+  }
+});
+
+describe('networks packed to the cap', () => {
+  for (let seed = 21; seed <= 26; seed += 1) {
+    it(`keeps every train moving with as many trains as the cap allows, seed ${seed}`, () => {
+      const { railway, stations, issueId, random } = randomNetwork(seed);
+      buyTrains(railway, issueId, random, 200);
+      expect(railway.trainsOnTheWay).toEqual([]);
+      const trainCount = Object.keys(railway.trains).length;
+      expect(trainCount).toBeGreaterThanOrEqual(Object.keys(railway.track).length / 25);
+      const watch = standStillWatch();
+      let delivered = 0;
+      for (let tick = 1; tick <= packedTicks; tick += 1) {
+        if (tick % 100 === 0) {
+          addRandomDemand(stations, random, tick);
+        }
+        for (const event of runTicks(railway, issueId, tick, 1)) {
+          delivered += event.kind === 'goodsDelivered' ? event.amount : event.kind === 'passengersSetDown' ? event.count : 0;
+        }
+        // Any running train, busy or not: idle trains may rest only while nobody is held up.
+        watch.update(railway, tick, (train) => train.activity.kind === 'running');
+        if (tick % 10 === 0) {
+          expect(tilesHeldTwice(railway)).toEqual([]);
+        }
+      }
+      expect(watch.longest()).toBeLessThan(longestStandStillTicks);
+      expect(delivered).toBeGreaterThan(0);
     });
   }
 });

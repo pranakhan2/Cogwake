@@ -16,11 +16,12 @@ import { populationFiguresOf, postsBeyondHands } from '../queries/population';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
+import { hasSoundLand } from './buildingSites';
 import { suggestedSites } from './siteSuggestions';
 import { firstStepBeforeWaiting } from './constructionAdvice';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceOnFood } from './hungerAdvice';
-import { hasWorkersAssigned, homeIslandId, isCollected, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
+import { hasWorkedOutItsLand, hasWorkersAssigned, homeIslandId, isCollected, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
 import { adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 // The two files call each other: The iron horse begins by closing the loop.
 import { adviseOnCloseTheLoop } from './loopGoalAdvice';
@@ -96,13 +97,19 @@ export function adviseOnRoadInland(state: GameState, data: GameData, progress: G
   if (roadWorks !== null) {
     return roadWorks;
   }
-  const roadFed = homeProducers(state).filter((producer) => isServedOnlyByRoad(state, data, producer));
+  // A road producer with no land left to work brings nothing in: another is wanted.
+  const roadFed = homeProducers(state).filter((producer) => isServedOnlyByRoad(state, data, producer) && !hasWorkedOutItsLand(state, producer));
   if (roadFed.length === 0) {
     const hubIds = [depot.id, ...stationsOn(state, homeIslandId).map((station) => station.id)];
     const actions = roadProducerKinds
       .filter((kind) => isBuildingUnlocked(state, data, kind))
       .map((kind): BuildAction => ({ kind: 'build', buildingKind: kind, islandId: homeIslandId, purpose: { kind: 'whereARoadBringsItIn', hubIds } }));
-    const action = actions.find((candidate) => suggestedSites(state, data, candidate).length > 0) ?? actions[0];
+    // A kind whose best site has land enough to work first, then any with a site at all.
+    const bestSiteIsSound = (candidate: BuildAction) => {
+      const [best] = suggestedSites(state, data, candidate);
+      return best !== undefined && hasSoundLand(state, data, candidate.buildingKind, homeIslandId, best);
+    };
+    const action = actions.find(bestSiteIsSound) ?? actions.find((candidate) => suggestedSites(state, data, candidate).length > 0) ?? actions[0];
     if (action !== undefined) {
       return buildOrSaveUp(state, data, step('buildProducerForRoad', guidanceText.buildProducerForRoad(data.buildings[action.buildingKind].displayName), action));
     }

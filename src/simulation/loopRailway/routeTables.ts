@@ -2,7 +2,8 @@
 // station, the running time to it from every tile, worked out once and kept
 // until the track or the stations change. A train choosing its way at a
 // diverge takes the exit with the least time still to run to its next call;
-// with nowhere to go it runs straight on.
+// with nowhere to go it runs straight on. Kept waiting at a junction, it may
+// take the other ways on too (trackReservation).
 
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { tileKey } from '../railway/tileSteps';
@@ -44,21 +45,18 @@ export function routeTablesOf(railway: LoopRailway, settings: LoopRailwaySetting
 
 /** The tile to go to next from `from`, heading for the station (or straight on with none). */
 export function nextTileTowards(tables: RouteTables, from: number, stationId: LoopStationId | null, settings: LoopRailwaySettings): number | null {
+  return exitsByPreference(tables, from, stationId, settings)[0] ?? null;
+}
+
+/** The ways on from `from`, quickest to the station first (straight on first with none, or a tie). */
+export function exitsByPreference(tables: RouteTables, from: number, stationId: LoopStationId | null, settings: LoopRailwaySettings): readonly number[] {
   const exits = tables.network.exits[from] ?? [];
   const toStation = stationId === null ? undefined : tables.secondsToStation.get(stationId);
   if (exits.length < 2 || toStation === undefined) {
-    return exits[0] ?? null;
+    return exits;
   }
-  let best: number | null = null;
-  let bestSeconds = Number.POSITIVE_INFINITY;
-  for (const exit of exits) {
-    const seconds = stepSecondsBetween(tables.network, from, exit, settings) + (toStation[exit] ?? Number.POSITIVE_INFINITY);
-    if (seconds < bestSeconds) {
-      best = exit;
-      bestSeconds = seconds;
-    }
-  }
-  return best;
+  const secondsVia = (exit: number) => stepSecondsBetween(tables.network, from, exit, settings) + (toStation[exit] ?? Number.POSITIVE_INFINITY);
+  return [...exits].sort((first, second) => secondsVia(first) - secondsVia(second));
 }
 
 /** Running seconds from a tile to a station; Infinity if it cannot be reached. */

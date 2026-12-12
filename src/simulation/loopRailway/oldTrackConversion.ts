@@ -88,7 +88,7 @@ function carryStations(old: Railway, railway: LoopRailway, settings: LoopRailway
   let refund: ResourceAmounts = {};
   const notYetCarried = Object.values(old.stations).filter((station) => railway.stations[station.id] === undefined);
   for (const oldStation of notYetCarried.sort((first, second) => first.id.localeCompare(second.id))) {
-    if (findLoopStationRefusal(railway, oldStation.tile) === null) {
+    if (findLoopStationRefusal(railway, oldStation.tile, settings) === null) {
       const station: LoopStation = { id: oldStation.id, tile: copyTile(oldStation.tile), goods: [], passengers: [], wants: {} };
       railway.stations[station.id] = station;
       for (const [resource, amount] of Object.entries(oldStation.storage) as [ResourceKind, number | undefined][]) {

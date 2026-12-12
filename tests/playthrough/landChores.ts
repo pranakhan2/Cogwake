@@ -50,7 +50,7 @@ export function replaceWorkedOutProducers(notes: PlayerNotes): PlayerStep {
 /** Every home producer of the kind is finished and has worked out its land (and there is at least one). */
 function isLastOfKindWorkedOut(game: PlaythroughGame, kind: LandProducerKind): boolean {
   const producers = game.buildingsOf(kind, game.homeIsland());
-  return producers.length > 0 && producers.every((producer) => producer.construction === null && hasWorkedOutItsLand(producer));
+  return producers.length > 0 && producers.every((producer) => producer.construction === null && hasWorkedOutItsLand(game.state, producer));
 }
 
 /** In the depot's cart reach, nearest first, only where the land would keep it going: never beside the stripped one. */

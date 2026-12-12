@@ -55,7 +55,7 @@ export function checkCircuitRoute(
   if (isFirstLoop) {
     checkFirstLoopEnds(plannedTrack, routeTiles, refuse);
   } else {
-    checkSideLoopEnds(plannedTrack, stations, line, refuse);
+    checkSideLoopEnds(plannedTrack, stations, line, refuse, settings);
   }
   checkStepsJoin(line, refuse);
   checkTilesAreFree(ground, plannedTrack, line, newIndices, islandId, refuse);
@@ -101,8 +101,9 @@ function checkSideLoopEnds(
   stations: readonly LoopStation[],
   line: readonly TileCoordinate[],
   refuse: (index: number, refusal: CircuitRefusal) => void,
+  settings: LoopRailwaySettings,
 ): void {
-  const places = new Map(junctionPlacesOf(networkOfTrack(plannedTrack), stations).map((place) => [tileKey(place.tile), place]));
+  const places = new Map(junctionPlacesOf(networkOfTrack(plannedTrack), stations, settings).map((place) => [tileKey(place.tile), place]));
   const ends = [
     { routeIndex: 0, junction: line[0], newNeighbour: line[1] },
     { routeIndex: line.length - 1, junction: line[line.length - 1], newNeighbour: line[line.length - 2] },

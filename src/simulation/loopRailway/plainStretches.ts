@@ -69,3 +69,21 @@ export function stretchHoldsStation(network: TrackNetwork, index: number, settin
   const stretch = stretches.stretchOfTile[index] ?? -1;
   return stretch !== -1 && (stretches.junctionCount === 0 || (stretches.lengths[stretch] ?? 0) >= stationStretchTiles(settings));
 }
+
+/** Whether junctions added at these tiles would leave every station enough plain track about it. */
+export function newJunctionsLeaveStationsRoom(network: TrackNetwork, newJunctions: readonly number[], stationIndices: readonly number[], settings: LoopRailwaySettings): boolean {
+  const added = new Set(newJunctions);
+  const needed = stationStretchTiles(settings);
+  const isEnd = (index: number) => isJunction(network, index) || added.has(index);
+  // Counts plain tiles from the station one way until a junction, old or new, or until there are enough.
+  const plainTilesFrom = (station: number, way: 'exits' | 'entries') => {
+    let count = 0;
+    let current = network[way][station]?.[0];
+    while (current !== undefined && current !== station && !isEnd(current) && count < needed) {
+      count += 1;
+      current = network[way][current]?.[0];
+    }
+    return count;
+  };
+  return stationIndices.every((station) => added.has(station) || isEnd(station) || plainTilesFrom(station, 'entries') + 1 + plainTilesFrom(station, 'exits') >= needed);
+}

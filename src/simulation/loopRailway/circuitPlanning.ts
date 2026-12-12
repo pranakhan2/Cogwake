@@ -20,6 +20,7 @@ import type { LoopRailway, LoopTrackTile } from './loopRailwayState';
 import { findTrackProblems } from './networkInvariant';
 import { edgeBetween } from './routeTiles';
 import { networkOfTrack } from './trackNetwork';
+import { stretchHoldsStation } from './plainStretches';
 import { networkHoldsTrains, wagonCountsOf } from './trainCapacity';
 
 export interface CircuitPlanningOptions {
@@ -125,6 +126,13 @@ function networkRefusals(
   const problem = findTrackProblems(track, network)[0];
   if (problem !== undefined) {
     return [{ reason: 'wouldBreakNetwork', tile: problem.tile }];
+  }
+  const crampedStation = Object.values(railway.stations).find((station) => !stretchHoldsStation(network, network.indexByKey.get(tileKey(station.tile)) ?? -1, settings));
+  if (crampedStation !== undefined) {
+    // Together the circuit's two ends would leave a station too little plain track; blame the nearer end.
+    const ends = [leavesFrom ?? lastTile, lastTile];
+    const distance = (tile: TileCoordinate) => Math.hypot(tile.column - crampedStation.tile.column, tile.row - crampedStation.tile.row);
+    return [{ reason: 'junctionNotAllowedHere', tile: ends.sort((first, second) => distance(first) - distance(second))[0] ?? lastTile }];
   }
   return networkHoldsTrains(network, wagonCountsOf(railway), settings) ? [] : [{ reason: 'trainsWouldNotFit', tile: lastTile }];
 }

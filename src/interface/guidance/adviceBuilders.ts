@@ -31,6 +31,7 @@ import {
   mainStorehouseOf,
   producerKindsOf,
   stationsOn,
+  storehousesOf,
   workingProducers,
 } from './islandFacts';
 
@@ -52,7 +53,10 @@ export function buildOrSaveUp(state: GameState, data: GameData, wantedAdvice: Ad
   if (firstShortage === undefined) {
     return advice;
   }
-  return adviceForShortage(state, data, data.buildings[advice.action.buildingKind].displayName, advice.action.islandId, firstShortage.resource, firstShortage.amount);
+  // A harbour on an island with no storehouse yet is paid for from home: the shortage is home's.
+  const { buildingKind, islandId } = advice.action;
+  const shortOn = buildingKind === 'harbour' && storehousesOf(state, data, islandId).length === 0 ? homeIslandId : islandId;
+  return adviceForShortage(state, data, data.buildings[buildingKind].displayName, shortOn, firstShortage.resource, firstShortage.amount);
 }
 
 /**
@@ -164,7 +168,7 @@ function adviceToMendOrBuildProducer(
   const producerKind = producerKindFor(data, resource);
   const goods = resourceWords(data, resource);
   const storehouse = mainStorehouseOf(state, data, islandId);
-  const unfinishedProducer = buildingsOfKind(state, islandId, producerKind).find((producer) => !hasWorkedOutItsLand(producer));
+  const unfinishedProducer = buildingsOfKind(state, islandId, producerKind).find((producer) => !hasWorkedOutItsLand(state, producer));
   // One stands already but does not deliver: fixing it is quicker than building another
   // (unless it has worked out its land, when only a new one on fresh ground helps).
   const fixForUnfinished = unfinishedProducer === undefined ? null : adviceForProducer(state, data, unfinishedProducer);

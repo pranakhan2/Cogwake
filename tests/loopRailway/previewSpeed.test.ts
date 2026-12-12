@@ -5,11 +5,9 @@
 import { describe, expect, it } from 'vitest';
 import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
 import { inputOfPlan } from '../../src/simulation/loopRailway/circuitWorks';
-import { placeLoopStation, addGoodsToPlatform, addWaitingPassengers } from '../../src/simulation/loopRailway/loopStations';
+import { placeLoopStation, addGoodsToPlatform, addWaitingPassengers, legalStationTiles } from '../../src/simulation/loopRailway/loopStations';
 import { advanceLoopRailway } from '../../src/simulation/loopRailway/loopRailwayTick';
 import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
-import { junctionPlacesOf } from '../../src/simulation/loopRailway/junctionPlaces';
-import { networkOf } from '../../src/simulation/loopRailway/trackNetwork';
 import { emptyHomeRailway, groundFromRows, idIssuer, layFinishedCircuit, rectangleRing, seededRandom, settings, tile } from './loopTestGround';
 
 const sideTiles = 52;
@@ -96,10 +94,10 @@ describe('preview speed on a 2,500-tile island', () => {
         layFinishedCircuit(ground, railway, inputOfPlan(route.plan), issueId);
       }
     }
-    const stations = junctionPlacesOf(networkOf(railway), [])
+    const stations = legalStationTiles(railway, settings)
       .filter((_place, index) => index % 20 === 0)
       .slice(0, 8)
-      .map((place) => placeLoopStation(railway, place.tile, settings, issueId))
+      .map((place) => placeLoopStation(railway, place, settings, issueId))
       .flatMap((result) => (result.placed ? [result.station] : []));
     for (let attempt = 0; attempt < 400 && Object.keys(railway.trains).length < 12; attempt += 1) {
       buyLoopTrain(railway, ['goodsWagon', 'passengerCarriage'], settings, issueId);

@@ -18,7 +18,7 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
   },
   ironHorse: {
     title: 'The iron horse',
-    description: (required) => `Close your line into a loop: the company sends your first train free. Then let it deliver ${required} loads round the loop; goods and passengers both count.`,
+    description: (required) => `Close your line into a loop: the company sends your first train free. Then watch it call at your stations ${required} times as it goes round.`,
   },
   roadInland: {
     title: 'A road inland',

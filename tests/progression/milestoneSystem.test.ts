@@ -26,6 +26,8 @@ function required(milestoneId: MilestoneId): number {
     case 'trainDeliveries':
     case 'deliveriesAroundLoop':
       return condition.deliveries;
+    case 'trainCallsAroundLoop':
+      return condition.calls;
     case 'goodsBroughtInByRoad':
     case 'goodsLandedOnIsland':
     case 'resourceStoredOnOneIsland':
@@ -79,19 +81,20 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'firstLine')).toBe(true);
   });
 
-  it('Iron horse: the deliveries it asks for, made round a closed loop while it is the goal', () => {
+  it('Iron horse: the station calls it asks for, made round a closed loop while it is the goal', () => {
     const state = worldAtMilestone('ironHorse');
     const asked = required('ironHorse');
-    state.statistics.trainDeliveriesAroundLoops = 10;
-    state.progression.countsWhenMilestoneBegan.trainDeliveriesAroundLoops = 10;
-    // Deliveries on an open line do not count.
+    state.statistics.trainCallsAroundLoops = 10;
+    state.progression.countsWhenMilestoneBegan.trainCallsAroundLoops = 10;
+    // Loads delivered do not count: the goal never waits on goods the land may not offer.
     state.statistics.cargoUnitsDeliveredByTrain = 100;
+    state.statistics.trainDeliveriesAroundLoops = 100;
     check(state);
     expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: asked });
-    state.statistics.trainDeliveriesAroundLoops = 10 + asked - 1;
+    state.statistics.trainCallsAroundLoops = 10 + asked - 1;
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(false);
-    state.statistics.trainDeliveriesAroundLoops = 10 + asked;
+    state.statistics.trainCallsAroundLoops = 10 + asked;
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(true);
   });
@@ -142,12 +145,12 @@ describe('milestoneSystem', () => {
     layFinishedTrack(state, straightRun({ column: 2, row: 8 }, { column: 14, row: 8 }));
     addStation(state, { column: 4, row: 8 });
     addStation(state, { column: 12, row: 8 });
-    state.statistics.trainDeliveriesAroundLoops = 100;
+    state.statistics.trainCallsAroundLoops = 100;
     check(state);
     expect(isCompleted(state, 'firstLine')).toBe(true);
-    // The 100 loop deliveries made while A first line was showing do not count towards The iron horse.
+    // The 100 loop calls made while A first line was showing do not count towards The iron horse.
     expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: loopAsks });
-    state.statistics.trainDeliveriesAroundLoops = 100 + loopAsks - 1;
+    state.statistics.trainCallsAroundLoops = 100 + loopAsks - 1;
     check(state);
     expect(state.progression.currentMilestoneProgress).toEqual({ achieved: loopAsks - 1, required: loopAsks });
   });
@@ -185,7 +188,7 @@ describe('milestoneSystem', () => {
   it('one milestone completes per tick at most, and progress moves on to the next at once', () => {
     const state = worldAtMilestone('ironHorse');
     const roadAsks = required('roadInland');
-    state.statistics.trainDeliveriesAroundLoops = required('ironHorse');
+    state.statistics.trainCallsAroundLoops = required('ironHorse');
     state.statistics.goodsBroughtInByRoad = roadAsks + 2;
     check(state);
     expect(state.progression.completedMilestoneIds).toEqual(['firstLine', 'ironHorse']);

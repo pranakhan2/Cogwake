@@ -3,30 +3,46 @@
 // tail to clear the junction. If another junction lies in that run, the run
 // goes on until the tail clears that one too. So no train ever stands
 // across a junction, where it would block the other line through it.
-// The longest such run any train could need, over every way it might go, is
-// part of the most track a standing train can want (trainCapacity).
+// Where runs could go round for ever (junctions too close all the way
+// round), trains may not run at all (trainCapacity).
 
 import { isJunction, type TrackNetwork } from './trackNetwork';
 
 /**
- * The junction and the run beyond it, following `nextTile`, until
- * `clearTiles` plain tiles have passed since the last junction; null if the
- * run would be longer than the whole network (junctions all the way round).
+ * A clearance run from the junction with every tile free, trying the ways on
+ * at each junction in the order `exitsInTurn` gives (one way only, or all of
+ * them best first); null if there is none.
  */
-export function clearanceRunFrom(network: TrackNetwork, junction: number, clearTiles: number, nextTile: (from: number) => number | null): number[] | null {
-  const run = [junction];
-  let plainSinceJunction = 0;
-  let current = junction;
-  while (plainSinceJunction < clearTiles) {
-    const next = nextTile(current);
-    if (next === null || run.length > network.tiles.length) {
-      return null;
+export function freeClearanceRun(
+  network: TrackNetwork,
+  junction: number,
+  clearTiles: number,
+  exitsInTurn: (from: number) => readonly number[],
+  isFree: (index: number) => boolean,
+): number[] | null {
+  const states = clearTiles + 1;
+  // (tile, plain tiles still needed) from which no free run goes on: worth remembering, as runs meet again.
+  const deadEnds = new Set<number>();
+  const run: number[] = [];
+  const goOn = (tile: number, stillNeeded: number): boolean => {
+    const state = tile * states + stillNeeded;
+    if (deadEnds.has(state) || run.length > network.tiles.length || !isFree(tile)) {
+      return false;
     }
-    run.push(next);
-    plainSinceJunction = isJunction(network, next) ? 0 : plainSinceJunction + 1;
-    current = next;
-  }
-  return run;
+    run.push(tile);
+    if (stillNeeded === 0) {
+      return true;
+    }
+    for (const next of exitsInTurn(tile)) {
+      if (goOn(next, isJunction(network, next) ? clearTiles : stillNeeded - 1)) {
+        return true;
+      }
+    }
+    run.pop();
+    deadEnds.add(state);
+    return false;
+  };
+  return goOn(junction, clearTiles) ? run : null;
 }
 
 /** The longest clearance run from any junction, whichever way trains go; Infinity if some run never ends. */

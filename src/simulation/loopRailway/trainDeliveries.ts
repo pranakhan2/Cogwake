@@ -16,11 +16,11 @@ import { freePlacesOnNetwork } from './trainPlacement';
 export function setDownOrSend(railway: LoopRailway, train: LoopTrain, nearTile: TileCoordinate | null, settings: LoopRailwaySettings, holding: TrackHolding = holdingOf(railway, settings)): boolean {
   const [trail] = freePlacesOnNetwork(networkOf(railway), train.wagons.length, holding, settings, nearTile);
   if (trail === undefined) {
-    Object.assign(train, standingStill(train), { trail: { tiles: [], frontProgressTiles: 1 } });
+    Object.assign(train, standingStill(), { trail: { tiles: [], frontProgressTiles: 1 } });
     railway.trainsOnTheWay.push({ train, nearTile });
     return false;
   }
-  Object.assign(train, standingStill(train), { trail });
+  Object.assign(train, standingStill(), { trail });
   railway.trains[train.id] = train;
   markHeld(holding, train, settings);
   return true;
@@ -37,7 +37,7 @@ export function deliverTrainsOnTheWay(railway: LoopRailway, settings: LoopRailwa
     if (trail === undefined) {
       return true;
     }
-    Object.assign(train, standingStill(train), { trail });
+    Object.assign(train, standingStill(), { trail });
     railway.trains[train.id] = train;
     markHeld(holding, train, settings);
     events.push({ kind: 'trainDelivered', trainId: train.id });
@@ -46,7 +46,6 @@ export function deliverTrainsOnTheWay(railway: LoopRailway, settings: LoopRailwa
 }
 
 /** A train set down afresh: standing, holding nothing ahead, with no round of work. */
-function standingStill(train: LoopTrain): Partial<LoopTrain> {
-  const fresh: Partial<LoopTrain> = { reservedTiles: [], speedTilesPerSecond: 0, activity: { kind: 'running' }, plan: [], waitingSinceTick: null, holdReason: null };
-  return train.id === '' ? {} : fresh;
+function standingStill(): Partial<LoopTrain> {
+  return { reservedTiles: [], speedTilesPerSecond: 0, activity: { kind: 'running' }, plan: [], waitingSinceTick: null, holdReason: null };
 }

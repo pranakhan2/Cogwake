@@ -3,8 +3,9 @@
 // trains and unfinished circuits are affected, so the interface can show
 // it all before anything happens. Taking it up then refunds the track
 // (bridges included), removes stations on it, cancels circuits being built
-// from it, and lifts trains off it onto the nearest track left, refunding
-// any that no longer fit.
+// from it, and lifts trains off it onto the nearest track left (or sends
+// them on their way until a gap appears), refunding any beyond what the
+// smaller network may hold.
 
 import type { ResourceAmounts } from '../../game-data';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
@@ -16,10 +17,11 @@ import { circuitsCancelledWith, circuitsEndingOn, circuitsRefund } from './circu
 import { costOfPieces } from './circuitPlanning';
 import type { CircuitWorksId, LoopRailway, LoopStation, LoopStationId, LoopTrain, LoopTrainId } from './loopRailwayState';
 import { removeLoopStation } from './loopStations';
-import { heldTilesOf, holdingOf, markHeld } from './trackHolding';
+import { heldTilesOf, holdingOf } from './trackHolding';
+import { wagonCountsOf } from './trainCapacity';
+import { setDownOrSend } from './trainDeliveries';
 import { networkOf } from './trackNetwork';
 import { stretchRemovalAt } from './trackStretches';
-import { freePlacesOnNetwork } from './trainPlacement';
 import { loopTrainCost, railwayHoldsTrains } from './trainPurchase';
 
 export interface TrackRemovalPreview {
@@ -29,7 +31,7 @@ export interface TrackRemovalPreview {
   /** True when nothing is left: the island's railway is taken up altogether. */
   readonly removesEverything: boolean;
   readonly stationIds: readonly LoopStationId[];
-  /** Trains standing on track that comes up: they are set down elsewhere, or refunded if there is no room. */
+  /** Trains standing on track that comes up: set down elsewhere, sent on their way, or refunded beyond the cap. */
   readonly trainIdsToMove: readonly LoopTrainId[];
   readonly cancelledCircuitIds: readonly CircuitWorksId[];
   /** Track, stations and cancelled circuits; trains refunded are only known once it is done. */
@@ -39,6 +41,8 @@ export interface TrackRemovalPreview {
 export interface TrackRemovalResult extends TrackRemovalPreview {
   readonly removedStations: readonly LoopStation[];
   readonly movedTrainIds: readonly LoopTrainId[];
+  /** Trains with no clear place just now: they come on at the first gap. */
+  readonly onTheWayTrainIds: readonly LoopTrainId[];
   /** Trains taken off, with what they carried, for integration to hand back. */
   readonly refundedTrains: readonly LoopTrain[];
   /** The refund in full, trains included. */
@@ -85,8 +89,8 @@ export function removeTrackStretch(railway: LoopRailway, tile: TileCoordinate, s
   railway.trackRevision += 1;
   const goingKeys = new Set([...preview.stretch, ...preview.cutOff].map(tileKey));
   stopReservationsShortOf(railway, goingKeys);
-  const { movedTrainIds, refundedTrains, trainRefund } = resettleTrains(railway, preview.trainIdsToMove, settings);
-  return { ...preview, removedStations, movedTrainIds, refundedTrains, totalRefund: addAmounts(preview.refund, trainRefund) };
+  const { movedTrainIds, onTheWayTrainIds, refundedTrains, trainRefund } = resettleTrains(railway, preview.trainIdsToMove, settings);
+  return { ...preview, removedStations, movedTrainIds, onTheWayTrainIds, refundedTrains, totalRefund: addAmounts(preview.refund, trainRefund) };
 }
 
 /** Trains may not hold on to track that is gone: their reservations end short of it, and they stop. */
@@ -102,31 +106,28 @@ function stopReservationsShortOf(railway: LoopRailway, goingKeys: ReadonlySet<st
 
 /**
  * Sets the trains down again on the track left, nearest their old place,
- * in id order. A train is refunded when no room is left for it or the
- * smaller network could no longer hold it without risk of jamming.
+ * in id order, or sends them on their way if there is no clear place just
+ * now. A train is refunded when the smaller network could no longer hold it
+ * without risk of jamming.
  */
-function resettleTrains(railway: LoopRailway, trainIds: readonly LoopTrainId[], settings: LoopRailwaySettings): { movedTrainIds: LoopTrainId[]; refundedTrains: LoopTrain[]; trainRefund: ResourceAmounts } {
-  const network = networkOf(railway);
+function resettleTrains(railway: LoopRailway, trainIds: readonly LoopTrainId[], settings: LoopRailwaySettings) {
   const lifted = trainIds.map((trainId) => railway.trains[trainId]).filter((train) => train !== undefined);
   lifted.forEach((train) => delete railway.trains[train.id]);
   const holding = holdingOf(railway, settings);
-  const wagonCounts = Object.values(railway.trains).map((train) => train.wagons.length);
+  const wagonCounts = wagonCountsOf(railway);
   const movedTrainIds: LoopTrainId[] = [];
+  const onTheWayTrainIds: LoopTrainId[] = [];
   const refundedTrains: LoopTrain[] = [];
   let trainRefund: ResourceAmounts = {};
   for (const train of lifted) {
-    const fits = railwayHoldsTrains(railway, [...wagonCounts, train.wagons.length], settings);
-    const [trail] = fits ? freePlacesOnNetwork(network, train.wagons.length, holding, settings, train.trail.tiles[0] ?? null) : [];
-    if (trail === undefined) {
+    if (!railwayHoldsTrains(railway, [...wagonCounts, train.wagons.length], settings)) {
       refundedTrains.push(train);
       trainRefund = addAmounts(trainRefund, scaledDown(loopTrainCost(train.wagons, settings), settings.track.trainRefundFraction));
       continue;
     }
-    railway.trains[train.id] = train;
-    Object.assign(train, { trail, reservedTiles: [], speedTilesPerSecond: 0, activity: { kind: 'running' }, plan: [], waitingSinceTick: null, holdReason: null });
-    markHeld(holding, train, settings);
     wagonCounts.push(train.wagons.length);
-    movedTrainIds.push(train.id);
+    const setDown = setDownOrSend(railway, train, train.trail.tiles[0] ?? null, settings, holding);
+    (setDown ? movedTrainIds : onTheWayTrainIds).push(train.id);
   }
-  return { movedTrainIds, refundedTrains, trainRefund };
+  return { movedTrainIds, onTheWayTrainIds, refundedTrains, trainRefund };
 }

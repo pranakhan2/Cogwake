@@ -1,5 +1,8 @@
 // Stations on the loop railway: platforms on plain straight track in
-// service (not a curve, junction, bridge or level crossing). Each keeps
+// service (not a curve, junction, bridge or level crossing), on a stretch
+// between junctions long enough for the longest train allowed to stand at
+// the platform clear of them both, so a train calling there never blocks a
+// junction (plainStretches). Each keeps
 // what waits for a train: goods, each lot with where it should go (a named
 // station, or any station that wants it), and passengers with where they
 // are going; and what the buildings it serves still want. Integration fills
@@ -12,11 +15,18 @@ import { scaledDown } from '../railway/trainPurchase';
 import { copyTile, tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import type { GoodsDestination, IssueLoopRailwayId, LoopRailway, LoopStation, LoopStationId, PlatformGoods, WaitingPassengers } from './loopRailwayState';
+import { stretchHoldsStation } from './plainStretches';
 import { shapeOf, networkOf } from './trackNetwork';
 
-export type LoopStationRefusal = 'noTrackHere' | 'needsStraightTrack' | 'notOnBridge' | 'notOnLevelCrossing' | 'alreadyAStation';
+export type LoopStationRefusal =
+  | 'noTrackHere'
+  | 'needsStraightTrack'
+  | 'notOnBridge'
+  | 'notOnLevelCrossing'
+  | 'alreadyAStation'
+  | 'tooCloseToJunction'; // The longest train standing here would reach a junction; legalStationTiles shows where it fits.
 
-export function findLoopStationRefusal(railway: LoopRailway, tile: TileCoordinate): LoopStationRefusal | null {
+export function findLoopStationRefusal(railway: LoopRailway, tile: TileCoordinate, settings: LoopRailwaySettings): LoopStationRefusal | null {
   const network = networkOf(railway);
   const index = network.indexByKey.get(tileKey(tile));
   const trackTile = index === undefined ? undefined : network.tiles[index];
@@ -32,7 +42,17 @@ export function findLoopStationRefusal(railway: LoopRailway, tile: TileCoordinat
   if (trackTile.hasLevelCrossing) {
     return 'notOnLevelCrossing';
   }
-  return shapeOf(network, index) === 'straight' ? null : 'needsStraightTrack';
+  if (shapeOf(network, index) !== 'straight') {
+    return 'needsStraightTrack';
+  }
+  return stretchHoldsStation(network, index, settings) ? null : 'tooCloseToJunction';
+}
+
+/** Every tile a station could go on now, in map order, for the interface to highlight. */
+export function legalStationTiles(railway: LoopRailway, settings: LoopRailwaySettings): TileCoordinate[] {
+  return networkOf(railway)
+    .tiles.map((trackTile) => trackTile.tile)
+    .filter((tile) => findLoopStationRefusal(railway, tile, settings) === null);
 }
 
 export type LoopStationResult =
@@ -40,7 +60,7 @@ export type LoopStationResult =
   | { readonly placed: false; readonly refusal: LoopStationRefusal };
 
 export function placeLoopStation(railway: LoopRailway, tile: TileCoordinate, settings: LoopRailwaySettings, issueId: IssueLoopRailwayId): LoopStationResult {
-  const refusal = findLoopStationRefusal(railway, tile);
+  const refusal = findLoopStationRefusal(railway, tile, settings);
   if (refusal !== null) {
     return { placed: false, refusal };
   }

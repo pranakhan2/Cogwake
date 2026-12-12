@@ -24,6 +24,8 @@ export function measureMilestoneCondition(state: GameState, data: GameData, cond
       return { achieved: sinceBegan(state, (totals) => totals.goodsBroughtInByRoad), required: condition.amount };
     case 'deliveriesAroundLoop':
       return { achieved: sinceBegan(state, (totals) => totals.trainDeliveriesAroundLoops), required: condition.deliveries };
+    case 'trainCallsAroundLoop':
+      return { achieved: sinceBegan(state, (totals) => totals.trainCallsAroundLoops), required: condition.calls };
     case 'branchOrBridgeTrack':
       return { achieved: sinceBegan(state, (totals) => totals.branchAndBridgeTrackTilesBuilt), required: condition.tiles };
     case 'finishedBuildingOnIsland':

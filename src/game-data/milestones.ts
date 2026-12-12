@@ -46,6 +46,8 @@ export type MilestoneCondition =
   | { readonly kind: 'goodsBroughtInByRoad'; readonly amount: number }
   /** Trains on a railway whose main line is a closed loop set down `deliveries` goods plus passengers, counted. */
   | { readonly kind: 'deliveriesAroundLoop'; readonly deliveries: number }
+  /** Trains on a railway whose main line is a closed loop pull in at its stations `calls` times, counted. */
+  | { readonly kind: 'trainCallsAroundLoop'; readonly calls: number }
   /** At least `tiles` tiles of branch or bridge track are finished, counted. */
   | { readonly kind: 'branchOrBridgeTrack'; readonly tiles: number }
   /** A finished building of `building` kind stands on `island`. */
@@ -81,9 +83,10 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'ironHorse',
-    // Close the loop, and the free train it brings runs a good many rounds, not just arrives.
-    // Counted after the loop is closed, so a loop closed early still asks for trains to run round it.
-    condition: { kind: 'deliveriesAroundLoop', deliveries: 50 },
+    // Close the loop, and the free train it brings runs a good many rounds, not just arrives:
+    // about eighteen laps of a two-station loop. Station calls, not loads, so the goal never
+    // waits on goods the land round the line may not offer. Counted after the loop is closed.
+    condition: { kind: 'trainCallsAroundLoop', calls: 36 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

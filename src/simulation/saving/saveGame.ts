@@ -71,7 +71,16 @@ export function loadGameFromJson(json: string, data: GameData): LoadResult {
   if (!isRecord(fromVersionFive.naturalResources)) {
     return { loaded: false, problem: 'notASaveFile' };
   }
-  return { loaded: true, state: fromVersionFive };
+  return { loaded: true, state: withEveryStatistic(fromVersionFive) };
+}
+
+/**
+ * A statistic added since the save was written (trainCallsAroundLoops, say)
+ * starts at nought, both in the totals and where the current goal began.
+ */
+function withEveryStatistic(state: GameState): GameState {
+  const progression = { ...state.progression, countsWhenMilestoneBegan: { ...emptyStatistics(), ...state.progression.countsWhenMilestoneBegan } };
+  return { ...state, statistics: { ...emptyStatistics(), ...state.statistics }, progression };
 }
 
 /**

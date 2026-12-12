@@ -55,6 +55,9 @@ function advanceOneRailway(state: GameState, data: GameData, railway: Railway, c
       continue;
     }
     if (event.kind === 'trainArrived') {
+      if (railway.mainLine.isLoop) {
+        state.statistics.trainCallsAroundLoops += 1;
+      }
       unloadCargoAt(state, data, railway, train, station);
       setDownPassengersAt(state, data, railway, train, station);
     } else {

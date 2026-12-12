@@ -1,10 +1,12 @@
 // One tick of a running train. It claims track ahead (trackReservation),
 // then moves into it: never beyond the track it holds less its following
 // gap, never past the point where it stops for its next call (stopPoints),
+// where it claims track only as far as the platform and may draw right up,
 // at no more than the speed the slope allows, picking up speed gently and
 // braking gently, harder only if it must to stop in time. Track it has left
-// behind is let go at once. Reaching its stop it calls at the station (or,
-// with nothing to do, rests there if it may).
+// behind is let go at once. Reaching its stop it lets go of anything held
+// beyond and calls at the station (or, with nothing to do, rests there if
+// it may), so a standing train never holds a junction.
 
 import type { LoopStationId, LoopTrain } from './loopRailwayState';
 import { loopTrainLengthTiles, loopTrainWeightTonnes, stepSpeedTilesPerSecond } from './loopTrainPhysics';
@@ -28,10 +30,12 @@ export function runTrain(context: MovementContext, train: LoopTrain, intent: Run
   const { settings, seconds } = context;
   const knownStop = intent.stopAtStationId === null ? null : stopDistanceFor(context, train, intent.stopAtStationId);
   const wanted = wantedAheadTiles(train.speedTilesPerSecond, context);
-  const outcome = extendReservation(context, train, intent.towardsStationId, knownStop === null ? wanted : Math.min(wanted, knownStop + settings.trains.followingGapTiles + 1.5));
+  const outcome = extendReservation(context, train, intent.towardsStationId, knownStop === null ? wanted : Math.min(wanted, knownStop + 0.5));
   const stop = intent.stopAtStationId === null ? null : stopDistanceFor(context, train, intent.stopAtStationId);
   const heldAhead = 1 - train.trail.frontProgressTiles + train.reservedTiles.length + 0.5;
-  const limit = Math.max(0, Math.min(heldAhead - settings.trains.followingGapTiles, stop ?? Number.POSITIVE_INFINITY));
+  // Drawing up at a platform held to its far side needs no gap: nothing lies beyond the stop.
+  const reachesStop = stop !== null && stop <= heldAhead - 0.5 + positionTolerance;
+  const limit = Math.max(0, reachesStop ? stop : Math.min(stop ?? Number.POSITIVE_INFINITY, heldAhead - settings.trains.followingGapTiles));
   train.speedTilesPerSecond = nextSpeed(context, train, limit);
   const distance = Math.min(train.speedTilesPerSecond * seconds, limit);
   moveFront(context, train, distance);
@@ -105,6 +109,9 @@ function recordSlowClimb(context: MovementContext, train: LoopTrain): void {
 
 function arrive(context: MovementContext, train: LoopTrain, stationId: LoopStationId): void {
   train.speedTilesPerSecond = 0;
+  train.reservedTiles = [];
+  releaseHeld(context.holding, train.id);
+  markHeld(context.holding, train, context.settings);
   const call = train.plan[0];
   if (call === undefined || call.stationId !== stationId) {
     train.activity = { kind: 'resting', stationId };

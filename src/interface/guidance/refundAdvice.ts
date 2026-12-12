@@ -11,7 +11,7 @@ import { guidanceText, resourceWords } from '../text';
 import { problem, waiting } from './adviceTones';
 import type { Advice } from './adviceTypes';
 import { isLongHauled } from '../queries/cartService';
-import { isCollected } from './islandFacts';
+import { hasWorkedOutItsLand, isCollected } from './islandFacts';
 
 /** Advice to knock down the least useful building on the island, to pay for `neededKind`. */
 export function demolishForRefund(state: GameState, data: GameData, islandId: IslandId, neededKind: BuildingKind): Advice {
@@ -29,7 +29,8 @@ export function demolishForRefund(state: GameState, data: GameData, islandId: Is
 }
 
 /**
- * A producer whose goods nobody collects, then a cottage whose residents
+ * A producer that has worked out its land (it makes nothing, and its hands
+ * are wanted elsewhere), then a producer whose goods nobody collects, then a cottage whose residents
  * have no work, then any lived-in cottage: the cheapest loss. Buildings still
  * going up and cottages waiting for their first settlers were only just
  * advised, so knocking them down would go round in circles.
@@ -40,6 +41,7 @@ function leastUsefulBuilding(state: GameState, data: GameData, islandId: IslandI
     (building) =>
       !data.buildings[building.kind].isStorehouse && !isUnderConstruction(building) && !isOnlyProducerOfAnEmptyGood(state, data, building, onIsland),
   );
+  const workedOut = buildings.find((building) => building.production !== null && hasWorkedOutItsLand(state, building));
   const uncollectedProducer = buildings.find(
     (building) => building.production !== null && !isCollected(state, data, building) && !isLongHauled(state, data, building),
   );
@@ -47,11 +49,18 @@ function leastUsefulBuilding(state: GameState, data: GameData, islandId: IslandI
   const cottageWithoutJobs = livedIn.find((building) =>
     building.housing?.residentWorkerIds.every((workerId) => state.workers[workerId]?.workplaceId === null),
   );
-  return uncollectedProducer ?? cottageWithoutJobs ?? livedIn[0] ?? null;
+  return workedOut ?? uncollectedProducer ?? cottageWithoutJobs ?? livedIn[0] ?? null;
 }
 
-/** True if the building makes a good the island's stores are out of, and nothing else on the island makes it. */
+/**
+ * True if the building makes a good the island's stores are out of, and
+ * nothing else on the island makes it. One that has worked out its land
+ * makes nothing, so it is not protected.
+ */
 function isOnlyProducerOfAnEmptyGood(state: GameState, data: GameData, building: Building, onIsland: readonly Building[]): boolean {
+  if (hasWorkedOutItsLand(state, building)) {
+    return false;
+  }
   const stored = islandStorageTotals(state, data, building.islandId);
   return outputsOf(data, building).some(
     (resource) =>

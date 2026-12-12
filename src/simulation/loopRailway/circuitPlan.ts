@@ -51,7 +51,7 @@ export type CircuitRefusal =
   | TileRuleRefusal
   | { readonly reason: 'notACircuit'; readonly tile: TileCoordinate } // The route does not close on itself or on track.
   | { readonly reason: 'firstLoopAlreadyLaid'; readonly tile: TileCoordinate } // New track on this island is a side loop.
-  | { readonly reason: 'junctionNotAllowedHere'; readonly tile: TileCoordinate } // Junctions go on plain straight track, square to the side.
+  | { readonly reason: 'junctionNotAllowedHere'; readonly tile: TileCoordinate } // Junctions go on plain straight track, square to the side, clear of stations.
   | { readonly reason: 'circuitTooShort'; readonly tile: TileCoordinate; readonly lengthTiles: number; readonly shortestTiles: number }
   | { readonly reason: 'trainsWouldNotFit'; readonly tile: TileCoordinate } // A shorter circuit would leave too little room for the trains.
   | { readonly reason: 'wouldBreakNetwork'; readonly tile: TileCoordinate }; // A safeguard: the network would lose its circuits.

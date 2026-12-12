@@ -17,6 +17,8 @@ export interface Statistics {
   passengersCarriedByTrain: number;
   /** Goods and passengers set down by trains on a railway whose main line is a closed loop. */
   trainDeliveriesAroundLoops: number;
+  /** Times a train has pulled in at a station on a railway whose main line is a closed loop. */
+  trainCallsAroundLoops: number;
   /** Goods carts brought in from producers that only a road puts within their reach. */
   goodsBroughtInByRoad: number;
   /** Tiles of branch track, and of bridge track anywhere, that builders have finished. */
@@ -33,6 +35,7 @@ export function emptyStatistics(): Statistics {
     cargoUnitsDeliveredByTrain: 0,
     passengersCarriedByTrain: 0,
     trainDeliveriesAroundLoops: 0,
+    trainCallsAroundLoops: 0,
     goodsBroughtInByRoad: 0,
     branchAndBridgeTrackTilesBuilt: 0,
     goodsLandedByShipsByIslandId: {},

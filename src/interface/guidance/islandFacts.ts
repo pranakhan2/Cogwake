@@ -49,12 +49,16 @@ export function hasWorkersAssigned(producer: Building): boolean {
 
 /** Producers of the kind whose goods are collected, who have someone to make them and land left to work. */
 export function workingProducers(state: GameState, data: GameData, islandId: IslandId, kind: BuildingKind): Building[] {
-  return buildingsOfKind(state, islandId, kind).filter((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer) && !hasWorkedOutItsLand(producer));
+  return buildingsOfKind(state, islandId, kind).filter((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer) && !hasWorkedOutItsLand(state, producer));
 }
 
-/** A producer that has stripped every tile in its reach: it waits on regrowth, so another is wanted elsewhere. */
-export function hasWorkedOutItsLand(producer: Building): boolean {
-  return producer.production?.stall === 'nothingLeftToHarvest';
+/**
+ * A producer with less than a batch left on the land in its reach (it has
+ * stripped it, or track, roads and buildings cover it): it waits on
+ * regrowth, if anything is left to grow, so another is wanted elsewhere.
+ */
+export function hasWorkedOutItsLand(state: GameState, producer: Building): boolean {
+  return producer.production?.stall === 'nothingLeftToHarvest' || state.naturalResources.producers[producer.id]?.pace === 0;
 }
 
 /** Producer kinds that make the resource, such as the lumber camp for wood. */

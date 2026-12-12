@@ -2,19 +2,22 @@
 // its way (choosing at each diverge the exit towards its next call) as far
 // as it could need to brake, plus its following gap. A tile held by another
 // train stops the reservation there. A junction is reserved only together
-// with its clearance run (clearanceRuns), all at once, or not at all, so
-// the first train to reserve a merge passes and the other waits short of it;
-// a train waiting for a junction notes since when, and the longest waiting
-// moves first each tick, so a merge serves both lines in turn.
+// with its clearance run (clearanceRuns), all at once, or not at all.
+// Junctions serve trains in turn: the train waiting longest for a junction is
+// first in line there, and no other may take a run from it meanwhile. A train
+// kept waiting a while (detourAfterWaitingSeconds) takes any free run on, not
+// only the one towards its call, and finds its way from wherever that leads;
+// that is what keeps trains from holding each other up for good
+// (trainCapacity).
 
 import { tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
-import { clearanceRunFrom } from './clearanceRuns';
-import type { LoopStationId, LoopTrain } from './loopRailwayState';
+import { freeClearanceRun } from './clearanceRuns';
+import type { LoopStationId, LoopTrain, LoopTrainId } from './loopRailwayState';
 import type { MovementContext } from './movementContext';
-import { nextTileTowards } from './routeTables';
+import { exitsByPreference, nextTileTowards } from './routeTables';
 import { isHeldByAnother } from './trackHolding';
-import { isJunction } from './trackNetwork';
+import { isJunction, type TrackNetwork } from './trackNetwork';
 import { junctionClearanceTiles } from './trainCapacity';
 
 export type ReservationOutcome =
@@ -26,27 +29,57 @@ export function extendReservation(context: MovementContext, train: LoopTrain, to
   const { tables, settings } = context;
   const network = tables.network;
   const clearTiles = junctionClearanceTiles(train.wagons.length, settings);
-  const onwards = (from: number) => nextTileTowards(tables, from, towardsStationId, settings);
+  const ownTrail = new Set(train.trail.tiles.slice(1).map(tileKey));
+  const isFree = (index: number) => {
+    const tile = network.tiles[index]?.tile;
+    return tile !== undefined && !isHeldByAnother(context.holding, tile, train.id) && !ownTrail.has(tileKey(tile));
+  };
+  const mayDetour = train.waitingSinceTick !== null && (context.tick - train.waitingSinceTick) * context.seconds >= settings.trains.detourAfterWaitingSeconds;
+  const exitsInTurn = (from: number) => {
+    const best = exitsByPreference(tables, from, towardsStationId, settings);
+    return mayDetour ? best : best.slice(0, 1);
+  };
   while (1 - train.trail.frontProgressTiles + train.reservedTiles.length < wantedAheadTiles) {
-    const last = train.reservedTiles[train.reservedTiles.length - 1] ?? train.trail.tiles[0];
-    const lastIndex = last === undefined ? undefined : network.indexByKey.get(tileKey(last));
-    const next = lastIndex === undefined ? null : onwards(lastIndex);
+    const lastIndex = lastHeldIndex(network, train);
+    const next = lastIndex === undefined ? null : nextTileTowards(tables, lastIndex, towardsStationId, settings);
     if (next === null) {
       return { kind: 'blockedByTrain' };
     }
-    const run = isJunction(network, next) ? clearanceRunFrom(network, next, clearTiles, onwards) : [next];
-    const runTiles = (run ?? []).map((index) => network.tiles[index]?.tile ?? { column: -1, row: -1 });
-    const ownTrail = new Set(train.trail.tiles.slice(1).map(tileKey));
-    const isFree = run !== null && runTiles.every((tile) => !isHeldByAnother(context.holding, tile, train.id) && !ownTrail.has(tileKey(tile)));
-    if (!isFree) {
-      return run !== null && run.length > 1 ? { kind: 'waitingForJunction', junction: runTiles[0] ?? { column: 0, row: 0 } } : { kind: 'blockedByTrain' };
+    if (!isJunction(network, next)) {
+      if (!isFree(next)) {
+        return { kind: 'blockedByTrain' };
+      }
+      reserve(context, train, [next]);
+      continue;
     }
-    for (const tile of runTiles) {
+    const run = isOthersTurn(context.firstInLineAt, next, train.id) ? null : freeClearanceRun(network, next, clearTiles, exitsInTurn, isFree);
+    if (run === null) {
+      return { kind: 'waitingForJunction', junction: network.tiles[next]?.tile ?? { column: 0, row: 0 } };
+    }
+    reserve(context, train, run);
+  }
+  return { kind: 'enough' };
+}
+
+/** The network index of the last tile the train holds ahead: its last reserved tile, or the tile its front is heading into. */
+export function lastHeldIndex(network: TrackNetwork, train: LoopTrain): number | undefined {
+  const last = train.reservedTiles[train.reservedTiles.length - 1] ?? train.trail.tiles[0];
+  return last === undefined ? undefined : network.indexByKey.get(tileKey(last));
+}
+
+function isOthersTurn(firstInLineAt: ReadonlyMap<number, LoopTrainId>, junction: number, trainId: LoopTrainId): boolean {
+  const first = firstInLineAt.get(junction);
+  return first !== undefined && first !== trainId;
+}
+
+function reserve(context: MovementContext, train: LoopTrain, indices: readonly number[]): void {
+  for (const index of indices) {
+    const tile = context.tables.network.tiles[index]?.tile;
+    if (tile !== undefined) {
       train.reservedTiles.push({ ...tile });
       context.holding.set(tileKey(tile), train.id);
     }
   }
-  return { kind: 'enough' };
 }
 
 /** How far a train needs to see ahead: its braking distance at this speed, its following gap, and a tile to spare. */
