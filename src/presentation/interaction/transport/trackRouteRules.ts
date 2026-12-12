@@ -1,13 +1,11 @@
-// Drawing track: the router (routeTrack) works out the route on the ground
-// as the transport world has it, paid for from the island's storage, and the
-// route is shown as a ghost lying at the rail levels the track would have,
+// Drawing track: the game's router works out the route (on the world as it
+// will be once open works finish, paid for from the island's storage), and
+// the route is shown as a ghost lying at the rail levels the track would have,
 // bridge piers and all, with chevrons up every slope and a marker where it
 // stops short. Line ends are ringed as the places to carry the line on from.
 
 import type { TileCoordinate } from '../../../simulation';
-import { tileAt } from '../../../simulation';
-import { allTrackTiles, planTrack, routeTrack, type TrackPlan } from '../../../simulation/railway';
-import { roadAlignmentLookup } from '../../../simulation/roads';
+import { allTrackTiles, type TrackPlan } from '../../../simulation/railway';
 import { heightLevelAt } from '../../../simulation/terrain';
 import { tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import type { TransportWorld } from '../../transportWorld';
@@ -25,21 +23,16 @@ export function trackRouteRules(context: TransportToolContext): RouteRules<Track
   return {
     tool: 'drawTrack',
     route: (request) => {
-      const current = world();
-      const resources = resourcesFor(current, [request.from, ...(request.through ?? []), request.to]);
-      const routed = routeTrack(groundOf(current), current.railways, request, current.railwaySettings, resources);
+      const routed = context.transport.planner.routeTrack(request);
       return offered(routed.plan, routed.stop);
     },
-    planDrawn: (drawnTiles) => {
-      const current = world();
-      return offered(planTrack(groundOf(current), current.railways, drawnTiles, current.railwaySettings, resourcesFor(current, drawnTiles)), null);
-    },
+    planDrawn: (drawnTiles) => offered(context.transport.planner.planTrack(drawnTiles), null),
     startingPoints: () => lineEndsIn(world()),
     previewOf: (fields, route) => ({ tool: 'drawTrack', ...fields, plan: route?.plan ?? null, stop: route?.stop ?? null, notes: route?.notes ?? [] }),
     show: (route) => {
       const levelOutsideRoute = levelOutsideRouteIn(world());
       ghost.show({ routeTiles: route.routeTiles, newTiles: route.plan.newTiles, levelOutsideRoute });
-      markers.show(levelChangesAlong(route.routeTiles, route.plan.newTiles, levelOutsideRoute), route.stop?.tile ?? null);
+      markers.show(levelChangesAlong(route.routeTiles, route.plan.newTiles, levelOutsideRoute), stopMarkerTile(route.stop));
     },
     clear: () => {
       ghost.clear();
@@ -57,15 +50,9 @@ function offered(plan: TrackPlan, stop: OfferedRoute<TrackPlan>['stop']): Offere
   return { plan, routeTiles: plan.routeTiles, stop, notes: trackNotesOf(plan), lengthTiles: plan.newTiles.length, isBuildable: plan.isBuildable };
 }
 
-function groundOf(world: TransportWorld) {
-  return { map: world.map, heights: world.heights, roadAt: roadAlignmentLookup(world.roads), reservedTileKeys: world.reservedTileKeys };
-}
-
-/** The storage of the island the tiles are on, so the router cuts the route back to what it can pay for. */
-export function resourcesFor(world: TransportWorld, tiles: readonly TileCoordinate[]) {
-  const islandId = tiles.map((tile) => tileAt(world.map, tile)?.islandId ?? null).find((island) => island !== null) ?? null;
-  const availableResources = islandId === null ? null : world.availableResourcesOn(islandId);
-  return availableResources === null ? {} : { availableResources };
+/** Where the cause of a stop lies (the far bank of wide water, say), else the tile the route was aiming for. */
+export function stopMarkerTile(stop: OfferedRoute<unknown>['stop']): TileCoordinate | null {
+  return stop === null ? null : (stop.causeTile ?? stop.tile);
 }
 
 /** Where the stretch joins the railway, closes the loop, crosses a road and bridges water. */

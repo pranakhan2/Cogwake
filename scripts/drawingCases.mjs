@@ -222,9 +222,10 @@ export const drawingCases = [
       const { touch } = drawing;
       await touch.down(0, start);
       await touch.moveTo(0, middle);
-      await drawing.page.waitForTimeout(100);
+      // The route is worked out on the next frame, which software rendering can be slow to draw.
+      await drawing.page.waitForFunction(() => window.cogwakeDevelopment.transportPreview()?.willBuild === true, null, { timeout: 5000 }).catch(() => undefined);
       const during = await drawing.preview();
-      check(during?.willBuild === true, 'the one-finger drag showed nothing to build');
+      check(during?.willBuild === true, `the one-finger drag showed nothing to build (${JSON.stringify(during)})`);
       await touch.down(1, other);
       await touch.moveTo(1, { left: other.left + 40, top: other.top + 20 });
       await touch.up(1);

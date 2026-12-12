@@ -10,7 +10,7 @@
 
 import type { GameData } from '../game-data';
 import type { Command, GameState, IslandId, TileCoordinate, Works } from '../simulation';
-import { islandStorageTotals } from '../simulation';
+import { islandStorageTotals, previewRoad, previewTrack, routeRoadFor, routeTrackFor } from '../simulation';
 import { planTrack, type TrackTile } from '../simulation/railway';
 import { planRoad, type RoadTile } from '../simulation/roads';
 import { heightLevelAt } from '../simulation/terrain';
@@ -30,6 +30,12 @@ export function transportSourceOf(session: GameSession): TransportSource {
       removeRoad: (drawnTiles) => submit(session, { kind: 'removeRoad', drawnTiles }),
       placeStation: (tile) => submit(session, { kind: 'placeStation', tile }),
       cancelWorks: (worksId) => submit(session, { kind: 'cancelWorks', worksId }),
+    },
+    planner: {
+      routeTrack: (request) => routeTrackFor(session.state, session.gameData, request),
+      routeRoad: (request) => routeRoadFor(session.state, session.gameData, request),
+      planTrack: (drawnTiles) => previewTrack(session.state, session.gameData, drawnTiles).plan,
+      planRoad: (drawnTiles) => previewRoad(session.state, session.gameData, drawnTiles).plan,
     },
   };
 }

@@ -27,9 +27,9 @@ export interface DevelopmentRailwayHandle {
   /**
    * A stretch on the home island: 'buildable' follows the loop the goal card
    * suggests (its start, or on from the end of the track already down);
-   * 'refused' runs through the depot.
+   * 'pastTheDepot' runs from a line end straight over the depot.
    */
-  stretchToDraw(kind: 'buildable' | 'refused'): TileCoordinate[];
+  stretchToDraw(kind: 'buildable' | 'pastTheDepot'): TileCoordinate[];
   /** Glides the camera to centre on the tile, close enough to draw a short stretch (or this many tiles away). */
   lookAtTile(tile: TileCoordinate, zoomTiles?: number): void;
   /** Where a tile's centre appears, in CSS pixels from the page's top left; null without a 3D view. */
@@ -39,7 +39,7 @@ export interface DevelopmentRailwayHandle {
   /** The home island's railway as it stands: main line, branches and level crossings. */
   homeRailway(): HomeRailwaySummary;
   /** Every works under way: what it builds and the tiles it covers. */
-  worksUnderWay(): readonly { readonly kind: string; readonly tiles: readonly TileCoordinate[] }[];
+  worksUnderWay(): readonly { readonly id: string; readonly kind: string; readonly tiles: readonly TileCoordinate[] }[];
   /** What the home island's stores hold. */
   homeStores(): Readonly<Record<string, number>>;
   /** Named tiles of `?preview=drawing`, for the drawing check. */
@@ -75,7 +75,7 @@ export interface HomeRailwaySummary {
 
 /** How many tiles of the suggested loop the smoke test draws: a stretch that fits on a phone screen. */
 const drawnStretchTiles = 6;
-const refusedStretchHalfTiles = 3;
+const tilesBeyondTheDepot = 3;
 /** How far away the camera ends up when looking at a tile, in tiles. */
 const closeUpZoomTiles = 14;
 
@@ -109,7 +109,7 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
       return road !== null && session.submit({ kind: 'layRoad', drawnTiles: road }).succeeded;
     },
     useTransportTool: (tool) => transport.use(tool),
-    stretchToDraw: (kind) => (kind === 'buildable' ? buildableStretch(session) : stretchThroughTheDepot(session.state)),
+    stretchToDraw: (kind) => (kind === 'buildable' ? buildableStretch(session) : stretchPastTheDepot(session.state)),
     lookAtTile: (tile, zoomTiles = closeUpZoomTiles) => worldView?.focusOnTile(tile, zoomTiles),
     tileOnScreen: (tile) => {
       if (worldView === null) {
@@ -119,7 +119,7 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
     },
     transportPreview: () => (transport.preview === null ? null : summaryOf(transport.preview)),
     homeRailway: () => homeRailwaySummary(homeRailway()),
-    worksUnderWay: () => Object.values(session.state.works).map((works) => ({ kind: works.kind, tiles: works.remainingSteps.flatMap((step) => step.tiles) })),
+    worksUnderWay: () => Object.values(session.state.works).map((works) => ({ id: works.id, kind: works.kind, tiles: works.remainingSteps.flatMap((step) => step.tiles) })),
     homeStores: () => ({ ...islandStorageTotals(session.state, session.gameData, islandIdFor('home')) }),
     drawingLandmarks,
     homeTrackTileCount: () => homeRailway()?.mainLine.tiles.length ?? 0,
@@ -188,13 +188,28 @@ function buildableStretch(session: GameSession): TileCoordinate[] {
   return stretch?.slice(0, drawnStretchTiles) ?? [];
 }
 
-function stretchThroughTheDepot(state: GameState): TileCoordinate[] {
+/**
+ * From the end of the main line nearest the depot (one no works carries on
+ * from, where there is one), straight over the depot and a few tiles beyond,
+ * so the finger crosses the depot as a careless player's would.
+ */
+function stretchPastTheDepot(state: GameState): TileCoordinate[] {
   const depot = Object.values(state.buildings).find((building) => building.kind === 'depot');
-  if (depot === undefined) {
+  const mainLine = state.railways[islandIdFor('home')]?.mainLine.tiles.map((trackTile) => trackTile.tile) ?? [];
+  const firstEnd = mainLine[0];
+  const lastEnd = mainLine[mainLine.length - 1];
+  if (depot === undefined || firstEnd === undefined || lastEnd === undefined) {
     return [];
   }
-  return Array.from({ length: refusedStretchHalfTiles * 2 + 1 }, (_unused, index) => ({
-    column: depot.tile.column - refusedStretchHalfTiles + index,
-    row: depot.tile.row,
-  }));
+  const worksTiles = Object.values(state.works).flatMap((works) => works.remainingSteps.flatMap((step) => step.tiles));
+  const isFree = (end: TileCoordinate) => !worksTiles.some((tile) => Math.max(Math.abs(tile.column - end.column), Math.abs(tile.row - end.row)) <= 1);
+  const distanceToDepot = (end: TileCoordinate) => Math.hypot(end.column - depot.tile.column, end.row - depot.tile.row);
+  const freeEnds = [firstEnd, lastEnd].filter(isFree);
+  const start = (freeEnds.length > 0 ? freeEnds : [firstEnd, lastEnd]).reduce((nearest, end) => (distanceToDepot(end) < distanceToDepot(nearest) ? end : nearest));
+  const distance = Math.max(1, distanceToDepot(start));
+  const beyond = {
+    column: Math.round(depot.tile.column + ((depot.tile.column - start.column) / distance) * tilesBeyondTheDepot),
+    row: Math.round(depot.tile.row + ((depot.tile.row - start.row) / distance) * tilesBeyondTheDepot),
+  };
+  return [start, depot.tile, beyond];
 }

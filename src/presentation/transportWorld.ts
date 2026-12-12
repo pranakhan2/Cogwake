@@ -7,9 +7,9 @@
 import type { RailwaySettings } from '../game-data/railway';
 import type { RoadSettings } from '../game-data/roads';
 import type { ResourceAmounts } from '../game-data';
-import type { IslandId, TileCoordinate, TileMap } from '../simulation';
-import type { Railway, TrackTile } from '../simulation/railway';
-import type { CartFleet, RoadNetwork, RoadTile } from '../simulation/roads';
+import type { IslandId, RouteRequest, TileCoordinate, TileMap } from '../simulation';
+import type { Railway, TrackPlan, TrackRoute, TrackTile } from '../simulation/railway';
+import type { CartFleet, RoadNetwork, RoadPlan, RoadRoute, RoadTile } from '../simulation/roads';
 import type { HeightField } from '../simulation/terrain';
 
 /** A stretch of track the builders are laying, as planned and confirmed. */
@@ -69,8 +69,22 @@ export interface TransportCommands {
   cancelWorks(worksId: string): TransportCommandResult;
 }
 
+/**
+ * The game's route planning for the drawing tools: the router for a drag or
+ * a pair of taps, and the plan of a route drawn out in full (the goal card's
+ * suggestions). Both plan on the world as it will be once open works finish,
+ * so the player can draw on from a stretch still being built.
+ */
+export interface TransportPlanner {
+  routeTrack(request: RouteRequest): TrackRoute;
+  routeRoad(request: RouteRequest): RoadRoute;
+  planTrack(drawnTiles: readonly TileCoordinate[]): TrackPlan;
+  planRoad(drawnTiles: readonly TileCoordinate[]): RoadPlan;
+}
+
 export interface TransportSource {
   /** The transport world as it stands now. Called every frame, so it must be cheap. */
   world(): TransportWorld;
   readonly commands: TransportCommands;
+  readonly planner: TransportPlanner;
 }

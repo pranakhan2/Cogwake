@@ -7,7 +7,7 @@ import type { RouteNote, RouteNoteKind } from '../../presentation';
 import { element, setTextIfChanged } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { routeNoteText } from '../text';
-import { placeBeside } from './screenAnchor';
+import { isUnderPanel, placeBeside } from './screenAnchor';
 import type { TransportToolController } from './TransportToolController';
 
 /** Beside the ring, up and to the right of its tile. */
@@ -55,8 +55,9 @@ export class SnapLabels {
   private follow(): void {
     for (const { label, note } of this.labels.values()) {
       const point = this.tools.tileOnScreen(note.tile);
-      label.hidden = point === null;
-      if (point !== null) {
+      // A ring hidden under a panel gets no label: it would sit on the panel's own words.
+      label.hidden = point === null || isUnderPanel(point);
+      if (point !== null && !label.hidden) {
         placeBeside(label, point, labelOffset);
       }
     }

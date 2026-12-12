@@ -8,7 +8,8 @@
 // Run with `node scripts/drawingCheck.mjs` (iPad landscape and phone; name
 // cases to run only those, as in `node scripts/drawingCheck.mjs loop`), or
 // `node scripts/drawingCheck.mjs --screenshots` to also save the drawing
-// screenshots at all four sizes into docs/screenshots/interface/. The smoke
+// screenshots at all four sizes into docs/screenshots/interface/; add
+// `--viewport=phone` for one size only. The smoke
 // test runs the core cases at phone size. Fails on any console error.
 
 import { mkdir } from 'node:fs/promises';
@@ -83,15 +84,23 @@ class DrawingHand {
     const columns = tiles.map((tile) => tile.column);
     const rows = tiles.map((tile) => tile.row);
     const middle = { column: Math.round((Math.min(...columns) + Math.max(...columns)) / 2), row: Math.round((Math.min(...rows) + Math.max(...rows)) / 2) };
-    for (const zoomTiles of [16, 20, 26, 34]) {
-      await this.page.evaluate(([tile, zoom]) => window.cogwakeDevelopment.lookAtTile(tile, zoom), [middle, zoomTiles]);
-      await this.waitForTheCameraToSettle(middle);
+    // On a small screen the goal card can hide part of the tiles, so the camera also tries looking a little to each side.
+    const sideSteps = [[0, 0], [-4, 0], [4, 0], [0, -4], [0, 4]];
+    const looks = [16, 20, 26, 34].flatMap((zoomTiles) => sideSteps.map(([across, down]) => ({ zoomTiles, centre: { column: middle.column + across, row: middle.row + down } })));
+    for (const { zoomTiles, centre } of looks) {
+      await this.page.evaluate(([tile, zoom]) => window.cogwakeDevelopment.lookAtTile(tile, zoom), [centre, zoomTiles]);
+      await this.waitForTheCameraToSettle(centre);
       const points = await this.page.evaluate((wanted) => {
         const development = window.cogwakeDevelopment;
         return wanted.map((tile) => {
           const point = development.tileOnScreen(tile);
           const clearOfEdges = point !== null && Math.min(point.left, point.top, window.innerWidth - point.left, window.innerHeight - point.top) > 60;
-          return clearOfEdges && document.elementFromPoint(point.left, point.top)?.tagName === 'CANVAS' ? point : null;
+          // Clear of panels by a finger's width all round, as panels can grow a line while the finger moves.
+          const isOpenMap = (left, top) => document.elementFromPoint(left, top)?.tagName === 'CANVAS';
+          const panels = [...document.querySelectorAll('.panel')].map((panel) => panel.getBoundingClientRect()).filter((box) => box.width > 0);
+          const isBesidePanel = panels.some((box) => point.left > box.left - 40 && point.left < box.right + 40 && point.top > box.top - 40 && point.top < box.bottom + 40);
+          const roomAround = clearOfEdges && !isBesidePanel && [[0, 0], [-30, 0], [30, 0], [0, -30], [0, 30]].every(([right, down]) => isOpenMap(point.left + right, point.top + down));
+          return roomAround ? point : null;
         });
       }, tiles);
       if (points.every((point) => point !== null)) {
@@ -181,7 +190,8 @@ async function runDrawingCheck() {
   const browser = await launchBrowser();
   let failed = false;
   try {
-    for (const viewport of saveScreenshots ? screenshotViewports : checkedViewports) {
+    const viewports = (saveScreenshots ? screenshotViewports : checkedViewports).filter((viewport) => wantedViewportName() === null || viewport.name === wantedViewportName());
+    for (const viewport of viewports) {
       try {
         const results = await checkDrawing(browser, server.url, viewport, { saveScreenshots, caseNames: namedCases() });
         console.log(`${viewport.name} (${viewport.width}×${viewport.height}):\n  ${results.join('\n  ')}`);
@@ -201,6 +211,12 @@ async function runDrawingCheck() {
 function namedCases() {
   const names = process.argv.slice(2).filter((argument) => !argument.startsWith('--'));
   return names.length === 0 ? null : names;
+}
+
+/** One screen size given as `--viewport=phone`, or null for every size. */
+function wantedViewportName() {
+  const option = process.argv.find((argument) => argument.startsWith('--viewport='));
+  return option === undefined ? null : option.slice('--viewport='.length);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

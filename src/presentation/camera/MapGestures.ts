@@ -45,6 +45,7 @@ interface TrackedPointer {
 export class MapGestures {
   private readonly pointers = new Map<number, TrackedPointer>();
   private gesture: Gesture = 'none';
+  /** When the first finger went down, by the events' own clock, so a busy frame between down and up does not make a tap look slow. */
   private gestureStartTime = 0;
   private gestureUsedTwoFingers = false;
   private isTurnButton = false;
@@ -83,7 +84,7 @@ export class MapGestures {
     this.rig.stopGliding();
     if (this.pointers.size === 1) {
       this.gesture = 'pending';
-      this.gestureStartTime = performance.now();
+      this.gestureStartTime = event.timeStamp;
       this.gestureUsedTwoFingers = false;
       this.isPanButton = event.button === 1 || (event.button === 2 && event.shiftKey);
       this.isTurnButton = !this.isPanButton && (event.button === 2 || (event.pointerType === 'mouse' && event.ctrlKey));
@@ -136,7 +137,7 @@ export class MapGestures {
     }
     this.pointers.delete(event.pointerId);
     const screenPoint = this.toScreenPoint(pointer.client);
-    const wasQuick = performance.now() - this.gestureStartTime <= longestTapMilliseconds;
+    const wasQuick = event.timeStamp - this.gestureStartTime <= longestTapMilliseconds;
     if (this.gesture === 'pending' && !cancelled && !this.gestureUsedTwoFingers && wasQuick) {
       this.listener.tap(screenPoint);
     } else if (this.gesture === 'claimedDrag') {

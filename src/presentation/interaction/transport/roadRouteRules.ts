@@ -1,19 +1,18 @@
-// Drawing a road: the router (routeRoad) works out the road on the ground as
-// the transport world has it, paid for from the island's storage, following
+// Drawing a road: the game's router works out the road (on the world as it
+// will be once open works finish, paid for from the island's storage), following
 // road already there where that is as good, crossing track as a level
 // crossing and ending at a building's door. Dead ends of the road network
 // are ringed as places to carry a road on from.
 
 import type { TileCoordinate } from '../../../simulation';
-import { planRoad, routeRoad, type RoadNetwork, type RoadPlan } from '../../../simulation/roads';
+import type { RoadNetwork, RoadPlan } from '../../../simulation/roads';
 import { heightLevelAt } from '../../../simulation/terrain';
 import { tileKeyOf } from '../../entities/railway/drawnTrackPieces';
-import type { TransportWorld } from '../../transportWorld';
 import { levelChangesAlong } from './levelChanges';
 import { PlanMarkers } from './planMarkers';
 import { RoadGhost } from './RoadGhost';
 import type { OfferedRoute, RouteRules } from './routeRules';
-import { middleOf, resourcesFor } from './trackRouteRules';
+import { middleOf, stopMarkerTile } from './trackRouteRules';
 import type { TransportToolContext } from './transportToolContext';
 import type { RouteNote } from './transportTools';
 
@@ -24,15 +23,10 @@ export function roadRouteRules(context: TransportToolContext): RouteRules<RoadPl
   return {
     tool: 'drawRoad',
     route: (request) => {
-      const current = world();
-      const resources = resourcesFor(current, [request.from, ...(request.through ?? []), request.to]);
-      const routed = routeRoad(groundOf(current), current.roads, request, current.roadSettings, resources);
-      return offered(routed.plan, routed.stop, current.roads);
+      const routed = context.transport.planner.routeRoad(request);
+      return offered(routed.plan, routed.stop, world().roads);
     },
-    planDrawn: (drawnTiles) => {
-      const current = world();
-      return offered(planRoad(groundOf(current), current.roads, drawnTiles, current.roadSettings, resourcesFor(current, drawnTiles)), null, current.roads);
-    },
+    planDrawn: (drawnTiles) => offered(context.transport.planner.planRoad(drawnTiles), null, world().roads),
     startingPoints: () => deadEndsOf(world().roads),
     previewOf: (fields, route) => ({ tool: 'drawRoad', ...fields, plan: route?.plan ?? null, stop: route?.stop ?? null, notes: route?.notes ?? [] }),
     show: (route) => {
@@ -40,7 +34,7 @@ export function roadRouteRules(context: TransportToolContext): RouteRules<RoadPl
       ghost.show(route.routeTiles, route.plan.newTiles, current.roads);
       const levelOf = (tile: TileCoordinate) => current.roads.tilesByKey[tileKeyOf(tile)]?.level ?? heightLevelAt(current.heights, tile);
       const newTiles = route.plan.newTiles.map((road) => ({ tile: road.tile, railLevel: road.level }));
-      markers.show(levelChangesAlong(route.routeTiles, newTiles, levelOf), route.stop?.tile ?? null);
+      markers.show(levelChangesAlong(route.routeTiles, newTiles, levelOf), stopMarkerTile(route.stop));
     },
     clear: () => {
       ghost.clear();
@@ -52,10 +46,6 @@ export function roadRouteRules(context: TransportToolContext): RouteRules<RoadPl
       markers.dispose();
     },
   };
-}
-
-function groundOf(world: TransportWorld) {
-  return { map: world.map, heights: world.heights, railways: world.railways, reservedTileKeys: world.reservedTileKeys };
 }
 
 function offered(plan: RoadPlan, stop: OfferedRoute<RoadPlan>['stop'], roads: RoadNetwork): OfferedRoute<RoadPlan> {

@@ -13,11 +13,9 @@ import { EdgeScroller } from './edgeScrolling';
 import { FingerPath, tilesApart } from './fingerPath';
 import type { OfferedRoute, RouteRules } from './routeRules';
 import { SnapRings, type SnapRing } from './SnapRings';
+import { StartingPoints } from './StartingPoints';
 import type { TransportToolContext, TransportToolHandler } from './transportToolContext';
 import type { RouteStage } from './transportTools';
-
-/** How often the ringed starting points are looked up again, as works finish and lines grow. */
-const startingPointsRefreshSeconds = 1;
 
 export class RouteDragTool<Plan> implements TransportToolHandler {
   private stage: RouteStage | null = null;
@@ -27,17 +25,15 @@ export class RouteDragTool<Plan> implements TransportToolHandler {
   private route: OfferedRoute<Plan> | null = null;
   private needsRoute = false;
   private lastScreenPoint: Vector2 | null = null;
-  /** Where the last stretch built ends, ringed so the next drag carries on from it. */
-  private builtEnd: TileCoordinate | null = null;
-  private secondsSinceStartingPoints = 0;
   private readonly edgeScroller: EdgeScroller;
   private readonly rings: SnapRings;
+  private readonly startingPoints: StartingPoints;
 
   constructor(private readonly context: TransportToolContext, private readonly rules: RouteRules<Plan>) {
     this.edgeScroller = new EdgeScroller(context);
     this.rings = new SnapRings(context.markerParent, context.groundHeightAt);
+    this.startingPoints = new StartingPoints(context.overlay, () => rules.startingPoints());
     context.overlay.showHeightGuide(true);
-    this.showStartingPoints();
   }
 
   /** One finger always draws, from wherever it goes down. */
@@ -114,10 +110,7 @@ export class RouteDragTool<Plan> implements TransportToolHandler {
     if (this.needsRoute) {
       this.reroute();
     }
-    this.secondsSinceStartingPoints += deltaSeconds;
-    if (this.secondsSinceStartingPoints >= startingPointsRefreshSeconds) {
-      this.showStartingPoints();
-    }
+    this.startingPoints.advance(deltaSeconds);
   }
 
   /** A route the goal card suggests, waiting for "Build it" exactly as planned. */
@@ -153,8 +146,8 @@ export class RouteDragTool<Plan> implements TransportToolHandler {
     this.cancel();
     this.rules.dispose();
     this.rings.dispose();
+    this.startingPoints.dispose();
     this.context.overlay.showHeightGuide(false);
-    this.context.overlay.hideTiles();
   }
 
   private begin(stage: RouteStage, start: TileCoordinate): void {
@@ -213,19 +206,12 @@ export class RouteDragTool<Plan> implements TransportToolHandler {
     const routeTiles = this.route.routeTiles;
     const result = this.rules.lay(routeTiles);
     if (result.done) {
-      this.builtEnd = routeTiles[routeTiles.length - 1] ?? null;
+      this.startingPoints.rememberBuiltEnd(routeTiles[routeTiles.length - 1] ?? null);
       this.context.announceUndoable(result.createdId === null ? null : { tool: this.rules.tool, worksId: result.createdId });
     }
     this.context.announceOutcome({ tool: this.rules.tool, result });
     this.cancel();
-    this.showStartingPoints();
     return result;
-  }
-
-  private showStartingPoints(): void {
-    this.secondsSinceStartingPoints = 0;
-    const points = this.rules.startingPoints();
-    this.context.overlay.showTiles([], this.builtEnd === null ? points : [...points, this.builtEnd]);
   }
 
   private tileAt(screenPoint: Vector2): TileCoordinate | null {

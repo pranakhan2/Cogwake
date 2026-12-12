@@ -1,18 +1,21 @@
 // Smoke test: boots the game in a headless browser at landscape phone size
 // and plays it the way a player would. It follows the goal card until it
-// suggests track, taps it and checks the route waits on the map as a plan,
-// then presses Build it and waits for the crews. It opens the build menu,
-// draws more track by dragging a pointer across the map, confirms it and
-// waits for the crews to build it; draws a stretch through the depot and
-// checks the foreman refuses it; opens the railway panel; builds a cottage
-// by tapping the map and checks its inspector and the demolish dialog's
-// keyboard focus. Then it opens the game with `?debug=1`, clicks through
-// every debug tab and saves the Logistics tab to docs/screenshots/debug/.
-// Fails on any console error or uncaught page error.
+// suggests track, taps it and checks the route waits on the map for "Build
+// it", then presses it and waits for the crews. It opens the build menu,
+// drags more track across the map (lifting the finger builds it), drags a
+// stretch straight through the depot and checks the route goes round it,
+// and waits for the crews; opens the railway panel; builds a cottage by
+// tapping the map and checks its inspector and the demolish dialog's
+// keyboard focus. Then it runs the core of the drawing check with real
+// touches on the drawing preview world (scripts/drawingCheck.mjs), opens the
+// game with `?debug=1`, clicks through every debug tab and saves the
+// Logistics tab to docs/screenshots/debug/. Fails on any console error or
+// uncaught page error.
 // Run with `npm run smoke`.
 
 import { mkdir } from 'node:fs/promises';
 import { collectPageErrors, dragAlongTiles, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+import { checkDrawing, coreCaseNames } from './drawingCheck.mjs';
 
 const phoneViewport = { width: 844, height: 390 };
 const debugScreenshotFolder = new URL('../docs/screenshots/debug/', import.meta.url);
@@ -32,6 +35,9 @@ async function runSmokeTest() {
     await waitForGame(page);
     await playTheGame(page, steps);
     await page.close();
+
+    const drawn = await checkDrawing(browser, server.url, { name: 'phone', ...phoneViewport, deviceScaleFactor: 1 }, { caseNames: coreCaseNames });
+    steps.push(...drawn.map((line) => `drawing with touches: ${line}`));
 
     const debugPage = await browser.newPage({ viewport: { width: 1366, height: 1024 } });
     errors.debug = collectPageErrors(debugPage);
@@ -58,11 +64,14 @@ async function playTheGame(page, steps) {
   await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(3));
   await followTheGoalCardToItsTrack(page, steps);
   await openTheBuildMenu(page, steps);
+  // Paused while drawing, so the works each drag starts are still there to be checked.
+  await page.evaluate(() => window.cogwakeDevelopment.session.togglePause());
   await drawTrackByDragging(page, steps);
-  await drawARefusedStretch(page, steps);
+  await drawPastTheDepot(page, steps);
   await page.getByTestId('drawing-done').click();
   await page.getByTestId('drawing-bar').waitFor({ state: 'hidden' });
   steps.push('Done puts the track tool away');
+  await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(3));
   await waitForTheTrackToBeBuilt(page, steps);
   await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(1));
   await openTheRailwayPanel(page, steps);
@@ -104,15 +113,12 @@ async function followTheGoalCardToItsTrack(page, steps) {
   const worksBefore = await page.evaluate(() => window.cogwakeDevelopment.worksCount());
   await page.getByTestId('goal-advice').click();
   await page.getByTestId('drawing-bar').waitFor({ state: 'visible' });
-  const help = (await page.locator('.drawing-bar__help').textContent()).trim();
-  assert(help.length > 0, 'the drawing bar gives no first-use hint');
-  steps.push(`track tool opened by the card; first-use hint: "${help}"`);
   const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
-  assert(preview?.tool === 'drawTrack' && preview.isPending, 'tapping the track advice did not leave the route pending in the track tool');
+  assert(preview?.tool === 'drawTrack' && preview.stage === 'waitingToBuild', 'tapping the track advice did not leave the route waiting for "Build it"');
   assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) === worksBefore, 'tapping the track advice laid track without asking');
-  const figures = await page.locator('.drawing-bar__figure').allTextContents();
-  steps.push(`tapped: the route waits on the map as a plan (${figures.map((text) => text.trim()).join(' | ')}), nothing laid yet`);
-  await page.getByTestId('drawing-confirm').click();
+  const tag = (await page.getByTestId('drag-tag').textContent()).trim();
+  steps.push(`tapped: the route waits on the map with its cost tag ("${tag}"), nothing laid yet`);
+  await page.getByTestId('drawing-build').click();
   await page.waitForTimeout(300);
   assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) > worksBefore, 'Build it did not start the suggested track');
   await page.getByTestId('drawing-done').click();
@@ -137,39 +143,32 @@ async function drawTrackByDragging(page, steps) {
   await page.locator('.build-card[data-transport-tool="drawTrack"]').click();
   const bar = page.getByTestId('drawing-bar');
   await bar.waitFor({ state: 'visible' });
-  assert(!(await bar.locator('.drawing-bar__help').isVisible()), 'the first-use hint still shows on the second use');
-  steps.push('track tool taken up from the build menu; the first-use hint has gone');
+  const hint = (await bar.locator('.drawing-bar__message').textContent()).trim();
+  steps.push(`track tool taken up from the build menu; the bar says "${hint}"`);
 
   const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('buildable'));
   assert(stretch.length >= 2, 'the world offers no stretch to draw');
-  assert(await dragAlongTiles(page, stretch), 'part of the stretch is behind the camera');
-  const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
-  assert(preview?.isPending === true, 'letting go did not leave the stretch waiting for Confirm');
-  assert(preview.refusal === null, `the stretch was refused: ${preview.refusal}`);
-  const figures = await bar.locator('.drawing-bar__figure').allTextContents();
-  steps.push(`dragged ${stretch.length} tiles across the map; the bar shows ${figures.map((text) => text.trim()).join(' | ')}`);
-
   const worksBefore = await page.evaluate(() => window.cogwakeDevelopment.worksCount());
-  await page.getByTestId('drawing-confirm').click();
-  await page.waitForTimeout(300);
+  assert(await dragAlongTiles(page, stretch), 'part of the stretch is behind the camera');
   const worksAfter = await page.evaluate(() => window.cogwakeDevelopment.worksCount());
-  assert(worksAfter > worksBefore, 'Confirm did not start building the track');
-  steps.push('Confirm paid for the stretch and the crews started on it');
+  assert(worksAfter > worksBefore, 'lifting the pointer did not start building the track');
+  await page.getByTestId('undo-chip').waitFor({ state: 'visible' });
+  steps.push(`dragged ${stretch.length} tiles across the map; lifting started the works and offered Undo`);
 }
 
-async function drawARefusedStretch(page, steps) {
-  const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('refused'));
-  assert(await dragAlongTiles(page, stretch), 'part of the refused stretch is behind the camera');
-  const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
-  assert(preview?.refusal !== null && preview?.refusal !== undefined, 'a stretch through the depot was not refused');
-  const message = (await page.locator('.drawing-bar__message.is-refused').textContent()).trim();
-  assert(message.length > 0, 'the refusal has no words');
-  assert(await page.getByTestId('drawing-confirm').isDisabled(), 'Confirm stays enabled for a refused stretch');
-  steps.push(`a stretch through the depot is refused (${preview.refusal}): "${message}"`);
-  await page.getByTestId('drawing-cancel').click();
+async function drawPastTheDepot(page, steps) {
+  const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('pastTheDepot'));
+  const depot = stretch[1];
+  // Earlier works may finish meanwhile (the game runs at 3×), so new works are told apart by id, not counted.
+  const worksBefore = new Set((await page.evaluate(() => window.cogwakeDevelopment.worksUnderWay())).map((works) => works.id));
+  assert(await dragAlongTiles(page, stretch), 'part of the stretch through the depot is behind the camera');
+  const newWorks = (await page.evaluate(() => window.cogwakeDevelopment.worksUnderWay())).filter((works) => !worksBefore.has(works.id));
+  assert(newWorks.length > 0, `a drag from ${JSON.stringify(stretch[0])} straight through the depot built nothing`);
+  assert(!newWorks.some((each) => each.tiles.some((tile) => tile.column === depot.column && tile.row === depot.row)), 'the track was laid through the depot');
+  steps.push('a drag straight through the depot built a route round it');
 }
 
-/** Waits until no works are left, at 3× speed: every stretch confirmed so far is built. */
+/** Waits until no works are left, at 3× speed: every stretch started so far is built. */
 async function waitForTheTrackToBeBuilt(page, steps) {
   const started = Date.now();
   await page.waitForFunction(() => window.cogwakeDevelopment.worksCount() === 0, null, { timeout: secondsAllowedToBuild * 1000 });

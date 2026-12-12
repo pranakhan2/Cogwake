@@ -121,10 +121,16 @@ export class Touchscreen {
     await this.page.waitForTimeout(150);
   }
 
+  /**
+   * Down and up sent together: software rendering can take a second over a
+   * frame, and waiting for the page to take the touch before lifting would
+   * make a tap look like a long press.
+   */
   async tap(point) {
-    await this.down(0, point);
-    await this.page.waitForTimeout(60);
-    await this.up(0);
+    this.fingers.set(0, point);
+    const down = this.send('touchStart');
+    this.fingers.delete(0);
+    await Promise.all([down, this.send('touchEnd')]);
     await this.page.waitForTimeout(150);
   }
 

@@ -2,7 +2,8 @@
 // router to steer by. The router works out the route itself; these points
 // only say roughly which way the player went (round the left of a hill, say).
 // Moving the finger back along its way takes the points it passes off again,
-// so a drag can be "undrawn" without lifting. The tile under the finger
+// so a drag can be "undrawn" without lifting; coming back round to the start
+// keeps them, so a first loop can be drawn in one go. The tile under the finger
 // changes only once the finger is well into the next tile, so a finger
 // resting on a border does not make the route flicker between two answers.
 
@@ -61,10 +62,6 @@ export class FingerPath {
   }
 
   private remember(tile: TileCoordinate): void {
-    if (tilesApart(tile, this.start) <= 1) {
-      this.steering = [];
-      return;
-    }
     const passedAgain = this.steering.findIndex((point) => tilesApart(point, tile) <= 1);
     if (passedAgain >= 0) {
       this.steering = this.steering.slice(0, passedAgain);
