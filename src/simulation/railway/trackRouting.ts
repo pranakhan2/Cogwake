@@ -16,6 +16,7 @@
 import type { RailwaySettings } from '../../game-data/railway';
 import type { IslandId } from '../entityIds';
 import { fingerPullOf } from '../routing/fingerPull';
+import { firstRuleBroken } from '../routing/firstRuleBroken';
 import { searchRoute } from '../routing/headingSearch';
 import type { RouteRequest, RouteStop } from '../routing/routeTypes';
 import type { TileCoordinate } from '../world/worldState';
@@ -24,6 +25,7 @@ import type { Railway } from './railwayState';
 import { islandOfLand, type TrackGround } from './trackGround';
 import type { TrackPlan } from './trackPlan';
 import { planTrack, type TrackPlanningOptions } from './trackPlanning';
+import { firstLoopRoute } from './firstLoopRoute';
 import { trackRouteEnds } from './trackRouteEnds';
 import { tileOfIndexIn } from '../routing/routeGrid';
 import { buildTrackRouteGrid } from './trackRouteGrid';
@@ -56,6 +58,12 @@ export function routeTrack(
   const railway = railways[islandId];
   const layout = railway === undefined ? null : describeLayout(railway);
   const grid = buildTrackRouteGrid(ground, layout, islandId);
+  const hasNoTrack = layout === null || layout.railway.mainLine.tiles.length === 0;
+  const loop = hasNoTrack ? firstLoopRoute(grid, request, settings) : null;
+  const loopPlan = loop === null ? null : planTrack(ground, railways, loop, settings, options);
+  if (loop !== null && loopPlan?.kind === 'firstLoop' && loopPlan.refusals.every((refusal) => refusal.reason === 'cannotAfford')) {
+    return settle(ground, railways, loop, null, settings, options);
+  }
   const ends = trackRouteEnds(layout, grid, request.from, through, request.to, settings);
   const pull = fingerPullOf(grid.widthTiles, grid.heightTiles, ends.fingerFrom, ends.fingerThrough, ends.target, settings.routeDrawing);
   const found = searchRoute(trackRouteProblem(grid, ends.starts, ends.goals, pull, settings));
@@ -63,12 +71,24 @@ export function routeTrack(
   const islandAt = (tile: TileCoordinate) => islandOfLand(ground, tile);
   const targetIsElsewhere = islandAt(ends.target) !== islandId && !isBesideIsland(islandAt, ends.target, islandId);
   const stoppedAt = routeTiles[routeTiles.length - 1] ?? request.from;
-  const searchStop: RouteStop | null = found.reachedGoal
-    ? ends.cannotJoin
-    : {
-        reason: whyRouteStops({ grid, stoppedAt, target: ends.target, targetIsElsewhere, largestClimbLevels: settings.largestClimbBetweenTrackTilesLevels, mayPass: (cell) => cell === freeCell }),
-        tile: ends.target,
-      };
+  const trueCause = () => {
+    const bent = searchRoute(trackRouteProblem(grid, ends.starts, ends.goals, pull, settings, true));
+    const rules = {
+      largestClimbLevels: settings.largestClimbBetweenTrackTilesLevels,
+      longestBridgeSpanTiles: settings.longestBridgeSpanTiles,
+      mayPassTrack: (before: number | undefined, _track: number, after: number | undefined) => before === undefined || after === undefined,
+    };
+    return bent.reachedGoal ? firstRuleBroken(grid, bent.tileIndices, rules) : null;
+  };
+  const whyNot = (): RouteStop => {
+    const broken = targetIsElsewhere ? null : trueCause();
+    if (broken !== null) {
+      return { reason: broken.reason, tile: ends.target, causeTile: tileOfIndexIn(grid.widthTiles, broken.tileIndex) };
+    }
+    const largestClimbLevels = settings.largestClimbBetweenTrackTilesLevels;
+    return { reason: whyRouteStops({ grid, stoppedAt, target: ends.target, targetIsElsewhere, largestClimbLevels, mayPass: (cell) => cell === freeCell }), tile: ends.target };
+  };
+  const searchStop: RouteStop | null = found.reachedGoal ? ends.cannotJoin : whyNot();
   return settle(ground, railways, routeTiles.length > 0 ? routeTiles : [request.from, request.to], searchStop, settings, options);
 }
 

@@ -2,8 +2,10 @@
 // while and the card only says to wait, or keeps giving the advice it gave
 // when the goal stopped, the card names the likeliest hitch in how goods
 // move instead: the same findings the debug window's Logistics tab lists
-// (see transportHitches), worded for the player. Where none is found the
-// advice stands as it is.
+// (see transportHitches), worded for the player. Only a hitch that holds up
+// the goal counts: one on an island the goal is played on, with goods the
+// goal waits on (see goalNeeds), so a station full of wood is not blamed for
+// food that never reaches the ship. Where none is found the advice stands.
 //
 // The card is worked out afresh from the state each time, so how long the
 // goal has stood still is remembered alongside each state.
@@ -15,7 +17,7 @@ import { cartHitches, stationHitches, type CartHitch, type StationHitch } from '
 import { resourceListWords, resourceWords, stalledGoalText } from '../text';
 import { problem } from './adviceTones';
 import type { Advice, AdviceId } from './adviceTypes';
-import { homeIslandId, ironIslandId } from './islandFacts';
+import { goalNeedsOf, holdsUpGoal, type GoalNeeds } from './goalNeeds';
 
 /** The goal has stalled once its progress has stood still this long, in game seconds. */
 const stalledAfterSeconds = 180;
@@ -39,7 +41,7 @@ export function adviceUnlessStalled(state: GameState, data: GameData, milestoneI
   if (stalledSeconds < stalledAfterSeconds || !isRepeating) {
     return advice;
   }
-  return likeliestHitch(state, data) ?? advice;
+  return hitchHoldingUp(state, data, goalNeedsOf(state, data, milestoneId)) ?? advice;
 }
 
 function watchFor(state: GameState, milestoneId: MilestoneId, achieved: number, adviceId: AdviceId): GoalWatch {
@@ -53,16 +55,18 @@ function watchFor(state: GameState, milestoneId: MilestoneId, achieved: number, 
 }
 
 /**
- * The first hitch on the islands the goals are played on: goods no cart
- * fetches first, then stations. A station without trains counts only where
- * the island has a train, as before the first train none has any.
+ * The first hitch that holds up the goal: goods no cart fetches first, then
+ * stations. A station without trains counts only where the island has a
+ * train, as before the first train none has any.
  */
-function likeliestHitch(state: GameState, data: GameData): Advice | null {
-  const isPlayed = (islandId: IslandId) => islandId === homeIslandId || islandId === ironIslandId;
+function hitchHoldingUp(state: GameState, data: GameData, needs: GoalNeeds): Advice | null {
   const view = cartViewOf(state, data);
-  const carts = cartHitches(state, data, view).filter((hitch) => isPlayed(hitch.islandId) && hitch.kind !== 'cartsIdleWhileGoodsWait');
+  const goodsOf = (hitch: CartHitch) => (hitch.kind === 'producerUnreachable' ? hitch.resources : [hitch.resource]);
+  const carts = cartHitches(state, data, view).filter((hitch) => hitch.kind !== 'cartsIdleWhileGoodsWait' && holdsUpGoal(needs, hitch.islandId, goodsOf(hitch)));
   const hasTrains = (islandId: IslandId) => Object.keys(state.railways[islandId]?.trains ?? {}).length > 0;
-  const stations = stationHitches(state, data, view).filter((hitch) => isPlayed(hitch.islandId) && hasTrains(hitch.islandId));
+  const stations = stationHitches(state, data, view).filter(
+    (hitch) => hasTrains(hitch.islandId) && holdsUpGoal(needs, hitch.islandId, hitch.kind === 'platformFull' ? hitch.resources : []),
+  );
   const [firstCart] = carts;
   if (firstCart !== undefined) {
     return cartHitchAdvice(state, data, firstCart);

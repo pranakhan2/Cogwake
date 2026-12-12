@@ -22,7 +22,7 @@ export function buildTransportControls(tools: TransportTools, showOutcome: (text
   }
   const actionRow = document.createElement('div');
   actionRow.className = 'row';
-  actionRow.append(button('Confirm', () => tools.confirm()), button('Cancel', () => tools.cancel()));
+  actionRow.append(button('Build it', () => tools.build()), button('Clear', () => tools.cancel()), button('Undo', () => tools.undo()));
   tools.commandFinished.add(({ tool, result }) => showOutcome(`${tool}: ${result.done ? 'done' : `refused (${result.reason})`}`));
   tools.trainPicked.add((trainId) => showOutcome(`picked ${trainId}`));
   return [toolRow, actionRow];
@@ -38,13 +38,17 @@ export function describePreview(tools: TransportTools): string {
   }
   switch (preview.tool) {
     case 'drawTrack':
-      return `track ${preview.plan.kind ?? '-'} ${preview.plan.lengthTiles} tiles, climbs ${preview.plan.slopeCount}, bridges ${preview.plan.bridges.length}${preview.isPending ? ' (pending)' : ''}: ${preview.firstRefusal?.reason ?? 'buildable'}`;
+      return preview.plan === null
+        ? `track from ${preview.start.column},${preview.start.row} (${preview.stage})`
+        : `track ${preview.plan.kind ?? '-'} ${preview.plan.lengthTiles} tiles, climbs ${preview.plan.slopeCount}, bridges ${preview.plan.bridges.length} (${preview.stage}): ${preview.stop?.reason ?? (preview.willBuild ? 'builds on release' : 'builds nothing')}`;
     case 'drawRoad':
-      return `road ${preview.plan.newTiles.length} new tiles, bridges ${preview.plan.bridges.length}, crossings ${preview.plan.levelCrossings.length}${preview.isPending ? ' (pending)' : ''}: ${preview.firstRefusal?.reason ?? 'buildable'}`;
+      return preview.plan === null
+        ? `road from ${preview.start.column},${preview.start.row} (${preview.stage})`
+        : `road ${preview.plan.newTiles.length} new tiles, bridges ${preview.plan.bridges.length}, crossings ${preview.plan.levelCrossings.length} (${preview.stage}): ${preview.stop?.reason ?? (preview.willBuild ? 'builds on release' : 'builds nothing')}`;
     case 'removeTrack':
       return `remove ${preview.plan.tilesToRemove.length} track tiles: ${preview.plan.refusal?.reason ?? 'allowed'}`;
     case 'removeRoad':
-      return `remove ${preview.tiles.length} road tiles`;
+      return `remove ${preview.plan.tilesToRemove.length} road tiles`;
     case 'placeStation':
       return `station at ${preview.tile.column},${preview.tile.row}: ${preview.refusal ?? 'allowed'}`;
   }

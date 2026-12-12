@@ -3,12 +3,13 @@
 // bridge, and track it may cross only where planRoad allows a level crossing:
 // on a plain straight piece (no station, bridge, junction or end) with no road
 // beside it along the rails. `trackRuns` says which way such a piece runs.
+// An existing road bridge is marked as such: a road may follow it end to end.
 
 import type { IslandId } from '../entityIds';
 import { describeLayout, allTrackTiles } from '../railway/railwayLayout';
 import { trackPieceAt } from '../railway/trackPieces';
 import { stepFrom, tileKey } from '../railway/tileSteps';
-import { blockedCell, freeCell, indexOfKey, indexOfTileIn, roadAlongColumn, roadAlongRow, roadCell, trackCell, waterCell, type RouteGrid } from '../routing/routeGrid';
+import { blockedCell, bridgeRoadCell, freeCell, indexOfKey, indexOfTileIn, roadAlongColumn, roadAlongRow, roadCell, trackCell, waterCell, type RouteGrid } from '../routing/routeGrid';
 import type { RoadGround } from './roadPlan';
 import { hasRoad, type RoadNetwork } from './roadState';
 
@@ -53,8 +54,7 @@ export function buildRoadRouteGrid(ground: RoadGround, roads: RoadNetwork, islan
   for (const road of Object.values(roads.tilesByKey)) {
     const index = indexOfTileIn(widthTiles, map.heightTiles, road.tile);
     if (index !== null && road.islandId === islandId && !(ground.reservedTileKeys?.has(tileKey(road.tile)) ?? false)) {
-      // An existing bridge is only ever crossed end to end, so the router leaves it be.
-      cells[index] = road.isBridge ? blockedCell : roadCell;
+      cells[index] = road.isBridge ? bridgeRoadCell : roadCell;
       levels[index] = road.level;
     }
   }

@@ -1,19 +1,19 @@
 // The drawing bar's line of help: how to draw and how to pan the map while
 // a tool claims one-finger drags. It shows until the player has built or
-// removed something once, which is remembered in localStorage. Placing a
-// station leaves one-finger drags to the map, so its help says so instead.
+// taken something up once, which is remembered in localStorage. Placing a
+// station leaves drags away from the track to the map, so its help says so.
 
-import { drawingBarText } from '../text';
+import { drawingBarText, transportToolWords } from '../text';
 import type { DrawingToolKind } from './TransportToolController';
 
 const helpSeenStorageKey = 'cogwake.drawingHelpSeen';
 
 export function drawingHelpLine(tool: DrawingToolKind): string {
-  if (tool === 'placeStation') {
-    return drawingBarText.panWhilePlacing;
-  }
   if (hasSeenHelp()) {
     return '';
+  }
+  if (tool === 'placeStation') {
+    return `${transportToolWords.placeStation.howTo} ${drawingBarText.panWhilePlacing}`;
   }
   return `${drawingBarText.firstUseHint} ${usesTouch() ? drawingBarText.panByTouch : drawingBarText.panByMouse}`;
 }

@@ -33,7 +33,7 @@ export interface PaintedRoadTile {
   readonly isBridge: boolean;
 }
 
-export type RoadPreviewVerdict = 'buildable' | 'refused' | 'removal';
+export type RoadPreviewVerdict = 'buildable' | 'removal';
 
 export interface RoadPreviewTile {
   readonly tile: TileCoordinate;
@@ -46,7 +46,7 @@ const overlayFadeRate = 6;
 const maximumMaskValue = 255;
 const roadFlag = 16;
 const bridgeFlag = 32;
-const previewCodes: Readonly<Record<RoadPreviewVerdict, number>> = { buildable: 1, refused: 2, removal: 3 };
+const previewCodes: Readonly<Record<RoadPreviewVerdict, number>> = { buildable: 1, removal: 3 };
 
 export class GroundOverlay {
   private readonly tileMask: DataTexture;

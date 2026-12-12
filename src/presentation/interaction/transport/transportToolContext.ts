@@ -1,6 +1,7 @@
 // What every railway and road tool needs: the map picker and ground, the
 // transport world and its commands, a way to scroll the map from its edges,
-// and the channels it reports on (previews, finished commands, picked trains).
+// and the channels it reports on (previews, finished commands, works that
+// can be undone, picked trains).
 
 import type { Object3D, Vector2 } from 'three';
 import type { TileCoordinate } from '../../../simulation';
@@ -10,7 +11,7 @@ import type { MapPicker } from '../../camera/MapPicker';
 import type { TransportCommandResult, TransportSource } from '../../transportWorld';
 import type { GroundOverlay } from '../../world/GroundOverlay';
 import type { InteractionModeHandler } from '../interactionContext';
-import type { TransportCommandOutcome, TransportPreview } from './transportTools';
+import type { TransportCommandOutcome, TransportPreview, UndoableWorks } from './transportTools';
 
 export interface TransportToolContext {
   readonly picker: MapPicker;
@@ -25,12 +26,15 @@ export interface TransportToolContext {
   select(selection: Selection | null): void;
   announcePreview(preview: TransportPreview | null): void;
   announceOutcome(outcome: TransportCommandOutcome): void;
+  /** Works a drag just started, or null once they can no longer be undone from here. */
+  announceUndoable(works: UndoableWorks | null): void;
   announceTrainPicked(trainId: TrainId): void;
 }
 
 export interface TransportToolHandler extends InteractionModeHandler {
-  confirm(): TransportCommandResult | null;
+  /** Builds or takes up what waits for it; null when nothing waits. */
+  build(): TransportCommandResult | null;
   cancel(): void;
-  /** Stroke tools only: leaves these tiles pending, as though just drawn. */
-  showPending?(drawnTiles: readonly TileCoordinate[]): void;
+  /** Stroke tools only: shows these tiles, waiting for `build`, as the game suggests them. */
+  showSuggested?(drawnTiles: readonly TileCoordinate[]): void;
 }

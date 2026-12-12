@@ -6,10 +6,17 @@
 // records production.stall when it cannot proceed.
 //
 // Each worker on site contributes their own share, so a fed and a hungry
-// worker together work at (1 + hungryWorkSpeedFactor) ÷ posts. A cycle does
-// not start while its outputs would not fit, so finished goods are never lost.
+// worker together work at (1 + hungryWorkSpeedFactor) ÷ posts.
+//
+// A cycle starts only if its outputs will fit, counting goods a cart is
+// already on its way to fetch as gone, so a producer whose store holds less
+// than two cycles' output (a farm) works on while the cart comes instead of
+// standing idle for every round trip. If the cart has not come by the end of
+// the cycle, the finished goods wait in the cycle until there is room, so
+// they are never lost.
 
-import type { GameData, ProductionRecipe } from '../../game-data';
+import type { GameData, ProductionRecipe, ResourceKind } from '../../game-data';
+import { promisedFrom } from '../roads/cartService';
 import type { GameState } from '../GameState';
 import { secondsPerTick } from '../SimulationSystem';
 import type { Worker } from '../population/workerState';
@@ -62,8 +69,8 @@ function advanceProducer(
     takeInputs(building, recipe);
     production.inputsTakenForCurrentCycle = true;
   }
-  production.progressSeconds += secondsPerTick(data) * staffedShare(state, data, building);
-  if (production.progressSeconds + cycleCompletionTolerance >= recipe.cycleSeconds) {
+  production.progressSeconds = Math.min(recipe.cycleSeconds, production.progressSeconds + secondsPerTick(data) * staffedShare(state, data, building));
+  if (production.progressSeconds + cycleCompletionTolerance >= recipe.cycleSeconds && outputsWouldFit(data, building, recipe, () => 0)) {
     completeCycle(data, building, production, recipe);
   }
 }
@@ -79,7 +86,9 @@ function findStall(
   if (workersOnSite(state, building).length === 0) {
     return 'noWorkersOnSite';
   }
-  if (!outputsWouldFit(data, building, recipe)) {
+  const isFinished = production.progressSeconds + cycleCompletionTolerance >= recipe.cycleSeconds;
+  const fetchedSoon = (resource: ResourceKind) => (isFinished ? 0 : promisedFrom(state.carts, building.id, resource));
+  if (!outputsWouldFit(data, building, recipe, fetchedSoon)) {
     return 'outputStorageFull';
   }
   if (!production.inputsTakenForCurrentCycle && !covers(building.storage, recipe.inputs)) {
@@ -101,9 +110,10 @@ function staffedShare(state: GameState, data: GameData, building: Building): num
   return Math.min(combinedWorkSpeed, workerPosts) / workerPosts;
 }
 
-function outputsWouldFit(data: GameData, building: Building, recipe: ProductionRecipe): boolean {
+/** Whether the outputs fit in the store, counting `fetchedSoon` of each good as already gone. */
+function outputsWouldFit(data: GameData, building: Building, recipe: ProductionRecipe, fetchedSoon: (resource: ResourceKind) => number): boolean {
   return positiveEntriesOf(recipe.outputs).every(
-    ([resource, quantity]) => freeSpaceFor(building, resource, data) >= quantity,
+    ([resource, quantity]) => freeSpaceFor(building, resource, data) + fetchedSoon(resource) >= quantity,
   );
 }
 

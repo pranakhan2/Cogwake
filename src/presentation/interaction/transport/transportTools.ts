@@ -1,47 +1,91 @@
 // The typed interface between the map's railway and road tools and the
-// game's interface. The interface picks a tool; the world shows a live
-// preview as the player drags and announces it on `previewChanged` (the
-// rules' own plan, with its cost, climbs, bridges and first refusal), and
-// the interface offers confirm and cancel. Picking a train announces it on
-// `trainPicked` and selects it.
+// game's interface. The interface picks a tool; the world shows what the
+// tool would do as a ghost and announces it on `previewChanged`, and the
+// interface shows its cost, what it snaps onto and why it stops short.
 //
 // Drawing rules (docs/GAME_DESIGN.md sections 8 and 11):
-// - One finger, or the left mouse button, draws. Two fingers pan, pinch to
-//   zoom and twist to turn, as always; a second finger landing mid-drag ends
-//   the stroke and keeps it if it already covers two tiles.
+// - Drawing track or a road is a rubber band: the finger going down sets the
+//   start, and while it moves the game works out the route from there to the
+//   tile under the finger (steered by the way the finger went) and shows it.
+//   The ghost is exactly what will be built.
+// - Lifting the finger starts the works for the route shown, unless it is
+//   shorter than two tiles or ended back beside its start. The tool stays in
+//   use, so the next drag from the new end carries the line on, and the
+//   works just started can be undone for a short while.
+// - Tap a start and then an end to plan without dragging; the route waits
+//   for `build` ("Build it"). The goal card's suggested routes wait the same
+//   way (`showPlan`).
+// - Taking up track or road: drag along it; the stretch between where the
+//   finger went down and where it is lights up red. Lifting takes it up, or
+//   for a long stretch waits for `build`.
+// - Two fingers pan, pinch and turn the map as always, even mid-plan; a
+//   second finger landing during a one-finger drag cancels the drag.
 // - With a mouse, the middle button (or the right button with Shift) pans,
 //   the right button turns and the wheel zooms. Holding the pointer within
-//   40 pixels of a screen edge while drawing scrolls the map that way.
-// - Letting go leaves the stretch pending, as a ghost, until confirm or
-//   cancel. A new stroke that starts on the pending stretch's last tile
-//   extends it; anywhere else it starts afresh.
-// - showPlan puts a route the game suggests on the map as if the player had
-//   just drawn it: pending, with its ghost and figures, for them to build,
-//   carry on or replace with their own.
+//   40 pixels of a screen edge while dragging scrolls the map that way.
 
 import type { TileCoordinate } from '../../../simulation';
-import type { StationRefusal, TrackPlan, TrackRefusal, TrackRemovalPlan, TrainId } from '../../../simulation/railway';
-import type { RoadPlan, RoadRefusal, RoadTile } from '../../../simulation/roads';
+import type { RouteStop } from '../../../simulation';
+import type { StationRefusal, TrackPlan, TrackRemovalPlan, TrainId } from '../../../simulation/railway';
+import type { RoadPlan, RoadStretch } from '../../../simulation/roads';
 import type { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
 
 export type TransportToolKind = 'drawTrack' | 'drawRoad' | 'placeStation' | 'pickTrain' | 'removeTrack' | 'removeRoad';
 
-/** The tools worked by dragging a stroke, which can be handed a ready-drawn one. */
-export type StrokeToolKind = 'drawTrack' | 'drawRoad' | 'removeTrack' | 'removeRoad';
+/** The tools that draw a route. */
+export type RouteToolKind = 'drawTrack' | 'drawRoad';
+
+/** The tools worked by dragging along track or road, which can be handed a ready-drawn stretch. */
+export type StrokeToolKind = RouteToolKind | 'removeTrack' | 'removeRoad';
+
+/** What a route snaps onto or passes on its way, ringed on the map and named beside it. */
+export type RouteNoteKind = 'joinsLine' | 'closesLoop' | 'newBranch' | 'joinsRoad' | 'levelCrossing' | 'bridge';
+
+export interface RouteNote {
+  readonly kind: RouteNoteKind;
+  readonly tile: TileCoordinate;
+}
+
+/**
+ * - dragging: the finger is down; lifting it builds.
+ * - choosingEnd: a start was tapped; the next tap picks the end.
+ * - waitingToBuild: the route (tapped, or suggested by the goal card) waits for "Build it".
+ */
+export type RouteStage = 'dragging' | 'choosingEnd' | 'waitingToBuild';
+
+interface RoutePreviewOf<Tool extends RouteToolKind, Plan> {
+  readonly tool: Tool;
+  readonly stage: RouteStage;
+  /** Where the finger went down, or the tapped start. */
+  readonly start: TileCoordinate;
+  /** The tile under the finger (or the tapped end), where the cost tag floats; null before there is one. */
+  readonly finger: TileCoordinate | null;
+  /** The route offered; null while only the start is chosen. */
+  readonly plan: Plan | null;
+  /** Why the route stops short of the finger (or is cut back to what the island can pay for). */
+  readonly stop: RouteStop | null;
+  readonly notes: readonly RouteNote[];
+  /** True when lifting the finger (or "Build it") would start works: buildable, two tiles or more, not back at its start. */
+  readonly willBuild: boolean;
+}
+
+export type TrackRoutePreview = RoutePreviewOf<'drawTrack', TrackPlan>;
+export type RoadRoutePreview = RoutePreviewOf<'drawRoad', RoadPlan>;
+
+export interface RemovalPreviewOf<Tool extends 'removeTrack' | 'removeRoad', Plan> {
+  readonly tool: Tool;
+  /** True once the finger has lifted over a stretch long enough to ask first; it waits for `build`. */
+  readonly isWaiting: boolean;
+  readonly finger: TileCoordinate | null;
+  readonly plan: Plan;
+}
 
 export type TransportPreview =
-  | {
-      readonly tool: 'drawTrack';
-      readonly plan: TrackPlan;
-      /** Where the ghost turns red and the refusal marker stands, or null when the stretch can be built. */
-      readonly firstRefusal: TrackRefusal | null;
-      /** True once the finger has lifted and the stretch waits for confirm or cancel. */
-      readonly isPending: boolean;
-    }
-  | { readonly tool: 'drawRoad'; readonly plan: RoadPlan; readonly firstRefusal: RoadRefusal | null; readonly isPending: boolean }
-  | { readonly tool: 'removeTrack'; readonly plan: TrackRemovalPlan; readonly isPending: boolean }
-  | { readonly tool: 'removeRoad'; readonly tiles: readonly RoadTile[]; readonly isPending: boolean }
+  | TrackRoutePreview
+  | RoadRoutePreview
+  | RemovalPreviewOf<'removeTrack', TrackRemovalPlan>
+  | RemovalPreviewOf<'removeRoad', RoadStretch>
   | { readonly tool: 'placeStation'; readonly tile: TileCoordinate; readonly refusal: StationRefusal | 'tileReserved' | null };
 
 export interface TransportCommandOutcome {
@@ -49,21 +93,33 @@ export interface TransportCommandOutcome {
   readonly result: TransportCommandResult;
 }
 
+/** Works just started by a drag, which `undo` can still call off with everything paid back. */
+export interface UndoableWorks {
+  readonly tool: RouteToolKind;
+  readonly worksId: string;
+}
+
 export interface TransportTools {
   /** The tool in use, or null while the map is browsing as usual. */
   readonly tool: TransportToolKind | null;
   readonly toolChanged: Signal;
-  /** Switches tool (dropping any pending stretch), or back to browsing with null. */
+  /** Switches tool (dropping any plan), or back to browsing with null. */
   useTool(tool: TransportToolKind | null): void;
-  /** What the active tool would do now: a plan being drawn or pending, a removal, or a station site. */
+  /** What the active tool would do now. */
   readonly preview: TransportPreview | null;
   readonly previewChanged: Signal<TransportPreview | null>;
-  /** Takes up the stroke tool (if not in use) and leaves these tiles pending, as though just drawn. */
+  /** Takes up the tool (if not in use) with these tiles shown, waiting for `build`, as the game suggests them. */
   showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): void;
-  /** Asks the rules to build or remove what is pending. Null when nothing is pending. */
-  confirm(): TransportCommandResult | null;
-  /** Drops what is pending; the tool stays in use. */
+  /** Builds or takes up what waits for it. Null when nothing waits. */
+  build(): TransportCommandResult | null;
+  /** Drops the plan or the tapped start; the tool stays in use. */
   cancel(): void;
+  /** The works the last drag started, while they can still be undone. */
+  readonly undoable: UndoableWorks | null;
+  /** Calls off the works the last drag started, paying everything back. */
+  undo(): TransportCommandResult | null;
+  /** Where a tile's centre appears, in CSS pixels from the drawing area's top left; null when behind the camera. */
+  tileOnScreen(tile: TileCoordinate): { readonly left: number; readonly top: number } | null;
   /** Every command a tool sent, with its result, including a station placed by a tap. */
   readonly commandFinished: Signal<TransportCommandOutcome>;
   readonly trainPicked: Signal<TrainId>;

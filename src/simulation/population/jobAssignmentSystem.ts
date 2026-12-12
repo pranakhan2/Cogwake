@@ -17,6 +17,7 @@
 // has no vacancies until it is complete. Workers with a job are never
 // moved, to build or otherwise.
 
+import { isWaitingForWorks } from '../works/worksSystem';
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { isComplete } from '../economy/constructionSites';
@@ -86,7 +87,7 @@ function workplacesWithVacanciesOnIsland(state: GameState, data: GameData, islan
 function sitesWantingBuildersOnIsland(state: GameState, data: GameData, islandId: IslandId): WorkSite[] {
   const buildingSites = Object.values(state.buildings).filter((building) => building.islandId === islandId && siteNeedsBuilders(data, building));
   const worksSites = Object.values(state.works)
-    .filter((works) => works.islandId === islandId && worksNeedBuilders(data, works))
+    .filter((works) => works.islandId === islandId && worksNeedBuilders(data, works) && !isWaitingForWorks(state, works))
     .map((works) => workSiteOf(state, works.id))
     .filter((site): site is WorkSite => site !== null);
   return [...buildingSites, ...worksSites];

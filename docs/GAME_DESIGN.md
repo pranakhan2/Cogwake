@@ -190,15 +190,19 @@ beat a short steep one.
   offers the longest buildable part towards the target and says in one
   phrase why it stops: water too wide, too steep, blocked, track in the way,
   cannot join here, loop too short, cannot afford more, or another island.
-  The part offered is always one the island can pay for.
+  The part offered is always one the island can pay for. The reason is the
+  real obstacle (the wide water, the steep step, the track in the way),
+  shown where it lies, not merely the first thing on a straight line.
 - **Roads** are routed the same way: round buildings, over existing road
   for free, across track as level crossings where one may go (a plain
   straight piece at right angles, not beside another crossing), over narrow
-  water, within one level a tile. A road drawn to a building or station ends
+  water (and over existing road bridges), within one level a tile. A road drawn to a building or station ends
   at its door, the open tile beside it nearest the start.
 - **Drag to erase.** Marking a start and end on existing track (or road)
   selects the stretch between them along the rails (or road), with its
   refund; the removal rules still decide what may come up.
+- **The first loop in one stroke.** On an island with no track yet, a drag
+  that goes round and comes back to where it began lays the first loop.
 - Track runs in four directions only; diagonal track is not in this round.
 
 ### One railway per island
@@ -258,6 +262,11 @@ beat a short steep one.
   output and delivering supplies, three times faster on roads than across
   open ground. A building is served only if a cart reaches it within 20
   seconds one way — so a road is what brings a distant quarry into reach.
+- A producer keeps working while a cart is on its way for its goods: it
+  starts the next batch as long as it will have room once the cart has
+  been, and a finished batch waits for room rather than being lost. A farm
+  whose store holds less than two harvests no longer stands idle for every
+  cart round trip.
 - Who serves whom: output goes to the quickest storehouse in reach with
   room, else to the quickest station in reach that a train calls at. A
   consumer is supplied by the quickest hub with goods to spare: a
@@ -291,6 +300,9 @@ when confirmed, then built piece by piece from the end nearest existing
 track or road, by the island's company crew and jobless builders. Each
 finished piece is part of the world at once; trains and carts use only
 finished pieces. Cancelling works refunds in full whatever is not built yet.
+The player need not wait for the crews: new track or road may be drawn on
+from works under way, branch from them or cross them. It is queued behind
+those works, built once they are finished, and cancelled with them.
 
 ### Ships
 - Drag from one harbour to another to create a **sea route** with one ship.

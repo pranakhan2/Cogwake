@@ -133,7 +133,11 @@ roads"). All of this is pure and exported from `src/simulation`.
   `plan.routeTiles` unchanged to `previewTrack` / `previewRoad` and the
   `layTrack` / `layRoad` commands, which accept it as it stands.
   `reachesTarget` is true when it goes all the way and can be paid for.
-  `stop` is null, or `{ reason, tile }`: why the route ends short of `tile`.
+  `stop` is null, or `{ reason, tile, causeTile? }`: why the route ends
+  short of `tile`. The reason is the true cause (the route is searched again
+  with the rules bent, and the first rule it must break is named), and
+  `causeTile`, when present, is where it lies: the first tile of the wide
+  water, the steep step, the track in the way. Show the reason there.
 - `plan.isBuildable` is false only when nothing at all can be built; then
   explain `plan.refusals[0]` as before (normally `dragTooShort`,
   `cannotAfford` or `offTheIsland`).
@@ -149,7 +153,35 @@ roads"). All of this is pure and exported from `src/simulation`.
   railway outwards. The island's first track starts where the drag starts.
 - Roads: an end on a building or a station's track ends at its door, the
   open tile beside it nearest the other end. An end on road starts or ends
-  on it; a road ending beside a road is joined to it.
+  on it; a road ending beside a road is joined to it. A route may run over
+  an existing road bridge, end to end.
+- First loop: on an island with no track yet, a drag that goes out, round
+  and comes back to within a tile of where it began (with at least two
+  points in `through` some way apart) is routed as the island's first loop
+  (`plan.kind === 'firstLoop'`), through those points. Otherwise it is an
+  open line.
+
+**Drawing on from works under way**
+
+Everything above plans on the world as it will be once every works under
+way is finished. So the player may release, then at once drag on from the
+new end, branch from track not yet built, or cross a road not yet built.
+- `previewTrack` / `previewRoad` also return `waitsForWorksIds`: the
+  unfinished works the stretch joins, branches from or crosses.
+- The `layTrack` / `layRoad` commands queue the new works behind those:
+  they stay unbuilt (no builders join them) until those are finished, then
+  go up as usual. `Works.waitsForWorksIds` lists them, and
+  `isWaitingForWorks(state, works)` says whether they are waiting now
+  (say "Waiting for the track before it").
+- Cancelling works cancels everything queued behind them, refunded in full.
+- Stations still go only on finished track.
+
+**Undo**
+
+The command `{ kind: 'cancelWorks', worksId }` already exists: it refunds in
+full every step not yet built (everything, if no step is finished yet) and
+cancels works queued behind it. `layTrack` and `layRoad` return the new
+works' id as `CommandResult.createdId`; keep it to undo the last stroke.
 
 **Stop reasons** (`RouteStopReason`, one per route)
 

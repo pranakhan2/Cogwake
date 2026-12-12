@@ -40,6 +40,14 @@ describe('routing the first track on an island', () => {
     expectLayable(ground, {}, route.plan.routeTiles);
   });
 
+  it('lays a round-trip drag as the first loop', () => {
+    const ground = flatGround(14, 10);
+    const route = routeTrack(ground, {}, { from: at(2, 2), through: [at(10, 2), at(10, 7), at(2, 7)], to: at(2, 3) }, settings);
+    expect(route.plan.kind).toBe('firstLoop');
+    expect(route.reachesTarget).toBe(true);
+    expectLayable(ground, {}, route.plan.routeTiles);
+  });
+
   it('runs a diagonal drag as one bend, never a staircase', () => {
     const route = routeTrack(flatGround(12, 12), {}, { from: at(1, 1), to: at(9, 9) }, settings);
     expect(route.plan.isBuildable).toBe(true);
@@ -150,6 +158,15 @@ describe('when the target cannot be reached', () => {
     expect(route.stop?.reason).toBe('waterTooWide');
     expect(route.plan.isBuildable).toBe(true);
     expect(route.plan.routeTiles[route.plan.routeTiles.length - 1]?.column).toBe(2);
+    expect(route.stop?.causeTile?.column).toBe(3);
+  });
+
+  it('names the true cause, not the first thing on the straight line', () => {
+    // A building stands between the ends, but the way round it is open; the climb onto the plateau is what stops the route.
+    const ground = groundFromRows(['0000000000', '00B0003333', '0000003333', '0000003333']);
+    const route = routeTrack(ground, {}, { from: at(0, 1), to: at(8, 2) }, settings);
+    expect(route.stop?.reason).toBe('tooSteep');
+    expect(route.stop?.causeTile?.column).toBe(6);
   });
 
   it('offers the part the island can pay for, which is buildable as it stands', () => {

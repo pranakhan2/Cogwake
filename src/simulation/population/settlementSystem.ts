@@ -22,6 +22,7 @@
 // rations (see farmhandsWithRations). Every other way out of hunger needs
 // people (to farm) or a ship (to bring food), and both are there.
 
+import { isWaitingForWorks } from '../works/worksSystem';
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { isComplete } from '../economy/constructionSites';
@@ -85,7 +86,7 @@ export function workWaitingForHands(state: GameState, data: GameData, islandId: 
     }
   }
   for (const works of Object.values(state.works)) {
-    if (works.islandId === islandId && worksNeedBuilders(data, works)) {
+    if (works.islandId === islandId && worksNeedBuilders(data, works) && !isWaitingForWorks(state, works)) {
       places += data.construction.mostBuildersPerSite - works.builderWorkerIds.length;
     }
   }

@@ -1,0 +1,48 @@
+// What each goal waits on, for naming the hitch that holds it up (see
+// stuckGoalAdvice): the goods whose moving advances it, and the islands where
+// they must move. A goal that any goods move (deliveries by train or road)
+// lists none, so every good counts. Once the iron island has the wood and
+// stone for its first buildings, only food holds up the goals over the sea.
+
+import type { GameData, MilestoneId, ResourceKind } from '../../game-data';
+import type { GameState, IslandId } from '../../simulation';
+import { homeIslandId, ironIslandId } from './islandFacts';
+import { ironIslandHasMaterials } from './seaVoyage';
+
+export interface GoalNeeds {
+  /** The goods that advance the goal; null when any good does. */
+  readonly goods: readonly ResourceKind[] | null;
+  readonly islandIds: readonly IslandId[];
+}
+
+const home = [homeIslandId];
+const bothIslands = [homeIslandId, ironIslandId];
+/** Building goes on with wood and stone. */
+const buildingGoods: readonly ResourceKind[] = ['wood', 'stone'];
+
+const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
+  firstLine: { goods: null, islandIds: home },
+  ironHorse: { goods: null, islandIds: home },
+  roadInland: { goods: null, islandIds: home },
+  closeTheLoop: { goods: null, islandIds: home },
+  reachFarther: { goods: buildingGoods, islandIds: home },
+  harbourBuilt: { goods: buildingGoods, islandIds: home },
+  // The ship lands food, wood and stone, all gathered at home first.
+  setSail: { goods: ['food', 'wood', 'stone'], islandIds: bothIslands },
+  // Miners need food shipped from home; the mine and its cottage need wood and stone.
+  foothold: { goods: ['food', 'wood', 'stone'], islandIds: bothIslands },
+  // Ore from the mine, wood for the smelter, and food for both crews.
+  firstPour: { goods: ['ironOre', 'wood', 'food', 'iron'], islandIds: bothIslands },
+};
+
+export function goalNeedsOf(state: GameState, data: GameData, milestoneId: MilestoneId): GoalNeeds {
+  const needs = neededFor[milestoneId];
+  const isOverseasGoal = milestoneId === 'setSail' || milestoneId === 'foothold';
+  return isOverseasGoal && ironIslandHasMaterials(state, data) ? { ...needs, goods: ['food'] } : needs;
+}
+
+/** Whether a hitch on this island, with these goods (none: it holds up any good), holds up the goal. */
+export function holdsUpGoal(needs: GoalNeeds, islandId: IslandId, goods: readonly ResourceKind[]): boolean {
+  const wanted = needs.goods;
+  return needs.islandIds.includes(islandId) && (wanted === null || goods.length === 0 || goods.some((resource) => wanted.includes(resource)));
+}

@@ -10,7 +10,7 @@
 // Road mask channels, one texel per tile, each a byte:
 //   r: road edges (1 north, 2 east, 4 south, 8 west) + 16 if there is road + 32 if it is a bridge (not painted)
 //   g: how far the road is built, 0 to 255
-//   b: preview: 0 none, 1 planned and buildable, 2 planned but refused, 3 marked for removal
+//   b: preview: 0 none, 1 planned, 3 marked for removal
 //   a: the edges the planned road leaves by, as in r
 
 export const roadPaintDeclarations = /* glsl */ `

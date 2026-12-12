@@ -6,6 +6,19 @@ export type { WorldView } from './WorldView';
 export type { FrameDiagnosticsReadout } from './FrameDiagnostics';
 export { qualityTiers } from './world/qualityTiers';
 export type { QualityPreference, QualityTier } from './world/qualityTiers';
-export type { TransportTools, TransportToolKind, StrokeToolKind, TransportPreview, TransportCommandOutcome } from './interaction/transport/transportTools';
+export type {
+  TransportTools,
+  TransportToolKind,
+  StrokeToolKind,
+  RouteToolKind,
+  RouteNote,
+  RouteNoteKind,
+  RouteStage,
+  TrackRoutePreview,
+  RoadRoutePreview,
+  TransportPreview,
+  TransportCommandOutcome,
+  UndoableWorks,
+} from './interaction/transport/transportTools';
 export type { TransportSource, TransportWorld, TransportCommands, TransportCommandResult, TrackWork, RoadWork } from './transportWorld';
 export { transportSourceOf } from './gameStateTransport';

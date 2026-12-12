@@ -4,7 +4,7 @@
 // carrying out the advice when the player taps it: the camera flies to the
 // place, then the build, station, train, route or question follows. Track
 // and roads are never laid for the player: the route the advice names is
-// put on the map as a pending plan in the drawing tool, ghost and figures
+// put on the map in the drawing tool, waiting for "Build it", ghost and cost
 // and all, for the player to build with one press or redraw their own.
 
 import type { StrokeToolKind } from '../presentation';
@@ -26,7 +26,7 @@ export type CameraFocus = (tile: TileCoordinate) => void;
 /** Floats a marker over each of these buildings (replacing the last set); does nothing where there is no 3D world. */
 export type AttentionMarkers = (buildingIds: readonly BuildingId[]) => void;
 
-/** Puts a suggested route on the map as a pending plan in its drawing tool; false where the map cannot draw. */
+/** Puts a suggested route on the map in its drawing tool, waiting for "Build it"; false where the map cannot draw. */
 export interface PlanShower {
   showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): boolean;
 }
@@ -158,8 +158,8 @@ export class GoalGuide {
   }
 
   /**
-   * The route as a pending plan in its drawing tool, the camera over its
-   * middle. Only the stand-in world, which has no map to draw on, has the
+   * The route shown in its drawing tool, waiting for "Build it", the camera
+   * over its middle. Only the stand-in world, which has no map to draw on, has the
    * command sent straight away.
    */
   private showPlanOrSubmit(tool: StrokeToolKind, command: Extract<Command, { readonly drawnTiles: readonly TileCoordinate[] }>): void {

@@ -1,6 +1,8 @@
 // Advice for the first two goals that reach across the sea: Set sail (a
 // harbour on the iron island, a route there and supplies on the ship) and
-// Foothold (an iron mine and its workers on the iron island). The last,
+// Foothold (a cottage, then an iron mine and its workers on the iron
+// island, with the ship carrying only food once the island has the wood and
+// stone it needs). The last,
 // First pour, is in firstPourAdvice; the voyage itself in seaVoyage.
 
 import type { GameData, ResourceKind } from '../../game-data';
@@ -17,7 +19,7 @@ import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId } from './islandFacts';
 import { adviceToStaff, roadsThatBringIn } from './producerAdvice';
 import { adviceToLayRoad } from './railwaySteps';
-import { adviceToLoad, voyageToIronIsland } from './seaVoyage';
+import { adviceToLoad, adviceToShipOnlyFood, ironIslandHasMaterials, voyageToIronIsland } from './seaVoyage';
 import { suggestedSites } from './siteSuggestions';
 
 /** What the iron island needs from home to get started: food for its workers, wood and stone to build. */
@@ -81,6 +83,23 @@ export function adviseOnFoothold(state: GameState, data: GameData, progress: Goa
   const ironHarbour = voyage === null ? undefined : state.buildings[voyage.ironHarbourId];
   if (voyage === null || ironHarbour === undefined) {
     return adviseOnSetSail(state, data, progress);
+  }
+  const materialsOverseas = ironIslandHasMaterials(state, data);
+  const keepMaterialsHome = materialsOverseas ? adviceToShipOnlyFood(voyage, guidanceText.shipOnlyFoodOverseas) : null;
+  if (keepMaterialsHome !== null) {
+    return keepMaterialsHome;
+  }
+  if (!materialsOverseas) {
+    const resupply = adviceToLoad(data, voyage, voyage.outward, suppliesForTheIronIsland, 'loadShipOutbound', guidanceText.loadShipOutbound);
+    if (resupply !== null) {
+      return resupply;
+    }
+  }
+  // Beds before the mine, so miners can settle while it rises.
+  const cottage = buildingsOfKind(state, ironIslandId, 'cottage')[0];
+  if (cottage === undefined) {
+    const action: BuildAction = { kind: 'build', buildingKind: 'cottage', islandId: ironIslandId, purpose: { kind: 'withinWalkOf', placeIds: [ironHarbour.id] } };
+    return buildOrSaveUp(state, data, step('buildCottageOverseas', guidanceText.buildCottageOverseas, action));
   }
   const mine = buildingsOfKind(state, ironIslandId, 'ironMine')[0];
   if (mine === undefined) {

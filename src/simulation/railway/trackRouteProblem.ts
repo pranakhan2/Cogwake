@@ -6,9 +6,14 @@
 // height. It never enters existing track except to join it at a goal (closing
 // the loop). Each move costs its length plus penalties for bends, slopes,
 // bridges and crossings, and for straying from the finger's line.
+//
+// With `bendsRules`, the search may also climb too steeply, bridge too far or
+// out of level, and run over other track, each at a cost greater than any
+// detour (see routing/firstRuleBroken), to find what truly blocks a route.
 
 import type { RailwaySettings } from '../../game-data/railway';
 import { noHeading, type HeadingSearchProblem, type SearchMove, type SearchStart } from '../routing/headingSearch';
+import { ruleBreakPenaltyTiles } from '../routing/firstRuleBroken';
 import { freeCell, neighbourIndex, reverseHeading, roadAlongColumn, roadAlongRow, roadCell, runsAlongRow, trackCell, waterCell } from '../routing/routeGrid';
 import { type TrackRouteGrid } from './trackRouteGrid';
 
@@ -28,6 +33,7 @@ export function trackRouteProblem(
   goals: TrackRouteGoals,
   pull: Float32Array | null,
   settings: RailwaySettings,
+  bendsRules = false,
 ): HeadingSearchProblem {
   const { widthTiles, heightTiles, cells, levels, roadRuns } = grid;
   const weights = settings.routeDrawing;
@@ -49,8 +55,12 @@ export function trackRouteProblem(
       return null;
     }
     const cell = cells[next];
-    if ((cell === freeCell || mayArriveAt(next, heading)) && climbs(from, next) <= settings.largestClimbBetweenTrackTilesLevels) {
-      return { tileIndex: next, heading, cost: stepCost(from, next, bends), crossed: [] };
+    const isTooSteep = climbs(from, next) > settings.largestClimbBetweenTrackTilesLevels;
+    if ((cell === freeCell || mayArriveAt(next, heading)) && (!isTooSteep || bendsRules)) {
+      return { tileIndex: next, heading, cost: stepCost(from, next, bends) + (isTooSteep ? ruleBreakPenaltyTiles : 0), crossed: [] };
+    }
+    if (cell === trackCell && bendsRules) {
+      return { tileIndex: next, heading, cost: stepCost(from, next, bends) + ruleBreakPenaltyTiles, crossed: [] };
     }
     if (cell === roadCell) {
       return levelCrossing(from, next, heading, bends);
@@ -74,16 +84,21 @@ export function trackRouteProblem(
     let tile: number | null = firstWater;
     while (tile !== null && cells[tile] === waterCell) {
       water.push(tile);
-      if (water.length > settings.longestBridgeSpanTiles) {
+      if (water.length > settings.longestBridgeSpanTiles && !bendsRules) {
         return null;
       }
       tile = neighbourIndex(widthTiles, heightTiles, tile, heading);
     }
-    if (tile === null || !isFreeLand(tile) || climbs(from, tile) !== 0) {
+    if (tile === null || !isFreeLand(tile)) {
+      return null;
+    }
+    const breaksRule = water.length > settings.longestBridgeSpanTiles || climbs(from, tile) !== 0;
+    if (breaksRule && !bendsRules) {
       return null;
     }
     const deckCost = water.reduce((total, index) => total + 1 + weights.bridgeTilePenaltyTiles + pullAt(index), 0);
-    return { tileIndex: tile, heading, cost: deckCost + 1 + pullAt(tile) + (bends ? weights.bendPenaltyTiles : 0), crossed: water };
+    const cost = deckCost + 1 + pullAt(tile) + (bends ? weights.bendPenaltyTiles : 0) + (breaksRule ? ruleBreakPenaltyTiles : 0);
+    return { tileIndex: tile, heading, cost, crossed: water };
   };
 
   return {

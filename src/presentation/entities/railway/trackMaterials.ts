@@ -1,18 +1,19 @@
 // Materials for drawn track, bridges and stations: matte for ballast,
 // timber and stone, metal for rails and ironwork, both coloured per vertex.
 // Ghost materials show a drawn plan as see-through track tinted by whether
-// it can be built. Shared by every railway, so they are made once.
+// it is to be built or taken up. Shared by every railway, so they are made once.
 
 import { Color, DoubleSide, MeshStandardMaterial } from 'three';
 
 export const trackMatteMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: DoubleSide });
 export const trackMetalMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.6, side: DoubleSide });
 
-export type GhostVerdict = 'buildable' | 'refused';
+/** Buildable for a planned route; removal for track about to be taken up. */
+export type GhostVerdict = 'buildable' | 'removal';
 
 const ghostTints: Readonly<Record<GhostVerdict, Color>> = {
   buildable: new Color('#7ff0d8'),
-  refused: new Color('#ff5a40'),
+  removal: new Color('#ff5a40'),
 };
 
 function createGhostMaterial(verdict: GhostVerdict): MeshStandardMaterial {
@@ -36,5 +37,5 @@ function createGhostMaterial(verdict: GhostVerdict): MeshStandardMaterial {
 
 export const ghostTrackMaterials: Readonly<Record<GhostVerdict, MeshStandardMaterial>> = {
   buildable: createGhostMaterial('buildable'),
-  refused: createGhostMaterial('refused'),
+  removal: createGhostMaterial('removal'),
 };

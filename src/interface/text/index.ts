@@ -15,4 +15,5 @@ export * from './stalledGoalText';
 export * from './railwayRefusalText';
 export * from './roadRefusalText';
 export * from './transportToolText';
+export * from './routeDrawingText';
 export * from './railwayPanelText';

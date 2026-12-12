@@ -2,12 +2,15 @@
 // while the player drags or hovers, and the commands use to decide. Nothing
 // is changed. Each preview says what would be built, in which steps, what it
 // costs and who pays, or the first reason it cannot be, with the island's
-// storage taken into account.
+// storage taken into account. Track and roads are planned on the world as
+// it will be once the works under way are finished (see plannedWorld); a
+// stretch that joins or crosses unfinished works says which works it would
+// be queued behind.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import { islandStorageTotals } from '../economy/islandStorage';
 import { covers, shortfallBetween } from '../economy/resourceAmounts';
-import type { IslandId } from '../entityIds';
+import type { IslandId, WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { trackBuildSteps } from '../railway/layTrack';
 import { findStationRefusal, type StationRefusal } from '../railway/stations';
@@ -20,7 +23,8 @@ import type { RoadTile } from '../roads/roadState';
 import { planRoad, roadCostOf } from '../roads/roadPlanning';
 import { tileAt } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
-import { reservedTileKeysExcept, roadGroundOf, trackGroundOf } from './worksGround';
+import { plannedWorldOf, worksTouchedBy } from './plannedWorld';
+import { reservedTileKeysExcept } from './worksGround';
 import type { WorksStep } from './worksState';
 
 export interface TrackWorksPreview {
@@ -28,14 +32,17 @@ export interface TrackWorksPreview {
   readonly plan: TrackPlan;
   /** The steps builders would lay it in, from the end nearest existing track. Empty when the plan is not buildable. */
   readonly steps: readonly WorksStep[];
+  /** Unfinished works the stretch joins, branches from or crosses: it would wait for them to be finished. */
+  readonly waitsForWorksIds: readonly WorksId[];
 }
 
 export function previewTrack(state: GameState, data: GameData, drawnTiles: readonly TileCoordinate[]): TrackWorksPreview {
   const islandId = islandOfDrag(state, drawnTiles);
   const availableResources = islandId === null ? {} : islandStorageTotals(state, data, islandId);
-  const plan = planTrack(trackGroundOf(state), state.railways, drawnTiles, data.railway, { availableResources });
+  const world = plannedWorldOf(state, data);
+  const plan = planTrack(world.trackGround, world.railways, drawnTiles, data.railway, { availableResources });
   if (!plan.isBuildable) {
-    return { plan, steps: [] };
+    return { plan, steps: [], waitsForWorksIds: [] };
   }
   const isBranch = plan.kind === 'newBranch' || plan.kind === 'extendBranch';
   const steps = trackBuildSteps(plan, data.railway).map((step) => ({
@@ -45,24 +52,27 @@ export function previewTrack(state: GameState, data: GameData, drawnTiles: reado
     cost: step.cost,
     branchOrBridgeTiles: step.tiles.filter((trackTile) => isBranch || trackTile.isBridge).length,
   }));
-  return { plan, steps };
+  return { plan, steps, waitsForWorksIds: worksTouchedBy(world, plan.routeTiles) };
 }
 
 export interface RoadWorksPreview {
   /** The roads module's plan: route, new tiles, cost, climb, bridges, level crossings and refusals. */
   readonly plan: RoadPlan;
   readonly steps: readonly WorksStep[];
+  /** Unfinished works the road runs over or crosses: it would wait for them to be finished. */
+  readonly waitsForWorksIds: readonly WorksId[];
 }
 
 export function previewRoad(state: GameState, data: GameData, drawnTiles: readonly TileCoordinate[]): RoadWorksPreview {
   const islandId = islandOfDrag(state, drawnTiles);
   const availableResources = islandId === null ? {} : islandStorageTotals(state, data, islandId);
-  const plan = planRoad(roadGroundOf(state), state.roads, drawnTiles, data.roads, { availableResources });
+  const world = plannedWorldOf(state, data);
+  const plan = planRoad(world.roadGround, world.roads, drawnTiles, data.roads, { availableResources });
   if (!plan.isBuildable) {
-    return { plan, steps: [] };
+    return { plan, steps: [], waitsForWorksIds: [] };
   }
   const newTileByKey = new Map(plan.newTiles.map((road) => [tileKey(road.tile), road]));
-  const steps = roadBuildSteps(plan, state.roads, data.roads).map((step) => {
+  const steps = roadBuildSteps(plan, world.roads, data.roads).map((step) => {
     const newTiles = step.tiles.map((tile) => newTileByKey.get(tileKey(tile))).filter((road): road is RoadTile => road !== undefined);
     return {
       tiles: step.tiles,
@@ -72,7 +82,7 @@ export function previewRoad(state: GameState, data: GameData, drawnTiles: readon
       branchOrBridgeTiles: 0,
     };
   });
-  return { plan, steps };
+  return { plan, steps, waitsForWorksIds: worksTouchedBy(world, plan.routeTiles) };
 }
 
 /** Why a station cannot go on a tile: the railway's own reasons, or that the tile is promised to other works. */

@@ -16,7 +16,8 @@ import type { RoadSettings } from '../../game-data/roads';
 import type { IslandId } from '../entityIds';
 import { fingerPullOf } from '../routing/fingerPull';
 import { searchRoute } from '../routing/headingSearch';
-import { freeCell, roadCell, tileOfIndexIn } from '../routing/routeGrid';
+import { firstRuleBroken, type RouteRules } from '../routing/firstRuleBroken';
+import { freeCell, roadAlongColumn, roadAlongRow, roadCell, tileOfIndexIn } from '../routing/routeGrid';
 import type { RouteRequest, RouteStop } from '../routing/routeTypes';
 import { isBesideIsland, whyRouteStops } from '../routing/whyRouteStops';
 import type { TileCoordinate } from '../world/worldState';
@@ -49,19 +50,17 @@ export function routeRoad(ground: RoadGround, roads: RoadNetwork, request: Route
   const found = searchRoute(roadRouteProblem(grid, ends.starts, ends.goals, pull, settings));
   const routeTiles = found.tileIndices.map((index) => tileOfIndexIn(grid.widthTiles, index));
   const stoppedAt = routeTiles[routeTiles.length - 1] ?? request.from;
-  const stop: RouteStop | null = found.reachedGoal
-    ? null
-    : {
-        reason: whyRouteStops({
-          grid,
-          stoppedAt,
-          target: ends.target,
-          targetIsElsewhere: islandAt(ends.target) !== islandId && !isBesideIsland(islandAt, ends.target, islandId),
-          largestClimbLevels: settings.steepestRoadClimbLevels,
-          mayPass: (cell) => cell === freeCell || cell === roadCell,
-        }),
-        tile: ends.target,
-      };
+  const targetIsElsewhere = islandAt(ends.target) !== islandId && !isBesideIsland(islandAt, ends.target, islandId);
+  const whyNot = (): RouteStop => {
+    const bent = targetIsElsewhere ? null : searchRoute(roadRouteProblem(grid, ends.starts, ends.goals, pull, settings, true));
+    const broken = bent?.reachedGoal === true ? firstRuleBroken(grid, bent.tileIndices, roadRules(grid, settings)) : null;
+    if (broken !== null) {
+      return { reason: broken.reason, tile: ends.target, causeTile: tileOfIndexIn(grid.widthTiles, broken.tileIndex) };
+    }
+    const mayPass = (cell: number) => cell === freeCell || cell === roadCell;
+    return { reason: whyRouteStops({ grid, stoppedAt, target: ends.target, targetIsElsewhere, largestClimbLevels: settings.steepestRoadClimbLevels, mayPass }), tile: ends.target };
+  };
+  const stop: RouteStop | null = found.reachedGoal ? null : whyNot();
   return settle(ground, roads, grid, routeTiles.length > 0 ? routeTiles : [request.from, request.to], stop, settings, options);
 }
 
@@ -91,6 +90,18 @@ function settle(
     }
   }
   return { plan, reachesTarget: false, stop };
+}
+
+/** The road rules the bent search is judged by: a road passes track only at a level crossing, square over crossable track onto land. */
+function roadRules(grid: RoadRouteGrid, settings: RoadSettings): RouteRules {
+  const mayPassTrack = (before: number | undefined, track: number, after: number | undefined) => {
+    if (before === undefined || after === undefined || !endsOnPlainLand(grid, tileOfIndexIn(grid.widthTiles, after))) {
+      return false;
+    }
+    const roadAlongTheRow = Math.abs(track - before) === 1;
+    return grid.trackRuns[track] === (roadAlongTheRow ? roadAlongColumn : roadAlongRow);
+  };
+  return { largestClimbLevels: settings.steepestRoadClimbLevels, longestBridgeSpanTiles: settings.longestRoadBridgeSpanTiles, mayPassTrack };
 }
 
 /** A shortened road must not end part-way over a bridge or on the rails of a crossing. */

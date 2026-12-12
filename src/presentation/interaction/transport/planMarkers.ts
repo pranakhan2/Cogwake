@@ -1,7 +1,8 @@
 // The signs drawn over a planned stretch of track or road: a brass chevron
 // at every change of level pointing uphill (two chevrons for a climb of two
-// levels), and a red cross on a post over the first tile the rules refuse.
-// They show through hills and buildings, so the player never loses them.
+// levels), and an amber cross on a post where the route stops short of the
+// finger (the tag beside the finger says why). They show through hills and
+// buildings, so the player never loses them.
 
 import { Color, Mesh, MeshBasicMaterial, Vector3, type Object3D } from 'three';
 import type { TileCoordinate } from '../../../simulation';
@@ -10,8 +11,8 @@ import { heightOfLevel } from '../../world/levelHeights';
 
 const chevronColour = new Color('#ffd23a');
 const chevronShadeColour = new Color('#f0a81e');
-const refusalColour = new Color('#ff4a32');
-const refusalPostColour = new Color('#5e3b22');
+const stopColour = new Color('#ffb02e');
+const stopPostColour = new Color('#5e3b22');
 const chevronAboveRails = 0.4;
 const chevronArmLength = 0.24;
 const chevronArmWidth = 0.075;
@@ -33,14 +34,14 @@ export class PlanMarkers {
 
   constructor(private readonly parent: Object3D, private readonly groundHeightAt: (x: number, z: number) => number) {}
 
-  show(levelChanges: readonly LevelChange[], refusedTile: TileCoordinate | null): void {
+  show(levelChanges: readonly LevelChange[], stopTile: TileCoordinate | null): void {
     this.clear();
     const builder = new FlatMeshBuilder();
     for (const change of levelChanges) {
       addChevrons(builder, change);
     }
-    if (refusedTile !== null) {
-      this.addRefusalCross(builder, refusedTile);
+    if (stopTile !== null) {
+      this.addStopCross(builder, stopTile);
     }
     if (builder.isEmpty) {
       return;
@@ -65,14 +66,14 @@ export class PlanMarkers {
     this.material.dispose();
   }
 
-  private addRefusalCross(builder: FlatMeshBuilder, tile: TileCoordinate): void {
+  private addStopCross(builder: FlatMeshBuilder, tile: TileCoordinate): void {
     const ground = Math.max(this.groundHeightAt(tile.column, tile.row), 0);
     const centre = new Vector3(tile.column, ground + crossAboveGround, tile.row);
-    builder.addBeam(new Vector3(tile.column, ground, tile.row), centre.clone().setY(centre.y - 0.12), 0.035, refusalPostColour);
+    builder.addBeam(new Vector3(tile.column, ground, tile.row), centre.clone().setY(centre.y - 0.12), 0.035, stopPostColour);
     const half = crossArmLength / 2;
     for (const sign of [-1, 1]) {
-      builder.addBeam(centre.clone().add(new Vector3(-half, sign * half, 0)), centre.clone().add(new Vector3(half, -sign * half, 0)), 0.07, refusalColour);
-      builder.addBeam(centre.clone().add(new Vector3(0, sign * half, -half)), centre.clone().add(new Vector3(0, -sign * half, half)), 0.07, refusalColour);
+      builder.addBeam(centre.clone().add(new Vector3(-half, sign * half, 0)), centre.clone().add(new Vector3(half, -sign * half, 0)), 0.07, stopColour);
+      builder.addBeam(centre.clone().add(new Vector3(0, sign * half, -half)), centre.clone().add(new Vector3(0, -sign * half, half)), 0.07, stopColour);
     }
   }
 }

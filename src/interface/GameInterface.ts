@@ -23,6 +23,9 @@ import { StorageBar } from './parts/StorageBar';
 import { TimeControls } from './parts/TimeControls';
 import { ToastShelf } from './parts/ToastShelf';
 import { freshStartText } from './text';
+import { DragTag } from './transport/DragTag';
+import { SnapLabels } from './transport/SnapLabels';
+import { UndoChip } from './transport/UndoChip';
 import { DrawingBar } from './transport/DrawingBar';
 import { TransportToolController } from './transport/TransportToolController';
 
@@ -81,6 +84,9 @@ export class GameInterface {
     const modeHintBar = new ModeHintBar(this.context);
     this.buildMenu = new BuildMenu(this.context, transport);
     this.drawingBar = new DrawingBar(this.context, transport);
+    const dragTag = new DragTag(this.context, transport);
+    const snapLabels = new SnapLabels(this.context, transport);
+    const undoChip = new UndoChip(transport);
     this.celebration = new MilestoneCelebration(this.context);
     this.firstRunHints = new FirstRunHints(this.context, {
       milestone: milestoneBanner.element,
@@ -97,6 +103,9 @@ export class GameInterface {
       inspectionPanel.element,
       this.buildMenu.element,
       this.drawingBar.element,
+      undoChip.element,
+      snapLabels.element,
+      dragTag.element,
       element('div', 'notice-area', modeHintBar.element, this.celebration.element, toasts.element),
       this.firstRunHints.element,
       modals.element,

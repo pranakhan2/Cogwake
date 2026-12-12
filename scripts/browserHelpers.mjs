@@ -1,6 +1,7 @@
-// Shared by the smoke test and the screenshot script: starts the Vite
-// development server in-process, launches a headless browser that can
-// draw WebGL without a GPU (SwiftShader), and draws on the map with a pointer.
+// Shared by the smoke test, the drawing check and the screenshot script:
+// starts the Vite development server in-process, launches a headless browser
+// that can draw WebGL without a GPU (SwiftShader), and draws on the map with
+// a mouse pointer or real touches.
 
 import { createRequire } from 'node:module';
 import { createServer } from 'vite';
@@ -64,4 +65,71 @@ export async function dragAlongTiles(page, tiles) {
   await page.mouse.up();
   await page.waitForTimeout(200);
   return true;
+}
+
+/**
+ * Real touches, sent through the browser's input layer so the page sees the
+ * same pointer events a finger makes. Each finger is `{ left, top }` in CSS
+ * pixels. A finger that moves glides there in small steps, a frame apart, so
+ * the game sees every tile on the way.
+ */
+export class Touchscreen {
+  static async on(page) {
+    return new Touchscreen(page, await page.context().newCDPSession(page));
+  }
+
+  constructor(page, session) {
+    this.page = page;
+    this.session = session;
+    this.fingers = new Map();
+  }
+
+  async down(fingerId, point) {
+    this.fingers.set(fingerId, point);
+    await this.send('touchStart');
+  }
+
+  async moveTo(fingerId, point) {
+    const from = this.fingers.get(fingerId);
+    const steps = Math.max(3, Math.ceil(Math.hypot(point.left - from.left, point.top - from.top) / 12));
+    for (let step = 1; step <= steps; step += 1) {
+      this.fingers.set(fingerId, { left: from.left + ((point.left - from.left) * step) / steps, top: from.top + ((point.top - from.top) * step) / steps });
+      await this.send('touchMove');
+      await this.page.waitForTimeout(20);
+    }
+  }
+
+  async up(fingerId) {
+    this.fingers.delete(fingerId);
+    // The fingers still down are listed; the one missing is lifted.
+    await this.send('touchEnd');
+  }
+
+  /** One finger down at the first point, through the rest, held still a moment before lifting (so it does not fling). */
+  async drag(points, { beforeLifting } = {}) {
+    const [first, ...rest] = points;
+    await this.down(0, first);
+    await this.page.waitForTimeout(40);
+    for (const point of rest) {
+      await this.moveTo(0, point);
+    }
+    await this.page.waitForTimeout(150);
+    if (beforeLifting !== undefined) {
+      await beforeLifting();
+    }
+    await this.up(0);
+    await this.page.waitForTimeout(150);
+  }
+
+  async tap(point) {
+    await this.down(0, point);
+    await this.page.waitForTimeout(60);
+    await this.up(0);
+    await this.page.waitForTimeout(150);
+  }
+
+  async send(type) {
+    const touchPoints = [...this.fingers].map(([id, point]) => ({ x: point.left, y: point.top, id, radiusX: 4, radiusY: 4, force: 1 }));
+    await this.session.send('Input.dispatchTouchEvent', { type, touchPoints });
+  }
 }

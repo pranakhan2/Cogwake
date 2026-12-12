@@ -155,7 +155,9 @@ export const guidanceText = {
 
   // Foothold
   loadShipOutbound: (goods: string) => `Tap to load the ship with ${goods} for the iron island. It needs all three to get going.`,
-  buildIronMine: 'Iron mines are open! One on the ore, in the iron harbour’s cart reach, and the digging can start.',
+  buildCottageOverseas: 'Iron mines are open! First a cottage by the iron harbour, so miners have somewhere to live while the mine goes up.',
+  shipOnlyFoodOverseas: 'The iron island has the wood and stone it needs. Tap to ship only food from now on, so there is room in the hold for it.',
+  buildIronMine: 'Now an iron mine on the ore, in the iron harbour’s cart reach, and the digging can start.',
   waitForOre: 'The miners are digging. First ore is moments away.',
 
   // First pour

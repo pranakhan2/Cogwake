@@ -1,14 +1,17 @@
 // Development only: the railway and road part of `window.cogwakeDevelopment`.
-// The smoke test drags along `stretchToDraw` with a real pointer, so it needs
-// to know where tiles appear on screen; the screenshot script opens the
-// railway panel and inspectors directly.
+// The smoke test and the drawing check drag with a real pointer, so they need
+// to know where tiles appear on screen and what the drawing tool and the
+// railway say afterwards; the screenshot script opens the railway panel and
+// inspectors directly.
 
-import type { WorldView } from '../../presentation';
-import { islandIdFor, suggestRoadFor, worksSiteTile, type GameState, type TileCoordinate } from '../../simulation';
+import type { TransportPreview, WorldView } from '../../presentation';
+import { islandIdFor, islandStorageTotals, suggestRoadFor, worksSiteTile, type GameState, type TileCoordinate } from '../../simulation';
+import { allTrackTiles, type Railway } from '../../simulation/railway';
 import type { GameSession } from '../../session';
 import { homeLoopPlanOf } from '../guidance/homeLoopPlan';
 import { railwayPanelTile } from '../queries/railwayFigures';
 import type { DrawingToolKind, TransportToolController } from '../transport/TransportToolController';
+import { drawingLandmarks } from './previewDrawingWorld';
 
 export interface DevelopmentRailwayHandle {
   /** Opens the home island's railway panel; false if the island has no track yet. */
@@ -27,15 +30,47 @@ export interface DevelopmentRailwayHandle {
    * 'refused' runs through the depot.
    */
   stretchToDraw(kind: 'buildable' | 'refused'): TileCoordinate[];
-  /** Glides the camera to centre on the tile, close enough to draw a short stretch. */
-  lookAtTile(tile: TileCoordinate): void;
+  /** Glides the camera to centre on the tile, close enough to draw a short stretch (or this many tiles away). */
+  lookAtTile(tile: TileCoordinate, zoomTiles?: number): void;
   /** Where a tile's centre appears, in CSS pixels from the page's top left; null without a 3D view. */
   tileOnScreen(tile: TileCoordinate): { readonly left: number; readonly top: number } | null;
-  /** What the drawing bar is showing: the tool, whether the stretch waits for Confirm, and its refusal. */
-  transportPreview(): { readonly tool: string; readonly isPending: boolean; readonly refusal: string | null } | null;
+  /** What the map's drawing tool is showing, in plain values for scripts. */
+  transportPreview(): DrawingPreviewSummary | null;
+  /** The home island's railway as it stands: main line, branches and level crossings. */
+  homeRailway(): HomeRailwaySummary;
+  /** Every works under way: what it builds and the tiles it covers. */
+  worksUnderWay(): readonly { readonly kind: string; readonly tiles: readonly TileCoordinate[] }[];
+  /** What the home island's stores hold. */
+  homeStores(): Readonly<Record<string, number>>;
+  /** Named tiles of `?preview=drawing`, for the drawing check. */
+  readonly drawingLandmarks: typeof drawingLandmarks;
   /** Track tiles laid on the home island, works still under way excluded. */
   homeTrackTileCount(): number;
   worksCount(): number;
+}
+
+export interface DrawingPreviewSummary {
+  readonly tool: string;
+  /** dragging, choosingEnd or waitingToBuild for routes; waiting or marking for removals; null for a station. */
+  readonly stage: string | null;
+  /** The tile under the finger (or tapped), where the cost tag floats. */
+  readonly finger: TileCoordinate | null;
+  readonly willBuild: boolean;
+  readonly stop: string | null;
+  readonly refusal: string | null;
+  readonly notes: readonly string[];
+  readonly planKind: string | null;
+  readonly routeTiles: readonly TileCoordinate[];
+  readonly lengthTiles: number;
+  readonly bridges: number;
+  readonly levelCrossings: number;
+}
+
+export interface HomeRailwaySummary {
+  readonly mainLine: readonly TileCoordinate[];
+  readonly isLoop: boolean;
+  readonly branches: readonly (readonly TileCoordinate[])[];
+  readonly levelCrossings: readonly TileCoordinate[];
 }
 
 /** How many tiles of the suggested loop the smoke test draws: a stretch that fits on a phone screen. */
@@ -75,24 +110,63 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
     },
     useTransportTool: (tool) => transport.use(tool),
     stretchToDraw: (kind) => (kind === 'buildable' ? buildableStretch(session) : stretchThroughTheDepot(session.state)),
-    lookAtTile: (tile) => worldView?.focusOnTile(tile, closeUpZoomTiles),
+    lookAtTile: (tile, zoomTiles = closeUpZoomTiles) => worldView?.focusOnTile(tile, zoomTiles),
     tileOnScreen: (tile) => {
       if (worldView === null) {
         return null;
       }
       return worldView.screenPositionOf(tile.column, worldView.groundHeightAt(tile.column, tile.row), tile.row);
     },
-    transportPreview: () => {
-      const preview = transport.preview;
-      if (preview === null) {
-        return null;
-      }
-      const isPending = 'isPending' in preview ? preview.isPending : false;
-      const refusal = 'firstRefusal' in preview ? (preview.firstRefusal?.reason ?? null) : 'refusal' in preview ? preview.refusal : null;
-      return { tool: preview.tool, isPending, refusal: typeof refusal === 'string' ? refusal : null };
-    },
+    transportPreview: () => (transport.preview === null ? null : summaryOf(transport.preview)),
+    homeRailway: () => homeRailwaySummary(homeRailway()),
+    worksUnderWay: () => Object.values(session.state.works).map((works) => ({ kind: works.kind, tiles: works.remainingSteps.flatMap((step) => step.tiles) })),
+    homeStores: () => ({ ...islandStorageTotals(session.state, session.gameData, islandIdFor('home')) }),
+    drawingLandmarks,
     homeTrackTileCount: () => homeRailway()?.mainLine.tiles.length ?? 0,
     worksCount: () => Object.keys(session.state.works).length,
+  };
+}
+
+function summaryOf(preview: TransportPreview): DrawingPreviewSummary {
+  const blank = { stage: null, finger: null, willBuild: false, stop: null, refusal: null, notes: [], planKind: null, routeTiles: [], lengthTiles: 0, bridges: 0, levelCrossings: 0 };
+  switch (preview.tool) {
+    case 'drawTrack':
+    case 'drawRoad': {
+      const plan = preview.plan;
+      return {
+        ...blank,
+        tool: preview.tool,
+        stage: preview.stage,
+        finger: preview.finger,
+        willBuild: preview.willBuild,
+        stop: preview.stop?.reason ?? null,
+        refusal: plan?.refusals[0]?.reason ?? null,
+        notes: preview.notes.map((note) => note.kind),
+        planKind: plan !== null && 'kind' in plan ? plan.kind : null,
+        routeTiles: plan?.routeTiles ?? [],
+        lengthTiles: plan?.newTiles.length ?? 0,
+        bridges: plan?.bridges.length ?? 0,
+        levelCrossings: preview.notes.filter((note) => note.kind === 'levelCrossing').length,
+      };
+    }
+    case 'removeTrack':
+      return { ...blank, tool: preview.tool, stage: preview.isWaiting ? 'waiting' : 'marking', finger: preview.finger, willBuild: preview.plan.refusal === null, refusal: preview.plan.refusal?.reason ?? null, routeTiles: preview.plan.tilesToRemove, lengthTiles: preview.plan.tilesToRemove.length };
+    case 'removeRoad':
+      return { ...blank, tool: preview.tool, stage: preview.isWaiting ? 'waiting' : 'marking', finger: preview.finger, willBuild: true, routeTiles: preview.plan.tilesToRemove.map((road) => road.tile), lengthTiles: preview.plan.tilesToRemove.length };
+    case 'placeStation':
+      return { ...blank, tool: preview.tool, routeTiles: [preview.tile], refusal: preview.refusal };
+  }
+}
+
+function homeRailwaySummary(railway: Railway | null): HomeRailwaySummary {
+  if (railway === null) {
+    return { mainLine: [], isLoop: false, branches: [], levelCrossings: [] };
+  }
+  return {
+    mainLine: railway.mainLine.tiles.map((trackTile) => trackTile.tile),
+    isLoop: railway.mainLine.isLoop,
+    branches: Object.values(railway.branches).map((branch) => branch.tiles.map((trackTile) => trackTile.tile)),
+    levelCrossings: allTrackTiles(railway).filter((trackTile) => trackTile.hasLevelCrossing).map((trackTile) => trackTile.tile),
   };
 }
 

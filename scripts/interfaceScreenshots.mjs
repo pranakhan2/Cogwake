@@ -1,12 +1,13 @@
 // Takes a screenshot of every interface panel and state at desktop, iPad Pro
 // (landscape and portrait) and landscape phone sizes into
 // docs/screenshots/interface/. Uses the development preview worlds and
-// `window.cogwakeDevelopment` to reach each state; the drawing scenes drag a
-// real pointer across the map. Run with `npm run screenshots`; fails if the
-// page logs an error.
+// `window.cogwakeDevelopment` to reach each state. The screenshots of
+// drawing track and roads mid-drag come from the drawing check instead
+// (`node scripts/drawingCheck.mjs --screenshots`), which drags real touches.
+// Run with `npm run screenshots`; fails if the page logs an error.
 
 import { mkdir } from 'node:fs/promises';
-import { collectPageErrors, dragAlongTiles, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
 
 const outputFolder = new URL('../docs/screenshots/interface/', import.meta.url);
 
@@ -30,8 +31,6 @@ const scenes = [
   { name: 'build-menu-start', world: 'fresh', act: (dev) => dev.openBuildMenu() },
   { name: 'placing-building', world: 'fresh', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'lumberCamp' }) },
   { name: 'draw-track-start', world: 'fresh', act: (dev) => dev.useTransportTool('drawTrack') },
-  { name: 'draw-track-buildable', world: 'fresh', drive: (page) => drawStretch(page, 'buildable') },
-  { name: 'draw-track-refused', world: 'fresh', drive: (page) => drawStretch(page, 'refused') },
   { name: 'draw-road', world: 'fresh', act: (dev) => dev.useTransportTool('drawRoad') },
   // Moves the camera to the iron island, so it comes after the other fresh-world scenes.
   {
@@ -253,13 +252,6 @@ async function takeScreenshots() {
     console.error(failures.join('\n'));
     process.exitCode = 1;
   }
-}
-
-/** Takes up the track tool and drags along a stretch, leaving it pending for Confirm or Cancel. */
-async function drawStretch(page, kind) {
-  await page.evaluate(() => window.cogwakeDevelopment.useTransportTool('drawTrack'));
-  const stretch = await page.evaluate((which) => window.cogwakeDevelopment.stretchToDraw(which), kind);
-  await dragAlongTiles(page, stretch);
 }
 
 /** Taps the goal card and builds on its suggested sites until it suggests track or a road, then taps that too. */

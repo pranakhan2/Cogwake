@@ -5,7 +5,7 @@
 // choosing a building) puts it away like any other mode; the other tools are
 // switched directly, and put away whenever the map enters a mode.
 
-import type { StrokeToolKind, TransportPreview, TransportToolKind, TransportTools } from '../../presentation';
+import type { StrokeToolKind, TransportCommandOutcome, TransportPreview, TransportToolKind, TransportTools, UndoableWorks } from '../../presentation';
 import type { TileCoordinate } from '../../simulation';
 import { Signal, type InteractionState } from '../../session';
 
@@ -15,6 +15,8 @@ export type DrawingToolKind = Exclude<TransportToolKind, 'pickTrain'>;
 export class TransportToolController {
   /** Emitted when a tool is taken up or put away, and whenever its preview changes. */
   readonly changed = new Signal();
+  /** Every command a tool sent, with its result: a stretch started or taken up, a station placed, works undone. */
+  readonly commandFinished = new Signal<TransportCommandOutcome>();
 
   constructor(
     private readonly interaction: InteractionState,
@@ -23,6 +25,7 @@ export class TransportToolController {
   ) {
     tools?.toolChanged.add(() => this.changed.emit());
     tools?.previewChanged.add(() => this.changed.emit());
+    tools?.commandFinished.add((outcome) => this.commandFinished.emit(outcome));
     interaction.modeChanged.add(() => this.putAwayWhenAModeTakesOver());
   }
 
@@ -54,8 +57,8 @@ export class TransportToolController {
   }
 
   /**
-   * Takes up the tool with a suggested route already drawn and pending, so
-   * the player sees its ghost and figures and chooses to build it (or draws
+   * Takes up the tool with a suggested route shown, waiting for "Build it",
+   * so the player sees its ghost and cost and chooses to build it (or draws
    * their own). False where the map cannot draw.
    */
   showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): boolean {
@@ -67,12 +70,27 @@ export class TransportToolController {
     return true;
   }
 
-  /** Builds or removes what is pending; the tool stays in use for the next stretch. */
-  confirm(): void {
-    this.tools?.confirm();
+  /** Builds or takes up what waits for "Build it"; the tool stays in use for the next stretch. */
+  build(): void {
+    this.tools?.build();
   }
 
-  /** Drops what is pending, keeping the tool. */
+  /** The works the last drag started, while they can still be undone. */
+  get undoable(): UndoableWorks | null {
+    return this.tools?.undoable ?? null;
+  }
+
+  /** Calls off the works the last drag started, with everything paid back. */
+  undo(): void {
+    this.tools?.undo();
+  }
+
+  /** Where a tile appears on screen, in CSS pixels; null without a map or behind the camera. */
+  tileOnScreen(tile: TileCoordinate): { readonly left: number; readonly top: number } | null {
+    return this.tools?.tileOnScreen(tile) ?? null;
+  }
+
+  /** Drops the plan or the tapped start, keeping the tool. */
   cancel(): void {
     this.tools?.cancel();
   }

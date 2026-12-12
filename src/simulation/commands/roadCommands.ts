@@ -25,7 +25,7 @@ import {
 } from './commandTypes';
 
 export function layRoadCommand(state: GameState, data: GameData, command: LayRoadCommand): CommandResult {
-  const { plan, steps } = previewRoad(state, data, command.drawnTiles);
+  const { plan, steps, waitsForWorksIds } = previewRoad(state, data, command.drawnTiles);
   const firstRefusal = plan.refusals[0];
   if (firstRefusal !== undefined) {
     return refusedWith(
@@ -39,7 +39,7 @@ export function layRoadCommand(state: GameState, data: GameData, command: LayRoa
     return refusedWith({ reason: 'roadNotBuildable', roadRefusal: { reason: 'nothingNew' } });
   }
   takeFromIslandStorage(state, data, islandId, steps.reduce((total, step) => addAmounts(total, step.cost), {}));
-  return succeeded(openWorks(state, 'road', islandId, steps));
+  return succeeded(openWorks(state, 'road', islandId, steps, waitsForWorksIds));
 }
 
 export function removeRoadCommand(state: GameState, data: GameData, command: RemoveRoadCommand): CommandResult {

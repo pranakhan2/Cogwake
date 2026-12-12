@@ -43,7 +43,7 @@ export {
 } from './works/worksPreviews';
 /** The route the game works out for drawn track or road, on the live game (see routeTrack and routeRoad). */
 export { routeTrackFor, routeRoadFor } from './works/routePreviews';
-export { worksProgress, worksWorkRate } from './works/worksSystem';
+export { worksProgress, worksWorkRate, isWaitingForWorks } from './works/worksSystem';
 /** The tile builders walk to for the step under way (null if the works have no land tile left). */
 export { worksSiteTile } from './works/worksSite';
 /**

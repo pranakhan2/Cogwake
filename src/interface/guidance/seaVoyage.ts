@@ -2,29 +2,46 @@
 // with an outward and a homeward direction, and the taps that set what the
 // ship loads each way.
 
-import type { GameData, ResourceKind } from '../../game-data';
-import { seaRoutesUsingHarbour, type GameState, type SeaRoute, type SeaRouteDirection } from '../../simulation';
+import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
+import { islandStorageTotals, seaRoutesUsingHarbour, type GameState, type SeaRoute, type SeaRouteDirection } from '../../simulation';
 import { guidanceText, resourceListWords } from '../text';
 import { step } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { buildingsOfKind, homeIslandId, ironIslandId } from './islandFacts';
 
 /**
- * Once the mine stands, the iron island needs only food. Trains keep the
- * home harbour stocked with a hold load of everything the ship takes out, so
- * shipping wood and stone too would drain the depot the smelter is paid from.
+ * Once the iron island has the wood and stone for what it must still build,
+ * it needs only food. Trains keep the home harbour stocked with a hold load
+ * of everything the ship takes out, so shipping wood and stone too would
+ * crowd food out of the hold and drain the depot the smelter is paid from.
  */
-export function adviceToShipOnlyFood(voyage: Voyage): Advice | null {
+export function adviceToShipOnlyFood(voyage: Voyage, text: string = guidanceText.shipOnlyFood): Advice | null {
   const outwardLoad = voyage.route.manifests[voyage.outward];
   if (!outwardLoad.includes('wood') && !outwardLoad.includes('stone')) {
     return null;
   }
-  return step('shipOnlyFood', guidanceText.shipOnlyFood, {
+  return step('shipOnlyFood', text, {
     kind: 'loadShip',
     seaRouteId: voyage.route.id,
     direction: voyage.outward,
     resources: outwardLoad.filter((resource) => resource !== 'wood' && resource !== 'stone'),
   });
+}
+
+/** The buildings the iron island raises from its own stores before it can dig: a cottage for the miners, then the mine. */
+const firstBuildingsOverseas: readonly BuildingKind[] = ['cottage', 'ironMine'];
+
+/** True when the iron island's stores hold the wood and stone for whichever of its first buildings it still lacks. */
+export function ironIslandHasMaterials(state: GameState, data: GameData): boolean {
+  const stored = islandStorageTotals(state, data, ironIslandId);
+  const stillToBuild = firstBuildingsOverseas.filter((kind) => buildingsOfKind(state, ironIslandId, kind).length === 0);
+  const needed: Partial<Record<ResourceKind, number>> = {};
+  for (const kind of stillToBuild) {
+    for (const [resource, quantity] of Object.entries(data.buildings[kind].constructionCost) as [ResourceKind, number][]) {
+      needed[resource] = (needed[resource] ?? 0) + quantity;
+    }
+  }
+  return (Object.entries(needed) as [ResourceKind, number][]).every(([resource, quantity]) => (stored[resource] ?? 0) >= quantity);
 }
 
 /** The sea route between the islands, and which direction sails each way. */

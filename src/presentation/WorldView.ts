@@ -144,6 +144,7 @@ class WorldViewRenderer implements WorldView {
       viewportPixels: this.viewportPixels,
       panView: (deltaX, deltaZ) => this.rig.panBy(deltaX, deltaZ, 0, 0),
       select: (selection) => interaction.select(selection),
+      tileOnScreen: (tile) => this.screenPositionOf(tile.column, this.groundHeightAt(tile.column, tile.row), tile.row),
     });
     this.mapInteraction = new MapInteraction(
       {

@@ -31,7 +31,8 @@ function successMessage(context: InterfaceContext, command: Command): string | n
     case 'demolishBuilding':
       return successText.demolished;
     case 'layTrack':
-      return successText.trackStaked;
+      // Drawn on the map, the drawing tool's Undo chip says so instead.
+      return context.transport.activeTool === null ? successText.trackStaked : null;
     case 'removeTrack':
       return successText.trackRemoved;
     case 'placeStation':
@@ -43,7 +44,7 @@ function successMessage(context: InterfaceContext, command: Command): string | n
     case 'removeTrain':
       return successText.trainRemoved;
     case 'layRoad':
-      return successText.roadStaked;
+      return context.transport.activeTool === null ? successText.roadStaked : null;
     case 'removeRoad':
       return successText.roadRemoved;
     case 'cancelWorks':

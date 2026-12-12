@@ -65,6 +65,8 @@ export interface TransportCommands {
   removeTrack(drawnTiles: readonly TileCoordinate[]): TransportCommandResult;
   removeRoad(drawnTiles: readonly TileCoordinate[]): TransportCommandResult;
   placeStation(tile: TileCoordinate): TransportCommandResult;
+  /** Calls off works under way, paying back what is not yet built (the Undo after a drag). */
+  cancelWorks(worksId: string): TransportCommandResult;
 }
 
 export interface TransportSource {

@@ -29,7 +29,7 @@ export class TrainPickTool implements TransportToolHandler {
 
   advance(): void {}
 
-  confirm(): TransportCommandResult | null {
+  build(): TransportCommandResult | null {
     return null;
   }
 

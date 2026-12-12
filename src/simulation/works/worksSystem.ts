@@ -10,6 +10,9 @@
 // which check it again against the world as it is now. A step that can no
 // longer be laid (track it joined was removed meanwhile, say) cancels the
 // works, refunding every step not yet built. Finished works let their crew go.
+//
+// Works queued behind others (drawn on from them before they were finished)
+// make no progress until those are finished, and are cancelled with them.
 
 import type { GameData } from '../../game-data';
 import { constructionWorkRateFor } from '../economy/constructionSystem';
@@ -36,6 +39,9 @@ export function advanceWorks(state: GameState, data: GameData): void {
       finishWorks(state, works);
       continue;
     }
+    if (isWaitingForWorks(state, works)) {
+      continue;
+    }
     works.workDoneOnStepSeconds += secondsPerTick(data) * worksWorkRate(state, data, works);
     if (works.workDoneOnStepSeconds + completionTolerance >= step.workRequiredSeconds) {
       finishStep(state, data, works, step);
@@ -57,8 +63,13 @@ export function worksProgress(works: Works): number {
   return total === 0 ? 1 : (works.stepsFinished + partOfCurrent) / total;
 }
 
-/** Opens works for steps already paid for. Returns the new works' id. */
-export function openWorks(state: GameState, kind: Works['kind'], islandId: string, steps: readonly WorksStep[]): WorksId {
+/** True while any works these are queued behind is still open. */
+export function isWaitingForWorks(state: GameState, works: Works): boolean {
+  return (works.waitsForWorksIds ?? []).some((id) => state.works[id] !== undefined);
+}
+
+/** Opens works for steps already paid for, queued behind `waitsForWorksIds`. Returns the new works' id. */
+export function openWorks(state: GameState, kind: Works['kind'], islandId: string, steps: readonly WorksStep[], waitsForWorksIds: readonly WorksId[] = []): WorksId {
   const works: Works = {
     id: issueEntityId(state, 'works'),
     kind,
@@ -68,17 +79,27 @@ export function openWorks(state: GameState, kind: Works['kind'], islandId: strin
     stepsFinished: 0,
     workDoneOnStepSeconds: 0,
     builderWorkerIds: [],
+    waitsForWorksIds: [...waitsForWorksIds],
   };
   state.works[works.id] = works;
   return works.id;
 }
 
-/** Stops the works: every step not yet built is refunded in full, and the crew is let go. Built steps stay. */
+/**
+ * Stops the works: every step not yet built is refunded in full, and the
+ * crew is let go. Built steps stay. Works queued behind them are cancelled
+ * too, since what they join will not be built.
+ */
 export function cancelWorks(state: GameState, data: GameData, works: Works): void {
   const refund = works.remainingSteps.reduce((total, step) => addAmounts(total, step.cost), {});
   storeOnIsland(state, data, works.paidByIslandId, refund);
   works.remainingSteps = [];
   finishWorks(state, works);
+  for (const queued of Object.values(state.works)) {
+    if ((queued.waitsForWorksIds ?? []).includes(works.id)) {
+      cancelWorks(state, data, queued);
+    }
+  }
 }
 
 export function issueRailwayIdFor(state: GameState): IssueRailwayId {

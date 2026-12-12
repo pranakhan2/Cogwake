@@ -1,6 +1,6 @@
 // Words for the transport tools: their cards in the build menu, and the
-// drawing bar that shows the live plan while the player drags track or a
-// road, places a station or marks track or road for removal.
+// slim drawing bar shown while the player draws track or a road, places a
+// station or takes up track or road.
 
 /** The transport cards the build menu offers: the map's drawing tools, and buying a train. */
 export type OfferedTransportTool = 'drawTrack' | 'placeStation' | 'drawRoad' | 'buyTrain' | 'removeTrack' | 'removeRoad';
@@ -11,28 +11,28 @@ export interface TransportToolWords {
   readonly purpose: string;
   /** What the drawing bar is titled while the tool is in use. */
   readonly inUse: string;
-  /** What to do, shown until there is a plan to describe. */
+  /** What to do, shown in the drawing bar until the player has a plan going. */
   readonly howTo: string;
 }
 
 export const transportToolWords: Readonly<Record<OfferedTransportTool, TransportToolWords>> = {
   drawTrack: {
     name: 'Track',
-    purpose: 'Drag along the ground to lay rails. Hills slow trains; water needs a bridge.',
+    purpose: 'Drag where the line should go; it finds its way round. Hills slow trains.',
     inUse: 'Drawing track',
-    howTo: 'Drag along the ground from an end of the line, or from a straight piece to branch.',
+    howTo: 'Drag from a ringed end of the line, or from the line itself to branch.',
   },
   placeStation: {
     name: 'Station',
     purpose: 'A platform on straight track. Its carts serve what they reach.',
     inUse: 'Placing a station',
-    howTo: 'Tap a straight piece of finished track.',
+    howTo: 'Tap glowing track, or drag along it.',
   },
   drawRoad: {
     name: 'Road',
     purpose: 'Carts and walkers go much faster on roads.',
     inUse: 'Drawing a road',
-    howTo: 'Drag along the ground where carts and walkers should go.',
+    howTo: 'Drag from where the road should start to where it should go.',
   },
   buyTrain: {
     name: 'Train',
@@ -44,7 +44,7 @@ export const transportToolWords: Readonly<Record<OfferedTransportTool, Transport
     name: 'Take up track',
     purpose: 'Drag along track to remove it. Most of its cost comes back.',
     inUse: 'Taking up track',
-    howTo: 'Drag along the track to take up, from an end of the line.',
+    howTo: 'Drag along the track to take up.',
   },
   removeRoad: {
     name: 'Take up road',
@@ -63,28 +63,15 @@ export const toolCardText = {
 } as const;
 
 export const drawingBarText = {
-  confirm: 'Build it',
-  confirmRemoval: 'Take it up',
-  cancel: 'Cancel',
+  build: 'Build it',
+  takeUp: 'Take it up',
+  clear: 'Clear',
   done: 'Done',
-  lengthTiles: (tiles: number) => (tiles === 1 ? '1 tile' : `${tiles} tiles`),
-  bridges: (count: number) => (count === 1 ? '1 bridge' : `${count} bridges`),
-  steepestClimb: (levels: number) => (levels === 0 ? 'flat all the way' : `climbs ${levels} level${levels === 1 ? '' : 's'} a tile`),
-  levelCrossings: (count: number) => (count === 1 ? '1 level crossing' : `${count} level crossings`),
-  lap: (seconds: number) => `lap ${seconds} s`,
-  endToEnd: (seconds: number) => `end to end ${seconds} s`,
-  timeChange: (before: string, afterSeconds: number) => `${before} → ${afterSeconds} s`,
-  buildSeconds: (seconds: number) => `up to ${seconds} s to build`,
-  refund: 'refund',
-  readyToConfirm: 'Looks good. Let go, then build it.',
-  pendingReady: 'Ready when you are: build it, or drag on from its end to carry on.',
-  pendingRemoval: 'Take it up, or cancel.',
-  nothingToRemove: 'Nothing there to take up.',
-  closesLoop: 'This closes the loop. Round and round they will go.',
-  startsBranch: 'This starts a branch off the main line.',
-  stationReady: 'A fine spot. Tap to put the station here.',
-  firstUseHint: 'Drag along the ground with one finger; the ghost shows the route, its cost and anything in the way.',
-  panByTouch: 'Two fingers pan, pinch and turn the map while you draw.',
-  panByMouse: 'Middle button (or Shift with the right button) pans while you draw; hold near an edge to scroll.',
-  panWhilePlacing: 'Drag to pan as usual; tap to place.',
+  chooseEnd: 'Now tap where it should go.',
+  waitingToBuild: 'Build it, or drag a route of your own.',
+  waitingRemoval: (tiles: number) => `Take up all ${tiles} tiles?`,
+  firstUseHint: 'Drag from a ringed end and lift to build, or tap a start and then an end.',
+  panByTouch: 'Two fingers pan and turn the map.',
+  panByMouse: 'Middle button (or Shift with the right button) pans; hold near an edge to scroll.',
+  panWhilePlacing: 'Drag elsewhere to pan as usual.',
 } as const;

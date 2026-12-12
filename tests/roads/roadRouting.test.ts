@@ -52,6 +52,22 @@ describe('routing a drawn road', () => {
     expectLayable(world, route.plan.routeTiles);
   });
 
+  it('runs over an existing road bridge', () => {
+    const world = roadWorld(['0000~~0000', '0000~~0000', '0000~~0000']);
+    road(world, path([2, 1], [7, 1]));
+    const route = routeRoad(world.ground, world.roads, { from: at(0, 1), to: at(9, 1) }, settings);
+    expect(route.reachesTarget).toBe(true);
+    expect(route.plan.newTiles.map((tile) => tile.tile)).toEqual([at(0, 1), at(1, 1), at(8, 1), at(9, 1)]);
+    expectLayable(world, route.plan.routeTiles);
+  });
+
+  it('names the water as the true cause, and where it starts', () => {
+    const world = roadWorld(['00B00~~~~~00', '00000~~~~~00']);
+    const route = routeRoad(world.ground, world.roads, { from: at(0, 0), to: at(11, 0) }, settings);
+    expect(route.stop?.reason).toBe('waterTooWide');
+    expect(route.stop?.causeTile?.column).toBe(5);
+  });
+
   it('follows existing road rather than laying beside it', () => {
     const world = roadWorld(flatRows(12, 5));
     road(world, path([2, 2], [9, 2]));

@@ -1,6 +1,7 @@
 // Development only: ready-made worlds that put the interface into each of
 // its states for screenshots and the smoke test, opened with
-// `?preview=fresh` or `?preview=established`. They are built through the
+// `?preview=fresh` or `?preview=established` (and `?preview=drawing` for the
+// route-drawing check, see previewDrawingWorld.ts). They are built through the
 // real simulation's commands (see previewWorldBuilding.ts). The established
 // world keeps one construction site and one road still being built, with
 // their crews at work, for the site and works inspectors. Never autosaved.
@@ -9,6 +10,7 @@ import type { MilestoneId } from '../../game-data';
 import { createNewGame, islandIdFor, Simulation, suggestRoadFor, type IslandId, type TileCoordinate } from '../../simulation';
 import { GameSession } from '../../session';
 import { homeLoopPlanOf } from '../guidance/homeLoopPlan';
+import { buildDrawingWorld } from './previewDrawingWorld';
 import {
   addStock,
   advanceTicks,
@@ -19,7 +21,7 @@ import {
   placeNear,
 } from './previewWorldBuilding';
 
-export type PreviewWorldName = 'fresh' | 'established';
+export type PreviewWorldName = 'fresh' | 'established' | 'drawing';
 
 /** A seed the simulation's own tests use, so the generated world is known to be sound. */
 const previewSeed = 1234;
@@ -31,13 +33,16 @@ const ticksToStartTheUnfinishedWorks = 60;
 const goalsMetInTheEstablishedWorld: readonly MilestoneId[] = ['firstLine', 'ironHorse', 'roadInland', 'closeTheLoop', 'reachFarther', 'harbourBuilt', 'setSail'];
 
 export function isPreviewWorldName(name: string | null): name is PreviewWorldName {
-  return name === 'fresh' || name === 'established';
+  return name === 'fresh' || name === 'established' || name === 'drawing';
 }
 
 export function createPreviewSession(name: PreviewWorldName): GameSession {
   const simulation = new Simulation(createNewGame(previewSeed));
   if (name === 'established') {
     buildEstablishedWorld(simulation);
+  }
+  if (name === 'drawing') {
+    buildDrawingWorld(simulation);
   }
   return new GameSession(simulation, false);
 }

@@ -29,6 +29,7 @@ export function transportSourceOf(session: GameSession): TransportSource {
       removeTrack: (drawnTiles) => submit(session, { kind: 'removeTrack', drawnTiles }),
       removeRoad: (drawnTiles) => submit(session, { kind: 'removeRoad', drawnTiles }),
       placeStation: (tile) => submit(session, { kind: 'placeStation', tile }),
+      cancelWorks: (worksId) => submit(session, { kind: 'cancelWorks', worksId }),
     },
   };
 }

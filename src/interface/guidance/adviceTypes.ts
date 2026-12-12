@@ -87,6 +87,7 @@ export type AdviceId =
   | 'loadShipOutbound'
   | 'loadShipReturn'
   | 'shipOnlyFood'
+  | 'buildCottageOverseas'
   | 'buildIronMine'
   | 'buildSmelter'
   | 'smelterWaitingForInputs'

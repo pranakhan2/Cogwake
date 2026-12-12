@@ -20,6 +20,8 @@ export interface RouteStop {
   readonly reason: RouteStopReason;
   /** The tile the route was trying to reach when it stopped: where to show the reason. */
   readonly tile: TileCoordinate;
+  /** Where the cause lies, when known: the first tile of the wide water, the steep climb, the track in the way. */
+  readonly causeTile?: TileCoordinate;
 }
 
 export interface RouteRequest {

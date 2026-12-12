@@ -2,12 +2,18 @@
 // routing/headingSearch): a road steps onto free land or existing road
 // within its climb, crosses track straight over and at right angles where a
 // level crossing may go, and bridges short stretches of water straight and
-// level onto land of the same height. Existing road costs next to nothing to
-// follow, so new roads join the network rather than run beside it.
+// level onto land of the same height. Existing road costs next to nothing
+// to follow, so new roads join the network rather than run beside it, and
+// an existing road bridge may be followed end to end.
+//
+// With `bendsRules`, the search may also climb too steeply, bridge too far or
+// out of level, and run over track where no crossing may go, each at a cost
+// greater than any detour (see routing/firstRuleBroken).
 
 import type { RoadSettings } from '../../game-data/roads';
 import { noHeading, type HeadingSearchProblem, type SearchMove, type SearchStart } from '../routing/headingSearch';
-import { freeCell, neighbourIndex, reverseHeading, roadAlongColumn, roadAlongRow, roadCell, runsAlongRow, trackCell, waterCell } from '../routing/routeGrid';
+import { ruleBreakPenaltyTiles } from '../routing/firstRuleBroken';
+import { bridgeRoadCell, freeCell, neighbourIndex, reverseHeading, roadAlongColumn, roadAlongRow, roadCell, runsAlongRow, trackCell, waterCell } from '../routing/routeGrid';
 import type { RoadRouteGrid } from './roadRouteGrid';
 
 /** Following a stretch of road that is already there costs this share of a new tile. */
@@ -20,6 +26,7 @@ export function roadRouteProblem(
   goals: ReadonlySet<number>,
   pull: Float32Array | null,
   settings: RoadSettings,
+  bendsRules = false,
 ): HeadingSearchProblem {
   const { widthTiles, heightTiles, cells, levels, trackRuns } = grid;
   const weights = settings.routeDrawing;
@@ -38,12 +45,32 @@ export function roadRouteProblem(
       return null;
     }
     if (isLand(next)) {
-      return climbs(from, next) <= settings.steepestRoadClimbLevels ? { tileIndex: next, heading, cost: stepCost(from, next, bends), crossed: [] } : null;
+      const isTooSteep = climbs(from, next) > settings.steepestRoadClimbLevels;
+      return !isTooSteep || bendsRules ? { tileIndex: next, heading, cost: stepCost(from, next, bends) + (isTooSteep ? ruleBreakPenaltyTiles : 0), crossed: [] } : null;
     }
     if (cells[next] === trackCell) {
-      return levelCrossing(from, next, heading, bends);
+      const crossing = levelCrossing(from, next, heading, bends);
+      return crossing ?? (bendsRules ? { tileIndex: next, heading, cost: stepCost(from, next, bends) + ruleBreakPenaltyTiles, crossed: [] } : null);
+    }
+    if (cells[next] === bridgeRoadCell) {
+      return alongBridge(next, heading, bends);
     }
     return cells[next] === waterCell ? bridge(from, next, heading, bends) : null;
+  };
+
+  /** Over an existing road bridge, end to end, onto the land beyond. */
+  const alongBridge = (firstDeck: number, heading: number, bends: boolean): SearchMove | null => {
+    const deck: number[] = [];
+    let tile: number | null = firstDeck;
+    while (tile !== null && cells[tile] === bridgeRoadCell) {
+      deck.push(tile);
+      tile = neighbourIndex(widthTiles, heightTiles, tile, heading);
+    }
+    if (tile === null || !isLand(tile) || climbs(firstDeck, tile) > settings.steepestRoadClimbLevels) {
+      return null;
+    }
+    const cost = deck.length * existingRoadShareOfNewTile + tileCost(tile) + (bends ? weights.bendPenaltyTiles : 0);
+    return { tileIndex: tile, heading, cost, crossed: deck };
   };
 
   const levelCrossing = (from: number, track: number, heading: number, bends: boolean): SearchMove | null => {
@@ -61,16 +88,21 @@ export function roadRouteProblem(
     let tile: number | null = firstWater;
     while (tile !== null && cells[tile] === waterCell) {
       water.push(tile);
-      if (water.length > settings.longestRoadBridgeSpanTiles) {
+      if (water.length > settings.longestRoadBridgeSpanTiles && !bendsRules) {
         return null;
       }
       tile = neighbourIndex(widthTiles, heightTiles, tile, heading);
     }
-    if (tile === null || !isLand(tile) || climbs(from, tile) !== 0) {
+    if (tile === null || !isLand(tile)) {
+      return null;
+    }
+    const breaksRule = water.length > settings.longestRoadBridgeSpanTiles || climbs(from, tile) !== 0;
+    if (breaksRule && !bendsRules) {
       return null;
     }
     const deckCost = water.length * (1 + weights.bridgeTilePenaltyTiles);
-    return { tileIndex: tile, heading, cost: deckCost + tileCost(tile) + (bends ? weights.bendPenaltyTiles : 0), crossed: water };
+    const cost = deckCost + tileCost(tile) + (bends ? weights.bendPenaltyTiles : 0) + (breaksRule ? ruleBreakPenaltyTiles : 0);
+    return { tileIndex: tile, heading, cost, crossed: water };
   };
 
   return {

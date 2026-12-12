@@ -13,6 +13,8 @@ export const freeCell = 1;
 export const roadCell = 2;
 export const waterCell = 3;
 export const trackCell = 4;
+/** An existing road bridge's deck: a road may run along it, end to end. */
+export const bridgeRoadCell = 5;
 
 /** Which way a road runs over a tile, as far as track crossing it cares. */
 export const noRoad = 0;

@@ -9,6 +9,12 @@
 // step goes into the world the moment it is finished, so trains and carts use
 // a stretch only once it is built. Every tile of a step not yet finished is
 // reserved: nothing else may be built there meanwhile.
+//
+// New track or road may be drawn on from works still being built: it is
+// planned on the world as it will be once every works is finished (see
+// plannedWorld), and if it joins, branches from or crosses unfinished works
+// it is queued behind them: it waits, unbuilt, until they are finished, and
+// is cancelled (refunded in full) if they are cancelled.
 
 import type { ResourceAmounts } from '../../game-data';
 import type { IslandId, WorkerId, WorksId } from '../entityIds';
@@ -42,4 +48,9 @@ export interface Works {
   workDoneOnStepSeconds: number;
   /** Workers whose temporary workplace these works are, whether or not they are on site now. */
   builderWorkerIds: WorkerId[];
+  /**
+   * Works these are queued behind: they wait while any of them is still
+   * open, and are cancelled with them. Absent in saves from before queuing.
+   */
+  readonly waitsForWorksIds?: readonly WorksId[];
 }
