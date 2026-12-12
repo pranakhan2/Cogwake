@@ -265,11 +265,22 @@
 
 .build-card__figure {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.35em;
+  gap: 0 0.35em;
   font-size: 0.74em;
   font-weight: 700;
   color: var(--brass-ink);
+}
+
+/* Each figure wraps as a whole, with a dot between them. */
+.build-card__figure-part {
+  white-space: nowrap;
+}
+
+.build-card__figure-part + .build-card__figure-part::before {
+  content: '·';
+  margin-right: 0.35em;
 }
 
 .build-card__figure::before {

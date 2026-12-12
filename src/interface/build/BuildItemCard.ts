@@ -14,7 +14,7 @@ import { describeAmounts } from '../queries/affordability';
 import { buildDockText, buildMenuText, toolCardText } from '../text';
 import type { BuildItem } from './buildCatalogue';
 import { itemPicture } from './buildEmblems';
-import { keyFigureOf, priceOf, wordsFor, type ItemPrice } from './buildItemFigures';
+import { keyFiguresOf, priceOf, wordsFor, type ItemPrice } from './buildItemFigures';
 import type { BuildItemState } from './buildItemStates';
 
 export interface BuildItemCardState extends BuildItemState {
@@ -27,7 +27,7 @@ export interface BuildItemCardState extends BuildItemState {
 export function createBuildItemCard(data: GameData, item: BuildItem, onPress: () => void): KeyedRow<BuildItemCardState> {
   const words = wordsFor(item, data);
   const price = priceOf(item, data);
-  const figure = keyFigureOf(item, data);
+  const figures = keyFiguresOf(item, data);
   const priceRow = element('span', 'build-card__price');
   const note = element('span', 'build-card__note');
   note.setAttribute('aria-live', 'polite');
@@ -47,14 +47,14 @@ export function createBuildItemCard(data: GameData, item: BuildItem, onPress: ()
         element('span', 'build-card__name', words.name),
         priceRow,
         element('span', 'build-card__line', words.line),
-        ...(figure === null ? [] : [element('span', 'build-card__figure', figure)]),
+        ...(figures.length === 0 ? [] : [element('span', 'build-card__figure', ...figures.map((figure) => element('span', 'build-card__figure-part', figure)))]),
         note,
       ),
     ],
     onPress,
   );
   markItem(card, item);
-  card.classList.toggle('has-figure', figure !== null);
+  card.classList.toggle('has-figure', figures.length > 0);
   return {
     element: card,
     update: (cardState) => {

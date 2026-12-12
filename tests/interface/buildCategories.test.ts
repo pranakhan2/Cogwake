@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { gameData, type BuildingDefinition } from '../../src/game-data';
 import { buildCategories, buildItemKey, categoryOfBuilding, type BuildCategoryId } from '../../src/interface/build/buildCatalogue';
-import { keyFigureOf, priceOf } from '../../src/interface/build/buildItemFigures';
+import { keyFiguresOf, priceOf } from '../../src/interface/build/buildItemFigures';
 import { describeBuildCategories, type BuildCategoryState, type BuildSituation } from '../../src/interface/build/buildItemStates';
 import type { GuidanceAction } from '../../src/interface/guidance/adviceTypes';
 import { transportToolWords } from '../../src/interface/text';
@@ -115,11 +115,11 @@ describe('the build dock items', () => {
   });
 
   it('read their key figures from the game data', () => {
-    const figureOf = (buildingKind: 'quarry' | 'cottage' | 'smelter' | 'depot') => keyFigureOf({ kind: 'building', buildingKind }, gameData);
-    expect(figureOf('quarry')).toBe('2 stone a batch · 2 workers');
-    expect(figureOf('cottage')).toBe('Houses 4 settlers');
-    expect(figureOf('smelter')).toBe('1 wood + 2 iron ore → 1 iron · 2 workers');
-    expect(figureOf('depot')).toBe('Holds 200 of each good');
+    const figureOf = (buildingKind: 'quarry' | 'cottage' | 'smelter' | 'depot') => keyFiguresOf({ kind: 'building', buildingKind }, gameData);
+    expect(figureOf('quarry')).toEqual(['2 stone a batch', '2 workers']);
+    expect(figureOf('cottage')).toEqual(['Houses 4 settlers']);
+    expect(figureOf('smelter')).toEqual(['1 wood + 2 iron ore → 1 iron', '2 workers']);
+    expect(figureOf('depot')).toEqual(['Holds 200 of each good']);
     expect(priceOf({ kind: 'transportTool', tool: 'drawTrack' }, gameData)).toEqual({ amounts: gameData.railway.trackCostPerTile, unit: 'perTile' });
     expect(priceOf({ kind: 'transportTool', tool: 'removeRoad' }, gameData).unit).toBe('refund');
   });

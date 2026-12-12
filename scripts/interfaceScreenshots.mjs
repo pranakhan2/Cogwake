@@ -34,17 +34,31 @@ const scenes = [
   { name: 'first-run-hint-4', world: 'fresh', act: (dev) => dev.showFirstRunHint(3) },
   // The goal card's first advice is a step to take: the guide's knowing smirk.
   { name: 'goal-card-smirk', world: 'fresh', act: () => undefined },
-  { name: 'build-menu-start', world: 'fresh', act: (dev) => dev.openBuildMenu() },
+  // The build dock: closed, then each category's tray in turn, and a locked card tapped to say which goal opens it.
+  { name: 'build-dock-closed', world: 'fresh', act: () => undefined },
+  { name: 'build-dock-rails', world: 'fresh', act: (dev) => dev.openBuildMenu('rails') },
+  { name: 'build-dock-roads', world: 'fresh', act: (dev) => dev.openBuildMenu('roads') },
+  { name: 'build-dock-industry', world: 'fresh', act: (dev) => dev.openBuildMenu('industry') },
+  { name: 'build-dock-town', world: 'fresh', act: (dev) => dev.openBuildMenu('town') },
+  { name: 'build-dock-sea', world: 'fresh', act: (dev) => dev.openBuildMenu('sea') },
+  {
+    name: 'build-dock-locked',
+    world: 'fresh',
+    act: (dev) => {
+      dev.openBuildMenu('industry');
+      document.querySelector('.build-card.is-locked')?.click();
+    },
+  },
   { name: 'placing-building', world: 'fresh', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'lumberCamp' }) },
   { name: 'draw-track-start', world: 'fresh', act: (dev) => dev.useTransportTool('drawTrack') },
   { name: 'draw-road', world: 'fresh', act: (dev) => dev.useTransportTool('drawRoad') },
   // Moves the camera to the iron island, so it comes after the other fresh-world scenes.
   {
-    name: 'build-menu-iron-island',
+    name: 'build-dock-iron-island',
     world: 'fresh',
     act: (dev) => {
       dev.lookAtIsland('iron');
-      dev.openBuildMenu();
+      dev.openBuildMenu('town');
     },
   },
   // These change the fresh world, so they come after the other fresh-world scenes.
@@ -166,6 +180,8 @@ const scenes = [
     },
   },
   { name: 'paused', world: 'established', pausesTheGame: true, act: (dev) => dev.session.togglePause() },
+  // With harbours on both islands, the Sea tray offers a route.
+  { name: 'build-dock-sea-route', world: 'established', act: (dev) => dev.openBuildMenu('sea') },
   { name: 'placing-harbour', world: 'established', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'harbour' }) },
   // The scenes from here on change the world, so they come last.
   {
@@ -238,12 +254,12 @@ const scenes = [
   },
   // Last, because it empties the depot for the rest of the run.
   {
-    name: 'build-menu-unaffordable',
+    name: 'build-dock-unaffordable',
     world: 'established',
     act: (dev) => {
       const depot = Object.values(dev.session.state.buildings).find((building) => building.kind === 'depot');
       depot.storage = { wood: 14, stone: 6, food: 40 };
-      dev.openBuildMenu();
+      dev.openBuildMenu('industry');
     },
   },
 ];

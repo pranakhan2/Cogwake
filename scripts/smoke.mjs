@@ -3,8 +3,10 @@
 // the way a player would. It checks the guide welcomes a new
 // player once, and her portrait sits on the goal card. It follows the goal card until it
 // suggests track, taps it and checks the route waits on the map for "Build
-// it", then presses it and waits for the crews. It opens the build menu,
-// drags more track across the map (lifting the finger builds it), drags a
+// it", then presses it and waits for the crews. It opens each tray of the
+// build dock (one at a time, a locked card explained, arrow keys and
+// Escape), drags more track across the map (lifting the finger builds it;
+// the dock folds to its chip), drags a
 // stretch straight through the depot and checks the route goes round it,
 // and waits for the crews; opens the railway panel; builds a cottage by
 // tapping the map and checks its inspector and the demolish dialog's
@@ -171,18 +173,51 @@ async function followTheGoalCardToItsTrack(page, steps) {
   await waitForTheTrackToBeBuilt(page, steps);
 }
 
+/**
+ * Opens each of the build dock's categories in turn: one tray at a time,
+ * every building and every railway and road tool found in some tray. Taps a
+ * locked card to hear which goal opens it, checks the arrow keys move along
+ * the dock and Escape closes the tray, and leaves the Rails tray open.
+ */
 async function openTheBuildMenu(page, steps) {
-  await page.getByTestId('build-button').click();
+  const categories = ['rails', 'roads', 'industry', 'town', 'sea'];
+  const buildingKinds = new Set();
+  const tools = [];
+  for (const category of categories) {
+    await page.getByTestId(`build-category-${category}`).click();
+    await page.getByTestId('build-tray').waitFor({ state: 'visible' });
+    assert((await page.getByTestId('build-tray').getAttribute('data-category')) === category, `the ${category} button did not open its own tray`);
+    const expandedCount = await page.locator('[data-testid^="build-category-"][aria-expanded="true"]').count();
+    assert(expandedCount === 1, `${expandedCount} trays are open at once`);
+    (await page.locator('.build-card[data-building-kind]').evaluateAll((cards) => cards.map((card) => card.dataset.buildingKind))).forEach((kind) => buildingKinds.add(kind));
+    tools.push(...(await page.locator('.build-card[data-transport-tool] .build-card__name').allTextContents()));
+    if (category === 'industry') {
+      // A locked card is aria-disabled, which Playwright will not click unless forced; a finger still taps it.
+      await page.locator('.build-card.is-locked').first().click({ force: true });
+      const lockedNote = page.locator('.build-card.is-locked .build-card__note').first();
+      await lockedNote.waitFor({ state: 'visible' });
+      assert(/Unlocks with goal/.test(await lockedNote.textContent()), 'a tapped locked card does not say which goal unlocks it');
+      steps.push(`a tapped locked card explains itself: "${(await lockedNote.textContent()).trim()}"`);
+    }
+  }
+  assert(buildingKinds.size === 8, `the dock's trays hold ${buildingKinds.size} buildings, not 8`);
+  assert(tools.length === 6, `the dock's trays hold ${tools.length} railway and road cards, not 6`);
+  steps.push(`build dock: ${categories.length} categories, ${buildingKinds.size} buildings and ${tools.join(', ')}, one tray at a time`);
+
+  await page.getByTestId('build-category-sea').click();
+  await page.getByTestId('build-tray').waitFor({ state: 'hidden' });
+  steps.push('tapping the open category again closes its tray');
+  await page.getByTestId('build-category-rails').focus();
+  await page.keyboard.press('ArrowDown');
+  const focused = await page.evaluate(() => document.activeElement?.dataset.category);
+  assert(focused === 'roads', `the arrow key moved focus to ${focused}, not along the dock to Roads`);
+  await page.keyboard.press('Enter');
   await page.getByTestId('build-tray').waitFor({ state: 'visible' });
-  const buildingCount = await page.locator('.build-card[data-building-kind]').count();
-  const toolCount = await page.locator('.build-card[data-transport-tool]').count();
-  assert(buildingCount > 0, 'the build menu shows no buildings');
-  assert(toolCount === 6, `the build menu shows ${toolCount} railway and road cards, not 6`);
-  const tools = await page.locator('.build-card[data-transport-tool] .build-card__name').allTextContents();
-  steps.push(`build menu opened with ${buildingCount} buildings and ${tools.join(', ')}`);
-  const lockedNote = await page.locator('.build-card.is-locked .build-card__missing').first().textContent();
-  assert(/Unlocks with goal/.test(lockedNote), 'locked buildings do not say which goal unlocks them');
-  steps.push(`locked buildings are shown and explained: "${lockedNote.trim()}"`);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('build-tray').waitFor({ state: 'hidden' });
+  steps.push('arrow keys move along the dock, Enter opens a tray and Escape closes it');
+  await page.getByTestId('build-category-rails').click();
+  await page.getByTestId('build-tray').waitFor({ state: 'visible' });
 }
 
 async function drawTrackByDragging(page, steps) {
@@ -190,7 +225,10 @@ async function drawTrackByDragging(page, steps) {
   const bar = page.getByTestId('drawing-bar');
   await bar.waitFor({ state: 'visible' });
   const hint = (await bar.locator('.drawing-bar__message').textContent()).trim();
-  steps.push(`track tool taken up from the build menu; the bar says "${hint}"`);
+  steps.push(`track tool taken up from the build dock; the bar says "${hint}"`);
+  await page.getByTestId('build-dock').waitFor({ state: 'hidden' });
+  const chip = (await page.getByTestId('build-dock-chip').textContent()).trim();
+  steps.push(`while drawing, the dock folds down to its chip: "${chip}"`);
 
   const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('buildable'));
   assert(stretch.length >= 2, 'the world offers no stretch to draw');
@@ -232,9 +270,10 @@ async function openTheRailwayPanel(page, steps) {
 }
 
 async function buildACottageByTapping(page, steps) {
-  await page.getByTestId('build-button').click();
+  await page.getByTestId('build-category-town').click();
   await page.locator('.build-card[data-building-kind="cottage"]').click();
   await page.getByTestId('mode-hint-bar').waitFor({ state: 'visible' });
+  await page.getByTestId('build-dock-done').waitFor({ state: 'visible' });
   const buildingsBeforePanelTap = await page.evaluate(() => window.cogwakeDevelopment.buildingCount());
   await page.getByTestId('milestone-banner').locator('.milestone-banner__title').click();
   await page.waitForTimeout(200);

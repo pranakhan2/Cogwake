@@ -50,24 +50,27 @@ export function priceOf(item: BuildItem, data: GameData): ItemPrice {
   return { amounts, unit: isDrawn ? 'perTile' : item.tool === 'buyTrain' ? 'from' : 'once' };
 }
 
-/** The building's key figure ("2 stone a batch · 2 workers"); null for tools and routes. */
-export function keyFigureOf(item: BuildItem, data: GameData): string | null {
-  return item.kind === 'building' ? buildingFigure(item.buildingKind, data) : null;
+/**
+ * The building's key figures, most telling first: ["2 stone a batch", "2 workers"],
+ * ["Houses 4 settlers"]; none for tools and routes. Kept apart so each wraps as a whole.
+ */
+export function keyFiguresOf(item: BuildItem, data: GameData): string[] {
+  return item.kind === 'building' ? buildingFigures(item.buildingKind, data) : [];
 }
 
-function buildingFigure(kind: BuildingKind, data: GameData): string | null {
+function buildingFigures(kind: BuildingKind, data: GameData): string[] {
   const definition = data.buildings[kind];
   if (definition.production !== null) {
     const { inputs, outputs } = definition.production;
     const making = amountsAsList(inputs, data).length === 0
       ? buildDockText.perBatch(describeGoods(outputs, data))
       : buildDockText.turnsInto(describeGoods(inputs, data), describeGoods(outputs, data));
-    return definition.workerPosts > 0 ? `${making} · ${buildDockText.workers(definition.workerPosts)}` : making;
+    return definition.workerPosts > 0 ? [making, buildDockText.workers(definition.workerPosts)] : [making];
   }
   if (definition.housing !== null) {
-    return buildDockText.houses(definition.housing.residentCount);
+    return [buildDockText.houses(definition.housing.residentCount)];
   }
-  return definition.isStorehouse ? buildDockText.holdsEach(definition.storageCapacityPerResource) : null;
+  return definition.isStorehouse ? [buildDockText.holdsEach(definition.storageCapacityPerResource)] : [];
 }
 
 /** "1 wood + 2 iron ore", lower case, in the game data's resource order. */
