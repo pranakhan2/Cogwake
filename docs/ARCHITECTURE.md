@@ -46,8 +46,11 @@ src/
                    pure plan or preview and typed refusals.
     GameState.ts   The whole world as plain serialisable data.
     Simulation.ts  Owns a GameState; advances it one fixed tick at a time.
-    saving/        GameState <-> JSON (format 4), and conversion of
-                   version 3 saves.
+    naturalResources/  The land's stock: harvesting each batch from the
+                   tiles in a producer's reach, regrowth, harvest pace and
+                   the outlook the inspector shows.
+    saving/        GameState <-> JSON (format 5), and conversion of
+                   version 3 and 4 saves.
   session/         One running game: the simulation driver, speed and pause,
                    autosave, and the player's current interaction mode.
                    Shared by presentation and interface; knows neither.

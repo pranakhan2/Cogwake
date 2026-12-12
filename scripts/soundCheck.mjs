@@ -1,0 +1,158 @@
+// Plays the established preview world (a railway loop with a train, carts,
+// producers, a building site and a ship) in a headless browser with sound,
+// and checks what can be checked without ears: no sound code is loaded
+// before the first click; after it the audio context runs; the camera visits
+// the train, a lumber camp and the harbour while the interface is pressed
+// (build menu, a tool, speeds, pause, the game menu, the mute button), and
+// the expected sounds are triggered (counted by name through the development
+// hook). It measures the script time per frame with sound on and off, and
+// fails on any console error. Run with `npm run sound-check` (about a
+// minute); the smoke test runs a short version.
+
+import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+
+const tabletViewport = { width: 1194, height: 834 };
+/** Sounds a minute in the established world must have made. */
+const expectedSounds = ['tap', 'panelOpen', 'panelClose', 'toolSelected', 'speedChange', 'pause', 'resume', 'trainChuff', 'trainClatter'];
+/** Of these world sounds, which depend on timing, at least this many different ones must be heard. */
+const worldSounds = ['cartCreak', 'cartThud', 'sawStroke', 'axeChop', 'pickStrike', 'chiselTap', 'scytheSwish', 'hammerStrike', 'trainWhistle', 'trainBrakeHiss', 'couplingClunk', 'shipCreak', 'shipHorn', 'shipBell', 'birdSong', 'buildingDone', 'worksDone'];
+const fewestDifferentWorldSounds = 4;
+
+/** Records the script time of every animation frame callback, so frames can be compared with sound on and off. */
+function timeAnimationFrames() {
+  const original = window.requestAnimationFrame.bind(window);
+  window.frameScriptMilliseconds = [];
+  window.requestAnimationFrame = (callback) =>
+    original((time) => {
+      const startedAt = performance.now();
+      callback(time);
+      window.frameScriptMilliseconds.push(performance.now() - startedAt);
+    });
+}
+
+export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace = 12, measureSeconds = 8 } = {}) {
+  const lines = [];
+  const page = await browser.newPage({ viewport: tabletViewport, hasTouch: true });
+  const errors = collectPageErrors(page);
+  await page.addInitScript(timeAnimationFrames);
+  await page.goto(`${serverUrl}?preview=established`);
+  await waitForGame(page);
+  await page.waitForTimeout(1500);
+
+  const before = await page.evaluate(() => ({
+    state: window.cogwakeSound?.contextState,
+    loaded: performance.getEntriesByType('resource').some((entry) => entry.name.includes('SoundSystem')),
+  }));
+  assert(before.state === 'not started' && !before.loaded, `sound started before any gesture (${JSON.stringify(before)})`);
+  lines.push('nothing of the sound system is loaded or running before the first gesture');
+
+  await page.mouse.click(tabletViewport.width / 2, tabletViewport.height / 2);
+  await page.waitForFunction(() => window.cogwakeSound?.contextState === 'running' && window.cogwakeSound.system !== null, null, { timeout: 15000 });
+  lines.push('after one click the audio context runs and the sound system has loaded');
+
+  await pressThroughTheInterface(page);
+  for (const place of ['train', 'lumberCamp', 'harbour']) {
+    await lookAt(page, place);
+    await page.waitForTimeout(secondsPerPlace * 1000);
+  }
+  await lookAt(page, 'train');
+  const counts = await page.evaluate(() => window.cogwakeSound.system.playCounts());
+  const missing = expectedSounds.filter((name) => !(counts[name] > 0));
+  assert(missing.length === 0, `these sounds were never triggered: ${missing.join(', ')} (heard: ${JSON.stringify(counts)})`);
+  const heardWorldSounds = worldSounds.filter((name) => counts[name] > 0);
+  assert(heardWorldSounds.length >= fewestDifferentWorldSounds, `only ${heardWorldSounds.length} kinds of world sound were heard: ${heardWorldSounds.join(', ')}`);
+  lines.push(`sounds triggered: ${Object.entries(counts).sort(([, first], [, second]) => second - first).map(([name, count]) => `${name} ${count}`).join(', ')}`);
+
+  const timings = await measureFrames(page, measureSeconds);
+  lines.push(`script time per frame in the railway scene: sound on ${timings.on.toFixed(2)} ms, off ${timings.off.toFixed(2)} ms (difference ${(timings.on - timings.off).toFixed(2)} ms); sound's own update ${timings.soundUpdate.toFixed(3)} ms, ${timings.voices} voices playing at the end`);
+  await page.close();
+  assert(errors.length === 0, `console errors:\n${errors.join('\n')}`);
+  lines.push('no console errors');
+  return lines;
+}
+
+async function pressThroughTheInterface(page) {
+  await page.getByTestId('build-button').click();
+  await page.getByTestId('build-tray').waitFor({ state: 'visible' });
+  await page.locator('.build-card[data-transport-tool="drawTrack"]').click();
+  await page.waitForTimeout(300);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Run at 3× speed' }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.waitForTimeout(300);
+  await page.getByTestId('menu-button').click();
+  await page.waitForTimeout(300);
+  await page.getByRole('button', { name: 'Back to the game' }).click();
+  await page.waitForTimeout(300);
+  await page.getByTestId('sound-button').click();
+  await page.waitForTimeout(500);
+  await page.getByTestId('sound-button').click();
+  await page.waitForTimeout(300);
+}
+
+async function lookAt(page, place) {
+  await page.evaluate((what) => {
+    const development = window.cogwakeDevelopment;
+    const state = development.session.state;
+    if (what === 'train') {
+      const train = Object.values(state.railways).flatMap((railway) => Object.values(railway.trains))[0];
+      const tile = train?.trail.tiles[0];
+      if (tile !== undefined) {
+        development.lookAtTile(tile, 9);
+      }
+      return;
+    }
+    development.lookAtBuilding(what);
+  }, place);
+}
+
+async function measureFrames(page, seconds) {
+  const meanFrameScript = async () => {
+    await page.evaluate(() => (window.frameScriptMilliseconds.length = 0));
+    await page.waitForTimeout(seconds * 1000);
+    return page.evaluate(() => window.frameScriptMilliseconds.reduce((total, each) => total + each, 0) / Math.max(1, window.frameScriptMilliseconds.length));
+  };
+  const setSound = (soundOn) => page.evaluate((on) => window.cogwakeDevelopment.session.preferences.setSound({ soundOn: on }), soundOn);
+  const firstOn = await meanFrameScript();
+  await setSound(false);
+  const off = await meanFrameScript();
+  await setSound(true);
+  const secondOn = await meanFrameScript();
+  return {
+    on: (firstOn + secondOn) / 2,
+    off,
+    soundUpdate: await page.evaluate(() => window.cogwakeSound.system.averageUpdateMilliseconds),
+    voices: await page.evaluate(() => window.cogwakeSound.system.activeVoices().length),
+  };
+}
+
+function assert(condition, message) {
+  if (!condition) {
+    throw new Error(`Sound check failed: ${message}`);
+  }
+}
+
+async function run() {
+  const server = await startDevelopmentServer();
+  const browser = await launchBrowser({ allowAutoplay: true });
+  try {
+    for (const line of await checkSoundInTheGame(browser, server.url)) {
+      console.log(`ok   ${line}`);
+    }
+  } catch (failure) {
+    console.error(`FAIL ${failure.message}`);
+    process.exitCode = 1;
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await run();
+}

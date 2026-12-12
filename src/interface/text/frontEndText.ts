@@ -74,17 +74,16 @@ export const settingsText = {
   reduceMotion: 'Reduce motion',
   reduceMotionNote: 'Calmer camera, simple fades.',
   progress: 'Progress',
+  credits: 'Credits',
   resetProgress: 'Reset progress',
   resetProgressTitle: 'Reset your progress?',
   resetProgressBody: 'Your saved island and everything on it will be gone for good. Your settings stay as they are.',
   resetProgressConfirm: 'Reset',
   resetProgressCancel: 'Keep it',
-  resetDone: 'Progress reset. A fresh island awaits.',
   back: 'Back',
   close: 'Close',
 } as const;
 
 export const inGameFrontEndText = {
   mainMenu: 'Main menu',
-  settings: 'Settings',
 } as const;

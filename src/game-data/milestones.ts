@@ -78,21 +78,21 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   {
     id: 'ironHorse',
     // Enough that the first train runs a few rounds, not just exists.
-    condition: { kind: 'trainDeliveries', deliveries: 30 },
+    condition: { kind: 'trainDeliveries', deliveries: 40 },
     unlocksBuildings: [],
     isCelebrated: false,
   },
   {
     id: 'roadInland',
-    // Six cart loads from a producer only a road brings within reach.
-    condition: { kind: 'goodsBroughtInByRoad', amount: 30 },
+    // Eight cart loads from a producer only a road brings within reach.
+    condition: { kind: 'goodsBroughtInByRoad', amount: 40 },
     unlocksBuildings: [],
     isCelebrated: false,
   },
   {
     id: 'closeTheLoop',
     // Counted after the loop is closed, so a loop closed early still asks for trains to run round it.
-    condition: { kind: 'deliveriesAroundLoop', deliveries: 30 },
+    condition: { kind: 'deliveriesAroundLoop', deliveries: 45 },
     unlocksBuildings: [],
     isCelebrated: true,
   },
@@ -110,7 +110,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'setSail',
-    condition: { kind: 'goodsLandedOnIsland', island: 'iron', amount: 40 },
+    condition: { kind: 'goodsLandedOnIsland', island: 'iron', amount: 55 },
     unlocksBuildings: ['ironMine'],
     isCelebrated: false,
   },
@@ -122,7 +122,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'firstPour',
-    condition: { kind: 'resourceStoredOnOneIsland', resource: 'iron', amount: 25 },
+    condition: { kind: 'resourceStoredOnOneIsland', resource: 'iron', amount: 35 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

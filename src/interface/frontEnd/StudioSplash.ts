@@ -21,6 +21,18 @@ export class StudioSplash {
     return Number.isFinite(recorded) ? recorded : 0;
   }
 
+  /** Settles once the logo has loaded (or failed to), so nothing else competes with it for the network first. */
+  whenLogoLoaded(): Promise<void> {
+    const logo = this.element.querySelector('img');
+    if (logo === null || logo.complete) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      logo.addEventListener('load', () => resolve(), { once: true });
+      logo.addEventListener('error', () => resolve(), { once: true });
+    });
+  }
+
   /** Fades away and removes itself; resolves once it is gone. */
   leave(): Promise<void> {
     if (this.element.hidden) {

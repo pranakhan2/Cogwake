@@ -24,9 +24,19 @@ async function boot(): Promise<void> {
   }
   const preferences = new Preferences();
   const music = new MenuMusic(preferences);
-  music.start();
+  music.start(splash?.whenLogoLoaded() ?? Promise.resolve());
+  if (import.meta.env.DEV) {
+    window.cogwakeMenuMusic = music;
+  }
   const [titleScreens, game] = await Promise.all([import('./interface/frontEnd/FrontEnd'), import('./launchGame')]);
   titleScreens.runTitleScreens({ entry, splash, preferences, music, startGame: game.launchChosenGame });
+}
+
+declare global {
+  interface Window {
+    /** Development only: the title music, so the browser checks can hear whether it plays. */
+    cogwakeMenuMusic?: MenuMusic;
+  }
 }
 
 void boot();

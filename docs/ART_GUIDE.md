@@ -115,3 +115,10 @@ welcome card), never a restyle of the whole interface:
 
 The sheet's other swatches (dark brown `#532f2a`, mid brown `#7f4a3a`, brass ochre `#ab6939`,
 cream `#efd2bb`, grey-green `#777567`) sit close to the existing palette.
+
+## Credits
+
+| Asset | Credit | Where |
+|---|---|---|
+| Studio logo | Desert Stardust Studios | `docs/art-reference/desert-stardust-studios-logo.png`, exported to `public/art/studio/` by `scripts/exportStudioLogo.py` |
+| Title music, "Gilded Switchyard" | Music by Greg Carrasco, Desert Stardust Studios | `public/audio/menu-theme.mp3`; title and credit kept in `src/interface/frontEnd/music/menuTheme.ts` |

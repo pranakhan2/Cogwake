@@ -1,6 +1,6 @@
 // The settings, in one place for the main menu and the in-game menu: music,
 // effects and ambience volume, mute all, graphics quality, reduce motion,
-// and resetting progress (after a confirmation). Every change is stored at
+// resetting progress (after a confirmation), and the credits. Every change is stored at
 // once through the player's preferences; the host decides how the panel is
 // shown (a screen of the title screens, or a card in the game's modal layer).
 
@@ -9,6 +9,7 @@ import { button, element } from '../../dom/elements';
 import { glyph } from '../../dom/glyphs';
 import type { ConfirmationRequest } from '../../parts/ModalLayer';
 import { qualityNames, settingsText } from '../../text';
+import { menuThemeCredit } from '../music/menuTheme';
 import '../styles/settings.css';
 
 export interface SettingsHost {
@@ -46,6 +47,7 @@ export class SettingsPanel {
       this.section(settingsText.sound, ...volumeSliders.map((slider) => this.volumeSlider(slider.setting, slider.label)), this.muteSwitch()),
       this.section(settingsText.graphics, this.qualityChoice(), this.reduceMotionSwitch()),
       this.section(settingsText.progress, this.resetButton()),
+      this.section(settingsText.credits, element('p', 'settings-panel__credit', menuThemeCredit)),
       element('div', 'modal-actions', button('action-button is-primary', settingsText.back, () => host.leave())),
     );
     this.element.dataset.testid = 'settings-panel';

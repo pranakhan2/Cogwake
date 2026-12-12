@@ -57,6 +57,23 @@ only slows you down.
 
 Later versions extend the tree: coal, steel, brass, glass, machine parts.
 
+### The land is used up, slowly, and grows back
+
+Every forest, rock, fertile soil and ore tile holds an amount, from bare to
+full (`src/game-data/naturalResources.ts`). Each batch a producer makes is
+taken from the tiles in its reach (two tiles around it, same island, not
+built on), best-stocked and nearest first, so a forest thins outward from
+the camp. Tiles grow back a third of the way to full each minute at best,
+faster the fuller they are and the fuller their neighbours: a felled tile
+among standing trees recovers quickly, a stripped patch only slowly at
+first. When the stock in reach falls below 30% of full, the producer slows
+in proportion; with less than one batch in reach it stops and says why.
+One producer on a decent patch settles about two thirds full for ever; two
+or three on one patch strip it in ten to fifteen minutes; a stripped patch
+left alone is worth working again after several minutes. The inspector
+shows the stock in reach, where it is heading, and what would help; a
+producer running thin wears a small plaque in the world.
+
 ## 6. Buildings (vertical slice)
 
 | Building | Role |
@@ -545,7 +562,8 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   beyond it to buildings its carts serve (a smelter beside the harbour gets
   the wood). Without this, goods in the depot could never reach the ship and
   the iron island could not be settled.
-- **Saves.** Saves are format version 4. A version 3 save (station
+- **Saves.** Saves are format version 5. A version 4 save gains the land's
+  stock with every tile full. A version 3 save (station
   buildings and free track) is converted: the land gains heights and
   waterways for its seed, old track is refunded at three quarters of what it
   costs now, old stations and trains in full with their goods, workers on

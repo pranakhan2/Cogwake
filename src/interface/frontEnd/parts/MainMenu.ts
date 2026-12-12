@@ -1,10 +1,11 @@
 // The main menu: the wordmark, then Continue (only with a saved game; it is
 // the first and primary button, with a line saying where the player left
-// off), New game and Settings, and the studio's credit at the foot.
+// off), New game and Settings, and the studio's and the music's credits at the foot.
 
 import { button, element } from '../../dom/elements';
 import { complexityWords, mainMenuText } from '../../text';
 import type { SavedGame } from '../savedGame';
+import { menuThemeCredit } from '../music/menuTheme';
 import { createWordmark } from './Wordmark';
 
 export interface MainMenuActions {
@@ -29,7 +30,7 @@ export class MainMenu {
         this.menuButton(mainMenuText.newGame, 'new-game', () => actions.newGame()),
         this.menuButton(mainMenuText.settings, 'settings', () => actions.openSettings()),
       ),
-      element('p', 'main-menu__credit', mainMenuText.credit),
+      element('footer', 'main-menu__credits', element('p', 'main-menu__credit', mainMenuText.credit), element('p', 'main-menu__music-credit', menuThemeCredit)),
     );
     this.element.setAttribute('aria-label', mainMenuText.tagline);
   }

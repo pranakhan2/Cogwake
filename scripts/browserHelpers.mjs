@@ -19,11 +19,12 @@ export async function startDevelopmentServer() {
   };
 }
 
-export async function launchBrowser() {
+/** `allowAutoplay` lets audio start without a real gesture, for the sound check. */
+export async function launchBrowser({ allowAutoplay = false } = {}) {
   // Playwright is pre-installed in the development container rather than listed in package.json.
   const { chromium } = require('playwright');
   return chromium.launch({
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(allowAutoplay ? ['--autoplay-policy=no-user-gesture-required'] : [])],
   });
 }
 
