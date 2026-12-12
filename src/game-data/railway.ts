@@ -2,6 +2,7 @@
 // what track, bridges, stations and trains cost, how steep and how long
 // track may be, and how fast trains run. Rules live in src/simulation/railway.
 
+import { trackRouteDrawing, type RouteDrawingSettings } from './routeDrawing';
 import type { ResourceAmounts } from './resources';
 
 /** The kinds of wagon a player can hitch behind a locomotive. */
@@ -89,6 +90,8 @@ export interface RailwaySettings {
   readonly buildSecondsPerBridgeTile: number;
   /** Builders take about this long to put up a station's platform. */
   readonly buildSecondsPerStation: number;
+  /** How the router lays out a route drawn from one place to another. */
+  readonly routeDrawing: RouteDrawingSettings;
   readonly trains: TrainSettings;
   readonly loopGuarantee: LoopGuaranteeSettings;
   readonly wagons: Readonly<Record<WagonKind, WagonDefinition>>;
@@ -110,6 +113,7 @@ export const railwaySettings: RailwaySettings = {
   buildSecondsPerTile: 2,
   buildSecondsPerBridgeTile: 5,
   buildSecondsPerStation: 8,
+  routeDrawing: trackRouteDrawing,
   loopGuarantee: { siteReachTiles: 4, shortestLoopTiles: 16, longestLoopTiles: 110 },
   trains: {
     locomotiveCost: { wood: 20, stone: 10 },

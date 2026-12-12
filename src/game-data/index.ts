@@ -9,6 +9,7 @@ export * from './milestones';
 export * from './railway';
 export * from './resources';
 export * from './roads';
+export * from './routeDrawing';
 export * from './simulationConstants';
 export * from './startingStock';
 export * from './terrain';

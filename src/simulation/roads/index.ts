@@ -25,3 +25,5 @@ export type { CartDelivery } from './cartTrips';
 export type { StrandedLoad } from './cartRecovery';
 export * from './cartQueries';
 export { suggestRoad, type RoadSuggestion } from './roadSuggestion';
+export { routeRoad, type RoadRoute } from './roadRouting';
+export { roadStretchBetween, type RoadStretch } from './roadStretch';

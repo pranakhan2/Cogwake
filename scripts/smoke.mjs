@@ -104,6 +104,9 @@ async function followTheGoalCardToItsTrack(page, steps) {
   const worksBefore = await page.evaluate(() => window.cogwakeDevelopment.worksCount());
   await page.getByTestId('goal-advice').click();
   await page.getByTestId('drawing-bar').waitFor({ state: 'visible' });
+  const help = (await page.locator('.drawing-bar__help').textContent()).trim();
+  assert(help.length > 0, 'the drawing bar gives no first-use hint');
+  steps.push(`track tool opened by the card; first-use hint: "${help}"`);
   const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
   assert(preview?.tool === 'drawTrack' && preview.isPending, 'tapping the track advice did not leave the route pending in the track tool');
   assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) === worksBefore, 'tapping the track advice laid track without asking');
@@ -134,9 +137,8 @@ async function drawTrackByDragging(page, steps) {
   await page.locator('.build-card[data-transport-tool="drawTrack"]').click();
   const bar = page.getByTestId('drawing-bar');
   await bar.waitFor({ state: 'visible' });
-  const help = (await bar.locator('.drawing-bar__help').textContent()).trim();
-  assert(help.length > 0, 'the drawing bar gives no first-use hint');
-  steps.push(`track tool taken up; first-use hint: "${help}"`);
+  assert(!(await bar.locator('.drawing-bar__help').isVisible()), 'the first-use hint still shows on the second use');
+  steps.push('track tool taken up from the build menu; the first-use hint has gone');
 
   const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('buildable'));
   assert(stretch.length >= 2, 'the world offers no stretch to draw');
@@ -200,8 +202,9 @@ async function buildACottageByTapping(page, steps) {
   assert(await tapMapUntilBuilt(page), 'no tap on the map built the cottage');
   steps.push('cottage built by tapping the map');
   await page.getByTestId('inspection-panel').waitFor({ state: 'visible', timeout: 5000 });
-  const foodLine = await page.getByTestId('inspection-panel').getByText(/food/i).first().textContent();
-  steps.push(`cottage panel explains its food: "${foodLine.trim()}"`);
+  // Following the goal card earlier put everyone to work, so the new cottage is still scaffolding with nobody free to build it.
+  const progressLine = await page.getByTestId('inspection-panel').getByText(/seconds to go/i).first().textContent();
+  steps.push(`the new cottage's panel explains its construction: "${progressLine.trim()}"`);
 }
 
 /** Taps a grid of points around the middle of the screen, where the camera looks at the depot. */

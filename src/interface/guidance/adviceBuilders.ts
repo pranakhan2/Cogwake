@@ -9,6 +9,7 @@ import {
   findConstructionPayer,
   isBuildingUnlocked,
   islandStorageTotals,
+  stationHasTrainService,
   type GameState,
   type IslandId,
   type TileCoordinate,
@@ -28,6 +29,7 @@ import {
   homeIslandId,
   mainStorehouseOf,
   producerKindsOf,
+  stationsOn,
   workingProducers,
 } from './islandFacts';
 
@@ -88,10 +90,9 @@ interface FallbackPurpose {
 
 /**
  * The next best purposes, in order, for a building that must be collected
- * by hubs: reaching the main hub alone; as near the hub as can be, if the
- * hub's carts still reach that (with no seconds in hand); beyond it, where
- * a road from it would bring the building in (the road advice follows once
- * it stands); as near the hub as can be, whatever the reach.
+ * by hubs: reaching the main hub alone; as near the hub as can be, first
+ * where the hub's carts still reach (with no seconds in hand), then
+ * whatever the reach (the advice to collect it follows once it stands).
  */
 function fallbackPurposes(state: GameState, data: GameData, purpose: BuildAction['purpose']): FallbackPurpose[] {
   if (purpose.kind !== 'collectedBy') {
@@ -106,9 +107,12 @@ function fallbackPurposes(state: GameState, data: GameData, purpose: BuildAction
   return [
     ...(otherHubIds.length > 0 ? [{ purpose: { kind: 'collectedBy', hubIds: [mainHubId] } as const, takes: () => true }] : []),
     { purpose: nearTheHub, takes: (site) => isWithinCartRange(state, data, mainHubTile, site) },
-    { purpose: { kind: 'whereARoadBringsItIn', hubIds: [mainHubId] }, takes: () => true },
     { purpose: nearTheHub, takes: () => true },
   ];
+}
+
+function hasTrainCalling(state: GameState, stationId: string): boolean {
+  return Object.values(state.railways).some((railway) => railway.stations[stationId] !== undefined && stationHasTrainService(railway, stationId));
 }
 
 function adviceForShortage(state: GameState, data: GameData, wantedName: string, islandId: IslandId, resource: ResourceKind, amount: number): Advice {
@@ -168,12 +172,10 @@ function adviceToMendOrBuildProducer(
   if (!isBuildingUnlocked(state, data, producerKind) || storehouse === null) {
     return waiting('savingUp', guidanceText.noWayToMakeYet(goods, wantedName));
   }
-  const producerAction: BuildAction = {
-    kind: 'build',
-    buildingKind: producerKind,
-    islandId,
-    purpose: { kind: 'collectedBy', hubIds: [storehouse.id] },
-  };
+  // Collected by the depot if anywhere is free in its reach; failing that, by a station the trains call at.
+  const collectedBy = (hubId: string): BuildAction => ({ kind: 'build', buildingKind: producerKind, islandId, purpose: { kind: 'collectedBy', hubIds: [hubId] } });
+  const hubIds = [storehouse.id, ...stationsOn(state, islandId).filter((station) => hasTrainCalling(state, station.id)).map((station) => station.id)];
+  const producerAction = hubIds.map(collectedBy).find((action) => suggestedSites(state, data, action).length > 0) ?? collectedBy(storehouse.id);
   const payer = findConstructionPayer(state, data, producerKind, islandId);
   if (!payer.canPay) {
     return demolishForRefund(state, data, islandId, producerKind);

@@ -121,7 +121,9 @@ player, not the game, decides where the railway goes, and the land pushes
 back: hills slow trains, water needs bridges, and a longer flat route may
 beat a short steep one.
 
-1. **The player draws the route.** Track goes exactly where it is drawn.
+1. **The player says where; the game finds the way.** The player drags from
+   where the track should start to where it should go, steering with the
+   finger; the game works out a legal route between them.
 2. **One railway per island, growing into a loop.** A short first stretch is
    extended, branched and finally closed into a circuit that any number of
    trains share.
@@ -149,11 +151,11 @@ beat a short steep one.
   harbour site facing home).
 
 ### Laying track
-- The player drags across the ground; track follows the drag from tile to
-  tile through edge neighbours (small wiggles in a drag are cleaned up).
+- The player drags from where the track should start to where it should go
+  (see "Drawing track and roads"); the game routes the track between them.
   While dragging, a preview shows the route, its **length**, its **cost**,
-  its **steepest climb**, any **bridges**, and what blocks it if it cannot be
-  built.
+  its **steepest climb**, any **bridges**, and, if it stops short, the one
+  thing that stops it there.
 - Confirming pays the whole cost from the island's storage and lays the
   track as **works** (see "Built over time").
 - Track may be extended from any end, branched from a straight piece, and
@@ -167,10 +169,43 @@ beat a short steep one.
   Track never crosses other track except at a junction, and never passes
   through buildings.
 
+### Drawing track and roads
+- **From, to, and roughly which way.** A drag gives a start, an end and the
+  tiles the finger passed. The game finds the cheapest legal route: build
+  cost, plus a little for every climb, bend and bridge tile, less for
+  staying near the finger's path. Routes run in long straights with few,
+  deliberate bends, never a staircase.
+- **The route keeps the rules itself.** It goes round buildings and tiles
+  promised to other works, bridges water within the span, takes the gentle
+  way up a hill, crosses roads square-on as level crossings, and meets other
+  track only where it can join it.
+- **Snapping to the railway.** A start or end on or beside the railway joins
+  it where it can: extending a line end or branch end, closing the loop
+  between the two ends, or branching from the nearest plain straight piece
+  (a junction cannot go on a curve, station, bridge or crossing, so aiming
+  at one branches from the nearest piece that can take it). A drag from open
+  land towards the railway is laid from the railway outwards. A station at a
+  line end is approached straight.
+- **Never a bare refusal.** If the route cannot go all the way, the preview
+  offers the longest buildable part towards the target and says in one
+  phrase why it stops: water too wide, too steep, blocked, track in the way,
+  cannot join here, loop too short, cannot afford more, or another island.
+  The part offered is always one the island can pay for.
+- **Roads** are routed the same way: round buildings, over existing road
+  for free, across track as level crossings where one may go (a plain
+  straight piece at right angles, not beside another crossing), over narrow
+  water, within one level a tile. A road drawn to a building or station ends
+  at its door, the open tile beside it nearest the start.
+- **Drag to erase.** Marking a start and end on existing track (or road)
+  selects the stretch between them along the rails (or road), with its
+  refund; the removal rules still decide what may come up.
+- Track runs in four directions only; diagonal track is not in this round.
+
 ### One railway per island
 - The first track on an island may be laid anywhere. After that, new track
   must connect to the island's existing railway: an island has exactly one
-  connected railway.
+  connected railway. Drawn track snaps to the railway, so the player never
+  has to aim at a joining tile.
 - **Main line.** While it has two ends it is an *open line*; when the player
   joins it back onto itself it becomes a **loop** (at least eight tiles).
   Closing the loop is a milestone moment.

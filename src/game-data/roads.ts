@@ -9,6 +9,7 @@
 // off-road at all, and roads climb at most one level per tile.
 
 import type { ResourceAmounts } from './resources';
+import { roadRouteDrawing, type RouteDrawingSettings } from './routeDrawing';
 
 /** How fast something moves over the land, off and on roads. */
 export interface TravelPace {
@@ -53,6 +54,8 @@ export interface RoadSettings {
    * cottage fetches food (8 tiles of flat ground off-road at 0.4 tiles a second).
    */
   readonly walkingRangeSeconds: number;
+  /** How the router lays out a road drawn from one place to another. */
+  readonly routeDrawing: RouteDrawingSettings;
   readonly carts: CartSettings;
 }
 
@@ -67,6 +70,7 @@ export const roadSettings: RoadSettings = {
   roadBridgeBuildSecondsPerTile: 3,
   walkingPace: { offRoadTilesPerSecond: 0.4, onRoadTilesPerSecond: 0.8, offRoadSlopeSpeedFactor: 0.5 },
   walkingRangeSeconds: 20,
+  routeDrawing: roadRouteDrawing,
   carts: {
     pace: { offRoadTilesPerSecond: 0.4, onRoadTilesPerSecond: 1.2, offRoadSlopeSpeedFactor: 0.5, keepsOffTrack: true },
     loadUnits: 5,

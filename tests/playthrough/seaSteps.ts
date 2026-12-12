@@ -10,7 +10,7 @@ import { clearOf } from './homeIslandSteps';
 import type { PlayerNotes } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
-import { branchDragTowards } from './branchPlanning';
+import { branchDragTowards, routedBranchTowards } from './branchPlanning';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
 import { isInCartReach, isOnOrNextToAny, isShortWalk, nearestFirst, tileKeyOf } from './siteFinding';
 import { layTrackStep } from './transportSteps';
@@ -68,13 +68,12 @@ function branchDrag(game: PlaythroughGame, notes: PlayerNotes): readonly TileCoo
   if (notes.branchDrag !== null || railway === undefined || site === null) {
     return notes.branchDrag ?? [];
   }
-  // A branch kept apart from the other track, to the chosen shore or another nearby; failing that, any branch to the chosen shore.
+  // A branch kept apart from the other track, to the chosen shore or another nearby; failing that, the branch the game routes to the chosen shore.
   const lengths = { withinTiles: branchEndsWithinTilesOfHarbour, shortestTiles: shortestBranchTiles, longestTiles: longestBranchTiles };
-  const apart = { ...lengths, keepsApartFromTrack: true };
   const shores = [site, ...shoreNearestTheLine(game, notes).slice(0, shoreSitesTriedForABranch)];
   const kept = shores
-    .map((shore) => ({ shore, drag: branchDragTowards(game, railway, shore, apart, new Set([tileKeyOf(shore)])) }))
-    .find((candidate) => candidate.drag !== null) ?? { shore: site, drag: branchDragTowards(game, railway, site, { ...lengths, keepsApartFromTrack: false }, new Set([tileKeyOf(site)])) };
+    .map((shore) => ({ shore, drag: branchDragTowards(game, railway, shore, lengths, new Set([tileKeyOf(shore)])) }))
+    .find((candidate) => candidate.drag !== null) ?? { shore: site, drag: routedBranchTowards(game, railway, site, lengths) };
   const drag = kept.drag;
   const end = drag?.[drag.length - 1];
   if (drag === null || end === undefined) {

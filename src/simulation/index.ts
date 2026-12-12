@@ -26,6 +26,8 @@ export { tileAt, allNeighboursOf, edgeNeighboursOf, chebyshevDistanceTiles } fro
 export * from './railway';
 export * from './roads';
 export * from './terrain';
+/** What a drawn route asks for, and why one stops short (see routeTrack and routeRoad). */
+export type { RouteRequest, RouteStop, RouteStopReason } from './routing/routeTypes';
 
 // Building jobs: what track, a road or a station would cost and why not, and
 // how far works under way have got.
@@ -39,6 +41,8 @@ export {
   type StationWorksPreview,
   type StationPlacementRefusal,
 } from './works/worksPreviews';
+/** The route the game works out for drawn track or road, on the live game (see routeTrack and routeRoad). */
+export { routeTrackFor, routeRoadFor } from './works/routePreviews';
 export { worksProgress, worksWorkRate } from './works/worksSystem';
 /** The tile builders walk to for the step under way (null if the works have no land tile left). */
 export { worksSiteTile } from './works/worksSite';

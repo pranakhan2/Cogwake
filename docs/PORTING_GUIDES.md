@@ -107,3 +107,71 @@ because it cannot load at all; remove that exclusion when it builds.
 
 Every skipped suite uses the shared reason `awaitingInterfacePort`
 (`tests/helpers/skipReasons.ts`); search for it to find them all.
+
+## Drawing track and roads
+
+Track and roads are no longer laid exactly where the finger goes. The drag
+gives a start, an end and the tiles passed on the way; the simulation works
+out the legal route (docs/GAME_DESIGN.md section 8, "Drawing track and
+roads"). All of this is pure and exported from `src/simulation`.
+
+**Routing while the player drags**
+
+- `routeTrackFor(state, data, request): TrackRoute` and
+  `routeRoadFor(state, data, request): RoadRoute`: the live-game versions,
+  on the ground as it is now and paid from the island's storage.
+- Underneath: `routeTrack(ground, railways, request, settings, options?)`
+  (with `trackGroundOf(state)`, `data.railway`, `{ availableResources }`) and
+  `routeRoad(ground, roads, request, settings, options?)` (with
+  `roadGroundOf(state)`, `data.roads`).
+- `request: RouteRequest` is `{ from, to, through? }`: the press tile, the
+  tile under the finger now, and a few tiles the finger passed (they steer
+  the route to their side of a lake or hill; leave them out for a straight
+  drag).
+- The answer is `{ plan, reachesTarget, stop }`. `plan` is the ordinary
+  `TrackPlan` / `RoadPlan`; draw it as before, and hand
+  `plan.routeTiles` unchanged to `previewTrack` / `previewRoad` and the
+  `layTrack` / `layRoad` commands, which accept it as it stands.
+  `reachesTarget` is true when it goes all the way and can be paid for.
+  `stop` is null, or `{ reason, tile }`: why the route ends short of `tile`.
+- `plan.isBuildable` is false only when nothing at all can be built; then
+  explain `plan.refusals[0]` as before (normally `dragTooShort`,
+  `cannotAfford` or `offTheIsland`).
+
+**Snap rules**
+
+- Track: an end on or beside a line end or branch end extends it; a drag
+  from one main-line end to the other closes the loop; otherwise the route
+  joins the railway at whichever line end or plain straight piece (a
+  junction) is cheapest from the finger, so aiming at a curve, station,
+  bridge or crossing branches from the nearest piece that can take a
+  junction. A drag from open land towards the railway is laid from the
+  railway outwards. The island's first track starts where the drag starts.
+- Roads: an end on a building or a station's track ends at its door, the
+  open tile beside it nearest the other end. An end on road starts or ends
+  on it; a road ending beside a road is joined to it.
+
+**Stop reasons** (`RouteStopReason`, one per route)
+
+| Reason | Words for the player |
+|---|---|
+| `waterTooWide` | The water is too wide to bridge here. |
+| `tooSteep` | Too steep to climb here. |
+| `blocked` | Buildings or works in the way. |
+| `trackInTheWay` | Track in the way (track crosses track only at a junction). |
+| `cannotJoinHere` | Cannot join the railway here (the middle of the line, or a second loop). |
+| `loopTooShort` | Too short to close the loop. |
+| `cannotAffordMore` | The island cannot pay for more than this. |
+| `otherIsland` | That is another island. |
+
+**Drag to erase**
+
+- `trackStretchBetween(railway, from, to, settings): TrackRemovalPlan`: the
+  stretch along the rails between two marked track tiles, as
+  `planTrackRemoval` would take it up, with `refund` and any `refusal`.
+- `roadStretchBetween(roads, from, to, settings): RoadStretch`: the road
+  between two road tiles (`tilesToRemove`, `refund`). Pass the stretch's
+  tiles to the `removeTrack` / `removeRoad` commands.
+
+No `TrackRefusal` or `RoadRefusal` value was removed, so existing refusal
+texts still apply.

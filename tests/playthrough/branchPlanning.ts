@@ -1,7 +1,9 @@
 // How the scripted player drags a branch: as a human would, from a plain
 // straight tile of the main line, out at right angles, round obstacles, to
-// where the branch is wanted.
+// where the branch is wanted, kept apart from other track. Failing that, it
+// lets the game's track router (routeTrack) work the branch out.
 
+import { gameData } from '../../src/game-data';
 import {
   allTrackTiles,
   chebyshevDistanceTiles,
@@ -9,7 +11,9 @@ import {
   type Railway,
   type TileCoordinate,
   tileAt,
+  trackGroundOf,
   trackPieceAt,
+  routeTrack,
 } from '../../src/simulation';
 import type { PlaythroughGame } from './playthroughGame';
 import { tileKeyOf } from './siteFinding';
@@ -24,8 +28,6 @@ export interface BranchLengths {
   readonly withinTiles: number;
   readonly shortestTiles: number;
   readonly longestTiles: number;
-  /** False lets the branch run right beside other track, as a last resort when no better drag exists. */
-  readonly keepsApartFromTrack: boolean;
 }
 
 /**
@@ -80,7 +82,7 @@ function freePathTo(
   junction: TileCoordinate,
   start: TileCoordinate,
   target: TileCoordinate,
-  { withinTiles, shortestTiles, longestTiles, keepsApartFromTrack }: BranchLengths,
+  { withinTiles, shortestTiles, longestTiles }: BranchLengths,
 ): TileCoordinate[] | null {
   const islandId = game.homeIsland().id;
   const reserved = new Set([...Object.values(game.state.roads.tilesByKey).map((road) => tileKeyOf(road.tile))]);
@@ -91,7 +93,6 @@ function freePathTo(
   };
   const junctionKey = tileKeyOf(junction);
   const besideOtherTrack = (tile: TileCoordinate) =>
-    keepsApartFromTrack &&
     edgeSteps.some((step) => {
       const key = tileKeyOf({ column: tile.column + step.column, row: tile.row + step.row });
       return key !== junctionKey && trackKeys.has(key);
@@ -124,4 +125,26 @@ function freePathTo(
     }
   }
   return null;
+}
+
+/**
+ * The branch the game's router works out from the main line towards
+ * `target` (which stays clear), as a player would get by drawing from the
+ * line to the target; null unless it is a buildable new branch of a useful
+ * length ending near the target.
+ */
+export function routedBranchTowards(game: PlaythroughGame, railway: Railway, target: TileCoordinate, lengths: BranchLengths): TileCoordinate[] | null {
+  const mainTiles = railway.mainLine.tiles.map((trackTile) => trackTile.tile);
+  const nearest = [...mainTiles].sort((first, second) => chebyshevDistanceTiles(first, target) - chebyshevDistanceTiles(second, target))[0];
+  if (nearest === undefined) {
+    return null;
+  }
+  const ground = trackGroundOf(game.state);
+  const keptClear = { ...ground, reservedTileKeys: new Set([...(ground.reservedTileKeys ?? []), tileKeyOf(target)]) };
+  const route = routeTrack(keptClear, game.state.railways, { from: nearest, to: target }, gameData.railway);
+  const tiles = route.plan.routeTiles;
+  const end = tiles[tiles.length - 1];
+  const fits = tiles.length - 1 >= lengths.shortestTiles && tiles.length - 1 <= lengths.longestTiles;
+  const isUseful = route.plan.isBuildable && route.plan.kind === 'newBranch' && fits && end !== undefined && chebyshevDistanceTiles(end, target) <= lengths.withinTiles;
+  return isUseful ? [...tiles] : null;
 }

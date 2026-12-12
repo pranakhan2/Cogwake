@@ -8,7 +8,7 @@ import { PlaythroughGame } from '../playthrough/playthroughGame';
 import { followTheGoalCard } from './guidedPlayer';
 import { wrongStarts } from './wrongStarts';
 
-/** The seeds the brief asks for; on seeds 4, 5 and 8 to 11 the goal card still leads some wrong starts astray. */
+/** Every seed the brief asks for. */
 const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 const tenMinutesSeconds = 10 * 60;
 const timeLimitSeconds = 60 * 60;

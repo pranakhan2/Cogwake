@@ -12,6 +12,7 @@ import {
   chebyshevDistanceTiles,
   describeLayout,
   findPlacementRefusal,
+  previewTrack,
   tileAt,
   trackPieceAt,
   type GameState,
@@ -68,12 +69,18 @@ export function branchPlanFor(state: GameState, data: GameData, railway: Railway
   for (const rules of branchRulesTidiestFirst) {
     for (const harbourSite of shore) {
       const drag = branchDragTowards(state, railway, harbourSite, rules);
-      if (drag !== null) {
+      if (drag !== null && isLayable(state, data, drag)) {
         return { harbourSite, drag };
       }
     }
   }
   return null;
+}
+
+/** True if the railway rules would lay the drag, once the island can pay for it. */
+function isLayable(state: GameState, data: GameData, drag: readonly TileCoordinate[]): boolean {
+  const { plan } = previewTrack(state, data, drag);
+  return plan.islandId !== null && plan.refusals.every((refusal) => refusal.reason === 'cannotAfford');
 }
 
 /** Shore tiles where a harbour could stand once it is unlocked, nearest the main line first. */

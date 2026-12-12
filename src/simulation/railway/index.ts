@@ -28,3 +28,5 @@ export { keepTrainsOnTrack, type TrackChangeOutcome } from './trackChangeRecover
 export { findLoopNearSites, type SurveySite } from './loopSurvey';
 export { setLevelCrossing } from './levelCrossings';
 export type { TileEdge } from './tileSteps';
+export { routeTrack, type TrackRoute } from './trackRouting';
+export { trackStretchBetween } from './trackStretch';

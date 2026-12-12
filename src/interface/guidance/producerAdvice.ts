@@ -1,7 +1,8 @@
 // Advice about the buildings that make things happen: a producer whose goods
-// no cart fetches (a road usually mends it) and a workplace nobody works at
-// (a cottage nearby). Each names the building, so a tap brings the camera
-// to it. A building still under construction is waited for, unless nobody
+// no cart fetches (a road usually mends it, else a refund to build it
+// nearer, if anywhere nearer is free) and a workplace nobody works at (a
+// cottage nearby). Each names the building, so a tap brings the camera to
+// it. A building still under construction is waited for, unless nobody
 // will be free to work it when it is done, in which case a cottage can go
 // up alongside it. Food is hungerAdvice's business.
 
@@ -19,9 +20,9 @@ import { adviceWhenSettlersCannotEat } from './hungerAdvice';
 import { buildingsOfKind, hasWorkersAssigned, isCollected, stationsOn, storehousesOf } from './islandFacts';
 import { isRoadKeepingClear, roadGroundKeepingClear } from './keptClear';
 import { adviceToLayRoad, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
-import { sitesWithinWalkOfAll } from './siteSuggestions';
+import { sitesWithinWalkOfAll, suggestedSites } from './siteSuggestions';
 import { isLinkedToStoresByTrain } from './trainFreight';
-import { shortWalkSeconds } from './travelReach';
+import { isWithinCartRange, shortWalkSeconds } from './travelReach';
 
 /**
  * What stops the producer from delivering, and its fix; null if it is
@@ -58,7 +59,27 @@ export function adviceToCollect(state: GameState, data: GameData, producer: Buil
       return laying;
     }
   }
+  if (!hasABetterSite(state, data, producer)) {
+    return problem('goodsNotCollected', guidanceText.nothingFetchesGoodsAnywhere(name, goods), null, producer.id);
+  }
   return problem('goodsNotCollected', guidanceText.nothingFetchesGoods(name, goods), { kind: 'demolish', buildingId: producer.id }, producer.id);
+}
+
+/**
+ * True if the producer could stand somewhere a hub's carts reach, if only
+ * just. Knocking it down only to build it again where nothing reaches would
+ * go round in circles.
+ */
+function hasABetterSite(state: GameState, data: GameData, producer: Building): boolean {
+  const hubs = [...storehousesOf(state, data, producer.islandId), ...stationsOn(state, producer.islandId)];
+  return hubs.some((hub) => {
+    const build = (purpose: BuildAction['purpose']): BuildAction => ({ kind: 'build', buildingKind: producer.kind, islandId: producer.islandId, purpose });
+    if (suggestedSites(state, data, build({ kind: 'collectedBy', hubIds: [hub.id] })).length > 0) {
+      return true;
+    }
+    const [nearest] = suggestedSites(state, data, build({ kind: 'nearTile', tile: hub.tile }));
+    return nearest !== undefined && isWithinCartRange(state, data, hub.tile, nearest);
+  });
 }
 
 /** The roads the game suggests that would bring the place into reach: round the tiles kept clear for track first, then across them. */
