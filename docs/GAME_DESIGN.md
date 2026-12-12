@@ -291,13 +291,25 @@ beat a short steep one.
   calls at, takes a producer's output within that range, the nearest
   storehouse on the island (by cart, however far) fetches it anyway by a
   long haul at the usual off-road pace; buildings nothing in range can
-  supply are long-hauled to the same way. Long hauls only go to carts left
+  supply (an empty cottage pantry, a harbour whose ship wants goods no
+  storehouse in range can send) are long-hauled to the same way. Long hauls only go to carts left
   idle once every job in range has been handed out, so they never take a
   cart from nearer work, and they are slow enough that a road, a nearer
   depot or a station with a train is still well worth building. This keeps
   an island out of dead ends such as a full quarry beyond the depot's range
   with no stone left to build a road or buy a train. The goal card never
-  advises knocking down the only producer of a good the island is out of.
+  advises knocking down the only producer of a good the island is out of
+  (unless it has worked out the land in its reach and makes nothing), and
+  waits rather than advising a refund while carts are long-hauling food to
+  a pantry nothing is in walking reach of.
+- **Producers need land to work.** The goal card suggests producer sites
+  with at least four full tiles' worth of their ground in reach first
+  (`soundSiteTilesOfGround`), never a site with less than one batch left,
+  and never a site no cart can get to at all. A producer that has worked out
+  its land (or had it built over) counts as not working: the card advises
+  a refund for it and a fresh one on unworked ground; its hands do not hold
+  back the farmhands' rations that let settlers come to an island with no
+  food.
 - A producer keeps working while a cart is on its way for its goods: it
   starts the next batch as long as it will have room once the cart has
   been, and a finished batch waits for room rather than being lost. A farm
@@ -364,7 +376,7 @@ train before the loop exists.
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 50 loads delivered by trains on the loop | — (celebrated) |
+| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 36 station calls by trains on the loop | — (celebrated) |
 | 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
 | 4 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
 | 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
@@ -377,11 +389,12 @@ into *The iron horse*; its id stays only so older saves still read.
 
 Depot, cottage, lumber camp, quarry and farm are available from the start
 (the quarry because stations and buildings need stone; track costs wood
-only, so the loop that brings the free train never waits on stone). Track, stations,
-trains and roads are never locked. Counted goals (loads, goods) count only
+only, so the loop that brings the free train never waits on stone).
+Track, stations, trains and roads are never locked. Counted goals (loads, goods) count only
 what happens while that goal is on screen, so none completes the moment the
-previous one does; *The iron horse* counts only deliveries made round the
-closed loop.
+previous one does; *The iron horse* counts station calls made round the
+closed loop, not loads: a train always calls, while loads depend on land
+round the line that a player's roads and depots may already serve.
 
 **Pace: relaxing for a casual player.** The slice should feel unhurried,
 never grindy: there is always something maturing to watch (a building
@@ -392,32 +405,32 @@ is the first pour in about 40–50 minutes of game time at 1×, the home
 island (up to *A harbour*) in about 22–28 of them; the 2× and 3× speeds are
 there for a brisker game. The scripted player (tests/playthrough), which
 plays every seed without foresight, finishes the twelve seeds it plays in
-33–54 minutes (mean about 43), with the home island done in 14–29 (mean
-about 22); its timelines, with what each goal waited on, are printed with
+33–54 minutes (mean about 43), with the home island done in 16–32 (mean
+about 23); its timelines, with what each goal waited on, are printed with
 `PRINT_PLAYTHROUGH=1`. Average minutes per goal across the twelve seeds:
 
 | Goal | Brisk tuning (20–30 min target) | Now |
 |---|---|---|
 | A first line | 0:15 | 0:20 |
-| The iron horse (now including closing the loop) | 4:01 + 4:18 | 14:27 |
-| A road inland | 1:54 | 5:46 |
+| The iron horse (closing the loop and 36 station calls) | 4:01 + 4:18 | 15:24 |
+| A road inland | 1:54 | 5:24 |
 | Reach farther | 0:06 | 0:09 |
 | A harbour | 1:39 | 1:38 |
-| Set sail | 4:40 | 5:03 |
-| A foothold | 3:53 | 3:46 |
-| The first pour | 5:46 | 12:05 |
-| **Home island** | **12:12** (8–18) | **22:21** (14–29) |
-| **Total** | **26:30** (19–33) | **43:17** (33–54) |
+| Set sail | 4:40 | 4:56 |
+| A foothold | 3:53 | 3:06 |
+| The first pour | 5:46 | 12:21 |
+| **Home island** | **12:12** (8–18) | **22:55** (16–32) |
+| **Total** | **26:30** (19–33) | **43:18** (33–54) |
 
 The slower pace comes from larger counted goals, somewhat slower
 production and building, settlers arriving at a calmer rate and slower
 trains, not from multiplying every timer.
 
-The spread between seeds comes mostly from *The iron horse*: how much the
-far station's producer gives the train to carry. Seeds whose loop runs
-past rich land finish it in under ten minutes; seeds whose quarry or camp
-sits on thin land wait longer, until a fresh one goes up on unworked
-ground. The pace is balanced in `src/game-data` (build times, production,
+The spread between seeds comes mostly from *The iron horse*: how soon the
+player can afford and close a loop, which depends on how near wood and
+stone lie to the depot. Seeds with both close by finish it in under ten
+minutes; seeds whose quarry or camp sits on thin or distant land wait
+longer, until a fresh one goes up on unworked ground. The pace is balanced in `src/game-data` (build times, production,
 carts per station, the counted goals), not by special rules.
 
 One goal is shown at a time on the **goal card**: its title, one line about

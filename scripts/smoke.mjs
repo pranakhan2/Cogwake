@@ -193,6 +193,8 @@ async function openTheBuildMenu(page, steps) {
     tools.push(...(await page.locator('.build-card[data-transport-tool] .build-card__name').allTextContents()));
     if (category === 'industry') {
       // A locked card is aria-disabled, which Playwright will not click unless forced; a finger still taps it.
+      // Tap once the tray has finished unfolding: mid-animation the card is not yet where it ends up.
+      await page.getByTestId('build-tray').evaluate((tray) => Promise.all(tray.getAnimations({ subtree: true }).map((animation) => animation.finished)));
       await page.locator('.build-card.is-locked').first().click({ force: true });
       const lockedNote = page.locator('.build-card.is-locked .build-card__note').first();
       await lockedNote.waitFor({ state: 'visible' });

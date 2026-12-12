@@ -1,7 +1,8 @@
 // Plays the established preview world (a railway loop with a train, carts,
 // producers, a building site and a ship) in a headless browser with sound,
 // and checks what can be checked without ears: no sound code is loaded
-// before the first click; after it the audio context runs; the camera visits
+// before the first real gesture (the browser's activation is made to count
+// only real input; see countOnlyRealGestures); after it the audio context runs; the camera visits
 // the train, a lumber camp and the harbour while the interface is pressed
 // (build menu, a tool, speeds, pause, the game menu, the mute button), and
 // the expected sounds are triggered (counted by name through the development
@@ -17,6 +18,31 @@ const expectedSounds = ['tap', 'panelOpen', 'panelClose', 'toolSelected', 'speed
 /** Of these world sounds, which depend on timing, at least this many different ones must be heard. */
 const worldSounds = ['cartCreak', 'cartThud', 'sawStroke', 'axeChop', 'pickStrike', 'chiselTap', 'scytheSwish', 'hammerStrike', 'trainWhistle', 'trainBrakeHiss', 'couplingClunk', 'shipCreak', 'shipHorn', 'shipBell', 'birdSong', 'buildingDone', 'worksDone'];
 const fewestDifferentWorldSounds = 4;
+
+/**
+ * The browser's transient user activation, counting only real (trusted)
+ * input. Playwright runs evaluate and waitForFunction as if the user had
+ * just touched the page, which the game would rightly take as leave to start
+ * sound; a real browser grants that only after a real touch, click or key.
+ * The game may start sound at once after the player's tap (on Start, say),
+ * so the check asks the right question: nothing before the first real
+ * gesture, sound right after it.
+ */
+function countOnlyRealGestures() {
+  const activationMilliseconds = 5000;
+  let lastRealGestureAt = Number.NEGATIVE_INFINITY;
+  for (const gesture of ['pointerup', 'touchend', 'click', 'keydown']) {
+    window.addEventListener(gesture, (event) => {
+      if (event.isTrusted) {
+        lastRealGestureAt = performance.now();
+      }
+    }, { capture: true });
+  }
+  Object.defineProperty(navigator, 'userActivation', {
+    configurable: true,
+    get: () => ({ isActive: performance.now() - lastRealGestureAt < activationMilliseconds, hasBeenActive: lastRealGestureAt > Number.NEGATIVE_INFINITY }),
+  });
+}
 
 /** Records the script time of every animation frame callback, so frames can be compared with sound on and off. */
 function timeAnimationFrames() {
@@ -35,17 +61,18 @@ export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace 
   const page = await browser.newPage({ viewport: tabletViewport, hasTouch: true });
   const errors = collectPageErrors(page);
   await page.addInitScript(timeAnimationFrames);
+  await page.addInitScript(countOnlyRealGestures);
   await page.goto(`${serverUrl}?preview=established`);
   await waitForGame(page);
   await page.waitForTimeout(1500);
 
-  // Read with evaluate's own gesture, after the fact: what counts is that nothing started while the game loaded.
+  // Read after the fact: what counts is that nothing started while the game loaded with no real gesture yet.
   const before = await page.evaluate(() => ({
     state: window.cogwakeSound?.contextState,
     loaded: performance.getEntriesByType('resource').some((entry) => entry.name.includes('SoundSystem')),
   }));
-  assert(before.state === 'not started' && !before.loaded, `sound started before any gesture (${JSON.stringify(before)})`);
-  lines.push('nothing of the sound system is loaded or running before the first gesture');
+  assert(before.state === 'not started' && !before.loaded, `sound started before any real gesture (${JSON.stringify(before)})`);
+  lines.push('nothing of the sound system is loaded or running before the first real gesture');
 
   await page.mouse.click(tabletViewport.width / 2, tabletViewport.height / 2);
   await page.waitForFunction(() => window.cogwakeSound?.contextState === 'running' && window.cogwakeSound.system !== null, null, { timeout: 15000 });

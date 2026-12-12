@@ -92,7 +92,21 @@ export function runTitleScreens(options: TitleScreenOptions): void {
   };
   const sinceShown = performance.now() - (splash?.shownAt ?? 0);
   window.setTimeout(loadBehindTheSplash, entry.skipsSplash ? 0 : Math.max(0, logoFadeInMilliseconds - sinceShown));
-  window.setTimeout(() => flow.clockTicked(performance.now()), Math.max(0, flow.splashMayEndAt - performance.now()));
+  tickWhenTheSplashMayEnd(flow);
+}
+
+/**
+ * Tells the flow when the splash's minimum time is up. A timer may fire a
+ * fraction of a millisecond early on the page's clock, so it checks and
+ * waits again rather than trusting one timer.
+ */
+function tickWhenTheSplashMayEnd(flow: BootFlow): void {
+  const now = performance.now();
+  if (now >= flow.splashMayEndAt) {
+    flow.clockTicked(now);
+    return;
+  }
+  window.setTimeout(() => tickWhenTheSplashMayEnd(flow), Math.ceil(flow.splashMayEndAt - now));
 }
 
 /** The music fades, the menu dims to dark, the game is drawn up, then revealed. */

@@ -4,12 +4,12 @@
 // has food, so when that store is empty waiting would be waiting forever.
 // The advice is a farm: one the store itself collects from where the soil
 // allows, otherwise one the island's main store collects from (trains and the
-// harbour's own pull carry food on from there). One farm at a time: a farm
+// harbour's own pull, or a long haul, carry food on from there). One farm at a time: a farm
 // still being built, unstaffed or uncollected is seen to first, and while the
 // island holds a shipload of food there is nothing to build.
 
 import type { GameData } from '../../game-data';
-import { seaRoutesUsingHarbour, type Building, type GameState, type IslandId } from '../../simulation';
+import { nearestStorehouseByCart, seaRoutesUsingHarbour, type Building, type GameState, type IslandId } from '../../simulation';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
@@ -29,6 +29,10 @@ export function adviceToShipFoodTo(state: GameState, data: GameData, islandId: I
   }
   const sendingHarbour = harbourSendingTo(state, data, islandId);
   if (sendingHarbour === null || (sendingHarbour.storage.food ?? 0) >= 1 || isFoodInAHoldFor(state, sendingHarbour)) {
+    return shipping;
+  }
+  // Food in the island's stores reaches the harbour by cart, however far (a long haul if need be).
+  if (storedOnIsland(state, data, sendingHarbour.islandId, 'food') >= 1 && nearestStorehouseByCart(state, data, sendingHarbour.id) !== null) {
     return shipping;
   }
   return adviceToStockFoodAt(state, data, sendingHarbour, guidanceText.noFoodToShip) ?? shipping;
@@ -55,7 +59,10 @@ export function adviceToStockFoodAt(state: GameState, data: GameData, store: Bui
     return null;
   }
   const action: BuildAction = { kind: 'build', buildingKind: 'farm', islandId, purpose: { kind: 'collectedBy', hubIds: [collector.id] } };
-  return buildOrSaveUp(state, data, problem('noFoodToShip', text, action, store.id));
+  const advice = buildOrSaveUp(state, data, problem('noFoodToShip', text, action, store.id));
+  // Nowhere left with soil to till (all worked bare or built over): nothing to build until it grows back.
+  const farmHasNoSite = advice.action?.kind === 'build' && suggestedSites(state, data, advice.action).length === 0;
+  return farmHasNoSite ? null : advice;
 }
 
 /**

@@ -5,7 +5,7 @@
 // sits at the card's edge, her face following the advice: see guideExpression.
 
 import type { MilestoneDefinition } from '../../game-data';
-import { currentMilestone } from '../../simulation';
+import { completedGoalCount, currentMilestone } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { element, iconImage, replaceChildrenIfChanged, setFraction, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
@@ -94,7 +94,7 @@ export class MilestoneBanner implements LivePart {
       return;
     }
     const progress = state.progression.currentMilestoneProgress ?? { achieved: 0, required: 1 };
-    const completedCount = state.progression.completedMilestoneIds.length;
+    const completedCount = completedGoalCount(state, gameData);
     const words = milestoneWords[milestone.id];
     setTextIfChanged(this.stepLabel, milestoneText.step(completedCount + 1, gameData.milestones.length));
     setTextIfChanged(this.title, words.title);

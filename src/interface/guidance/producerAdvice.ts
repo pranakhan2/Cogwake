@@ -2,7 +2,8 @@
 // come only by slow long haul (see longHaulAdvice), one whose goods no cart
 // fetches at all (a road usually mends it, else a refund to build it
 // nearer, if anywhere nearer is free) and a workplace nobody works at (a
-// cottage nearby). Each names the building, so a tap brings the camera to
+// cottage nearby), and one that has worked out the land in its reach (a
+// refund, so its hands go where there is work). Each names the building, so a tap brings the camera to
 // it. A building still under construction is waited for, unless nobody
 // will be free to work it when it is done, in which case a cottage can go
 // up alongside it. Food is hungerAdvice's business.
@@ -20,7 +21,7 @@ import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceWhenSettlersCannotEat } from './hungerAdvice';
 import { adviceForLongHaul } from './longHaulAdvice';
-import { buildingsOfKind, hasWorkersAssigned, isCollected, stationsOn, storehousesOf } from './islandFacts';
+import { buildingsOfKind, hasWorkedOutItsLand, hasWorkersAssigned, isCollected, stationsOn, storehousesOf } from './islandFacts';
 import { isRoadKeepingClear, roadGroundKeepingClear } from './keptClear';
 import { adviceToLayRoad, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { sitesWithinWalkOfAll, suggestedSites } from './siteSuggestions';
@@ -37,6 +38,10 @@ export function adviceForProducer(state: GameState, data: GameData, producer: Bu
   const longHauler = longHaulerOf(state, data, producer);
   if (!isCollected(state, data, producer) && longHauler === null) {
     return adviceToCollect(state, data, producer);
+  }
+  if (hasWorkersAssigned(producer) && hasWorkedOutItsLand(state, producer)) {
+    const name = buildingName(state, data, producer.id);
+    return problem('landWorkedOut', guidanceText.landWorkedOut(name, producedWords(data, producer)), { kind: 'demolish', buildingId: producer.id }, producer.id);
   }
   if (!hasWorkersAssigned(producer)) {
     return adviceToStaff(state, data, producer);

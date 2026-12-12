@@ -71,6 +71,20 @@ export function soundLandFirst(state: GameState, data: GameData, kind: BuildingK
   return [...sites.filter(isSound), ...sites.filter((site) => !isSound(site))];
 }
 
+/**
+ * Whether a producer of the kind on the site would find at least one batch
+ * on the land in its reach: one with less would stand idle from the start.
+ * Always true for a building that harvests nothing.
+ */
+export function hasLandToWork(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId, site: TileCoordinate): boolean {
+  const ground = groundHarvestedBy(data, kind);
+  if (ground === null) {
+    return true;
+  }
+  const batch = data.buildings[kind].production?.outputs[ground.good] ?? 0;
+  return (landInReachOfSite(state, data, kind, site, islandId) ?? 0) >= batch;
+}
+
 /** Whether a producer of the kind on the site would find land enough to work; always true for a building that harvests nothing. */
 export function hasSoundLand(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId, site: TileCoordinate): boolean {
   const ground = groundHarvestedBy(data, kind);

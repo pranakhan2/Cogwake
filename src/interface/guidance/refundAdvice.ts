@@ -1,8 +1,8 @@
 // The way out when the stores are too thin even for the building that would
 // refill them: demolishing refunds the full cost, so the least useful
 // building goes and its goods come back. Never the only producer of a good
-// the island has run out of: its goods, however slowly they come, are the
-// way forward.
+// the island has run out of, nor the cottage of the people who work it:
+// its goods, however slowly they come, are the way forward.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import { islandStorageTotals, isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
@@ -39,7 +39,10 @@ function leastUsefulBuilding(state: GameState, data: GameData, islandId: IslandI
   const onIsland = Object.values(state.buildings).filter((building) => building.islandId === islandId);
   const buildings = onIsland.filter(
     (building) =>
-      !data.buildings[building.kind].isStorehouse && !isUnderConstruction(building) && !isOnlyProducerOfAnEmptyGood(state, data, building, onIsland),
+      !data.buildings[building.kind].isStorehouse &&
+      !isUnderConstruction(building) &&
+      !isOnlyProducerOfAnEmptyGood(state, data, building, onIsland) &&
+      !housesHandsOfOnlyProducer(state, data, building, onIsland),
   );
   const workedOut = buildings.find((building) => building.production !== null && hasWorkedOutItsLand(state, building));
   const uncollectedProducer = buildings.find(
@@ -67,6 +70,14 @@ function isOnlyProducerOfAnEmptyGood(state: GameState, data: GameData, building:
       (stored[resource] ?? 0) <= 0 &&
       onIsland.every((other) => other.id === building.id || !outputsOf(data, other).includes(resource)),
   );
+}
+
+/** A cottage whose residents work the only producer of a good the island is out of: without them it makes nothing. */
+function housesHandsOfOnlyProducer(state: GameState, data: GameData, cottage: Building, onIsland: readonly Building[]): boolean {
+  return (cottage.housing?.residentWorkerIds ?? []).some((workerId) => {
+    const workplace = state.buildings[state.workers[workerId]?.workplaceId ?? ''];
+    return workplace !== undefined && isOnlyProducerOfAnEmptyGood(state, data, workplace, onIsland);
+  });
 }
 
 function outputsOf(data: GameData, building: Building): ResourceKind[] {

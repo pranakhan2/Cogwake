@@ -22,7 +22,7 @@ import {
   type TileCoordinate,
 } from '../../simulation';
 import type { GuidanceAction } from './adviceTypes';
-import { acceptableSites, nearestFirst, roomiestFirst, soundLandFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
+import { acceptableSites, hasLandToWork, nearestFirst, roomiestFirst, soundLandFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
 import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
 import { withRoomForASmelter } from './harbourRoom';
 import { homeIslandId, stationsOn, storehousesOf } from './islandFacts';
@@ -42,8 +42,23 @@ const oreSearchTiles = 8;
 
 /** Acceptable sites for the suggested building, best first; empty if none serves the purpose. */
 export function suggestedSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
-  const served = sitesServingThePurpose(state, data, action);
-  return withoutSitesThatCutOff(state, data, soundLandFirst(state, data, action.buildingKind, action.islandId, served));
+  // A producer on land with not even a batch left would stand idle: such sites are not suggested at all.
+  const workable = sitesServingThePurpose(state, data, action).filter((site) => hasLandToWork(state, data, action.buildingKind, action.islandId, site));
+  const served = soundLandFirst(state, data, action.buildingKind, action.islandId, workable);
+  const safe = withoutSitesThatCutOff(state, data, served);
+  return action.purpose.kind === 'nearTile' ? reachableFirst(state, data, action.purpose.tile, safe, served) : safe;
+}
+
+/**
+ * Sites carts from the tile can get to at all come first, whatever else: a
+ * building nothing can reach strands its goods. If no safe site is
+ * reachable, a reachable one that hems something in beats one that is cut
+ * off itself.
+ */
+function reachableFirst(state: GameState, data: GameData, tile: TileCoordinate, safe: readonly TileCoordinate[], all: readonly TileCoordinate[]): TileCoordinate[] {
+  const isReachable = (site: TileCoordinate) => isReachableByCart(state, data, tile, site);
+  const reachable = safe.filter(isReachable);
+  return [...(reachable.length > 0 ? reachable : all.filter(isReachable)), ...safe.filter((site) => !isReachable(site))];
 }
 
 /** For a cottage: sites a short walk from every one of the places, with no falling back to the first alone. */
@@ -78,12 +93,8 @@ function sitesServingThePurpose(state: GameState, data: GameData, action: BuildA
       return sitesARoadBringsIn(state, data, sites, action, placeTiles(state, purpose.hubIds));
     case 'withinWalkOf':
       return sitesWithinWalkOf(state, data, sites, placeTiles(state, purpose.placeIds));
-    case 'nearTile': {
-      // Sites carts from the tile can get to at all come first: a building nothing can reach strands its goods.
-      const nearest = roomiestFirst(state, nearestFirst(sites, purpose.tile));
-      const isReachable = (site: TileCoordinate) => isReachableByCart(state, data, purpose.tile, site);
-      return [...nearest.filter(isReachable), ...nearest.filter((site) => !isReachable(site))];
-    }
+    case 'nearTile':
+      return roomiestFirst(state, nearestFirst(sites, purpose.tile));
     case 'besideOre':
       return harbourSitesBesideOre(state, data, sites);
   }

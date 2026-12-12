@@ -42,7 +42,9 @@ export function isWithinCartRange(state: GameState, data: GameData, hubTile: Til
 /** True if carts from the hub could get to a building on `tile` at all, however long it takes: a long haul would serve it. */
 export function isReachableByCart(state: GameState, data: GameData, hubTile: TileCoordinate, tile: TileCoordinate): boolean {
   const unbounded = Number.POSITIVE_INFINITY;
-  return secondsWithin(state, data, 'cartUnbounded', data.roads.carts.pace, unbounded, hubTile, tile) !== null;
+  const seconds = secondsWithin(state, data, 'cartUnbounded', data.roads.carts.pace, unbounded, hubTile, tile);
+  // With no range, "no way in" comes back as an endless trip rather than null.
+  return seconds !== null && Number.isFinite(seconds);
 }
 
 /** True if carts from the hub would not reach `tile`, even with the land a little changed. */

@@ -6,7 +6,7 @@
 import { gameData, type GameData } from '../../game-data';
 import type { ComplexityLevel } from '../../game-data/complexity';
 import { readAutosave, readSavedComplexity } from '../../session';
-import type { GameState } from '../../simulation';
+import { completedGoalCount, currentMilestone, type GameState } from '../../simulation';
 import { mainMenuText, milestoneWords } from '../text';
 
 export type SavedGame =
@@ -22,13 +22,13 @@ export function readSavedGame(): SavedGame {
   return { kind: 'game', state: reading.state, complexity: readSavedComplexity(), description: describeSavedGame(reading.state, gameData) };
 }
 
-/** "Brassholm · Goal 3 of 9: A road inland · 42 min on the island". */
+/** "Brassholm · Goal 3 of 8: A road inland · 42 min on the island". */
 export function describeSavedGame(state: GameState, data: GameData): string {
   const homeIsland = Object.values(state.islands).find((island) => island.role === 'home');
-  const completed = state.progression.completedMilestoneIds.length;
+  const completed = completedGoalCount(state, data);
   const total = data.milestones.length;
-  const current = data.milestones[completed];
-  const goalLine = mainMenuText.goalReached(completed, total, current === undefined ? '' : milestoneWords[current.id].title);
+  const current = currentMilestone(state, data);
+  const goalLine = mainMenuText.goalReached(completed, total, current === null ? '' : milestoneWords[current.id].title);
   const minutes = Math.floor(state.tick / data.simulation.ticksPerSecond / 60);
   return mainMenuText.savedGameLine(homeIsland?.name ?? '', goalLine, mainMenuText.timeOnIsland(minutes));
 }

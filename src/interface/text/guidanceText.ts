@@ -101,6 +101,8 @@ export const guidanceText = {
   aFirstTrain: 'a train',
   roadSpeedsLongHaul: (producerName: string, goods: string, hubName: string) =>
     `${producerName}’s ${goods} comes in slowly, by long haul from ${hubName}. A road would bring the carts over much quicker, and the stores can pay for it: tap to see it on the map.`,
+  landWorkedOut: (producerName: string, goods: string) =>
+    `${producerName} has worked the land in its reach bare: no ${goods} is left to take. Tap to knock it down for a full refund; its hands will find other work while the land grows back.`,
   nothingFetchesGoods: (producerName: string, goods: string) =>
     `No cart reaches ${producerName}’s ${goods}, and no road would help. Tap to knock it down for a full refund, then build it nearer a depot.`,
   nothingFetchesGoodsAnywhere: (producerName: string, goods: string) =>
@@ -154,6 +156,8 @@ export const guidanceText = {
     `The stores are too thin for ${withArticle(neededName)}. Knock down ${buildingName}: you get back every plank it cost.`,
   addToShipLoad: (goods: string, wantedName: string) =>
     `The iron island needs ${goods} for ${withArticle(wantedName)}. Tap to add it to the ship's load.`,
+  shipHomeLoad: (goods: string, wantedName: string) =>
+    `Home has run out of ${goods} for ${withArticle(wantedName)}, but the iron island has some. Tap to have the ship bring it back.`,
   shipBringsSupplies: (goods: string, wantedName: string) =>
     `The ship is bringing ${goods} for ${withArticle(wantedName)}. Ships are slow, but they get there.`,
 

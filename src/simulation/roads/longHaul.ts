@@ -1,12 +1,13 @@
 // Goods are never stranded. A producer whose goods no hub in cart range will
 // take (none reaches it, or only a station no train calls at), and a
-// building no hub in range can supply, are still served by a long haul: the
-// nearest storehouse on the island by cart, however far, sends a cart at
-// the usual pace, off-road crawl and all. A platform no train calls at is
-// drained the same way; one a train serves keeps its goods for the train. Long hauls go only to carts left
-// idle after every job in range has been handed out, so they never take a
-// cart from nearer work, and they are slow enough that a road, a nearer
-// storehouse or a station with a train is still well worth building.
+// building (or harbour) no hub in range can supply, are still served by a
+// long haul: the nearest storehouse on the island by cart, however far,
+// sends a cart at the usual pace, off-road crawl and all. A platform no
+// train calls at is drained the same way; one a train serves keeps its
+// goods for the train. Long hauls go only to carts left idle after every job
+// in range has been handed out, so they never take a cart from nearer work,
+// and they are slow enough that a road, a nearer storehouse or a station
+// with a train is still well worth building.
 //
 // This is what keeps an island from a dead end such as a full quarry beyond
 // the depot's range, no train yet, and no stone left to build a road or buy
@@ -86,8 +87,9 @@ export function longHaulOfferFor(view: CartView, fleet: CartFleet, place: CartPl
   if (pantry !== null) {
     return pantry;
   }
-  // Hubs are stocked by trains, ships and their own carts; long hauls bring supplies only to buildings.
-  const takesSupplies = place.role === 'workplace' || place.role === 'other';
+  // Hubs are stocked by trains, ships and their own carts; long hauls bring supplies to buildings,
+  // and to a harbour whose ship wants goods no storehouse in range can send it.
+  const takesSupplies = place.role === 'workplace' || place.role === 'other' || place.role === 'storehouse';
   for (const resource of takesSupplies ? (Object.keys(place.wants) as ResourceKind[]).sort() : []) {
     const wanted = stillWanted(fleet, place, resource);
     const hub = wanted > 0 ? longHaulSupplier(view, fleet, place, resource) : null;

@@ -19,7 +19,7 @@ import { guidanceText, resourceWords } from '../text';
 import type { Advice } from './adviceTypes';
 import { step, waiting, type AdviceWith, type BuildAction } from './adviceTones';
 import { demolishForRefund } from './refundAdvice';
-import { adviceToShipIn } from './shippingAdvice';
+import { adviceToShipBack, adviceToShipIn } from './shippingAdvice';
 // The two files call each other: a shortfall may be fixed by mending a producer, and mending one may need a build.
 import { adviceForProducer } from './producerAdvice';
 import { placeTiles, suggestedSites } from './siteSuggestions';
@@ -146,9 +146,17 @@ function producerKindFor(data: GameData, resource: ResourceKind): BuildingKind {
  */
 const shortagesBeingWorkedOut = new Set<ResourceKind>();
 
-/** Nothing on the island makes the goods: mend or build a producer, or, if even that is out of reach, get a refund. */
+/**
+ * Nothing on the island makes the goods: ship them back from overseas if
+ * they went there, else mend or build a producer, or, if even that is out
+ * of reach, get a refund.
+ */
 function adviceToMakeMore(state: GameState, data: GameData, islandId: IslandId, resource: ResourceKind, wantedName: string): Advice {
   const producerKind = producerKindFor(data, resource);
+  const shippedHome = adviceToShipBack(state, data, islandId, resource, wantedName);
+  if (shippedHome !== null) {
+    return shippedHome;
+  }
   if (shortagesBeingWorkedOut.has(resource)) {
     return demolishForRefund(state, data, islandId, producerKind);
   }

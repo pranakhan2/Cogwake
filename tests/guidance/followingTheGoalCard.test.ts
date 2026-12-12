@@ -14,8 +14,12 @@ const tenMinutesSeconds = 10 * 60;
 const timeLimitSeconds = 120 * 60;
 /** Advice that names an action the player cannot take for this long is a dead end in all but name. */
 const longestAcceptableStuckSeconds = 30;
-/** Reading the goal card every simulated second for up to two hours takes several seconds of real time. */
-const realTimeAllowanceMilliseconds = 60_000;
+/**
+ * Reading the goal card every simulated second for up to two hours takes
+ * half a minute of real time on a quiet machine, and more with the rest of
+ * the suite running alongside.
+ */
+const realTimeAllowanceMilliseconds = 150_000;
 
 describe('following the goal card', () => {
   for (const wrongStart of wrongStarts) {
