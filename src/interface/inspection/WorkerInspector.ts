@@ -61,7 +61,7 @@ export class WorkerInspector implements Inspector {
     if (joblessReason !== null) {
       this.joblessReason.set(
         joblessReason === 'noneWithinReach'
-          ? staffingText.workerNoReachableJob(gameData.workers.walkingRangeTiles)
+          ? staffingText.workerNoReachableJob(gameData.roads.walkingRangeSeconds)
           : staffingText.workerNoFreePosts,
         'warning',
       );

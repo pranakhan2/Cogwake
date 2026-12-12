@@ -110,12 +110,13 @@ export const trainText = {
 export const stationText = {
   subtitle: (islandName: string) => `A platform on the ${islandName} railway`,
   platform: 'Waiting on the platform',
+  nothingWaiting: 'Nothing waiting on the platform.',
   trainService: 'Trains',
   trainsCall: (trainNames: string) => `Called at by ${trainNames}.`,
   noTrainCalls: 'No train calls here yet, so goods only wait. Buy a train, or check its orders.',
   carts: 'Carts',
   cartsServe: (count: number, cartRangeSeconds: number) =>
-    `Its two carts serve ${count === 1 ? '1 building' : `${count} buildings`} within ${cartRangeSeconds} seconds.`,
+    `Its carts serve ${count === 1 ? '1 building' : `${count} buildings`} within ${cartRangeSeconds} seconds.`,
   cartsServeNothing: (cartRangeSeconds: number) => `No building stands within a ${cartRangeSeconds}-second cart trip yet.`,
   servedPlace: (name: string, tripSeconds: number) => `${name} · ${tripSeconds} s`,
   storehouseInReach: 'A storehouse is in reach, so goods brought in by train go on to the stores.',
@@ -143,6 +144,6 @@ export const worksText = {
 } as const;
 
 export const tileText = {
-  road: 'A road. Carts run three times faster on it, walkers twice as fast.',
+  road: 'A road. Carts and walkers go much faster on it.',
   takeUpRoad: 'Take up road',
 } as const;

@@ -1,11 +1,11 @@
 // Why a producer is stuck, in the words that point at the fix. A full store:
-// nothing collects from it, the storehouses that collect are themselves full
+// no cart comes for its goods, the storehouses that collect are themselves full
 // of that good, or the goods are waiting for a train. Empty posts: nobody
 // lives on the island, everyone already has a job, or nobody can reach it.
 
 import type { GameData, ResourceKind } from '../../game-data';
 import { storehousesOnIsland, type Building, type GameState } from '../../simulation';
-import { collectorsOf } from '../queries/catchment';
+import { collectingHubs } from '../queries/cartService';
 import { islandName } from '../queries/islandOverview';
 import { listOfBuildingNames } from '../queries/names';
 import { whyPostsAreEmpty, type EmptyPostsReason } from '../queries/staffing';
@@ -27,18 +27,20 @@ export function explainEmptyPosts(state: GameState, data: GameData, workplace: B
   const explanations: Readonly<Record<EmptyPostsReason, () => string>> = {
     nobodyLivesOnIsland: () => staffingText.nobodyLivesHere(name),
     everyoneEmployed: () => staffingText.everyoneEmployed(name),
-    nobodyCanReach: () => staffingText.nobodyCanReach(data.workers.walkingRangeTiles),
+    nobodyCanReach: () => staffingText.nobodyCanReach(data.roads.walkingRangeSeconds),
   };
   return { text: explanations[reason](), tone: reason === 'everyoneEmployed' ? 'normal' : 'warning' };
 }
 
 export function explainFullStore(state: GameState, data: GameData, producer: Building): string {
-  const collectors = collectorsOf(state, data, producer);
-  if (collectors.length === 0) {
+  const hubs = collectingHubs(state, data, producer);
+  if (hubs.length === 0) {
     return collectionText.storeFullNothingCollects;
   }
-  const storehouses = collectors.filter((collector) => data.buildings[collector.kind].isStorehouse);
-  const hasTrainCollection = collectors.length > storehouses.length;
+  const storehouses = hubs
+    .map((entry) => state.buildings[entry.hub.id])
+    .filter((building): building is Building => building !== undefined && data.buildings[building.kind].isStorehouse);
+  const hasTrainCollection = hubs.length > storehouses.length;
   // A train can carry goods on to other storehouses, so with one calling only a full island stops work.
   const blockingStorehouses = hasTrainCollection ? storehousesOnIsland(state, data, producer.islandId) : storehouses;
   const fullResource = outputsOf(data, producer).find(

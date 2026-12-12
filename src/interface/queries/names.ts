@@ -55,7 +55,7 @@ export function plateNumberOf(id: string): string {
   return match?.[1] ?? id;
 }
 
-/** "Station No. 3 and Depot", for lists of buildings in a sentence. */
-export function listOfBuildingNames(state: GameState, data: GameData, buildings: readonly Building[]): string {
-  return joinAsSentence(buildings.map((building) => buildingName(state, data, building.id)));
+/** "Station No. 3 and Depot", for lists of buildings or stations in a sentence. */
+export function listOfBuildingNames(state: GameState, data: GameData, places: readonly { readonly id: string }[]): string {
+  return joinAsSentence(places.map((place) => placeName(state, data, place.id)));
 }

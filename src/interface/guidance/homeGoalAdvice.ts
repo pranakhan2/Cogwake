@@ -8,15 +8,14 @@
 // meanwhile; while only waiting, a hitch in people and posts comes first.
 
 import type { GameData } from '../../game-data';
-import { isBuildingUnlocked, tileAt, type Building, type GameState, type TileCoordinate } from '../../simulation';
+import { isBuildingUnlocked, previewTrackRemoval, tileAt, type Building, type GameState, type Railway, type TileCoordinate } from '../../simulation';
 import { collectingHubs } from '../queries/cartService';
 import { buildingName } from '../queries/names';
-import { populationFiguresOf } from '../queries/population';
+import { populationFiguresOf, postsBeyondHands } from '../queries/population';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { suggestedSites } from './siteSuggestions';
-import { closingRouteFor } from './closingRoute';
 import { firstStepBeforeWaiting } from './constructionAdvice';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { homeLoopPlanOf } from './homeLoopPlan';
@@ -66,10 +65,9 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   }
   const stationTiles = firstLineStationTiles(state, data, railway, plan, depot);
   if (stationTiles.length + stationsOn(state, homeIslandId).length < 2) {
-    const route = closingRouteFor(state, data, railway, plan);
-    const lengthen = route === null ? null : adviceToLayTrack(state, data, 'lengthenFirstLine', guidanceText.lengthenFirstLine, route);
-    if (lengthen !== null) {
-      return lengthen;
+    const takeUp = adviceToTakeUpShortLine(state, data, railway);
+    if (takeUp !== null) {
+      return takeUp;
     }
   }
   const text = stationsOn(state, homeIslandId).length === 0 ? guidanceText.placeDepotStation : guidanceText.placeFarStation;
@@ -80,6 +78,16 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
     }
   }
   return basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
+}
+
+/** Take up a line too short for two stations, before any station stands on it, so a proper first stretch can go down. */
+function adviceToTakeUpShortLine(state: GameState, data: GameData, railway: Railway): Advice | null {
+  const tiles = railway.mainLine.tiles.map((trackTile) => trackTile.tile);
+  const removal = previewTrackRemoval(state, data, tiles);
+  if (railway.mainLine.isLoop || stationsOn(state, homeIslandId).length > 0 || removal === null || removal.refusal !== null) {
+    return null;
+  }
+  return step('takeUpShortLine', guidanceText.takeUpShortLine, { kind: 'removeTrack', drawnTiles: tiles });
 }
 
 /** The first building (never the depot) standing on the planned track, to knock down; null when the way is clear. */
@@ -143,7 +151,8 @@ export function adviseOnIronHorse(state: GameState, data: GameData, progress: Go
     return fix.step;
   }
   const shortHanded = trainFed.find((producer) => hasVacantPosts(data, producer));
-  if (shortHanded !== undefined) {
+  const handsAreComing = postsBeyondHands(populationFiguresOf(state, data, homeIslandId)) <= 0;
+  if (shortHanded !== undefined && !handsAreComing) {
     return adviceToFillPosts(state, data, shortHanded);
   }
   return (

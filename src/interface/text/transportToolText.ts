@@ -24,13 +24,13 @@ export const transportToolWords: Readonly<Record<OfferedTransportTool, Transport
   },
   placeStation: {
     name: 'Station',
-    purpose: 'A platform on straight track. Its two carts serve what they reach.',
+    purpose: 'A platform on straight track. Its carts serve what they reach.',
     inUse: 'Placing a station',
     howTo: 'Tap a straight piece of finished track.',
   },
   drawRoad: {
     name: 'Road',
-    purpose: 'Carts run three times faster on roads, walkers twice as fast.',
+    purpose: 'Carts and walkers go much faster on roads.',
     inUse: 'Drawing a road',
     howTo: 'Drag along the ground where carts and walkers should go.',
   },

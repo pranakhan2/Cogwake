@@ -40,7 +40,7 @@ export function adviceWhenStoresAreFull(state: GameState, data: GameData): Advic
 
 /**
  * A road to a farm whose food piles up while a storehouse or station with
- * room collects it: carts run three times faster on a road, so the same two carts keep up.
+ * room collects it: carts run faster on a road, so the same carts keep up.
  * Null when no farm is held up, or no road would shorten the trip.
  */
 export function adviceWhenCartsCannotKeepUp(state: GameState, data: GameData): Advice | null {
@@ -54,11 +54,17 @@ export function adviceWhenCartsCannotKeepUp(state: GameState, data: GameData): A
     if (farm.production?.stall !== 'outputStorageFull' || !hasRoom || road === null || !road.shortensTrip || !isRoadKeepingClear(state, data, road.routeTiles)) {
       continue;
     }
-    const advice = step('cartsBusy', guidanceText.cartsBusy(buildingName(state, data, farm.id)), { kind: 'layRoad', drawnTiles: road.routeTiles }, farm.id);
+    const advice = step('cartsBusy', guidanceText.cartsBusy(buildingName(state, data, farm.id), roadSpeedupOf(data)), { kind: 'layRoad', drawnTiles: road.routeTiles }, farm.id);
     const laying = adviceToLayRoad(state, data, advice, road.routeTiles);
     if (laying !== null) {
       return laying;
     }
   }
   return null;
+}
+
+/** How many times faster carts go on a road than over open ground, rounded. */
+function roadSpeedupOf(data: GameData): number {
+  const pace = data.roads.carts.pace;
+  return Math.round(pace.onRoadTilesPerSecond / pace.offRoadTilesPerSecond);
 }

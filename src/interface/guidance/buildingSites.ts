@@ -1,15 +1,35 @@
 // The building sites the guidance chooses among: every tile of an island
 // where the simulation would let a building stand (leaving aside whether
-// the island can pay yet), and the two orderings it ranks them by.
+// the island can pay yet) and that carts and walkers could get into, and
+// the two orderings it ranks them by.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import { allNeighboursOf, findPlacementRefusal, tileAt, type GameState, type IslandId, type TileCoordinate } from '../../simulation';
+import { allNeighboursOf, allTrackTiles, edgeNeighboursOf, findPlacementRefusal, tileAt, type GameState, type IslandId, type TileCoordinate } from '../../simulation';
 
 export function acceptableSites(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId): TileCoordinate[] {
+  const trackKeys = trackTileKeysOn(state, islandId);
   return tilesOfIsland(state, islandId).filter((tile) => {
     const refusal = findPlacementRefusal(state, data, kind, tile);
-    return refusal === null || refusal.reason === 'cannotAfford';
+    return (refusal === null || refusal.reason === 'cannotAfford') && hasAnOpenSide(state, trackKeys, tile);
   });
+}
+
+/**
+ * Carts and walkers get into a building only across an edge from open land
+ * that is not track, so a site walled in by buildings, track and sea would
+ * stand cut off from everyone.
+ */
+function hasAnOpenSide(state: GameState, trackKeys: ReadonlySet<string>, site: TileCoordinate): boolean {
+  const islandId = tileAt(state.map, site)?.islandId ?? null;
+  return edgeNeighboursOf(state.map, site).some((neighbour) => {
+    const tile = tileAt(state.map, neighbour);
+    return tile !== null && tile.islandId === islandId && tile.buildingId === null && !trackKeys.has(tileKeyOf(neighbour));
+  });
+}
+
+function trackTileKeysOn(state: GameState, islandId: IslandId): Set<string> {
+  const railway = state.railways[islandId];
+  return new Set(railway === undefined ? [] : allTrackTiles(railway).map((trackTile) => tileKeyOf(trackTile.tile)));
 }
 
 export function tilesOfIsland(state: GameState, islandId: IslandId): TileCoordinate[] {

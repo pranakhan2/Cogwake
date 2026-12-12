@@ -1,19 +1,20 @@
 // The inspector for one building: what it stores, who works or lives there,
-// how its production is going, what it reaches, and the actions it offers
-// (lay track, chart a sea route, demolish). A producer that cannot deliver
-// and a station with no line say what to do about it first.
+// how its production is going, what its carts reach or which carts reach it,
+// and the actions it offers (chart a sea route, demolish). A producer that
+// cannot deliver says what to do about it first.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
-import { seaRoutesUsingHarbour, trainLinesStoppingAt, type Building, type BuildingId, type GameState } from '../../simulation';
+import { seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { element, iconImage } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName, buildingNameWithIsland } from '../queries/names';
 import { buildingPurposes, inspectionLabels } from '../text';
 import { confirmDemolition } from './demolition';
-import { FixSection, TrackPrompt } from './guidanceSections';
+import { CartServiceSection } from './cartServiceSection';
+import { FixSection } from './guidanceSections';
+import { HarbourCargoSection } from './harbourCargoSection';
 import { ProductionSection, TransportLinksSection, WorkforceSection, type BuildingSection } from './buildingSections';
-import { CatchmentSection, HarbourCargoSection, PlatformNote } from './reachSections';
 import { ResidentsSection } from './residentsSection';
 import { inspectorActions, inspectorSection, InspectorHeading, type Inspector, type InspectorAction } from './Inspector';
 import { StorageRows, type StorageRow } from './StorageRows';
@@ -24,8 +25,6 @@ export class BuildingInspector implements Inspector {
   private readonly heading: InspectorHeading;
   private readonly storage: StorageRows;
   private readonly sections: BuildingSection[];
-  /** Shown under a station's platform goods; null for other kinds. */
-  private readonly platformNote: PlatformNote | null;
 
   constructor(
     private readonly context: InterfaceContext,
@@ -36,17 +35,12 @@ export class BuildingInspector implements Inspector {
     this.heading = new InspectorHeading(iconImage(buildingPictureUrl(building.kind), 'inspector-heading__image'));
     this.storage = new StorageRows(data, inspectionLabels.emptyStorage);
     this.sections = this.sectionsFor(building, data);
-    this.platformNote = building.kind === 'station' ? new PlatformNote(data) : null;
     this.element = element(
       'div',
       'inspector building-inspector',
       this.heading.element,
       ...this.sections.map((section) => section.element),
-      inspectorSection(
-        storageLabelFor(building.kind),
-        this.storage.element,
-        ...(this.platformNote === null ? [] : [this.platformNote.element]),
-      ),
+      inspectorSection(storageLabelFor(building.kind), this.storage.element),
     );
     this.actions = inspectorActions(this.actionsFor(building.kind));
   }
@@ -62,7 +56,6 @@ export class BuildingInspector implements Inspector {
     for (const section of this.sections) {
       section.update(building, state);
     }
-    this.platformNote?.update(building, state);
     return true;
   }
 
@@ -72,9 +65,6 @@ export class BuildingInspector implements Inspector {
     // What to do next comes first, where the player looks.
     if (definition.production !== null) {
       sections.push(new FixSection(this.context));
-    }
-    if (building.kind === 'station') {
-      sections.push(new TrackPrompt(this.context));
     }
     if (definition.production !== null) {
       sections.push(new ProductionSection(data, building));
@@ -86,26 +76,12 @@ export class BuildingInspector implements Inspector {
       sections.push(new ResidentsSection(data));
     }
     if (definition.housing === null) {
-      sections.push(new CatchmentSection(data));
-    }
-    if (building.kind === 'station') {
-      sections.push(this.trainLinksSection());
+      sections.push(new CartServiceSection(this.context));
     }
     if (building.kind === 'harbour') {
       sections.push(new HarbourCargoSection(data), this.seaRouteLinksSection());
     }
     return sections;
-  }
-
-  private trainLinksSection(): BuildingSection {
-    const { session } = this.context;
-    return new TransportLinksSection(inspectionLabels.trainLines, inspectionLabels.noTrainLine, (building, state) =>
-      trainLinesStoppingAt(state, building.id).map((line) => ({
-        id: line.id,
-        label: inspectionLabels.trainLineLink(line.stopStationIds.map((stopId) => buildingName(state, session.gameData, stopId))),
-        inspect: () => session.interaction.select({ kind: 'train', trainLineId: line.id }),
-      })),
-    );
   }
 
   private seaRouteLinksSection(): BuildingSection {
@@ -124,15 +100,6 @@ export class BuildingInspector implements Inspector {
   private actionsFor(kind: BuildingKind): InspectorAction[] {
     const interaction = this.context.session.interaction;
     const actions: InspectorAction[] = [];
-    if (kind === 'station') {
-      actions.push({
-        label: inspectionLabels.layTrack,
-        glyph: 'track',
-        style: 'primary',
-        testId: 'lay-track',
-        onPress: () => interaction.setMode({ kind: 'layingTrack', fromStationId: this.buildingId }),
-      });
-    }
     if (kind === 'harbour') {
       actions.push({
         label: inspectionLabels.chartSeaRoute,
@@ -154,14 +121,11 @@ export class BuildingInspector implements Inspector {
 }
 
 function storageLabelFor(kind: BuildingKind): string {
-  if (kind === 'station') {
-    return inspectionLabels.platform;
-  }
   return kind === 'cottage' ? inspectionLabels.pantry : inspectionLabels.storage;
 }
 
 /**
- * Storehouses and stations list what they hold. Producers always list their
+ * Storehouses list what they hold. Producers always list their
  * recipe's goods, even at zero, and cottages their food, so the player sees
  * what the building is waiting for.
  */

@@ -45,7 +45,7 @@ export class DrawingBar implements LivePart {
     doneButton.dataset.testid = 'drawing-done';
     this.cancelButton = button('action-button drawing-bar__cancel', [glyph('close'), drawingBarText.cancel], () => tools.cancel());
     this.cancelButton.dataset.testid = 'drawing-cancel';
-    this.confirmButton = button('action-button action-button--primary drawing-bar__confirm', drawingBarText.confirm, () => this.confirm());
+    this.confirmButton = button('action-button is-primary drawing-bar__confirm', drawingBarText.confirm, () => this.confirm());
     this.confirmButton.dataset.testid = 'drawing-confirm';
     this.element.append(
       element('div', 'drawing-bar__header', this.icon, this.title, doneButton),

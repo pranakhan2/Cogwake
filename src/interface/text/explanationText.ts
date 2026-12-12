@@ -31,7 +31,7 @@ export const staffingText = {
 
 export const collectionText = {
   nothingCollects: (cartRangeSeconds: number) =>
-    `No cart comes for these goods. Carts go ${cartRangeSeconds} seconds from a depot, harbour or station with a train calling; a road makes them three times quicker.`,
+    `No cart comes for these goods. Carts go ${cartRangeSeconds} seconds from a depot, harbour or station with a train calling; a road makes them much quicker.`,
   storeFullNothingCollects: 'Its store is full to the rafters because no cart comes for the goods.',
   storehouseFull: (resourceName: string, storehouseNames: string) =>
     `Stopped: ${storehouseNames} has no room for more ${resourceName}. Spend some, or build another storehouse in reach.`,
@@ -55,7 +55,6 @@ export const foodText = {
   sourcesEmpty: (names: string) => `The larder at ${names} is empty for now. It refills as farm food comes in.`,
   noSourceInReach: (walkingRangeSeconds: number) =>
     `No store or station is within a ${walkingRangeSeconds}-second walk, so no food reaches this cottage. Rebuild it nearer one, or lay a road: demolishing refunds it all.`,
-  countsTowardMilestone: (milestoneTitle: string) => `Every meal eaten here counts toward “${milestoneTitle}”.`,
 } as const;
 
 export const harbourText = {

@@ -4,7 +4,6 @@
 // hitches that the overview offers a one-tap step for.
 
 import { describe, expect, it } from 'vitest';
-import { skippedUntilInterfacePort } from '../helpers/skipReasons';
 import { gameData } from '../../src/game-data';
 import { populationSignals } from '../../src/interface/guidance/populationAdvice';
 import { siteReportOf } from '../../src/interface/queries/construction';
@@ -30,7 +29,7 @@ function settledWorld(): { state: GameState; residents: ReturnType<typeof reside
   return { state, residents: residentsOf(state, cottage) };
 }
 
-describe.skip(skippedUntilInterfacePort('population figures'), () => {
+describe('population figures', () => {
   it('builders count as building, not as employed or jobless', () => {
     const { state, residents } = settledWorld();
     const camp = build(state, 'lumberCamp', 6, 4);
@@ -112,7 +111,7 @@ describe.skip(skippedUntilInterfacePort('population figures'), () => {
   });
 });
 
-describe.skip(skippedUntilInterfacePort('construction site report'), () => {
+describe('construction site report', () => {
   it('a site with no builders is raised by the company crew alone, and more builders bring the finish nearer', () => {
     const { state, residents } = settledWorld();
     const site = openConstructionSite(state, gameData, 'quarry', { column: 6, row: 6 });

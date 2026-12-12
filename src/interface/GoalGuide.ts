@@ -106,6 +106,10 @@ export class GoalGuide {
         this.focusOnFirst(action.drawnTiles);
         session.submit({ kind: 'layTrack', drawnTiles: action.drawnTiles });
         return;
+      case 'removeTrack':
+        this.focusOnFirst(action.drawnTiles);
+        session.submit({ kind: 'removeTrack', drawnTiles: action.drawnTiles });
+        return;
       case 'placeStation':
         this.focusCamera(action.tile);
         session.submit({ kind: 'placeStation', tile: action.tile });

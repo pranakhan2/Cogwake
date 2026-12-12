@@ -1,7 +1,7 @@
-/* Pieces particular to some inspectors: links, train stops, the sea route
-   manifest editor and the tile inspector's build buttons. */
+/* Pieces particular to some inspectors: links, the sea route manifest
+   editor and the tile inspector's build buttons. */
 
-/* Links to lines, routes and buildings */
+/* Links to trains, routes and buildings */
 .link-list {
   display: flex;
   flex-direction: column;
@@ -25,57 +25,6 @@
   margin-left: auto;
   padding-left: 0.5em;
   font-size: 1.3em;
-}
-
-/* Train stops */
-.stop-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.stop-list__stop {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.65em;
-  min-height: var(--touch);
-  padding-left: 0.2em;
-  cursor: pointer;
-  pointer-events: auto;
-}
-
-/* The line running between stop markers. */
-.stop-list__stop:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  left: calc(0.2em + 0.45em - 2px);
-  top: 50%;
-  height: 100%;
-  width: 4px;
-  background: var(--iron);
-}
-
-.stop-list__marker {
-  position: relative;
-  width: 0.9em;
-  height: 0.9em;
-  flex: none;
-  border-radius: 50%;
-  background: var(--cream-light);
-  border: 3px solid var(--iron);
-}
-
-.stop-list__stop.is-next .stop-list__marker {
-  background: var(--gaslight);
-  border-color: var(--copper);
-  box-shadow: 0 0 0 4px rgba(255, 210, 122, 0.45);
-}
-
-.stop-list__stop.is-next .stop-list__name {
-  font-weight: 700;
 }
 
 /* Sea route manifest editor */
@@ -178,7 +127,7 @@
   height: 1.9em;
 }
 
-/* "Next: lay track" and "How to fix it": what to do next with this building. */
+/* "How to fix it": what to do next with this building. */
 .guidance-section {
   padding: 0.55em 0.65em;
   border-radius: 0.7em;
@@ -188,12 +137,6 @@
 
 .guidance-section .action-button {
   align-self: flex-start;
-}
-
-.track-prompt__choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em;
 }
 
 /* Construction site: the time left reads first, above the progress bar. */

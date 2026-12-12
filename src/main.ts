@@ -24,6 +24,7 @@ async function boot(): Promise<void> {
     startNewGame: () => startNewGame(session),
     focusCameraOn: (tile) => world.worldView?.focusOnTile(tile),
     markForAttention: (buildingIds) => world.worldView?.setAttentionMarkers(buildingIds),
+    transportTools: world.worldView?.transportTools,
   });
   if (import.meta.env.DEV) {
     await installDevelopmentHooks(gameInterface, world);
@@ -83,7 +84,7 @@ function startNewGame(session: GameSession): void {
 
 async function installDevelopmentHooks(gameInterface: GameInterface, world: CreatedWorld): Promise<void> {
   const hooks = await import('./interface/development/developmentHooks');
-  hooks.installDevelopmentHooks(gameInterface, world.kind, (tile) => world.worldView?.focusOnTile(tile));
+  hooks.installDevelopmentHooks(gameInterface, world.kind, world.worldView);
 }
 
 function requireElement(id: string): HTMLElement {

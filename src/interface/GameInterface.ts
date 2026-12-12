@@ -3,9 +3,10 @@
 // second rather than every frame (each part only touches the DOM where a
 // value changed).
 
+import type { TransportTools } from '../presentation';
 import type { GameSession } from '../session';
 import { listenForCommandOutcomes } from './commandFeedback';
-import { element } from './dom/elements';
+import { button, element } from './dom/elements';
 import { publishHeight } from './dom/publishHeight';
 import { GoalGuide, type AttentionMarkers, type CameraFocus } from './GoalGuide';
 import { InspectionPanel } from './inspection/InspectionPanel';
@@ -21,6 +22,9 @@ import { PopulationOverview } from './parts/PopulationOverview';
 import { StorageBar } from './parts/StorageBar';
 import { TimeControls } from './parts/TimeControls';
 import { ToastShelf } from './parts/ToastShelf';
+import { freshStartText } from './text';
+import { DrawingBar } from './transport/DrawingBar';
+import { TransportToolController } from './transport/TransportToolController';
 
 /** Often enough that counts feel live; rare enough to cost nothing. */
 const refreshIntervalMilliseconds = 200;
@@ -34,6 +38,8 @@ export interface InterfaceOptions {
   readonly markForAttention?: AttentionMarkers;
   /** Switches the debug mode on and off from the game menu (see src/debug). */
   readonly debugMode?: DebugModeToggle;
+  /** The map's track, road and station tools; absent where the map cannot draw. */
+  readonly transportTools?: TransportTools | undefined;
 }
 
 export class GameInterface {
@@ -46,6 +52,7 @@ export class GameInterface {
   readonly populationOverview: PopulationOverview;
   private readonly liveParts: LivePart[];
   private readonly inspectionPanel: InspectionPanel;
+  private readonly drawingBar: DrawingBar;
   private millisecondsSinceRefresh = 0;
 
   constructor(
@@ -60,7 +67,8 @@ export class GameInterface {
       options.focusCameraOn ?? (() => undefined),
       options.markForAttention ?? (() => undefined),
     );
-    this.context = { session, modals, toasts, guide };
+    const transport = new TransportToolController(session.interaction, options.transportTools ?? null);
+    this.context = { session, modals, toasts, guide, transport };
     this.gameMenu = new GameMenu(this.context, options.startNewGame, options.debugMode);
 
     this.populationOverview = new PopulationOverview(this.context);
@@ -70,7 +78,8 @@ export class GameInterface {
     const inspectionPanel = new InspectionPanel(this.context);
     this.inspectionPanel = inspectionPanel;
     const modeHintBar = new ModeHintBar(this.context);
-    this.buildMenu = new BuildMenu(this.context);
+    this.buildMenu = new BuildMenu(this.context, transport);
+    this.drawingBar = new DrawingBar(this.context, transport);
     this.celebration = new MilestoneCelebration(this.context);
     this.firstRunHints = new FirstRunHints(this.context, {
       milestone: milestoneBanner.element,
@@ -78,7 +87,7 @@ export class GameInterface {
       buildButton: this.buildMenu.openButton,
       workers: storageBar.workerChip,
     });
-    this.liveParts = [this.populationOverview, storageBar, milestoneBanner, timeControls, inspectionPanel, modeHintBar, this.buildMenu];
+    this.liveParts = [this.populationOverview, storageBar, milestoneBanner, timeControls, inspectionPanel, modeHintBar, this.buildMenu, this.drawingBar];
 
     this.element.append(
       element('div', 'corner corner--top-left', storageBar.element),
@@ -86,6 +95,7 @@ export class GameInterface {
       element('div', 'bottom-left', milestoneBanner.element),
       inspectionPanel.element,
       this.buildMenu.element,
+      this.drawingBar.element,
       element('div', 'notice-area', modeHintBar.element, this.celebration.element, toasts.element),
       this.firstRunHints.element,
       modals.element,
@@ -96,7 +106,9 @@ export class GameInterface {
     listenForCommandOutcomes(this.context);
     this.refreshOnSessionEvents();
     window.addEventListener('keydown', (event) => this.handleEscape(event));
+    transport.changed.add(() => this.refresh());
     this.refresh();
+    this.explainAFreshStart();
   }
 
   /** Brings every part up to date at once. */
@@ -118,6 +130,10 @@ export class GameInterface {
     if (classes.contains('is-building') !== this.buildMenu.isOpen) {
       classes.toggle('is-building', this.buildMenu.isOpen);
     }
+    const isDrawing = !this.drawingBar.element.hidden;
+    if (classes.contains('is-drawing') !== isDrawing) {
+      classes.toggle('is-drawing', isDrawing);
+    }
   }
 
   private refreshOnSessionEvents(): void {
@@ -135,14 +151,36 @@ export class GameInterface {
     this.buildMenu.openChanged.add(() => this.markWhichPanelsAreOpen());
   }
 
-  /** Escape backs out of one thing at a time: a modal, then a mode, then the build menu, then the selection. */
+  /** Tells the player once why their saved game did not carry on. */
+  private explainAFreshStart(): void {
+    if (this.session.startedAfreshBecause !== 'saveTooOldToConvert') {
+      return;
+    }
+    const modals = this.context.modals;
+    modals.open({
+      className: 'confirmation',
+      children: [
+        element('h2', 'modal-title', freshStartText.saveTooOldToConvertTitle),
+        element('p', 'modal-body', freshStartText.saveTooOldToConvertBody),
+        element('div', 'modal-actions', button('action-button is-primary', freshStartText.understood, () => modals.close())),
+      ],
+      onDismiss: () => modals.close(),
+    });
+  }
+
+  /** Escape backs out of one thing at a time: a modal, a drawing (its plan, then the tool), a mode, the build menu, the selection. */
   private handleEscape(event: KeyboardEvent): void {
     if (event.key !== 'Escape') {
       return;
     }
     const interaction = this.session.interaction;
+    const transport = this.context.transport;
     if (this.context.modals.isOpen) {
       this.context.modals.dismiss();
+    } else if (transport.preview !== null && transport.activeTool !== 'placeStation') {
+      transport.cancel();
+    } else if (transport.activeTool !== null) {
+      transport.putAway();
     } else if (interaction.mode.kind !== 'browsing') {
       interaction.returnToBrowsing();
     } else if (this.buildMenu.isOpen) {

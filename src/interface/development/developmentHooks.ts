@@ -1,15 +1,18 @@
 // Development only: `window.cogwakeDevelopment`, a handle the smoke test and
 // screenshot script use to put the interface into each of its states
 // (open a panel, select something, show a dialog) without tapping the map.
+// The railway and road part is in developmentRailwayHooks.ts.
 
 import type { BuildingKind } from '../../game-data';
-import { findPlacementRefusal, islandIdFor, isUnderConstruction, type RefusalReason, type TileCoordinate } from '../../simulation';
+import type { WorldView } from '../../presentation';
+import { findPlacementRefusal, islandIdFor, isUnderConstruction, type Refusal, type TileCoordinate } from '../../simulation';
 import type { GameSession, Selection } from '../../session';
 import { refusalMessage } from '../commandFeedback';
 import type { GameInterface } from '../GameInterface';
 import { suggestedSites } from '../guidance/siteSuggestions';
+import { railwayHooks, type DevelopmentRailwayHandle } from './developmentRailwayHooks';
 
-export interface DevelopmentHandle {
+export interface DevelopmentHandle extends DevelopmentRailwayHandle {
   readonly session: GameSession;
   readonly worldViewKind: 'real' | 'standIn';
   buildingCount(): number;
@@ -23,7 +26,7 @@ export interface DevelopmentHandle {
   openPopulationOverview(): void;
   askNewGame(): void;
   askDemolish(): void;
-  showRefusal(reason: RefusalReason): void;
+  showRefusal(refusal: Refusal): void;
   celebrateMilestone(index: number): void;
   showCompletionScreen(): void;
   showFirstRunHint(step: number): void;
@@ -47,16 +50,15 @@ declare global {
   }
 }
 
-export function installDevelopmentHooks(
-  gameInterface: GameInterface,
-  worldViewKind: 'real' | 'standIn',
-  focusCameraOn: (tile: TileCoordinate) => void,
-): void {
+/** `worldView` is null for the stand-in world, which has no camera to move. */
+export function installDevelopmentHooks(gameInterface: GameInterface, worldViewKind: 'real' | 'standIn', worldView: WorldView | null): void {
   const session = gameInterface.session;
+  const focusCameraOn = (tile: TileCoordinate) => worldView?.focusOnTile(tile);
   const { state, gameData, interaction } = session;
   const firstOf = <Item>(items: Item[]) => items[0];
 
   window.cogwakeDevelopment = {
+    ...railwayHooks(session, gameInterface.context.transport, worldView),
     session,
     worldViewKind,
     buildingCount: () => Object.keys(session.state.buildings).length,
@@ -83,11 +85,7 @@ export function installDevelopmentHooks(
     openPopulationOverview: () => gameInterface.populationOverview.open(),
     askNewGame: () => document.querySelector<HTMLButtonElement>('.game-menu .menu-actions button:nth-child(2)')?.click(),
     askDemolish: () => document.querySelector<HTMLButtonElement>('[data-testid="demolish"]')?.click(),
-    showRefusal: (reason) =>
-      gameInterface.context.toasts.show(
-        refusalMessage(gameInterface.context, reason === 'cannotAfford' ? { reason, missingResources: { stone: 12, wood: 5 } } : { reason }),
-        'refusal',
-      ),
+    showRefusal: (refusal) => gameInterface.context.toasts.show(refusalMessage(gameInterface.context, refusal), 'refusal'),
     celebrateMilestone: (index) => {
       const milestone = gameData.milestones[index];
       if (milestone !== undefined) {
@@ -136,6 +134,7 @@ export function installDevelopmentHooks(
       gameInterface.celebration.dismissCard();
       gameInterface.buildMenu.close();
       gameInterface.firstRunHints.finish();
+      gameInterface.context.transport.putAway();
       interaction.returnToBrowsing();
       interaction.select(null);
     },
@@ -145,13 +144,13 @@ export function installDevelopmentHooks(
 function selectionOfKind(session: GameSession, kind: Selection['kind'], buildingKind?: BuildingKind): Selection | null {
   const state = session.state;
   const building = Object.values(state.buildings).find((candidate) => buildingKind === undefined || candidate.kind === buildingKind);
-  const line = Object.values(state.trainLines)[0];
+  const train = Object.values(state.railways).flatMap((railway) => Object.values(railway.trains))[0];
   const route = Object.values(state.seaRoutes)[0];
   const workers = Object.values(state.workers);
   const worker = workers.find((candidate) => candidate.workplaceId !== null) ?? workers[0];
   const selections: Record<Selection['kind'], Selection | null> = {
     building: building === undefined ? null : { kind: 'building', buildingId: building.id },
-    train: line === undefined ? null : { kind: 'train', trainLineId: line.id },
+    train: train === undefined ? null : { kind: 'train', trainId: train.id },
     ship: route === undefined ? null : { kind: 'ship', seaRouteId: route.id },
     worker: worker === undefined ? null : { kind: 'worker', workerId: worker.id },
     tile: { kind: 'tile', tile: nearestEmptyLandTile(session) },

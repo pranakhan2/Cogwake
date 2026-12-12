@@ -1,0 +1,168 @@
+/* The build menu's railway and road cards, and the drawing bar shown while
+   a track or road tool is in use. The bar takes the build button's corner
+   (bottom right), so the goal card stays in view beside it in landscape;
+   in portrait, where the goal card sits at the top, it runs the full width. */
+
+.build-tray__cards--transport {
+  padding-right: 0.5em;
+  margin-right: 0.2em;
+  border-right: 1.5px dashed rgba(143, 109, 42, 0.45);
+}
+
+.build-card__glyph {
+  display: grid;
+  place-items: center;
+  width: 2.7em;
+  height: 2.7em;
+  flex: none;
+  border-radius: 0.7em;
+  background: var(--iron);
+  color: var(--brass-light);
+}
+
+.build-card__glyph .glyph {
+  width: 1.6em;
+  height: 1.6em;
+}
+
+.build-card.is-unaffordable .build-card__glyph {
+  opacity: 0.55;
+  filter: grayscale(0.6);
+}
+
+/* While drawing, the build button would sit under the bar: tuck it away. */
+.game-interface.is-drawing .build-menu {
+  display: none;
+}
+
+.drawing-bar {
+  position: absolute;
+  z-index: 17;
+  right: var(--edge-right);
+  bottom: var(--edge-bottom);
+  width: min(30em, calc(100% - var(--edge-left) - var(--edge-right)));
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  padding: 0.55em 0.7em 0.65em;
+  animation: tray-rise 240ms var(--ease-out);
+}
+
+.drawing-bar__header {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.drawing-bar__icon {
+  display: grid;
+  place-items: center;
+  width: 2.1em;
+  height: 2.1em;
+  flex: none;
+  border-radius: 0.6em;
+  background: var(--iron);
+  color: var(--brass-light);
+}
+
+.drawing-bar__icon .glyph {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.drawing-bar__title {
+  font-family: var(--heading-font);
+  font-size: 1.1em;
+  flex: 1;
+  min-width: 0;
+}
+
+.drawing-bar__done {
+  padding: 0 0.8em;
+}
+
+.drawing-bar__figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+}
+
+.drawing-bar__figure {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.15em 0.55em;
+  border-radius: 1em;
+  background: rgba(200, 160, 74, 0.18);
+  font-size: 0.85em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawing-bar__message {
+  font-size: 0.92em;
+  line-height: 1.35;
+}
+
+/* The foreman's reason the plan cannot be built. */
+.drawing-bar__message.is-refused {
+  padding: 0.35em 0.6em;
+  border-radius: 0.6em;
+  background: rgba(168, 81, 42, 0.12);
+  color: var(--copper-dark);
+  font-weight: 600;
+}
+
+.drawing-bar__help {
+  font-size: 0.8em;
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.drawing-bar__actions {
+  display: flex;
+  gap: 0.5em;
+}
+
+.drawing-bar__actions .action-button {
+  flex: 1;
+  min-height: calc(var(--touch) + 0.2em);
+}
+
+.drawing-bar .action-button:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.5);
+  cursor: default;
+}
+
+@media (orientation: portrait) {
+  .drawing-bar {
+    left: var(--edge-left);
+    width: auto;
+  }
+}
+
+/* A short landscape phone: Cancel and Confirm sit beside the message, keeping the map in view. */
+@media (orientation: landscape) and (max-height: 600px) {
+  .drawing-bar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 0.5em;
+    row-gap: 0.3em;
+    width: min(32em, 55%);
+  }
+
+  .drawing-bar__header,
+  .drawing-bar__figures,
+  .drawing-bar__help {
+    grid-column: 1 / -1;
+  }
+
+  .drawing-bar__actions {
+    align-self: end;
+  }
+
+  .drawing-bar__actions .action-button {
+    padding: 0 0.8em;
+  }
+}

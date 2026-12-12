@@ -1,14 +1,15 @@
-// The inspector for a bare tile of ground or sea: what kind of ground it is,
-// on which island, and which unlocked buildings could stand there, each
-// with a button that builds it on that tile straight away.
+// The inspector for a tile of ground or sea: what kind of ground it is, on
+// which island, whether a road runs over it (with a button to take it up),
+// and which unlocked buildings could stand there, each with a button that
+// builds it on that tile straight away.
 
 import type { BuildingKind } from '../../game-data';
-import { findPlacementRefusal, tileAt, unlockedBuildingKinds, type TileCoordinate } from '../../simulation';
+import { findPlacementRefusal, hasRoad, tileAt, unlockedBuildingKinds, type TileCoordinate } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { button, element, iconImage } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import type { InterfaceContext } from '../InterfaceContext';
-import { inspectionLabels } from '../text';
+import { inspectionLabels, tileText } from '../text';
 import { inspectorSection, InspectorHeading, type Inspector } from './Inspector';
 
 export class TileInspector implements Inspector {
@@ -17,15 +18,22 @@ export class TileInspector implements Inspector {
   private readonly heading = new InspectorHeading(glyph('build'));
   private readonly buildOptions = element('div', 'tile-build-options');
   private readonly noOptions = element('p', 'inspector-footnote', inspectionLabels.nothingFitsHere);
+  private readonly road: HTMLElement;
 
   constructor(
     private readonly context: InterfaceContext,
     private readonly tile: TileCoordinate,
   ) {
+    const takeUpRoad = button('action-button', [glyph('eraser'), tileText.takeUpRoad], () =>
+      context.session.submit({ kind: 'removeRoad', drawnTiles: [tile] }),
+    );
+    takeUpRoad.dataset.testid = 'take-up-road';
+    this.road = element('section', 'inspector-section', element('p', 'inspector-text', tileText.road), takeUpRoad);
     this.element = element(
       'div',
       'inspector tile-inspector',
       this.heading.element,
+      this.road,
       inspectorSection(inspectionLabels.buildHere, this.buildOptions, this.noOptions),
     );
   }
@@ -38,6 +46,7 @@ export class TileInspector implements Inspector {
     }
     const islandName = tile.islandId === null ? inspectionLabels.openSea : (state.islands[tile.islandId]?.name ?? '');
     this.heading.set(gameData.terrain[tile.terrain].displayName, islandName);
+    this.road.hidden = !hasRoad(state.roads, this.tile);
     const fitting = this.buildingsThatFit();
     const key = fitting.join(',');
     if (this.buildOptions.dataset.key !== key) {

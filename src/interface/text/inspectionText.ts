@@ -28,7 +28,6 @@ export const workerActivityText = {
 export const inspectionLabels = {
   close: 'Close',
   storage: 'Stored here',
-  platform: 'Waiting on the platform',
   pantry: 'Pantry',
   emptyStorage: 'Nothing stored yet.',
   workers: 'Workers',
@@ -52,7 +51,8 @@ export const inspectionLabels = {
   holdLoad: (units: number, capacity: number) => `${units} of ${capacity} in the hold`,
   manifest: 'What the ship carries',
   shipCargo: 'Ship cargo',
-  food: 'Food',
+  cargoAboard: 'In the hold',
+  noCargo: 'The hold is empty.',
   manifestDirection: (fromName: string, toName: string) => `${fromName} → ${toName}`,
   home: 'Home',
   job: 'Job',

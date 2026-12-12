@@ -1,29 +1,31 @@
 // Advice for the three goals that reach across the sea: Set sail (a harbour
 // on the iron island, a route there and supplies on the ship), Foothold (an
-// iron mine and its workers on the iron island) and First pour (ore home, and a smelter
-// by the home harbour). The guidance follows the plainest way to play them;
+// iron mine and its workers on the iron island) and First pour (ore home,
+// and a smelter by the home harbour). The guidance follows the plainest way to play them;
 // a player who smelts on the iron island instead is told what to wait for.
 
 import type { GameData, ResourceKind } from '../../game-data';
 import {
+  isUnderConstruction,
   seaRoutesUsingHarbour,
   type Building,
   type GameState,
   type SeaRoute,
   type SeaRouteDirection,
 } from '../../simulation';
+import { hubsServing } from '../queries/cartService';
 import { buildingName } from '../queries/names';
-import { guidanceText, resourceListWords } from '../text';
-import { isUnderConstruction } from '../../simulation';
 import { populationFiguresOf } from '../queries/population';
-import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
+import { guidanceText, resourceListWords } from '../text';
+import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId, servedStationFor } from './islandFacts';
-import { adviceForProducer, adviceToStaff } from './producerAdvice';
+import { adviceForProducer, adviceToStaff, roadsThatBringIn } from './producerAdvice';
+import { adviceToLayRoad } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
 
 /** What the iron island needs from home to get started: food for its workers, wood and stone to build. */
@@ -64,8 +66,22 @@ export function adviseOnSetSail(state: GameState, data: GameData, progress: Goal
   }
   return (
     adviceToLoad(data, voyage, voyage.outward, suppliesForTheIronIsland, 'loadShipOutbound', guidanceText.loadShipOutbound) ??
+    adviceToReachTheHarbour(state, data, homeHarbour) ??
     waiting('shipBringsSupplies', guidanceText.waitForLanding(progress.achieved, progress.required), homeHarbour.id)
   );
+}
+
+/** A road to a home harbour that no cart reaches, so goods can get to the ship; null while carts reach it. */
+function adviceToReachTheHarbour(state: GameState, data: GameData, harbour: Building): Advice | null {
+  if (hubsServing(state, data, harbour.id).length > 0) {
+    return null;
+  }
+  const [road] = roadsThatBringIn(state, data, harbour.id);
+  if (road === undefined) {
+    return null;
+  }
+  const advice = problem('harbourOutOfReach', guidanceText.harbourOutOfReach, { kind: 'layRoad', drawnTiles: road.routeTiles }, harbour.id);
+  return adviceToLayRoad(state, data, advice, road.routeTiles);
 }
 
 export function adviseOnFoothold(state: GameState, data: GameData, progress: GoalProgress): Advice {

@@ -14,7 +14,7 @@ import { closingRouteFor } from './closingRoute';
 import { adviceForFirstStuck, adviceWhileWaiting, type GoalProgress } from './homeGoalAdvice';
 import { homeLoopPlanOf } from './homeLoopPlan';
 import { adviceOnFood } from './hungerAdvice';
-import { buildingsOfKind, homeIslandId, ironIslandId, railwayOn } from './islandFacts';
+import { buildingsOfKind, homeIslandId, ironIslandId, railwayOn, stationsOn, storehousesOf } from './islandFacts';
 import { plannedBranch } from './keptClear';
 import { adviceToLayTrack, adviceToLengthenTrain, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
@@ -71,13 +71,21 @@ export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
   return longer ?? adviceWhileUnderConstruction(state, data, harbour);
 }
 
-/** Where the station's carts reach if they reach a harbour site at all; otherwise facing the iron island. */
+/**
+ * Where the branch station's carts reach a harbour site, else any other
+ * station's, else a storehouse's: a harbour no cart reaches would never get
+ * goods to ship. Facing the iron island only if no hub reaches the shore.
+ */
 function harbourAction(state: GameState, data: GameData, stationId: string | null): BuildAction {
-  const served: BuildAction = { kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'collectedBy', hubIds: stationId === null ? [] : [stationId] } };
-  if (stationId !== null && suggestedSites(state, data, served).length > 0) {
-    return served;
-  }
-  return { ...served, purpose: { kind: 'nearTile', tile: state.islands[ironIslandId]?.centreTile ?? { column: 0, row: 0 } } };
+  const hubIds = [
+    ...(stationId === null ? [] : [stationId]),
+    ...stationsOn(state, homeIslandId).map((station) => station.id).filter((id) => id !== stationId),
+    ...storehousesOf(state, data, homeIslandId).map((storehouse) => storehouse.id),
+  ];
+  const served = hubIds
+    .map((hubId): BuildAction => ({ kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'collectedBy', hubIds: [hubId] } }))
+    .find((action) => suggestedSites(state, data, action).length > 0);
+  return served ?? { kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'nearTile', tile: state.islands[ironIslandId]?.centreTile ?? { column: 0, row: 0 } } };
 }
 
 /** While the line runs: full stores first, then any home producer that is stuck, then goods for the trains if they have none. */

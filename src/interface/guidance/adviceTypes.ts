@@ -31,6 +31,7 @@ export type GuidanceAction =
     }
   /** Lay track along the tiles, as if the player had drawn them, and show where it goes. */
   | { readonly kind: 'layTrack'; readonly drawnTiles: readonly TileCoordinate[] }
+  | { readonly kind: 'removeTrack'; readonly drawnTiles: readonly TileCoordinate[] }
   /** Put a station on the tile of finished track. */
   | { readonly kind: 'placeStation'; readonly tile: TileCoordinate }
   /** Lay a road along the tiles (the road the game suggests). */
@@ -96,7 +97,8 @@ export type AdviceId =
   | 'goodsGoingBothWays'
   | 'demolishToRecover'
   | 'buildingInTheWay'
-  | 'lengthenFirstLine'
+  | 'takeUpShortLine'
+  | 'harbourOutOfReach'
   | 'waitForConstruction'
   | 'waitForSettlers'
   | 'settlersHeldBack'

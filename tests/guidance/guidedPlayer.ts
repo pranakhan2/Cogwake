@@ -88,6 +88,7 @@ const actionHandlers: Handlers = {
     return null;
   },
   layTrack: (game, action) => submitted(game, { kind: 'layTrack', drawnTiles: action.drawnTiles }, `staked out ${action.drawnTiles.length} tiles of track`),
+  removeTrack: (game, action) => submitted(game, { kind: 'removeTrack', drawnTiles: action.drawnTiles }, `took up ${action.drawnTiles.length} tiles of track`),
   placeStation: (game, action) => submitted(game, { kind: 'placeStation', tile: action.tile }, `put a station at ${action.tile.column},${action.tile.row}`),
   layRoad: (game, action) => submitted(game, { kind: 'layRoad', drawnTiles: action.drawnTiles }, `staked out ${action.drawnTiles.length} tiles of road`),
   buyTrain: (game, action) =>

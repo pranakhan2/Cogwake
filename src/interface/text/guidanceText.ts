@@ -64,7 +64,7 @@ export const guidanceText = {
   buildProducerForRoad: (producerName: string) =>
     `Carts only get so far over rough ground. ${capitalised(withArticle(producerName))} a little beyond their reach, where a road could bring it in, would show what roads are for.`,
   layRoadFor: (buildingName: string) =>
-    `${buildingName} is just out of the carts’ reach. Tap to lay the road the foreman suggests: carts go three times faster on it.`,
+    `${buildingName} is just out of the carts’ reach. Tap to lay the road the foreman suggests: carts go much faster on it.`,
   waitForRoad: (secondsToGo: number) => `The road gang is at it: about ${secondsToGo} seconds to go.`,
   waitForRoadGoods: (brought: number, required: number) =>
     `The carts are rattling down the new road: ${Math.floor(brought)} of ${required} loads in.`,
@@ -90,13 +90,14 @@ export const guidanceText = {
   aRoad: 'road',
   moreWagons: 'longer train',
   buildingInTheWay: (buildingName: string) => `${buildingName} stands right where the line wants to run. Knock it down and you get back every plank it cost.`,
-  lengthenFirstLine: 'Two stations need some room between them. Tap to carry the line on round and back to itself.',
+  takeUpShortLine: 'This bit of line is too short for two stations to sit apart. Tap to take it up (most of it comes back) and lay a longer one.',
   drawFirstLine: 'Rails next! Draw a first stretch of track, from beside the depot some way round the island: Track, in the build menu.',
   roadForGoods: (producerName: string, goods: string) =>
     `${producerName}’s ${goods} sits waiting: no cart comes that far. Tap to lay a road and the carts will trundle over.`,
   nothingFetchesGoods: (producerName: string, goods: string) =>
     `No cart reaches ${producerName}’s ${goods}, and no road would help. Tap to knock it down for a full refund, then build it nearer a depot.`,
-  cartsBusy: (farmName: string) => `The carts cannot keep up, and ${farmName}’s food is piling up. Tap to lay a road: carts run three times faster on one.`,
+  cartsBusy: (farmName: string, roadSpeedup: number) =>
+    `The carts cannot keep up, and ${farmName}’s food is piling up. Tap to lay a road: carts run ${roadSpeedup} times as fast on one.`,
   storesFull: 'The depot is bursting at the seams, so trains and carts have nowhere to unload. Another depot by a far station would give them room.',
 
   // Workers and food
@@ -148,6 +149,7 @@ export const guidanceText = {
     `The ship is bringing ${goods} for ${withArticle(wantedName)}. Ships are slow, but they get there.`,
 
   // Set sail
+  harbourOutOfReach: 'No cart reaches the harbour, so the ship sails with an empty hold. Tap to lay a road to it.',
   buildHarbourAtHome: 'Harbours are open! One on the shore by the branch, where a station’s carts reach it, would be just the thing.',
   buildHarbourOverseas: 'Now a harbour on the iron island, by the ore. Home pays for this one and ships it over.',
   chartSeaRoute: 'Tap here to open a sea route between your two harbours.',

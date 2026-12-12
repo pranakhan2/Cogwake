@@ -1,10 +1,11 @@
 // The panel beside the map that inspects whatever the player selected. It
 // swaps in the right inspector when the selection changes, steps aside while
-// the map is in another mode (so the map stays clear for laying track), and
-// closes itself when the thing inspected disappears. A construction site
-// gets its own inspector until it is finished.
+// the map is in another mode or a drawing tool is in hand (so the map stays
+// clear), and closes itself when the thing inspected disappears. A
+// construction site gets its own inspector until it is finished; a tapped
+// tile opens its station, its works, the railway panel or the ground.
 
-import { isUnderConstruction, type BuildingId } from '../../simulation';
+import { isUnderConstruction, type BuildingId, type TileCoordinate } from '../../simulation';
 import type { Selection } from '../../session';
 import { button, element, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
@@ -16,7 +17,11 @@ import { ConstructionSiteInspector } from './ConstructionSiteInspector';
 import type { Inspector } from './Inspector';
 import { SeaRouteInspector } from './SeaRouteInspector';
 import { TileInspector } from './TileInspector';
-import { TrainLineInspector } from './TrainLineInspector';
+import { RailwayPanel } from './railway/RailwayPanel';
+import { StationInspector } from './railway/StationInspector';
+import { TrainInspector } from './railway/TrainInspector';
+import { tileContentsKey, tileContentsOf } from './tileContents';
+import { WorksInspector } from './WorksInspector';
 import { WorkerInspector } from './WorkerInspector';
 
 export class InspectionPanel implements LivePart {
@@ -24,6 +29,8 @@ export class InspectionPanel implements LivePart {
   private readonly body = element('div', 'inspection-panel__body');
   private readonly footer = element('div', 'inspection-panel__footer');
   private inspector: Inspector | null = null;
+  /** What the selected tile held when its inspector was made; a change (works finished) swaps the inspector. */
+  private shownTileKey: string | null = null;
 
   constructor(private readonly context: InterfaceContext) {
     shieldMapFromPointerEvents(this.element);
@@ -37,10 +44,15 @@ export class InspectionPanel implements LivePart {
     this.element.hidden = true;
     interaction.selectionChanged.add(() => this.showSelection());
     interaction.modeChanged.add(() => this.refresh());
+    context.transport.changed.add(() => this.refresh());
   }
 
   refresh(): void {
-    const isBrowsing = this.context.session.interaction.mode.kind === 'browsing';
+    if (this.selectedTileChanged()) {
+      this.showSelection();
+      return;
+    }
+    const isBrowsing = this.context.session.interaction.mode.kind === 'browsing' && this.context.transport.activeTool === null;
     setVisible(this.element, this.inspector !== null && isBrowsing);
     if (this.inspector !== null && isBrowsing && !this.inspector.refresh()) {
       this.context.session.interaction.select(null);
@@ -51,6 +63,7 @@ export class InspectionPanel implements LivePart {
 
   private showSelection(): void {
     const selection = this.context.session.interaction.selection;
+    this.shownTileKey = null;
     this.inspector = selection === null ? null : this.inspectorFor(selection);
     this.body.replaceChildren(this.inspector?.element ?? '');
     this.footer.replaceChildren(this.inspector?.actions ?? '');
@@ -64,14 +77,34 @@ export class InspectionPanel implements LivePart {
       case 'building':
         return this.buildingInspectorFor(selection.buildingId);
       case 'train':
-        return new TrainLineInspector(this.context, selection.trainLineId);
+        return new TrainInspector(this.context, selection.trainId);
       case 'ship':
         return new SeaRouteInspector(this.context, selection.seaRouteId);
       case 'worker':
         return new WorkerInspector(this.context, selection.workerId);
       case 'tile':
-        return new TileInspector(this.context, selection.tile);
+        return this.tileInspectorFor(selection.tile);
     }
+  }
+
+  private tileInspectorFor(tile: TileCoordinate): Inspector {
+    const contents = tileContentsOf(this.context.session.state, tile);
+    this.shownTileKey = tileContentsKey(contents);
+    switch (contents.kind) {
+      case 'station':
+        return new StationInspector(this.context, contents.stationId);
+      case 'works':
+        return new WorksInspector(this.context, contents.worksId);
+      case 'track':
+        return new RailwayPanel(this.context, contents.islandId);
+      case 'ground':
+        return new TileInspector(this.context, tile);
+    }
+  }
+
+  private selectedTileChanged(): boolean {
+    const selection = this.context.session.interaction.selection;
+    return selection?.kind === 'tile' && this.shownTileKey !== tileContentsKey(tileContentsOf(this.context.session.state, selection.tile));
   }
 
   private buildingInspectorFor(buildingId: BuildingId): Inspector | null {

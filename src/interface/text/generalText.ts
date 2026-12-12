@@ -109,3 +109,11 @@ export const firstRunHints: readonly FirstRunHint[] = [
 ];
 
 export const firstRunSkip = 'Skip';
+
+/** Said once when the game could not carry on from the saved game. */
+export const freshStartText = {
+  saveTooOldToConvertTitle: 'A fresh start',
+  saveTooOldToConvertBody:
+    'Your saved island comes from before the railways were rebuilt, and the new track will not fit it. The company has found you a brand-new island instead.',
+  understood: 'Off we go',
+} as const;
