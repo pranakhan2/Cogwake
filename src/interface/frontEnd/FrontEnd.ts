@@ -81,11 +81,15 @@ export function runTitleScreens(options: TitleScreenOptions): void {
   });
 
   const loadBehindTheSplash = () => {
+    const t0 = performance.now();
     savedGame = readSavedGame();
     preloadGameArt();
+    const t1 = performance.now();
     if (entry.screenAfterSplash !== 'worldFromAddress') {
       backdrop.show(savedGame.kind === 'game' ? savedGame.state : null);
     }
+    console.log('TIMING', t0, t1 - t0, performance.now() - t1);
+    requestAnimationFrame(() => console.log('TIMING frame', performance.now()));
     flow.noteGameReady(savedGame.kind === 'game');
   };
   const sinceShown = performance.now() - (splash?.shownAt ?? 0);
