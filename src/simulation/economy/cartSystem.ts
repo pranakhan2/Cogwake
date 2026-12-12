@@ -47,8 +47,9 @@ function keepBooksFor(state: GameState, data: GameData, view: CartView, delivery
   }
   const producer = view.placeById.get(job.pickupPlaceId);
   if (job.kind === 'fetch' && producer !== undefined && dropoff !== undefined) {
+    // In the carts' usual round only thanks to the roads: a slow long haul from beyond it does not count.
     const roadless = roadlessViewOf(state, data, view.places);
-    if (roadless.tripSeconds(dropoff, producer) === null) {
+    if (view.tripSeconds(dropoff, producer) !== null && roadless.tripSeconds(dropoff, producer) === null) {
       state.statistics.goodsBroughtInByRoad += delivery.amount;
     }
   }

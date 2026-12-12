@@ -70,6 +70,13 @@
     align-items: flex-start;
   }
 
+  /* Placing a building or charting a route: the hint takes the top of the
+     screen, so the chip waits in the bottom corner instead. */
+  .game-interface:not(.is-drawing) .build-dock-area:has(> .build-dock__chip:not([hidden])) {
+    top: auto;
+    bottom: var(--edge-bottom);
+  }
+
   .build-dock {
     flex-direction: column;
     gap: 0.3em;

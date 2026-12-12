@@ -89,8 +89,9 @@ export function buildDepotWhenStoresAreFull(notes: PlayerNotes, role: PlaceRole)
 
 function storesAreFull(game: PlaythroughGame): boolean {
   return game.buildingsOf('depot', game.homeIsland()).some((depot) => {
-    const capacity = gameData.buildings.depot.storageCapacityPerResource;
-    return Object.values(depot.storage).some((amount) => (amount ?? 0) >= capacity);
+    // Full once no further cart load fits.
+    const capacity = gameData.buildings.depot.storageCapacityPerResource - gameData.roads.carts.loadUnits;
+    return Object.values(depot.storage).some((amount) => (amount ?? 0) > capacity);
   });
 }
 

@@ -1,0 +1,229 @@
+// GameState types for the loop railway (docs/LOOP_RAILWAY.md).
+//
+// Each island has at most one network of one-way track on which every piece
+// lies on a circuit: from any tile a train can reach every other. Track is
+// stored per tile with the edges trains leave it by; the edges they enter by,
+// and so the piece's shape (straight, curve, diverge, merge), follow from the
+// neighbours (see trackNetwork). Circuits still being built are kept apart
+// until they are finished. Everything is plain data keyed by string ids.
+
+import type { ResourceAmounts, ResourceKind } from '../../game-data';
+import type { WagonKind } from '../../game-data/railway';
+import type { IslandId, WorkerId } from '../entityIds';
+import type { TrainTrail } from '../railway/railwayState';
+import type { TileEdge } from '../railway/tileSteps';
+import type { TileCoordinate } from '../world/worldState';
+
+export type LoopStationId = string;
+export type LoopTrainId = string;
+export type CircuitWorksId = string;
+
+/** Kinds of entity the loop railway issues ids for ("loopTrain-12"). */
+export type LoopRailwayEntityCategory = 'loopStation' | 'loopTrain' | 'circuitWorks';
+
+/** Hands out a new, never used id: in the game, `(category) => issueEntityId(state, category)`. */
+export type IssueLoopRailwayId = (category: LoopRailwayEntityCategory) => string;
+
+export interface LoopTrackTile {
+  readonly tile: TileCoordinate;
+  /** The level the rails lie at: the ground's level, or for a bridge the level of its banks. */
+  readonly railLevel: number;
+  readonly isBridge: boolean;
+  /** A road crosses the track here at right angles. */
+  hasLevelCrossing: boolean;
+  /** The edges trains leave by: one, or two at a diverge (straight on first, then the side). */
+  exitEdges: TileEdge[];
+}
+
+/** A circuit paid for and being built piece by piece; trains use none of it until it is finished. */
+export interface UnfinishedCircuit {
+  readonly id: CircuitWorksId;
+  /** The new tiles in travel order, each with the one edge trains will leave it by. */
+  readonly tiles: readonly LoopTrackTile[];
+  /** Where it leaves existing track (a diverge) and rejoins it (a merge); null for the island's first loop. */
+  readonly leavesFrom: TileCoordinate | null;
+  readonly rejoinsAt: TileCoordinate | null;
+  /** The edge of leavesFrom the circuit leaves by. */
+  readonly leavingEdge: TileEdge | null;
+  /** How many build steps are finished, in order. */
+  stepsBuilt: number;
+  readonly stepCount: number;
+}
+
+/** Where goods on a platform should go. */
+export type GoodsDestination =
+  | { readonly kind: 'station'; readonly stationId: LoopStationId }
+  | { readonly kind: 'anyStationWanting' };
+
+export interface PlatformGoods {
+  readonly resource: ResourceKind;
+  amount: number;
+  readonly destination: GoodsDestination;
+  /** The tick the oldest of these goods arrived on the platform. */
+  waitingSinceTick: number;
+}
+
+export interface WaitingPassengers {
+  readonly destinationStationId: LoopStationId;
+  /** The workers waiting, when integration names them; `count` is what counts. */
+  workerIds: WorkerId[];
+  count: number;
+  waitingSinceTick: number;
+}
+
+/** A platform on one straight tile of track, with what waits on it for a train. */
+export interface LoopStation {
+  readonly id: LoopStationId;
+  readonly tile: TileCoordinate;
+  goods: PlatformGoods[];
+  passengers: WaitingPassengers[];
+  /** How much of each good the buildings this station serves still want, from any station. */
+  wants: ResourceAmounts;
+}
+
+/** Something a train will pick up or set down at a call. */
+export interface CallLoad {
+  readonly kind: 'goods' | 'passengers';
+  /** The goods carried; null for passengers. */
+  readonly resource: ResourceKind | null;
+  readonly amount: number;
+  /** Where the load is taken to. */
+  readonly toStationId: LoopStationId;
+  /** For pickups of goods: the platform lot it comes from (see platformLotKey). */
+  readonly lotKey: string;
+}
+
+export interface TrainCall {
+  readonly stationId: LoopStationId;
+  readonly pickUps: CallLoad[];
+  readonly setDowns: CallLoad[];
+}
+
+export interface GoodsAboard {
+  readonly resource: ResourceKind;
+  amount: number;
+  /** Null when its station was removed: it comes off at the next call. */
+  toStationId: LoopStationId | null;
+}
+
+export interface PassengersAboard {
+  toStationId: LoopStationId | null;
+  workerIds: WorkerId[];
+  count: number;
+}
+
+export type LoopTrainActivity =
+  | { readonly kind: 'running' }
+  | { readonly kind: 'atStation'; readonly stationId: LoopStationId; secondsLeft: number }
+  | { readonly kind: 'resting'; readonly stationId: LoopStationId };
+
+/** Why a running train did not move on its latest tick, for the figures. */
+export type LoopTrainHoldReason = 'trainAhead' | 'waitingForJunction';
+
+export interface LoopTrainTimeSpent {
+  movingSeconds: number;
+  atStationSeconds: number;
+  waitingSeconds: number;
+  restingSeconds: number;
+}
+
+export interface LoopTrain {
+  readonly id: LoopTrainId;
+  /** Behind the locomotive, in order. */
+  wagons: WagonKind[];
+  trail: TrainTrail;
+  /** Track held ahead of trail.tiles[0], in order; no other train may enter it. */
+  reservedTiles: TileCoordinate[];
+  speedTilesPerSecond: number;
+  activity: LoopTrainActivity;
+  /** The stations to call at, in order, with what to do there. Empty: nothing to do. */
+  plan: TrainCall[];
+  goods: GoodsAboard[];
+  passengers: PassengersAboard[];
+  /** Set while the train stands short of a junction it wants; the longest waiting goes first. */
+  waitingSinceTick: number | null;
+  holdReason: LoopTrainHoldReason | null;
+  odometerTiles: number;
+  timeSpent: LoopTrainTimeSpent;
+}
+
+/** Running totals behind the railway's figures. */
+export interface LoopRailwayTally {
+  secondsRunning: number;
+  secondsIntoMinute: number;
+  goodsDeliveredThisMinute: number;
+  goodsDeliveredLastMinute: number;
+  passengersSetDownThisMinute: number;
+  passengersSetDownLastMinute: number;
+  /** Waiting time of everything picked up, summed (unit-seconds), and how many units: their ratio is the average wait. */
+  waitSecondsPickedUp: number;
+  unitsPickedUp: number;
+  /** Goods space offered and goods aboard, summed over time (unit-seconds). */
+  goodsSpaceUnitSeconds: number;
+  goodsAboardUnitSeconds: number;
+  /** Trains entering each tile, keyed by tileKey. */
+  passagesByTileKey: Record<string, number>;
+  /** Seconds trains stood waiting for each junction, this minute and last. */
+  queueSecondsByTileKeyThisMinute: Record<string, number>;
+  queueSecondsByTileKeyLastMinute: Record<string, number>;
+  /** Seconds trains ran uphill slowly over each tile, this minute and last. */
+  climbSecondsByTileKeyThisMinute: Record<string, number>;
+  climbSecondsByTileKeyLastMinute: Record<string, number>;
+  /** The tick each station last had a train call. */
+  lastCallTickByStationId: Record<LoopStationId, number>;
+}
+
+/** The once-per-island hand-over of the free first train. */
+export interface LoopFirstTrainGrant {
+  /** Null if the island had no room for it (it is tried again) or already ran a train. */
+  readonly freeTrainId: LoopTrainId | null;
+  readonly grantedAtTick: number;
+}
+
+export interface LoopRailway {
+  readonly islandId: IslandId;
+  /** Track in service, keyed by tileKey. */
+  track: Record<string, LoopTrackTile>;
+  unfinishedCircuits: Record<CircuitWorksId, UnfinishedCircuit>;
+  stations: Record<LoopStationId, LoopStation>;
+  trains: Record<LoopTrainId, LoopTrain>;
+  /** Goes up whenever track in service changes, so indexes built from it can be kept. */
+  trackRevision: number;
+  /** Set once, when the island's first loop is finished. */
+  firstTrainGrant: LoopFirstTrainGrant | null;
+  tally: LoopRailwayTally;
+}
+
+export function createEmptyLoopRailway(islandId: IslandId): LoopRailway {
+  return {
+    islandId,
+    track: {},
+    unfinishedCircuits: {},
+    stations: {},
+    trains: {},
+    trackRevision: 0,
+    firstTrainGrant: null,
+    tally: createEmptyTally(),
+  };
+}
+
+export function createEmptyTally(): LoopRailwayTally {
+  return {
+    secondsRunning: 0,
+    secondsIntoMinute: 0,
+    goodsDeliveredThisMinute: 0,
+    goodsDeliveredLastMinute: 0,
+    passengersSetDownThisMinute: 0,
+    passengersSetDownLastMinute: 0,
+    waitSecondsPickedUp: 0,
+    unitsPickedUp: 0,
+    goodsSpaceUnitSeconds: 0,
+    goodsAboardUnitSeconds: 0,
+    passagesByTileKey: {},
+    queueSecondsByTileKeyThisMinute: {},
+    queueSecondsByTileKeyLastMinute: {},
+    climbSecondsByTileKeyThisMinute: {},
+    climbSecondsByTileKeyLastMinute: {},
+    lastCallTickByStationId: {},
+  };
+}

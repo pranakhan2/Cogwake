@@ -289,6 +289,7 @@ async function takeScreenshots() {
           await scene.drive(page);
         }
         await page.waitForTimeout(700);
+        await waitForGuidePortraits(page);
         const file = new URL(`${viewport.name}-${scene.name}.png`, outputFolder);
         await page.screenshot({ path: file.pathname });
         if (scene.pausesTheGame) {
@@ -325,6 +326,12 @@ async function followTheGoalCardToARoute(page) {
     await page.waitForTimeout(500);
   }
   await page.getByTestId('goal-advice').click();
+}
+
+/** The guide's portraits load lazily, so one just put on screen may still be on its way; a few seconds at most. */
+async function waitForGuidePortraits(page) {
+  const allLoaded = () => [...document.querySelectorAll('.guide-portrait__picture')].every((picture) => picture.complete);
+  await page.waitForFunction(allLoaded, null, { timeout: 5000 }).catch(() => undefined);
 }
 
 async function openWorld(context, baseUrl, world, failures) {
