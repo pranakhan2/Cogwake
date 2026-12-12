@@ -100,10 +100,12 @@ describe('carts deliver supplies to consumers', () => {
     const world = roadWorld(flatRows(30, 9));
     const depot = place(world, 'depot', 'storehouse', at(2, 4), { storage: { food: 100 } });
     const harbour = place(world, 'harbour', 'storehouse', at(8, 4), { wants: { food: 20 } });
+    // Beyond the depot's range but within the harbour's: only the depot's long haul feeds it, never the harbour's hold goods.
     const hungry = place(world, 'farmhand', 'workplace', at(14, 4), { wants: { food: 10 } });
-    runCarts(world, () => [depot, harbour, hungry], createEmptyCartFleet(), 120, new CartReachCache(settings));
+    runCarts(world, () => [depot, harbour, hungry], createEmptyCartFleet(), 300, new CartReachCache(settings));
     expect(harbour.storage.food).toBe(20);
-    expect(hungry.storage.food ?? 0).toBe(0);
+    expect(hungry.storage.food ?? 0).toBeGreaterThan(0);
+    expect((depot.storage.food ?? 0) + (hungry.storage.food ?? 0)).toBe(80);
   });
 });
 

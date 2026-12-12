@@ -4,7 +4,7 @@
 // The railway and road part is in developmentRailwayHooks.ts.
 
 import type { BuildingKind } from '../../game-data';
-import type { WorldView } from '../../presentation';
+import type { CartAnimationReadout, WorldView } from '../../presentation';
 import { findPlacementRefusal, islandIdFor, isUnderConstruction, type Refusal, type TileCoordinate } from '../../simulation';
 import type { GameSession, Selection } from '../../session';
 import { refusalMessage } from '../commandFeedback';
@@ -41,6 +41,8 @@ export interface DevelopmentHandle extends DevelopmentRailwayHandle {
    * suggested site (where the camera flew to) would: builds there and inspects it.
    */
   tapSuggestedSite(): boolean;
+  /** How each hand cart in sight is animated: stride, lean and wheel turn. */
+  cartAnimations(): readonly CartAnimationReadout[];
   closeEverything(): void;
 }
 
@@ -109,6 +111,7 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
         focusCameraOn(building.tile);
       }
     },
+    cartAnimations: () => worldView?.cartAnimations() ?? [],
     goalAdvice: () => {
       const advice = gameInterface.context.guide.advice;
       return { id: advice.id, text: advice.text, tone: advice.tone, action: advice.action?.kind ?? null };

@@ -31,8 +31,14 @@ export const staffingText = {
 
 export const collectionText = {
   nothingCollects: (cartRangeSeconds: number) =>
-    `No cart comes for these goods. Carts go ${cartRangeSeconds} seconds from a depot, harbour or station with a train calling; a road makes them much quicker.`,
-  storeFullNothingCollects: 'Its store is full to the rafters because no cart comes for the goods.',
+    `No cart comes for these goods just now: nothing within a cart's ${cartRangeSeconds}-second round takes them, and no storehouse on the island has room for them. Make room, or build a storehouse nearer.`,
+  outOfCartRound: (cartRangeSeconds: number) =>
+    `No depot, harbour or station with a train calling is within a cart's ${cartRangeSeconds}-second round, so anything it needs comes slowly, by long haul from the nearest storehouse. A road makes carts much quicker.`,
+  longHaul: (hubName: string, tripSeconds: number) =>
+    `Too far for the usual cart round, so carts from ${hubName} bring the goods in slowly, by long haul: about ${tripSeconds} s each way. A road, a depot nearer or a station with a train calling would speed it up.`,
+  storeFullNothingCollects: 'Its store is full to the rafters because no storehouse has room for the goods.',
+  storeFullLongHaul: (hubName: string) =>
+    `Its store is full: the goods go to ${hubName} only by slow long haul. A road, a depot nearer or a station with a train calling would clear it quicker.`,
   storehouseFull: (resourceName: string, storehouseNames: string) =>
     `Stopped: ${storehouseNames} has no room for more ${resourceName}. Spend some, or build another storehouse in reach.`,
   waitingForTrain: 'Its store is full. The goods are waiting for room on the platform or the next train.',

@@ -1,0 +1,214 @@
+// Cart animation check: watches a hand cart rolling along a road, in the
+// world preview's railway scenario and in the real game's established
+// preview world, and checks through the development hooks that its pusher
+// really walks: the stride phase and the wheel angle move on while the cart
+// moves, and both stand still once it stops (the game is paused, so every
+// cart stops). With `--frames` it also saves a contact sheet of frames
+// following the cart to docs/screenshots/world/cart-animation-<place>.png.
+//
+// Run with `node scripts/cartAnimationCheck.mjs [--frames]`. The smoke test
+// runs the preview check without frames. Fails on any console error.
+
+import { mkdir, writeFile } from 'node:fs/promises';
+import { collectPageErrors, launchBrowser, startDevelopmentServer, waitForGame } from './browserHelpers.mjs';
+
+const screenshotFolder = new URL('../docs/screenshots/world/', import.meta.url);
+const viewport = { width: 900, height: 640 };
+const framesOnTheSheet = 8;
+const closestZoomTiles = 1.5;
+/** A walking pusher's legs swing at least this far, in radians. */
+const smallestWalkingSwing = 0.3;
+
+/** How each place is opened, and how its carts and camera are reached from the page. */
+const places = {
+  preview: {
+    path: 'world-preview.html?scenario=railway&sight=carts,4&panel=0&quality=medium',
+    ready: () => window.cogwakePreview !== undefined,
+    install: () => {
+      const { view, session } = window.cogwakePreview;
+      window.cartCheck = {
+        carts: () => view.cartAnimations(),
+        lookAt: (cart, zoom) => view.focusOnTile({ column: cart.column, row: cart.row }, zoom),
+        onScreen: (cart) => view.screenPositionOf(cart.column, view.groundHeightAt(cart.column, cart.row), cart.row),
+        togglePause: () => session.togglePause(),
+      };
+    },
+  },
+  game: {
+    path: '?preview=established',
+    ready: () => window.cogwakeDevelopment !== undefined,
+    install: () => {
+      const development = window.cogwakeDevelopment;
+      window.cartCheck = {
+        carts: () => development.cartAnimations(),
+        lookAt: (cart, zoom) => development.lookAtTile({ column: cart.column, row: cart.row }, zoom),
+        onScreen: (cart) => development.tileOnScreen({ column: cart.column, row: cart.row }),
+        togglePause: () => development.session.togglePause(),
+      };
+    },
+  },
+};
+
+export async function checkCartAnimation(browser, serverUrl, placeName, { saveFrames = false } = {}) {
+  const place = places[placeName];
+  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+  const errors = collectPageErrors(page);
+  const results = [];
+  try {
+    await page.goto(`${serverUrl}${place.path}`);
+    if (placeName === 'game') {
+      await waitForGame(page);
+    }
+    await page.waitForFunction(place.ready, null, { timeout: 120000 });
+    await page.evaluate(place.install);
+    const cart = await waitForAMovingCart(page);
+    await page.evaluate(([chosen, zoom]) => window.cartCheck.lookAt(chosen, zoom), [cart, closestZoomTiles]);
+    await page.waitForTimeout(2000);
+    const frames = await followTheCart(page, cart.cartId, saveFrames);
+    results.push(checkWalking(frames));
+    results.push(await checkStandingStill(page, cart.cartId));
+    if (saveFrames) {
+      await saveContactSheet(browser, frames, placeName);
+      results.push(`saved docs/screenshots/world/cart-animation-${placeName}.png`);
+    }
+    const pageErrors = errors.filter((error) => !error.includes('GL Driver Message'));
+    if (pageErrors.length > 0) {
+      throw new Error(`console errors: ${pageErrors.join(' | ')}`);
+    }
+    return results.map((line) => `${placeName}: ${line}`);
+  } finally {
+    await page.close();
+  }
+}
+
+async function waitForAMovingCart(page) {
+  for (let look = 0; look < 90; look += 1) {
+    const moving = (await page.evaluate(() => window.cartCheck.carts())).find((cart) => cart.isMoving && cart.groundSpeedTilesPerSecond > 0.2);
+    if (moving !== undefined) {
+      return moving;
+    }
+    await page.waitForTimeout(1000);
+  }
+  throw new Error('no cart set off within 90 seconds');
+}
+
+/** Frames of the cart on its way, with what the hooks say about it in each; the camera keeps it in view. */
+async function followTheCart(page, cartId, saveFrames) {
+  const frames = [];
+  for (let frame = 0; frame < framesOnTheSheet; frame += 1) {
+    const cart = await page.evaluate((id) => window.cartCheck.carts().find((each) => each.cartId === id) ?? null, cartId);
+    if (cart === null || !cart.isMoving) {
+      break;
+    }
+    const point = await page.evaluate((chosen) => window.cartCheck.onScreen(chosen), cart);
+    const image = saveFrames && point !== null ? await page.screenshot({ clip: clipAround(point) }) : null;
+    frames.push({ cart, image });
+    await page.evaluate(([chosen, zoom]) => window.cartCheck.lookAt(chosen, zoom), [cart, closestZoomTiles]);
+    await page.waitForTimeout(300);
+  }
+  return frames;
+}
+
+function checkWalking(frames) {
+  const carts = frames.map((frame) => frame.cart);
+  let rollingSteps = 0;
+  for (let index = 1; index < carts.length; index += 1) {
+    const [before, after] = [carts[index - 1], carts[index]];
+    // A cart can wait a moment at a crossing; only steps where it really moved must turn the wheels.
+    if (Math.hypot(after.column - before.column, after.row - before.row) < 0.01) {
+      continue;
+    }
+    rollingSteps += 1;
+    if (!(after.wheelAngleRadians > before.wheelAngleRadians)) {
+      throw new Error(`the wheels did not turn between frames ${index - 1} and ${index} while the cart moved`);
+    }
+    if (Math.abs(after.stridePhase - before.stridePhase) < 1e-4) {
+      throw new Error(`the stride did not move on between frames ${index - 1} and ${index} while the cart moved`);
+    }
+  }
+  if (rollingSteps < 2) {
+    throw new Error(`the cart moved between only ${rollingSteps} of ${carts.length} frames, too few to watch it walk`);
+  }
+  const strongest = Math.max(...carts.map((cart) => cart.legSwingRadians));
+  if (strongest < smallestWalkingSwing) {
+    throw new Error(`the pusher's legs swung only ${strongest.toFixed(2)} rad while the cart moved`);
+  }
+  const first = carts[0];
+  const last = carts[carts.length - 1];
+  const turns = (last.wheelAngleRadians - first.wheelAngleRadians) / (2 * Math.PI);
+  return `over ${carts.length} frames (${rollingSteps} rolling) at ${first.groundSpeedTilesPerSecond.toFixed(2)} tiles/s the wheels turned ${turns.toFixed(1)} times and the legs swung up to ±${strongest.toFixed(2)} rad; lean ${first.leanRadians.toFixed(2)} rad`;
+}
+
+/** Pausing stops every cart where it is: the pusher must come to a stand, not walk on the spot. */
+async function checkStandingStill(page, cartId) {
+  await page.evaluate(() => window.cartCheck.togglePause());
+  try {
+    const read = () => page.evaluate((id) => window.cartCheck.carts().find((each) => each.cartId === id) ?? null, cartId);
+    // Software rendering draws few frames a second, so the pusher is given time to come to a stand.
+    await page.waitForFunction((id) => (window.cartCheck.carts().find((each) => each.cartId === id)?.legSwingRadians ?? 0) < 0.02, cartId, { timeout: 20000 });
+    const before = await read();
+    await page.waitForTimeout(1000);
+    const after = await read();
+    if (before === null || after === null) {
+      throw new Error('the cart went out of sight while the game was paused');
+    }
+    if (after.wheelAngleRadians !== before.wheelAngleRadians) {
+      throw new Error('the wheels kept turning on a stopped cart');
+    }
+    if (Math.abs(after.stridePhase - before.stridePhase) > 0.05 || after.legSwingRadians > 0.05) {
+      throw new Error(`the pusher kept walking on a stopped cart (stride moved ${(after.stridePhase - before.stridePhase).toFixed(3)}, legs swing ${after.legSwingRadians.toFixed(3)})`);
+    }
+    return `stopped: wheels and stride stood still, legs together (swing ${after.legSwingRadians.toFixed(3)} rad), standing lean ${after.leanRadians.toFixed(2)} rad`;
+  } finally {
+    await page.evaluate(() => window.cartCheck.togglePause());
+  }
+}
+
+function clipAround(point) {
+  const width = 240;
+  const height = 180;
+  const left = Math.min(Math.max(point.left - width / 2, 0), viewport.width - width);
+  const top = Math.min(Math.max(point.top - height * 0.6, 0), viewport.height - height);
+  return { x: left, y: top, width, height };
+}
+
+/** Lays the frames out in a row of cards, each captioned with the stride and wheel readings. */
+async function saveContactSheet(browser, frames, placeName) {
+  const cards = frames
+    .filter((frame) => frame.image !== null)
+    .map(({ cart, image }, index) => `<figure><img src="data:image/png;base64,${image.toString('base64')}"><figcaption>${index + 1}: stride ${cart.stridePhase.toFixed(2)} · legs ±${cart.legSwingRadians.toFixed(2)} · wheel ${cart.wheelAngleRadians.toFixed(1)} rad</figcaption></figure>`)
+    .join('');
+  const sheet = await browser.newPage({ viewport: { width: 1000, height: 400 } });
+  try {
+    await sheet.setContent(`<style>body{margin:8px;font:12px sans-serif;background:#f4ecd8;display:grid;grid-template-columns:repeat(4,240px);gap:8px}figure{margin:0}img{width:240px;height:180px;display:block;border-radius:4px}</style>${cards}`);
+    await mkdir(screenshotFolder, { recursive: true });
+    await writeFile(new URL(`cart-animation-${placeName}.png`, screenshotFolder), await sheet.screenshot({ fullPage: true }));
+  } finally {
+    await sheet.close();
+  }
+}
+
+async function runCartAnimationCheck() {
+  const saveFrames = process.argv.includes('--frames');
+  const server = await startDevelopmentServer();
+  const browser = await launchBrowser();
+  let failed = false;
+  try {
+    for (const placeName of Object.keys(places)) {
+      try {
+        console.log((await checkCartAnimation(browser, server.url, placeName, { saveFrames })).join('\n'));
+      } catch (failure) {
+        failed = true;
+        console.error(`${placeName}: FAILED: ${failure.message}`);
+      }
+    }
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+  process.exitCode = failed ? 1 : 0;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  await runCartAnimationCheck();
+}

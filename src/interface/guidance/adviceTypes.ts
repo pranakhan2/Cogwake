@@ -75,6 +75,7 @@ export type AdviceId =
   | 'layBranch'
   | 'lengthenTrain'
   | 'goodsNotCollected'
+  | 'goodsComeByLongHaul'
   | 'nobodyWorksThere'
   | 'cottageOutOfReachOfFood'
   | 'storesOutOfFood'

@@ -1,5 +1,6 @@
 // Advice about the buildings that make things happen: a producer whose goods
-// no cart fetches (a road usually mends it, else a refund to build it
+// come only by slow long haul (see longHaulAdvice), one whose goods no cart
+// fetches at all (a road usually mends it, else a refund to build it
 // nearer, if anywhere nearer is free) and a workplace nobody works at (a
 // cottage nearby). Each names the building, so a tap brings the camera to
 // it. A building still under construction is waited for, unless nobody
@@ -8,6 +9,7 @@
 
 import type { GameData } from '../../game-data';
 import { isUnderConstruction, suggestRoadFor, whatHoldsSettlersBack, type Building, type GameState, type RoadSuggestion } from '../../simulation';
+import { longHaulerOf } from '../queries/cartService';
 import { roundedUpToFiveSeconds } from '../queries/construction';
 import { buildingName } from '../queries/names';
 import { populationFiguresOf, postsBeyondHands } from '../queries/population';
@@ -17,6 +19,7 @@ import { buildOrSaveUp, problem, waiting, type BuildAction } from './adviceBuild
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceWhenSettlersCannotEat } from './hungerAdvice';
+import { adviceForLongHaul } from './longHaulAdvice';
 import { buildingsOfKind, hasWorkersAssigned, isCollected, stationsOn, storehousesOf } from './islandFacts';
 import { isRoadKeepingClear, roadGroundKeepingClear } from './keptClear';
 import { adviceToLayRoad, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
@@ -26,17 +29,19 @@ import { isWithinCartRange, shortWalkSeconds } from './travelReach';
 
 /**
  * What stops the producer from delivering, and its fix; null if it is
- * collected and staffed. A producer still being built has no workers yet, so
+ * collected in a cart round and staffed (a long-hauled one hears how to
+ * speed its goods up). A producer still being built has no workers yet, so
  * for one of those it is the wait for the crew, or a cottage to staff it.
  */
 export function adviceForProducer(state: GameState, data: GameData, producer: Building): Advice | null {
-  if (!isCollected(state, data, producer)) {
+  const longHauler = longHaulerOf(state, data, producer);
+  if (!isCollected(state, data, producer) && longHauler === null) {
     return adviceToCollect(state, data, producer);
   }
   if (!hasWorkersAssigned(producer)) {
     return adviceToStaff(state, data, producer);
   }
-  return null;
+  return longHauler === null ? null : adviceForLongHaul(state, data, producer, longHauler);
 }
 
 /**

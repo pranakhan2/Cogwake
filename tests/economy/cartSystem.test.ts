@@ -39,13 +39,13 @@ describe('cart system', () => {
     expect(state.statistics.goodsBroughtInByRoad).toBe(0);
   });
 
-  it('output beyond cart range stays at the producer', () => {
+  it('output beyond cart range still comes in, by a slow long haul', () => {
     const state = createSmallWorld();
     const depot = build(state, 'depot', 5, 5);
     const lumberCamp = build(state, 'lumberCamp', 5 + 2 * cartRangeTiles, 5, { wood: twoLoads });
-    runCarts(state, 120);
-    expect(depot.storage.wood ?? 0).toBe(0);
-    expect(lumberCamp.storage.wood).toBe(twoLoads);
+    runCarts(state, 600);
+    expect(depot.storage.wood).toBe(twoLoads);
+    expect(lumberCamp.storage.wood ?? 0).toBe(0);
   });
 
   it('a road brings a far producer within reach, and what comes in counts as brought in by road', () => {

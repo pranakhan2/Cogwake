@@ -1,6 +1,8 @@
 // What hand carts do for a building. A producer or workplace hears which
-// hub's carts serve it and how long their trip takes, or that no cart comes,
-// with the road that would bring it in (or speed the trip up) one tap away.
+// hub's carts serve it and how long their trip takes, or, beyond every hub's
+// cart round, that its goods come by a slow long haul from the nearest
+// storehouse (or that no storehouse has room for them), with the road that
+// would bring it in (or speed the trip up) one tap away.
 // A depot or harbour hears how many buildings its own carts serve.
 
 import type { GameData } from '../../game-data';
@@ -8,7 +10,7 @@ import { suggestRoadFor, type Building, type GameState, type RoadSuggestion } fr
 import { button, element, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import type { InterfaceContext } from '../InterfaceContext';
-import { buildingsServedByHub, collectingHubs, hubsServing } from '../queries/cartService';
+import { buildingsServedByHub, collectingHubs, hubsServing, longHaulerOf } from '../queries/cartService';
 import { listOfBuildingNames, placeName } from '../queries/names';
 import { collectionText, inspectionLabels } from '../text';
 import type { BuildingSection } from './buildingSections';
@@ -52,7 +54,7 @@ export class CartServiceSection implements BuildingSection {
   private describeService(building: Building, state: GameState, data: GameData): void {
     const [collector, ...others] = building.production === null ? hubsServing(state, data, building.id) : collectingHubs(state, data, building);
     if (collector === undefined) {
-      this.status.set(collectionText.nothingCollects(data.roads.carts.rangeSeconds), building.production === null ? 'normal' : 'warning');
+      this.describeBeyondRound(building, state, data);
     } else {
       this.status.set(collectionText.servedBy(placeName(state, data, collector.hub.id), Math.round(collector.tripSeconds)));
     }
@@ -61,6 +63,21 @@ export class CartServiceSection implements BuildingSection {
       setTextIfChanged(this.alsoInReach, collectionText.alsoInReach(listOfBuildingNames(state, data, others.map((entry) => entry.hub))));
     }
     this.showRoad(building.production === null ? null : this.roadFor(building));
+  }
+
+  /** No hub's usual cart round reaches it: goods come by long haul, if any storehouse can take them. */
+  private describeBeyondRound(building: Building, state: GameState, data: GameData): void {
+    const range = data.roads.carts.rangeSeconds;
+    if (building.production === null) {
+      this.status.set(collectionText.outOfCartRound(range));
+      return;
+    }
+    const hauler = longHaulerOf(state, data, building);
+    if (hauler === null) {
+      this.status.set(collectionText.nothingCollects(range), 'warning');
+    } else {
+      this.status.set(collectionText.longHaul(placeName(state, data, hauler.hub.id), Math.round(hauler.tripSeconds)));
+    }
   }
 
   private roadFor(building: Building): RoadSuggestion | null {

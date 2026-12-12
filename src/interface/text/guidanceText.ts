@@ -89,7 +89,15 @@ export const guidanceText = {
   takeUpShortLine: 'This bit of line is too short for two stations to sit apart. Tap to see it marked for taking up (most of it comes back), then lay a longer one.',
   drawFirstLine: 'Rails next! Draw a first stretch of track, from beside the depot some way round the island: Track, in the build menu.',
   roadForGoods: (producerName: string, goods: string) =>
-    `${producerName}’s ${goods} sits waiting: no cart comes that far. Tap to see a road on the map; build it and the carts will trundle over.`,
+    `${producerName}’s ${goods} sits waiting: no cart comes for it. Tap to see a road on the map; build it and the carts will trundle over.`,
+  longHaulGoods: (producerName: string, goods: string, hubName: string, affordableNow: readonly string[]) =>
+    `${producerName}’s ${goods} comes in slowly, by long haul from ${hubName}, but it does come. A road, a depot nearer or a station with a train calling would speed it up` +
+    (affordableNow.length === 0 ? ', once the stores can pay for one.' : `; the stores can pay for ${joinAsSentence(affordableNow)} right now.`),
+  aRoadNearer: 'a road',
+  aDepotNearer: 'a depot nearer',
+  aFirstTrain: 'a train',
+  roadSpeedsLongHaul: (producerName: string, goods: string, hubName: string) =>
+    `${producerName}’s ${goods} comes in slowly, by long haul from ${hubName}. A road would bring the carts over much quicker, and the stores can pay for it: tap to see it on the map.`,
   nothingFetchesGoods: (producerName: string, goods: string) =>
     `No cart reaches ${producerName}’s ${goods}, and no road would help. Tap to knock it down for a full refund, then build it nearer a depot.`,
   nothingFetchesGoodsAnywhere: (producerName: string, goods: string) =>

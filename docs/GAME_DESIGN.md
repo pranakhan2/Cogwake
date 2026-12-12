@@ -262,6 +262,17 @@ beat a short steep one.
   output and delivering supplies, three times faster on roads than across
   open ground. A building is served only if a cart reaches it within 20
   seconds one way — so a road is what brings a distant quarry into reach.
+- **Goods are never stranded.** Where no storehouse, and no station a train
+  calls at, takes a producer's output within that range, the nearest
+  storehouse on the island (by cart, however far) fetches it anyway by a
+  long haul at the usual off-road pace; buildings nothing in range can
+  supply are long-hauled to the same way. Long hauls only go to carts left
+  idle once every job in range has been handed out, so they never take a
+  cart from nearer work, and they are slow enough that a road, a nearer
+  depot or a station with a train is still well worth building. This keeps
+  an island out of dead ends such as a full quarry beyond the depot's range
+  with no stone left to build a road or buy a train. The goal card never
+  advises knocking down the only producer of a good the island is out of.
 - A producer keeps working while a cart is on its way for its goods: it
   starts the next batch as long as it will have room once the cart has
   been, and a finished batch waits for room rather than being lost. A farm

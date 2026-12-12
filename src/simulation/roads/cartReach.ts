@@ -33,6 +33,8 @@ interface IslandEntry {
   readonly key: string;
   readonly grid: TravelGrid;
   readonly reachByHubId: Map<string, TravelReach>;
+  /** Everywhere on the island each storehouse's carts can get to at all, for long hauls. */
+  readonly longReachByHubId: Map<string, TravelReach>;
 }
 
 export class CartReachCache {
@@ -58,7 +60,7 @@ export class CartReachCache {
     }
     const grid = buildTravelGrid({ map: world.map, heights: world.heights, roads: world.roads, railway: world.railways[islandId] ?? null }, islandId);
     this.gridsBuilt += 1;
-    const entry = { key, grid, reachByHubId: new Map<string, TravelReach>() };
+    const entry = { key, grid, reachByHubId: new Map<string, TravelReach>(), longReachByHubId: new Map<string, TravelReach>() };
     this.islands.set(islandId, entry);
     return entry;
   }
@@ -117,6 +119,23 @@ export class CartView {
     const reach = travelReachFrom(entry.grid, hub.tile, this.settings.carts.pace, this.settings.carts.rangeSeconds);
     entry.reachByHubId.set(hub.id, reach);
     return reach;
+  }
+
+  /** Everywhere on the island the hub's carts can get to, however long it takes (see longHaul). */
+  longReachFrom(hub: CartPlace): TravelReach {
+    const entry = this.cache.entryFor(this.world, hub.islandId, this.networkKey(hub.islandId));
+    const remembered = entry.longReachByHubId.get(hub.id);
+    if (remembered !== undefined) {
+      return remembered;
+    }
+    const reach = travelReachFrom(entry.grid, hub.tile, this.settings.carts.pace, Number.POSITIVE_INFINITY);
+    entry.longReachByHubId.set(hub.id, reach);
+    return reach;
+  }
+
+  /** One-way cart time from the hub to the place with no range limit, or null if there is no way at all. */
+  longTripSeconds(hub: CartPlace, place: CartPlace): number | null {
+    return hub.islandId === place.islandId ? secondsTo(this.longReachFrom(hub), place.tile) : null;
   }
 
   /** One-way cart time from the hub to the place, or null if beyond the cart range. */

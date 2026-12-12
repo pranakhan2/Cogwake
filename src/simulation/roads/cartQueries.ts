@@ -9,6 +9,7 @@ import type { CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
 import { fetchingHub, hubsInReach, supplyingHub, type HubInReach } from './cartService';
 import type { CartFleet, CartLoad } from './cartState';
+import { longHaulCollector, longHaulSupplier } from './longHaul';
 import { pointAtSeconds } from './timedPath';
 
 export interface CartPlacement {
@@ -42,18 +43,26 @@ export interface BuildingService {
   readonly collectedBy: Readonly<Partial<Record<ResourceKind, HubInReach | null>>>;
   /** For each good the building wants, the hub that would bring it now (null if none in reach has any). */
   readonly suppliedBy: Readonly<Partial<Record<ResourceKind, HubInReach | null>>>;
+  /** For each good the building makes that no hub in range takes, the storehouse that long-hauls it (see longHaul); tripSeconds is the slow one-way trip. */
+  readonly longHauledBy: Readonly<Partial<Record<ResourceKind, HubInReach | null>>>;
+  /** For each good the building wants that no hub in range brings, the storehouse that long-hauls it. */
+  readonly longHaulSuppliedBy: Readonly<Partial<Record<ResourceKind, HubInReach | null>>>;
 }
 
 export function serviceOf(view: CartView, fleet: CartFleet, place: CartPlace): BuildingService {
   const collectedBy: Partial<Record<ResourceKind, HubInReach | null>> = {};
   const suppliedBy: Partial<Record<ResourceKind, HubInReach | null>> = {};
+  const longHauledBy: Partial<Record<ResourceKind, HubInReach | null>> = {};
+  const longHaulSuppliedBy: Partial<Record<ResourceKind, HubInReach | null>> = {};
   for (const resource of place.offers) {
     collectedBy[resource] = fetchingHub(view, fleet, place, resource);
+    longHauledBy[resource] = longHaulCollector(view, fleet, place, resource);
   }
   for (const resource of Object.keys(place.wants) as ResourceKind[]) {
     suppliedBy[resource] = supplyingHub(view, fleet, place, resource);
+    longHaulSuppliedBy[resource] = longHaulSupplier(view, fleet, place, resource);
   }
-  return { hubsInReach: hubsInReach(view, place), collectedBy, suppliedBy };
+  return { hubsInReach: hubsInReach(view, place), collectedBy, suppliedBy, longHauledBy, longHaulSuppliedBy };
 }
 
 /** The quickest hub serving the building and the trip time, or null if no cart reaches it. */

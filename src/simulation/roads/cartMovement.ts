@@ -1,13 +1,16 @@
 // The cart system's tick: keep carts valid (cartRecovery), move every cart
 // along its path and act on arrival (cartTrips), send carts left holding
 // goods their home cannot take on with them (strandedLoads), then give idle
-// carts jobs in turn (cartJobs). Carts are handled in id order and places in turn
+// carts jobs in turn (cartJobs), and carts still idle long hauls for goods no
+// hub in range would take or bring (longHaul). Carts are handled in id order and places in turn
 // order, so the same state always gives the same result.
 
 import type { CartView } from './cartReach';
 import { reconcileCarts, type CartRecoveryReport } from './cartRecovery';
 import { jobOfferFor, placesByTurn } from './cartJobs';
-import type { Cart, CartFleet } from './cartState';
+import type { CartPlace } from './cartPlaces';
+import type { Cart, CartFleet, CartJob } from './cartState';
+import { longHaulOfferFor } from './longHaul';
 import { arriveAt, startJob, unloadAtHome, type CartDelivery } from './cartTrips';
 import { carryStrandedLoad, isStrandedAtHome } from './strandedLoads';
 import { pointAtSeconds, totalSeconds } from './timedPath';
@@ -71,13 +74,21 @@ function assignJobs(view: CartView, fleet: CartFleet): void {
   if (idleByHub.size === 0) {
     return;
   }
-  for (const place of placesByTurn(view, fleet)) {
-    const offer = jobOfferFor(view, fleet, place);
-    const cart = offer === null ? undefined : idleByHub.get(offer.hubId)?.shift();
-    const home = offer === null ? undefined : view.placeById.get(offer.hubId);
-    if (offer !== null && cart !== undefined && home !== undefined) {
-      startJob(view, cart, home, offer.job);
-      fleet.lastServedSecondsByPlaceId[place.id] = fleet.secondsElapsed;
+  const places = placesByTurn(view, fleet);
+  const offerJobs = (offerFor: (place: CartPlace) => { readonly job: CartJob; readonly hubId: string } | null) => {
+    for (const place of places) {
+      const offer = offerFor(place);
+      const cart = offer === null ? undefined : idleByHub.get(offer.hubId)?.shift();
+      const home = offer === null ? undefined : view.placeById.get(offer.hubId);
+      if (offer !== null && cart !== undefined && home !== undefined) {
+        startJob(view, cart, home, offer.job);
+        fleet.lastServedSecondsByPlaceId[place.id] = fleet.secondsElapsed;
+      }
     }
+  };
+  offerJobs((place) => jobOfferFor(view, fleet, place));
+  // Carts with nothing to do in range take long hauls, so no goods are stranded (see longHaul).
+  if ([...idleByHub.values()].some((carts) => carts.length > 0)) {
+    offerJobs((place) => longHaulOfferFor(view, fleet, place));
   }
 }

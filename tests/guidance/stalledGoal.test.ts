@@ -14,10 +14,10 @@ const waitAdvice = waiting('waitForTrainLoads', 'Choo-choo!');
 const stepAdvice: Advice = { id: 'buildFarm', text: 'Build a farm.', tone: 'step', subjectId: null, action: null };
 const secondsLater = (seconds: number) => seconds * gameData.simulation.ticksPerSecond;
 
-/** A depot, and a lumber camp holding a cartload far beyond its carts. */
+/** A depot with no room for wood, so not even a long haul fetches it, and a lumber camp holding a cartload far beyond its carts. */
 function worldWithGoodsNoCartFetches() {
   const state = createSmallWorld();
-  build(state, 'depot', 5, 5);
+  build(state, 'depot', 5, 5, { wood: gameData.buildings.depot.storageCapacityPerResource });
   const camp = build(state, 'lumberCamp', 30, 15, { wood: gameData.roads.carts.loadUnits });
   return { state, camp };
 }
@@ -31,7 +31,7 @@ describe('the goal card when the goal stalls', () => {
     expect(advice.id).toBe('goalStalled');
     expect(advice.tone).toBe('problem');
     expect(advice.subjectId).toBe(camp.id);
-    expect(advice.text).toMatch(/no cart can reach/);
+    expect(advice.text).toMatch(/no cart can bring in/);
   });
 
   it('keeps the advice while the goal is still moving', () => {
@@ -46,6 +46,15 @@ describe('the goal card when the goal stalls', () => {
     adviceUnlessStalled(state, gameData, 'ironHorse', 2, waitAdvice);
     state.tick += secondsLater(200);
     expect(adviceUnlessStalled(state, gameData, 'ironHorse', 2, stepAdvice)).toBe(stepAdvice);
+  });
+
+  it('does not call goods stranded while a storehouse fetches them by long haul', () => {
+    const state = createSmallWorld();
+    build(state, 'depot', 5, 5);
+    build(state, 'lumberCamp', 30, 15, { wood: gameData.roads.carts.loadUnits });
+    adviceUnlessStalled(state, gameData, 'ironHorse', 2, waitAdvice);
+    state.tick += secondsLater(200);
+    expect(adviceUnlessStalled(state, gameData, 'ironHorse', 2, waitAdvice)).toBe(waitAdvice);
   });
 
   it('keeps the advice when nothing in how goods move looks wrong', () => {

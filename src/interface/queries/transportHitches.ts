@@ -4,7 +4,8 @@
 // reaches by cart, one no train calls at, a full platform. The debug
 // window's logistics tab words them for a tester, and the goal card falls
 // back on them when the goal has stopped moving (see stuckGoalAdvice).
-// Carts set out only for a full load, so less output waiting is normal.
+// Carts set out only for a full load, so less output waiting is normal, and
+// goods a storehouse will fetch by long haul are on their way, not stuck.
 
 import type { GameData, ResourceAmounts, ResourceKind } from '../../game-data';
 import {
@@ -42,12 +43,15 @@ export function cartHitches(state: GameState, data: GameData, view: CartView): C
     if (waiting.length === 0) {
       continue;
     }
+    const service = serviceOf(view, state.carts, producer);
+    const stranded = waiting.filter((resource) => (service.longHauledBy[resource] ?? null) === null);
     if (hubsInReach(view, producer).length === 0) {
-      hitches.push({ kind: 'producerUnreachable', islandId: producer.islandId, producerId: producer.id, resources: waiting });
+      if (stranded.length > 0) {
+        hitches.push({ kind: 'producerUnreachable', islandId: producer.islandId, producerId: producer.id, resources: stranded });
+      }
       continue;
     }
-    const service = serviceOf(view, state.carts, producer);
-    for (const resource of waiting) {
+    for (const resource of stranded) {
       const fetcher = service.collectedBy[resource] ?? null;
       if (fetcher === null) {
         hitches.push({ kind: 'outputWithNowhereToGo', islandId: producer.islandId, producerId: producer.id, resource });

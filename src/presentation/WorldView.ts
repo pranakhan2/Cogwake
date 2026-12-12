@@ -12,6 +12,7 @@ import { CameraRig } from './camera/CameraRig';
 import { MapGestures } from './camera/MapGestures';
 import { MapPicker } from './camera/MapPicker';
 import { EntityLayer } from './entities/EntityLayer';
+import type { CartAnimationReadout } from './entities/roads/CartViews';
 import { FrameDiagnostics, type FrameDiagnosticsReadout } from './FrameDiagnostics';
 import { transportSourceOf } from './gameStateTransport';
 import { MapInteraction } from './interaction/MapInteraction';
@@ -42,6 +43,8 @@ export interface WorldView {
   readonly diagnostics: FrameDiagnosticsReadout;
   /** Height of the ground at a world point (sea floor below sea level y = 0). */
   groundHeightAt(x: number, z: number): number;
+  /** How each hand cart in sight is animated, for development checks. */
+  cartAnimations(): readonly CartAnimationReadout[];
   /**
    * Where a world point appears in the container, in CSS pixels from its top
    * left, or null when it is behind the camera. Lets the interface pin HTML
@@ -193,6 +196,10 @@ class WorldViewRenderer implements WorldView {
       return null;
     }
     return { left: ((projected.x + 1) / 2) * this.viewportPixels.x, top: ((1 - projected.y) / 2) * this.viewportPixels.y };
+  }
+
+  cartAnimations(): readonly CartAnimationReadout[] {
+    return this.entities.transport.cartAnimations();
   }
 
   setAttentionMarkers(buildingIds: readonly BuildingId[]): void {

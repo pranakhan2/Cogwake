@@ -1,13 +1,16 @@
 // The way out when the stores are too thin even for the building that would
 // refill them: demolishing refunds the full cost, so the least useful
-// building goes and its goods come back.
+// building goes and its goods come back. Never the only producer of a good
+// the island has run out of: its goods, however slowly they come, are the
+// way forward.
 
-import type { BuildingKind, GameData } from '../../game-data';
-import { isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
+import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
+import { islandStorageTotals, isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { guidanceText, resourceWords } from '../text';
 import { problem, waiting } from './adviceTones';
 import type { Advice } from './adviceTypes';
+import { isLongHauled } from '../queries/cartService';
 import { isCollected } from './islandFacts';
 
 /** Advice to knock down the least useful building on the island, to pay for `neededKind`. */
@@ -32,15 +35,32 @@ export function demolishForRefund(state: GameState, data: GameData, islandId: Is
  * advised, so knocking them down would go round in circles.
  */
 function leastUsefulBuilding(state: GameState, data: GameData, islandId: IslandId): Building | null {
-  const buildings = Object.values(state.buildings).filter(
-    (building) => building.islandId === islandId && !data.buildings[building.kind].isStorehouse && !isUnderConstruction(building),
+  const onIsland = Object.values(state.buildings).filter((building) => building.islandId === islandId);
+  const buildings = onIsland.filter(
+    (building) =>
+      !data.buildings[building.kind].isStorehouse && !isUnderConstruction(building) && !isOnlyProducerOfAnEmptyGood(state, data, building, onIsland),
   );
   const uncollectedProducer = buildings.find(
-    (building) => building.production !== null && !isCollected(state, data, building),
+    (building) => building.production !== null && !isCollected(state, data, building) && !isLongHauled(state, data, building),
   );
   const livedIn = buildings.filter((building) => (building.housing?.residentWorkerIds.length ?? 0) > 0);
   const cottageWithoutJobs = livedIn.find((building) =>
     building.housing?.residentWorkerIds.every((workerId) => state.workers[workerId]?.workplaceId === null),
   );
   return uncollectedProducer ?? cottageWithoutJobs ?? livedIn[0] ?? null;
+}
+
+/** True if the building makes a good the island's stores are out of, and nothing else on the island makes it. */
+function isOnlyProducerOfAnEmptyGood(state: GameState, data: GameData, building: Building, onIsland: readonly Building[]): boolean {
+  const stored = islandStorageTotals(state, data, building.islandId);
+  return outputsOf(data, building).some(
+    (resource) =>
+      (stored[resource] ?? 0) <= 0 &&
+      onIsland.every((other) => other.id === building.id || !outputsOf(data, other).includes(resource)),
+  );
+}
+
+function outputsOf(data: GameData, building: Building): ResourceKind[] {
+  const outputs = data.buildings[building.kind].production?.outputs ?? {};
+  return data.resourceKinds.filter((resource) => (outputs[resource] ?? 0) > 0);
 }

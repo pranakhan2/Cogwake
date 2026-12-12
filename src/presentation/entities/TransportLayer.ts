@@ -15,7 +15,7 @@ import { groundFormationsFor } from './groundGrading';
 import { tileKeyOf } from './railway/drawnTrackPieces';
 import { TrackLayer, worksStageKey } from './railway/TrackLayer';
 import { TrainViews } from './railway/TrainViews';
-import { CartViews } from './roads/CartViews';
+import { CartViews, type CartAnimationReadout } from './roads/CartViews';
 import { RoadLayer, roadWorksKey } from './roads/RoadLayer';
 
 export interface TransportLayerGround {
@@ -89,6 +89,11 @@ export class TransportLayer {
   /** Tiles under track and roads, finished or being built: scenery keeps off them. */
   get occupiedTiles(): readonly TileCoordinate[] {
     return this.occupied;
+  }
+
+  /** How every cart in sight is animated, for development checks. */
+  cartAnimations(): CartAnimationReadout[] {
+    return this.carts.animations();
   }
 
   /** A train's locomotive, for the selection ring. */

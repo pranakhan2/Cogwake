@@ -4,6 +4,7 @@
 export { createWorldView } from './WorldView';
 export type { WorldView } from './WorldView';
 export type { FrameDiagnosticsReadout } from './FrameDiagnostics';
+export type { CartAnimationReadout } from './entities/roads/CartViews';
 export { qualityTiers } from './world/qualityTiers';
 export type { QualityPreference, QualityTier } from './world/qualityTiers';
 export type {

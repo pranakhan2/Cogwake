@@ -1,13 +1,13 @@
 // Why a producer is stuck, in the words that point at the fix. A full store:
-// no cart comes for its goods, the storehouses that collect are themselves full
+// its goods go only by slow long haul, no storehouse has room for them, the storehouses that collect are themselves full
 // of that good, or the goods are waiting for a train. Empty posts: nobody
 // lives on the island, everyone already has a job, or nobody can reach it.
 
 import type { GameData, ResourceKind } from '../../game-data';
 import { storehousesOnIsland, type Building, type GameState } from '../../simulation';
-import { collectingHubs } from '../queries/cartService';
+import { collectingHubs, longHaulerOf } from '../queries/cartService';
 import { islandName } from '../queries/islandOverview';
-import { listOfBuildingNames } from '../queries/names';
+import { listOfBuildingNames, placeName } from '../queries/names';
 import { whyPostsAreEmpty, type EmptyPostsReason } from '../queries/staffing';
 import { collectionText, staffingText, stallExplanations } from '../text';
 
@@ -35,7 +35,8 @@ export function explainEmptyPosts(state: GameState, data: GameData, workplace: B
 export function explainFullStore(state: GameState, data: GameData, producer: Building): string {
   const hubs = collectingHubs(state, data, producer);
   if (hubs.length === 0) {
-    return collectionText.storeFullNothingCollects;
+    const hauler = longHaulerOf(state, data, producer);
+    return hauler === null ? collectionText.storeFullNothingCollects : collectionText.storeFullLongHaul(placeName(state, data, hauler.hub.id));
   }
   const storehouses = hubs
     .map((entry) => state.buildings[entry.hub.id])
