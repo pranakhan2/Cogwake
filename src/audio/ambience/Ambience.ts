@@ -1,6 +1,6 @@
 // The world's background: surf where the view takes in shore, a softer sea
 // over open water, wind in the trees over forest, and now and then a bird
-// over open land. Twice a second it samples the tiles in view to learn what
+// over open land. Once a second it samples the tiles in view to learn what
 // the camera is looking at, and the beds drift slowly towards the new mix.
 // Birds are sparse and random, so nothing ever loops audibly. (The world has
 // no night yet, so birds sing whenever there is land in view.)
@@ -14,7 +14,8 @@ import type { WorldListener } from '../positioning/WorldListener';
 import type { NoiseBank } from '../synthesis/noiseBank';
 import { composeScene, emptyScene, oceanNearLand, type SceneComposition, type TerrainSample } from './sceneComposition';
 
-const secondsBetweenSurveys = 0.5;
+/** The view changes slowly and the beds glide anyway: once a second is plenty. */
+const secondsBetweenSurveys = 1;
 /** Every this many tiles across and down is sampled: enough to tell sea from forest, cheap enough to ignore. */
 const sampleStrideTiles = 2;
 /** Ocean this close to land counts as shore, where waves break. */

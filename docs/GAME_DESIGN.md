@@ -97,8 +97,8 @@ it (section 8).
 **Construction takes time and people.** Placing a building pays its cost and
 puts up scaffolding; the building is raised by the island's people and
 provides nothing (no storage, homes, work, food, carts or service) until
-it is finished. A cottage goes up in roughly 20–30 seconds with a crew, a
-harbour or iron mine in under a minute, a smelter in about a minute. The rules are in section 13.
+it is finished. A cottage goes up in roughly 25–40 seconds with a crew, an
+iron mine in under a minute, a harbour or smelter in about a minute. The rules are in section 13.
 
 ## 7. Workers
 
@@ -355,14 +355,14 @@ go overseas.
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | 12 loads delivered by train | — |
-| 3 | *A road inland* (`roadInland`) | 10 goods brought in from a building only a road puts in cart reach | — |
-| 4 | *Close the loop* (`closeTheLoop`) | 8 loads delivered by trains on a closed loop | — (celebrated) |
+| 2 | *The iron horse* (`ironHorse`) | 40 loads delivered by train | — |
+| 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
+| 4 | *Close the loop* (`closeTheLoop`) | 45 loads delivered by trains on a closed loop | — (celebrated) |
 | 5 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
 | 6 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
-| 7 | *Set sail* (`setSail`) | 20 goods landed on the iron island | Iron mine |
+| 7 | *Set sail* (`setSail`) | 55 goods landed on the iron island | Iron mine |
 | 8 | *A foothold* (`foothold`) | an iron mine on the iron island completes a batch | Smelter |
-| 9 | *The first pour* (`firstPour`) | 15 iron stored on one island | — (celebrated; teases airships) |
+| 9 | *The first pour* (`firstPour`) | 35 iron stored on one island | — (celebrated; teases airships) |
 
 Depot, cottage, lumber camp, quarry and farm are available from the start
 (the quarry because track and stations need stone). Track, stations,
@@ -371,26 +371,36 @@ what happens while that goal is on screen, so none completes the moment the
 previous one does; *Close the loop* counts only deliveries made after the
 loop is closed.
 
-**Pace.** The target is the first pour in 20–30 minutes of game time for a
-competent player, building time and settlers' arrival included. The
-scripted player (tests/playthrough), which plays every seed without
-foresight, finishes all twelve seeds it plays in about 18–33 minutes
-(median about 25); eleven of the twelve are within 30 minutes. Its
-timelines, with what each goal waited on, are printed with
+**Pace: relaxing for a casual player.** The slice should feel unhurried,
+never grindy: there is always something maturing to watch (a building
+going up, settlers arriving, goods piling up, a train ambling round) rather
+than an empty screen to wait on. Trains are pleasant to watch, not a blur
+(2.6 tiles a second on the flat, six seconds at each station). The target
+is the first pour in about 40–50 minutes of game time at 1×, the home
+island (up to *A harbour*) in about 22–28 of them; the 2× and 3× speeds are
+there for a brisker game. The scripted player (tests/playthrough), which
+plays every seed without foresight, finishes the twelve seeds it plays in
+32–51 minutes (mean about 43), with the home island done in 18–28 (mean
+about 23); its timelines, with what each goal waited on, are printed with
 `PRINT_PLAYTHROUGH=1`. Average minutes per goal across the twelve seeds:
 
-| Goal | Before balancing | Now |
+| Goal | Brisk tuning (20–30 min target) | Now |
 |---|---|---|
-| A first line | 0:15 | 0:15 |
-| The iron horse | 7:13 | 3:59 |
-| A road inland | 2:20 | 2:16 |
-| Close the loop | 3:42 | 3:06 |
-| Reach farther | 0:06 | 0:07 |
-| A harbour | 3:16 | 1:49 |
-| Set sail | 4:56 | 4:48 |
-| A foothold | 3:51 | 3:04 |
-| The first pour | 9:30 | 5:39 |
-| **Total** | **35:09** (27–46) | **25:08** (18–33) |
+| A first line | 0:15 | 0:20 |
+| The iron horse | 4:01 | 8:08 |
+| A road inland | 1:54 | 5:46 |
+| Close the loop | 4:18 | 7:15 |
+| Reach farther | 0:06 | 0:09 |
+| A harbour | 1:39 | 1:47 |
+| Set sail | 4:40 | 4:55 |
+| A foothold | 3:53 | 2:11 |
+| The first pour | 5:46 | 12:16 |
+| **Home island** | **12:12** (8–18) | **23:25** (18–28) |
+| **Total** | **26:30** (19–33) | **42:46** (32–51) |
+
+The slower pace comes from larger counted goals, somewhat slower
+production and building, settlers arriving at a calmer rate and slower
+trains, not from multiplying every timer.
 
 The slowest seed is slow where its far station stands within the depot's
 cart reach: carts then carry that station's goods straight to the depot,

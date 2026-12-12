@@ -30,7 +30,7 @@ function timeAnimationFrames() {
     });
 }
 
-export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace = 12, measureSeconds = 8 } = {}) {
+export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace = 12, measureSeconds = 6 } = {}) {
   const lines = [];
   const page = await browser.newPage({ viewport: tabletViewport, hasTouch: true });
   const errors = collectPageErrors(page);
@@ -58,8 +58,12 @@ export async function checkSoundInTheGame(browser, serverUrl, { secondsPerPlace 
 
   await pressThroughTheInterface(page);
   for (const place of ['train', 'lumberCamp', 'harbour']) {
-    await lookAt(page, place);
-    await page.waitForTimeout(secondsPerPlace * 1000);
+    // The train is soon out of sight, so the camera keeps catching it up; buildings stay put.
+    const looks = place === 'train' ? secondsPerPlace : 1;
+    for (let look = 0; look < looks; look += 1) {
+      await lookAt(page, place);
+      await page.waitForTimeout((secondsPerPlace * 1000) / looks);
+    }
   }
   await lookAt(page, 'train');
   const counts = await page.evaluate(() => window.cogwakeSound.system.playCounts());
@@ -126,14 +130,19 @@ async function measureFrames(page, seconds) {
     return page.evaluate(() => window.frameScriptMilliseconds.reduce((total, each) => total + each, 0) / Math.max(1, window.frameScriptMilliseconds.length));
   };
   const setSound = (soundOn) => page.evaluate((on) => window.cogwakeDevelopment.session.preferences.setSound({ soundOn: on }), soundOn);
-  const firstOn = await meanFrameScript();
-  await setSound(false);
-  const off = await meanFrameScript();
-  await setSound(true);
-  const secondOn = await meanFrameScript();
+  // On and off twice over, so a slow stretch of the software renderer does not favour either.
+  const on = [];
+  const off = [];
+  for (let round = 0; round < 2; round += 1) {
+    on.push(await meanFrameScript());
+    await setSound(false);
+    off.push(await meanFrameScript());
+    await setSound(true);
+  }
+  const mean = (values) => values.reduce((total, value) => total + value, 0) / values.length;
   return {
-    on: (firstOn + secondOn) / 2,
-    off,
+    on: mean(on),
+    off: mean(off),
     soundUpdate: await page.evaluate(() => window.cogwakeSound.system.averageUpdateMilliseconds),
     voices: await page.evaluate(() => window.cogwakeSound.system.activeVoices().length),
   };

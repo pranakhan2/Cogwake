@@ -45,14 +45,14 @@ export const workRhythms: Partial<Record<ActivityKind, readonly RhythmStep[]>> =
     step('sawStroke', 0.55, 0.5, true),
     step('sawStroke', 0.5, 1.6),
   ],
-  cart: [step('cartCreak', 0.6, 1.1), step('cartCreak', 0.5, 1.5)],
+  cart: [step('cartCreak', 0.55, 1.9), step('cartCreak', 0.45, 2.6)],
   ship: [step('shipCreak', 0.6, 4.5), step('shipCreak', 0.5, 6)],
 };
 
 /** How many of each kind may be heard at once: the nearest few, so a busy island stays clear. */
 export const loudestSourcesHeard: Readonly<Record<ActivityKind, number>> = {
   train: 2,
-  cart: 3,
+  cart: 2,
   lumberCamp: 2,
   quarry: 2,
   ironMine: 2,

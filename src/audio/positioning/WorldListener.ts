@@ -55,10 +55,13 @@ export class WorldListener {
     };
   }
 
-  /** How central the place is in the view (1 in the middle, 0 beyond the edges), from one cheap projection. */
+  /**
+   * How central the place is in the view (1 in the middle, 0 beyond the
+   * edges), from one cheap projection at sea level: the low hills shift a
+   * tile on screen too little to matter for the ambience that asks.
+   */
   centralityOf(position: WorldPosition): number {
-    const { column: x, row: z } = position;
-    const point = this.projection.screenPositionOf(x, Math.max(0, this.projection.groundHeightAt(x, z)), z);
+    const point = this.projection.screenPositionOf(position.column, 0, position.row);
     return point === null ? 0 : centrality(point.left, point.top, this.viewWidth, this.viewHeight);
   }
 

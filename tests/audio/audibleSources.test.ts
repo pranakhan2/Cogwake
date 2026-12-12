@@ -13,7 +13,9 @@ describe('choosing what is heard', () => {
   it('of twenty carts, only the loudest few are heard, loudest first', () => {
     const carts = Array.from({ length: 20 }, (_, index) => cart(`cart-${index}`, index));
     const heard = selectAudibleSources(carts, (activity) => ({ gain: 1 - activity.position.column / 20, pan: 0 }), loudestSourcesHeard);
-    expect(heard.map((source) => source.activity.key)).toEqual(['cart-0', 'cart-1', 'cart-2']);
+    const loudestFew = Array.from({ length: loudestSourcesHeard.cart }, (_, index) => `cart-${index}`);
+    expect(heard.map((source) => source.activity.key)).toEqual(loudestFew);
+    expect(loudestFew.length).toBeLessThan(5);
   });
 
   it('sources too quiet to matter are not heard at all', () => {
@@ -24,7 +26,7 @@ describe('choosing what is heard', () => {
   it('each kind has its own allowance', () => {
     const train: Activity = { key: 'train-1', kind: 'train', position: { column: 0, row: 0 }, intensity: 1, heavy: false };
     const heard = selectAudibleSources([cart('a', 0), cart('b', 0), cart('c', 0), cart('d', 0), train], () => ({ gain: 0.5, pan: 0 }), loudestSourcesHeard);
-    expect(heard.filter((source) => source.activity.kind === 'cart')).toHaveLength(3);
+    expect(heard.filter((source) => source.activity.kind === 'cart')).toHaveLength(loudestSourcesHeard.cart);
     expect(heard.filter((source) => source.activity.kind === 'train')).toHaveLength(1);
   });
 });
