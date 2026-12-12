@@ -16,9 +16,10 @@
 // A settler lands at the island's harbour if it has one, otherwise at a
 // storehouse, takes the bed (so no one else is promised it) and walks home.
 //
-// One exception keeps an island from being stuck: where nobody lives at all,
-// a finished farm with free posts counts as food in reach, for the first
-// farmhands bring their own rations. Every other way out of hunger needs
+// One exception keeps an island from being stuck: while nobody works a farm
+// there, a finished farm with free posts counts as food in reach of the beds
+// whose residents could get to it, for the first farmhands bring their own
+// rations (see farmhandsWithRations). Every other way out of hunger needs
 // people (to farm) or a ship (to bring food), and both are there.
 
 import type { GameData } from '../../game-data';
@@ -29,6 +30,7 @@ import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { secondsPerTick } from '../SimulationSystem';
 import { siteNeedsBuilders, worksNeedBuilders } from './buildingCrews';
+import { bedsForFarmhandsOn } from './farmhandsWithRations';
 import { foodSourcesInReach } from './foodSystem';
 import { spareBedsIn, takeInResident } from './housing';
 import { canReachSomeWork, hasVacancy } from './jobAssignmentSystem';
@@ -123,11 +125,11 @@ export function landingPlaceOn(state: GameState, data: GameData, islandId: Islan
 /** The cottage with a spare bed and food in reach nearest the landing place; null if there is none. */
 export function cottageForNextSettler(state: GameState, data: GameData, islandId: IslandId): Building | null {
   const landing = landingPlaceOn(state, data, islandId);
-  const firstFarmhandsMayCome = nobodyLivesOn(state, islandId) && hasFarmWithFreePosts(state, data, islandId);
+  const isBedForFarmhands = bedsForFarmhandsOn(state, data, islandId);
   const candidates = cottagesOn(state, islandId).filter(
     (cottage) =>
       spareBedsIn(cottage, residentCountOf(data, cottage)) > 0 &&
-      (firstFarmhandsMayCome || hasFoodInReach(state, data, cottage)),
+      (hasFoodInReach(state, data, cottage) || isBedForFarmhands?.(cottage) === true),
   );
   if (landing === null) {
     return candidates[0] ?? null;
@@ -165,14 +167,4 @@ function cottagesOn(state: GameState, islandId: IslandId): Building[] {
 
 function residentCountOf(data: GameData, cottage: Building): number {
   return data.buildings[cottage.kind].housing?.residentCount ?? 0;
-}
-
-function nobodyLivesOn(state: GameState, islandId: IslandId): boolean {
-  return !Object.values(state.workers).some((worker) => worker.islandId === islandId);
-}
-
-function hasFarmWithFreePosts(state: GameState, data: GameData, islandId: IslandId): boolean {
-  return Object.values(state.buildings).some(
-    (building) => building.islandId === islandId && building.kind === 'farm' && hasVacancy(building, data),
-  );
 }

@@ -88,7 +88,7 @@ export function shipOreHomePlan(): PlayerPlan {
     waitForMilestone('foothold'),
     // First pour
     setManifest(notes, 'return', ['ironOre'], 'ship iron ore back home'),
-    setManifest(notes, 'outbound', ['food', 'wood'], 'ship only food and wood out now the foothold is built'),
+    setManifest(notes, 'outbound', ['food'], 'ship only food out now the foothold is built: the smelter needs the wood at home'),
     buildSmelterBesideHomeHarbour(notes),
     whenStillShortOfWorkers(notes, 'smelter', buildCottageForSmelter(notes, 'smelterCottage')),
     waitForMilestoneWatching('firstPour', buildDepotWhenStoresAreFull(notes, 'fourthDepot')),

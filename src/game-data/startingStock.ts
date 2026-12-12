@@ -7,7 +7,7 @@ import type { ResourceAmounts } from './resources';
  * short stretch of track with its two stations, with a little to spare.
  */
 export const homeDepotStartingStock: ResourceAmounts = {
-  wood: 130,
-  stone: 50,
+  wood: 150,
+  stone: 60,
   food: 30,
 };

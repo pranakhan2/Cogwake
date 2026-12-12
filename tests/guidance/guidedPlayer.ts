@@ -1,10 +1,10 @@
-// @ts-nocheck -- awaiting interface port: written for the old transport model; see tests/helpers/skipReasons.ts.
 // A player who does nothing but what the goal card says. Once a second it
 // reads the advice and, if the advice has an action, carries it out the way
 // the interface would on a tap: a build goes on the first suggested site
-// that is accepted (the site the camera flies to), track and sea routes are
-// laid between the named places, the ship is loaded as asked, and a building
-// offered for demolition is demolished. Advice with no action is waited out.
+// that is accepted (the site the camera flies to), track and roads are laid
+// along the routes the advice names, stations, trains and sea routes are
+// made as named, the ship is loaded as asked, and a building offered for
+// demolition is demolished. Advice with no action is waited out.
 //
 // If this player gets stuck, a new player following the goal card would too.
 
@@ -87,7 +87,12 @@ const actionHandlers: Handlers = {
     }
     return null;
   },
-  connectStations: (game, action) => submitted(game, { kind: 'connectStations', fromStationId: action.fromStationId, toStationId: action.toStationId }, 'laid track'),
+  layTrack: (game, action) => submitted(game, { kind: 'layTrack', drawnTiles: action.drawnTiles }, `staked out ${action.drawnTiles.length} tiles of track`),
+  placeStation: (game, action) => submitted(game, { kind: 'placeStation', tile: action.tile }, `put a station at ${action.tile.column},${action.tile.row}`),
+  layRoad: (game, action) => submitted(game, { kind: 'layRoad', drawnTiles: action.drawnTiles }, `staked out ${action.drawnTiles.length} tiles of road`),
+  buyTrain: (game, action) =>
+    submitted(game, { kind: 'buyTrain', islandId: action.islandId, wagons: action.wagons, nearTile: action.nearTile }, `bought a train (${action.wagons.join(', ')})`),
+  setTrainWagons: (game, action) => submitted(game, { kind: 'setTrainWagons', trainId: action.trainId, wagons: action.wagons }, `gave the train ${action.wagons.join(', ')}`),
   chartSeaRoute: (game, action) =>
     submitted(game, { kind: 'createSeaRoute', originHarbourId: action.fromHarbourId, destinationHarbourId: action.toHarbourId }, 'opened a sea route'),
   loadShip: (game, action) =>

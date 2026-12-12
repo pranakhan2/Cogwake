@@ -1,43 +1,25 @@
 // Advice about the buildings that make things happen: a producer whose goods
-// nobody collects (link it by rail), a workplace nobody works at (a cottage
-// nearby), a cottage too far from any food, an island out of food. Each
-// names the building, so a tap brings the camera to it. A building still
-// under construction is waited for, unless nobody will be free to work it
-// when it is done, in which case a cottage can go up alongside it.
+// no cart fetches (a road usually mends it) and a workplace nobody works at
+// (a cottage nearby). Each names the building, so a tap brings the camera
+// to it. A building still under construction is waited for, unless nobody
+// will be free to work it when it is done, in which case a cottage can go
+// up alongside it. Food is hungerAdvice's business.
 
 import type { GameData } from '../../game-data';
-import {
-  hasFoodInReach,
-  isUnderConstruction,
-  trainLinesStoppingAt,
-  whatHoldsSettlersBack,
-  walkingDistanceTo,
-  walkingReachFrom,
-  type Building,
-  type GameState,
-} from '../../simulation';
-import { stationsCovering } from '../queries/catchment';
-import { foodSourcesInReach } from '../queries/foodSupply';
-import { buildingName } from '../queries/names';
+import { isUnderConstruction, suggestRoadFor, whatHoldsSettlersBack, type Building, type GameState, type RoadSuggestion } from '../../simulation';
 import { roundedUpToFiveSeconds } from '../queries/construction';
+import { buildingName } from '../queries/names';
 import { populationFiguresOf, postsBeyondHands } from '../queries/population';
 import { whyPostsAreEmpty } from '../queries/staffing';
-import { guidanceText, populationText, resourceWords } from '../text';
-import { buildOrSaveUp, problem, step, waiting, type AdviceWith, type BuildAction } from './adviceBuilders';
-import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
+import { guidanceText, resourceWords } from '../text';
+import { buildOrSaveUp, problem, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
-import {
-  buildingsOfKind,
-  hasWorkersAssigned,
-  homeIslandId,
-  isCollected,
-  isHungryWithNoFoodInReach,
-  isStationOnALine,
-  storedOnIsland,
-  storehousesOf,
-  workingProducers,
-} from './islandFacts';
+import { adviceWhenSettlersCannotEat } from './hungerAdvice';
+import { buildingsOfKind, hasWorkersAssigned, isCollected, servedStationFor, storehousesOf } from './islandFacts';
+import { roadGroundKeepingClear } from './keptClear';
+import { adviceToLayRoad, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { shortWalkSeconds } from './travelReach';
 
 /**
  * What stops the producer from delivering, and its fix; null if it is
@@ -46,7 +28,7 @@ import {
  */
 export function adviceForProducer(state: GameState, data: GameData, producer: Building): Advice | null {
   if (!isCollected(state, data, producer)) {
-    return adviceToLinkByRail(state, data, producer);
+    return adviceToCollect(state, data, producer);
   }
   if (!hasWorkersAssigned(producer)) {
     return adviceToStaff(state, data, producer);
@@ -54,78 +36,33 @@ export function adviceForProducer(state: GameState, data: GameData, producer: Bu
   return null;
 }
 
-/** The steps to a railway between the building and a storehouse: a station at each end, then track. */
-export function adviceToLinkByRail(state: GameState, data: GameData, target: Building): Advice | null {
-  const storehouse = nearestOtherStorehouse(state, data, target);
-  if (storehouse === null) {
-    return null;
+/**
+ * No storehouse's carts reach the producer, nor a station's that a train
+ * calls at: the road the game suggests, if one would bring it in; failing
+ * that, knock it down for a full refund and build it nearer. While a road
+ * is being laid, wait for it: it may be the one that brings it in.
+ */
+export function adviceToCollect(state: GameState, data: GameData, producer: Building): Advice {
+  const roadWorks = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, producer.islandId, ['road']), 'waitForRoadGoods', guidanceText.waitForRoad);
+  if (roadWorks !== null) {
+    return roadWorks;
   }
-  const targetName = buildingName(state, data, target.id);
-  // A station that also reaches the storehouse would hand the goods over itself and leave the train idle.
-  const reaches = (station: Building, building: Building) => stationsCovering(state, data, building).some((other) => other.id === station.id);
-  const targetStation = preferStationsOnALine(
-    state,
-    stationsCovering(state, data, target).filter((station) => !reaches(station, storehouse)),
-  )[0];
-  if (targetStation === undefined) {
-    const text =
-      target.production !== null
-        ? guidanceText.goodsNotCollected(targetName, producedWords(data, target), buildingName(state, data, storehouse.id))
-        : guidanceText.stationBeside(targetName);
-    return buildOrSaveUp(
-      state,
-      data,
-      problemOrStep(target, text, {
-        kind: 'build',
-        buildingKind: 'station',
-        islandId: target.islandId,
-        purpose: { kind: 'serving', servedId: target.id, towards: storehouse.tile, otherEndId: storehouse.id },
-      }),
-    );
+  const name = buildingName(state, data, producer.id);
+  const goods = producedWords(data, producer);
+  for (const road of roadsThatBringIn(state, data, producer.id)) {
+    const advice = problem('goodsNotCollected', guidanceText.roadForGoods(name, goods), { kind: 'layRoad', drawnTiles: road.routeTiles }, producer.id);
+    const laying = adviceToLayRoad(state, data, advice, road.routeTiles);
+    if (laying !== null) {
+      return laying;
+    }
   }
-  const storehouseStation = preferStationsOnALine(state, stationsCovering(state, data, storehouse)).find(
-    (station) => station.id !== targetStation.id && !reaches(station, target),
-  );
-  if (storehouseStation === undefined) {
-    return buildOrSaveUp(
-      state,
-      data,
-      step(
-        'buildStationAtStorehouse',
-        guidanceText.stationAtStorehouse(buildingName(state, data, storehouse.id)),
-        {
-          kind: 'build',
-          buildingKind: 'station',
-          islandId: target.islandId,
-          purpose: { kind: 'serving', servedId: storehouse.id, towards: targetStation.tile, otherEndId: target.id },
-        },
-        storehouse.id,
-      ),
-    );
-  }
-  if (areOnTheSameLine(state, targetStation, storehouseStation)) {
-    return null;
-  }
-  // Track can only be laid once both stations stand.
-  const risingStation = [targetStation, storehouseStation].find((station) => isUnderConstruction(station));
-  if (risingStation !== undefined) {
-    return adviceWhileUnderConstruction(state, data, risingStation);
-  }
-  const extendsALine = isEndOfALine(state, storehouseStation) && !isStationOnALine(state, targetStation);
-  const [from, to] = extendsALine ? [storehouseStation, targetStation] : [targetStation, storehouseStation];
-  return step(
-    'connectStations',
-    guidanceText.connectStations(buildingName(state, data, from.id), buildingName(state, data, to.id)),
-    { kind: 'connectStations', fromStationId: from.id, toStationId: to.id },
-    from.id,
-  );
+  return problem('goodsNotCollected', guidanceText.nothingFetchesGoods(name, goods), { kind: 'demolish', buildingId: producer.id }, producer.id);
 }
 
-/** Producers get the "something is wrong" tone; a harbour that simply needs a station is the next step. */
-function problemOrStep(target: Building, text: string, action: BuildAction): AdviceWith<BuildAction> {
-  return target.production !== null
-    ? problem('goodsNotCollected', text, action, target.id)
-    : step('buildStationAtProducer', text, action, target.id);
+/** The roads the game suggests that would bring the place into reach: round the tiles kept clear for track first, then across them. */
+export function roadsThatBringIn(state: GameState, data: GameData, placeId: string): RoadSuggestion[] {
+  const suggestion = suggestRoadFor(state, data, placeId, roadGroundKeepingClear(state, data));
+  return suggestion !== null && suggestion.bringsIntoRange ? [suggestion] : [];
 }
 
 /**
@@ -134,7 +71,7 @@ function problemOrStep(target: Building, text: string, action: BuildAction): Adv
  * still being built and hands will be free for it, the advice is to wait.
  */
 export function adviceToStaff(state: GameState, data: GameData, workplace: Building): Advice {
-  const risingCottage = cottageSiteWithinWalkOf(state, data, workplace);
+  const risingCottage = risingCottageWithinWalkOf(state, data, workplace);
   if (isUnderConstruction(workplace)) {
     const handsWillBeFree = postsBeyondHands(populationFiguresOf(state, data, workplace.islandId)) <= 0;
     if (risingCottage !== null || handsWillBeFree || crewCanStaff(data, workplace)) {
@@ -155,54 +92,13 @@ export function adviceToStaff(state: GameState, data: GameData, workplace: Build
 
 /** A cottage within a short walk of the workplace, and of food where it can be. */
 export function cottageToStaff(state: GameState, data: GameData, workplace: Building): BuildAction {
-  const foodSource = nearestFoodSource(state, data, workplace);
+  const foodSourceId = nearestFoodSourceId(state, data, workplace);
   return {
     kind: 'build',
     buildingKind: 'cottage',
     islandId: workplace.islandId,
-    purpose: { kind: 'withinWalkOf', buildingIds: foodSource === null ? [workplace.id] : [workplace.id, foodSource.id] },
+    purpose: { kind: 'withinWalkOf', placeIds: foodSourceId === null ? [workplace.id] : [workplace.id, foodSourceId] },
   };
-}
-
-/** A cottage nobody can feed, or an island whose stores have run dry. Null when everyone can eat. */
-export function adviceOnFood(state: GameState, data: GameData, islandId: string): Advice | null {
-  const unreachable = buildingsOfKind(state, islandId, 'cottage').find((cottage) =>
-    isHungryWithNoFoodInReach(state, data, cottage),
-  );
-  if (unreachable !== undefined) {
-    return problem(
-      'cottageOutOfReachOfFood',
-      guidanceText.cottageOutOfReachOfFood(buildingName(state, data, unreachable.id)),
-      { kind: 'demolish', buildingId: unreachable.id },
-      unreachable.id,
-    );
-  }
-  const someoneHungry = buildingsOfKind(state, islandId, 'cottage').some(
-    (cottage) => (cottage.housing?.residentWorkerIds.length ?? 0) > 0 && cottage.housing?.residentsAreFed === false,
-  );
-  const isOutOfFood = storedOnIsland(state, data, islandId, 'food') < 1;
-  if (!someoneHungry || !isOutOfFood || workingProducers(state, data, islandId, 'farm').length > 0) {
-    return null;
-  }
-  if (islandId !== homeIslandId) {
-    // Overseas there is no farmland to speak of: food comes by ship.
-    return adviceToShipFoodTo(state, data, islandId);
-  }
-  const farm = buildingsOfKind(state, islandId, 'farm')[0];
-  if (farm !== undefined) {
-    return adviceForProducer(state, data, farm);
-  }
-  const storehouse = storehousesOf(state, data, islandId)[0];
-  if (storehouse === undefined) {
-    return null;
-  }
-  const action: BuildAction = {
-    kind: 'build',
-    buildingKind: 'farm',
-    islandId,
-    purpose: { kind: 'collectedBy', serverIds: [storehouse.id] },
-  };
-  return buildOrSaveUp(state, data, problem('storesOutOfFood', guidanceText.storesOutOfFood, action, null));
 }
 
 /**
@@ -212,13 +108,12 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
  * back for want of beds or work (a cottage or workplace is then the step).
  */
 function adviceOnSettlersFor(state: GameState, data: GameData, workplace: Building): Advice | null {
-  const reach = walkingReachFrom(state, workplace.islandId, workplace.tile, data.workers.walkingRangeTiles);
   const residentCount = data.buildings.cottage.housing?.residentCount ?? 0;
   const cottageWithSpareBeds = buildingsOfKind(state, workplace.islandId, 'cottage').find(
     (cottage) =>
       !isUnderConstruction(cottage) &&
       (cottage.housing?.residentWorkerIds.length ?? residentCount) < residentCount &&
-      walkingDistanceTo(reach, cottage.tile) !== null,
+      shortWalkSeconds(state, data, workplace.tile, cottage.tile) !== null,
   );
   if (cottageWithSpareBeds === undefined) {
     return null;
@@ -235,63 +130,6 @@ function adviceOnSettlersFor(state: GameState, data: GameData, workplace: Buildi
   return waiting('waitForSettlers', text, cottageWithSpareBeds.id);
 }
 
-/**
- * Settlers are held back because no spare bed has food in reach: the food
- * fix for the island if its stores are bare; a farm for an empty store by
- * the spare beds; otherwise, for beds with no store in reach at all,
- * rebuild the cottage nearer the stores (a full refund).
- */
-export function adviceWhenSettlersCannotEat(state: GameState, data: GameData, islandId: string): Advice {
-  const foodFix = adviceOnFood(state, data, islandId) ?? adviceOnBareStores(state, data, islandId);
-  if (foodFix !== null) {
-    return foodFix;
-  }
-  const residentCount = data.buildings.cottage.housing?.residentCount ?? 0;
-  const hungryForSettlers = buildingsOfKind(state, islandId, 'cottage').filter(
-    (cottage) =>
-      !isUnderConstruction(cottage) &&
-      (cottage.housing?.residentWorkerIds.length ?? residentCount) < residentCount &&
-      !hasFoodInReach(state, data, cottage),
-  );
-  for (const cottage of hungryForSettlers) {
-    const [emptyStore] = foodSourcesInReach(state, data, cottage, 'evenIfUnfinished').filter((source) => data.buildings[source.kind].isStorehouse);
-    const farmFix = emptyStore === undefined ? null : adviceToStockFoodAt(state, data, emptyStore, populationText.emptyStoreByTheBeds(buildingName(state, data, emptyStore.id)));
-    if (farmFix !== null) {
-      return farmFix;
-    }
-  }
-  const strandedCottage = hungryForSettlers.find((cottage) => foodSourcesInReach(state, data, cottage, 'evenIfUnfinished').length === 0);
-  if (strandedCottage === undefined) {
-    return waiting('settlersHeldBack', populationText.noFoodForNewcomers, null);
-  }
-  return problem(
-    'settlersHeldBack',
-    populationText.noFoodByTheBeds(buildingName(state, data, strandedCottage.id)),
-    { kind: 'demolish', buildingId: strandedCottage.id },
-    strandedCottage.id,
-  );
-}
-
-/** The stores hold no food at all: a farm at home, food on the ship overseas. */
-function adviceOnBareStores(state: GameState, data: GameData, islandId: string): Advice | null {
-  if (storedOnIsland(state, data, islandId, 'food') >= 1) {
-    return null;
-  }
-  if (islandId !== homeIslandId) {
-    return adviceToShipFoodTo(state, data, islandId);
-  }
-  const farm = buildingsOfKind(state, islandId, 'farm').find((candidate) => adviceForProducer(state, data, candidate) !== null);
-  if (farm !== undefined) {
-    return adviceForProducer(state, data, farm);
-  }
-  const storehouse = storehousesOf(state, data, islandId)[0];
-  if (storehouse === undefined || workingProducers(state, data, islandId, 'farm').length > 0) {
-    return null;
-  }
-  const action: BuildAction = { kind: 'build', buildingKind: 'farm', islandId, purpose: { kind: 'collectedBy', serverIds: [storehouse.id] } };
-  return buildOrSaveUp(state, data, problem('storesOutOfFood', guidanceText.storesOutOfFood, action, null));
-}
-
 function staffingProblemText(state: GameState, data: GameData, workplace: Building, name: string): string {
   const reason = whyPostsAreEmpty(state, data, workplace);
   if (reason === 'everyoneEmployed') {
@@ -306,52 +144,27 @@ function crewCanStaff(data: GameData, site: Building): boolean {
 }
 
 /** A cottage under construction whose residents will be able to walk to the workplace. */
-function cottageSiteWithinWalkOf(state: GameState, data: GameData, workplace: Building): Building | null {
-  const risingCottages = buildingsOfKind(state, workplace.islandId, 'cottage').filter((cottage) => isUnderConstruction(cottage));
-  if (risingCottages.length === 0) {
-    return null;
-  }
-  const reach = walkingReachFrom(state, workplace.islandId, workplace.tile, data.workers.walkingRangeTiles);
-  return risingCottages.find((cottage) => walkingDistanceTo(reach, cottage.tile) !== null) ?? null;
+function risingCottageWithinWalkOf(state: GameState, data: GameData, workplace: Building): Building | null {
+  return (
+    buildingsOfKind(state, workplace.islandId, 'cottage').find(
+      (cottage) => isUnderConstruction(cottage) && shortWalkSeconds(state, data, workplace.tile, cottage.tile) !== null,
+    ) ?? null
+  );
 }
 
-function producedWords(data: GameData, producer: Building): string {
+export function producedWords(data: GameData, producer: Building): string {
   const outputs = data.buildings[producer.kind].production?.outputs ?? {};
   const resource = data.resourceKinds.find((kind) => (outputs[kind] ?? 0) > 0) ?? 'wood';
   return resourceWords(data, resource);
 }
 
-function nearestOtherStorehouse(state: GameState, data: GameData, target: Building): Building | null {
-  const distance = (building: Building) =>
-    Math.hypot(building.tile.column - target.tile.column, building.tile.row - target.tile.row);
-  const others = storehousesOf(state, data, target.islandId).filter((storehouse) => storehouse.id !== target.id);
-  return [...others].sort((first, second) => distance(first) - distance(second))[0] ?? null;
-}
-
-/** Where workers would eat: the storehouse or served station nearest the workplace. */
-function nearestFoodSource(state: GameState, data: GameData, workplace: Building): Building | null {
-  const distance = (building: Building) =>
-    Math.hypot(building.tile.column - workplace.tile.column, building.tile.row - workplace.tile.row);
+/** Where workers would eat: the storehouse, or a station a train calls at, nearest the workplace. */
+function nearestFoodSourceId(state: GameState, data: GameData, workplace: Building): string | null {
+  const distance = (tile: { column: number; row: number }) => Math.hypot(tile.column - workplace.tile.column, tile.row - workplace.tile.row);
+  const station = servedStationFor(state, data, workplace);
   const sources = [
-    ...storehousesOf(state, data, workplace.islandId),
-    ...buildingsOfKind(state, workplace.islandId, 'station').filter((station) => isStationOnALine(state, station)),
+    ...storehousesOf(state, data, workplace.islandId).map((storehouse) => ({ id: storehouse.id, tile: storehouse.tile })),
+    ...(station === null ? [] : [{ id: station.id, tile: station.tile }]),
   ];
-  return [...sources].sort((first, second) => distance(first) - distance(second))[0] ?? null;
-}
-
-function preferStationsOnALine(state: GameState, stations: readonly Building[]): Building[] {
-  return [
-    ...stations.filter((station) => isStationOnALine(state, station)),
-    ...stations.filter((station) => !isStationOnALine(state, station)),
-  ];
-}
-
-function areOnTheSameLine(state: GameState, first: Building, second: Building): boolean {
-  return trainLinesStoppingAt(state, first.id).some((line) => line.stopStationIds.includes(second.id));
-}
-
-function isEndOfALine(state: GameState, station: Building): boolean {
-  return trainLinesStoppingAt(state, station.id).some(
-    (line) => line.stopStationIds[0] === station.id || line.stopStationIds[line.stopStationIds.length - 1] === station.id,
-  );
+  return [...sources].sort((first, second) => distance(first.tile) - distance(second.tile))[0]?.id ?? null;
 }

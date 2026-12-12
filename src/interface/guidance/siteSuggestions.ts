@@ -3,134 +3,94 @@
 // highlighted tiles still show every other place the building may go.
 //
 // Sites are those the simulation would accept (or accept once the island
-// can pay). Among the sites that serve the purpose, those with few
-// neighbours come first, so track still has room to pass.
+// can pay), off the tiles kept clear for track (see keptClear). Reach is
+// judged in real cart and walking seconds (see travelReach). Among the
+// sites that serve the purpose, those with few neighbours come first.
 
-import type { BuildingKind, GameData } from '../../game-data';
+import type { GameData } from '../../game-data';
 import {
-  allNeighboursOf,
   chebyshevDistanceTiles,
-  findPlacementRefusal,
+  cartViewOf,
+  suggestRoad,
   tileAt,
-  walkingDistanceTo,
-  walkingReachFrom,
-  type Building,
+  type CartPlace,
   type GameState,
-  type IslandId,
   type TileCoordinate,
 } from '../../simulation';
 import type { GuidanceAction } from './adviceTypes';
+import { acceptableSites, nearestFirst, roomiestFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
+import { keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
+import { stationsOn, storehousesOf } from './islandFacts';
+import { isBeyondCartReach, isInCartReach, shortWalkSeconds } from './travelReach';
 
 type BuildAction = Extract<GuidanceAction, { kind: 'build' }>;
-type ServingPurpose = Extract<BuildAction['purpose'], { kind: 'serving' }>;
 
-/** A short walk keeps this many tiles in hand, for paths that bend round a corner of coast. */
-const spareWalkingTiles = 1;
-/** A producer for the first railway lies just beyond a storehouse's reach, not across the island. */
-const tilesBeyondReachToLook = 5;
+/** A producer for a road stands no farther than this from the hub it is near, in tiles. */
+const farthestRoadProducerTiles = 14;
+/** Sites tried for a road, nearest first: each needs a road search. */
+const roadSitesTried = 8;
+/** Ore farther than this from a harbour site is not worth measuring cart times to. */
+const oreSearchTiles = 8;
 
 /** Acceptable sites for the suggested building, best first; empty if none serves the purpose. */
 export function suggestedSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
-  const sites = acceptableSites(state, data, action.buildingKind, action.islandId);
+  const keptClear = keptClearTileKeys(state, data);
+  const sites = acceptableSites(state, data, action.buildingKind, action.islandId).filter((site) => !keptClear.has(tileKeyOf(site)));
   const purpose = action.purpose;
   switch (purpose.kind) {
-    case 'collectedBy':
-      return sitesInReachOfAll(state, data, sites, purpose.serverIds);
-    case 'serving':
-      return sitesServing(state, data, sites, action.buildingKind, purpose);
+    case 'collectedBy': {
+      const hubs = placeTiles(state, purpose.hubIds);
+      return nearestServed(state, sites.filter((site) => hubs.every((hub) => isInCartReach(state, data, hub, site))), hubs[0]);
+    }
+    case 'collectedOnlyBy': {
+      const [hub] = placeTiles(state, [purpose.hubId]);
+      const others = placeTiles(state, purpose.beyondHubIds);
+      const served = hub === undefined ? [] : sites.filter((site) => isInCartReach(state, data, hub, site) && others.every((other) => isBeyondCartReach(state, data, other, site)));
+      return nearestServed(state, served, hub);
+    }
+    case 'whereARoadBringsItIn':
+      return sitesARoadBringsIn(state, data, sites, action, placeTiles(state, purpose.hubIds));
     case 'withinWalkOf':
-      return sitesWithinWalkOfAll(state, data, sites, action.islandId, purpose.buildingIds);
-    case 'beyondReachOf':
-      return sitesJustBeyondReachOf(state, data, sites, purpose.storehouseId);
+      return sitesWithinWalkOf(state, data, sites, placeTiles(state, purpose.placeIds));
     case 'nearTile':
       return roomiestFirst(state, nearestFirst(sites, purpose.tile));
+    case 'besideOre':
+      return harbourSitesBesideOre(state, data, sites);
   }
 }
 
-/** Where the simulation would let the building stand, leaving aside whether the island can pay yet. */
-function acceptableSites(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId): TileCoordinate[] {
-  const sites: TileCoordinate[] = [];
-  for (let row = 0; row < state.map.heightTiles; row += 1) {
-    for (let column = 0; column < state.map.widthTiles; column += 1) {
-      const tile = { column, row };
-      if (tileAt(state.map, tile)?.islandId !== islandId) {
-        continue;
-      }
-      const refusal = findPlacementRefusal(state, data, kind, tile);
-      if (refusal === null || refusal.reason === 'cannotAfford') {
-        sites.push(tile);
-      }
-    }
-  }
-  return sites;
+/** The tiles of buildings or railway stations, by id; ids that no longer exist are left out. */
+export function placeTiles(state: GameState, placeIds: readonly string[]): TileCoordinate[] {
+  return placeIds
+    .map((placeId) => state.buildings[placeId]?.tile ?? Object.values(state.railways).map((railway) => railway.stations[placeId]?.tile).find((tile) => tile !== undefined))
+    .filter((tile): tile is TileCoordinate => tile !== undefined);
 }
 
-function sitesInReachOfAll(state: GameState, data: GameData, sites: TileCoordinate[], serverIds: readonly string[]): TileCoordinate[] {
-  const servers = serverIds
-    .map((serverId) => state.buildings[serverId])
-    .filter((server): server is Building => server !== undefined);
-  const [nearestServer] = servers;
-  if (nearestServer === undefined) {
+function nearestServed(state: GameState, sites: readonly TileCoordinate[], target: TileCoordinate | undefined): TileCoordinate[] {
+  return target === undefined ? [] : roomiestFirst(state, nearestFirst(sites, target));
+}
+
+/**
+ * Near all of the places if anywhere is, otherwise near the first (the
+ * workplace); never beside one, as carts and walkers go round a building.
+ */
+function sitesWithinWalkOf(state: GameState, data: GameData, sites: readonly TileCoordinate[], places: readonly TileCoordinate[]): TileCoordinate[] {
+  const nearAll = walkableFrom(state, data, sites, places);
+  return nearAll.length > 0 ? nearAll : walkableFrom(state, data, sites, places.slice(0, 1));
+}
+
+function walkableFrom(state: GameState, data: GameData, sites: readonly TileCoordinate[], places: readonly TileCoordinate[]): TileCoordinate[] {
+  if (places.length === 0) {
     return [];
   }
-  const isInReachOfAll = (site: TileCoordinate) =>
-    servers.every((server) => chebyshevDistanceTiles(site, server.tile) <= (data.buildings[server.kind].catchmentRadiusTiles ?? -1));
-  return roomiestFirst(state, nearestFirst(sites.filter(isInReachOfAll), nearestServer.tile));
-}
-
-function sitesServing(
-  state: GameState,
-  data: GameData,
-  sites: TileCoordinate[],
-  serverKind: BuildingKind,
-  purpose: ServingPurpose,
-): TileCoordinate[] {
-  const served = state.buildings[purpose.servedId];
-  const otherEnd = state.buildings[purpose.otherEndId];
-  const radius = data.buildings[serverKind].catchmentRadiusTiles;
-  if (served === undefined || radius === null) {
-    return [];
-  }
-  const reaches = (site: TileCoordinate, building: Building) => chebyshevDistanceTiles(site, building.tile) <= radius;
-  const serving = roomiestFirst(state, nearestFirst(sites.filter((site) => reaches(site, served)), purpose.towards));
-  if (otherEnd === undefined) {
-    return serving;
-  }
-  return [...serving.filter((site) => !reaches(site, otherEnd)), ...serving.filter((site) => reaches(site, otherEnd))];
-}
-
-/** Near all of the buildings if anywhere is; otherwise near the first, which matters most (the workplace). */
-function sitesWithinWalkOfAll(
-  state: GameState,
-  data: GameData,
-  sites: TileCoordinate[],
-  islandId: IslandId,
-  buildingIds: readonly string[],
-): TileCoordinate[] {
-  const nearAll = sitesWithinWalkOf(state, data, sites, islandId, buildingIds);
-  return nearAll.length > 0 ? nearAll : sitesWithinWalkOf(state, data, sites, islandId, buildingIds.slice(0, 1));
-}
-
-function sitesWithinWalkOf(
-  state: GameState,
-  data: GameData,
-  sites: TileCoordinate[],
-  islandId: IslandId,
-  buildingIds: readonly string[],
-): TileCoordinate[] {
-  const shortWalkTiles = data.workers.walkingRangeTiles - spareWalkingTiles;
-  const buildings = buildingIds
-    .map((buildingId) => state.buildings[buildingId])
-    .filter((building): building is Building => building !== undefined);
-  const reaches = buildings.map((building) => walkingReachFrom(state, islandId, building.tile, shortWalkTiles));
   const totalWalk = (site: TileCoordinate): number | null => {
     let total = 0;
-    for (const reach of reaches) {
-      const distance = walkingDistanceTo(reach, site);
-      if (distance === null) {
+    for (const place of places) {
+      const seconds = shortWalkSeconds(state, data, place, site);
+      if (seconds === null || chebyshevDistanceTiles(place, site) <= 1) {
         return null;
       }
-      total += distance;
+      total += seconds;
     }
     return total;
   };
@@ -142,37 +102,52 @@ function sitesWithinWalkOf(
   return roomiestFirst(state, walkable);
 }
 
-function sitesJustBeyondReachOf(
-  state: GameState,
-  data: GameData,
-  sites: TileCoordinate[],
-  storehouseId: string,
-): TileCoordinate[] {
-  const storehouse = state.buildings[storehouseId];
-  const radius = storehouse === undefined ? null : data.buildings[storehouse.kind].catchmentRadiusTiles;
-  if (storehouse === undefined || radius === null) {
-    return [];
+/** Beyond every hub's reach, near the first hub, where the road the game would suggest brings the building in. */
+function sitesARoadBringsIn(state: GameState, data: GameData, sites: readonly TileCoordinate[], action: BuildAction, hubs: readonly TileCoordinate[]): TileCoordinate[] {
+  const allHubs = [...storehousesOf(state, data, action.islandId).map((storehouse) => storehouse.tile), ...stationsOn(state, action.islandId).map((station) => station.tile)];
+  const nearestHubTiles = (site: TileCoordinate) => Math.min(...hubs.map((hub) => chebyshevDistanceTiles(site, hub)));
+  const beyondReach = sites
+    .filter((site) => nearestHubTiles(site) <= farthestRoadProducerTiles && allHubs.every((hub) => isBeyondCartReach(state, data, hub, site)))
+    .sort((first, second) => nearestHubTiles(first) - nearestHubTiles(second));
+  const roadGround = roadGroundKeepingClear(state, data);
+  const view = cartViewOf(state, data);
+  const helped: TileCoordinate[] = [];
+  for (const site of beyondReach) {
+    if (helped.length >= roadSitesTried) {
+      break;
+    }
+    const suggestion = suggestRoad(view, roadGround, plannedProducer(data, action, site), data.roads);
+    if (suggestion !== null && suggestion.bringsIntoRange) {
+      helped.push(site);
+    }
   }
-  const justBeyond = sites.filter((site) => {
-    const distance = chebyshevDistanceTiles(site, storehouse.tile);
-    return distance > radius && distance <= radius + tilesBeyondReachToLook;
-  });
-  return roomiestFirst(state, nearestFirst(justBeyond, storehouse.tile));
+  return helped;
 }
 
-function nearestFirst(sites: readonly TileCoordinate[], target: TileCoordinate): TileCoordinate[] {
-  const distance = (site: TileCoordinate) => Math.hypot(site.column - target.column, site.row - target.row);
-  return [...sites].sort((first, second) => distance(first) - distance(second));
+/** The building as carts would see it once it stands on the site, for asking where a road would help. */
+function plannedProducer(data: GameData, action: BuildAction, site: TileCoordinate): CartPlace {
+  const definition = data.buildings[action.buildingKind];
+  const outputs = definition.production?.outputs ?? {};
+  return {
+    id: `planned-${action.buildingKind}`,
+    islandId: action.islandId,
+    tile: site,
+    role: 'workplace',
+    storage: {},
+    capacityPerResource: definition.storageCapacityPerResource,
+    offers: data.resourceKinds.filter((resource) => (outputs[resource] ?? 0) > 0),
+    wants: {},
+    hasTrainService: false,
+  };
 }
 
-/**
- * Keeps the order, but moves sites hemmed in by buildings to the back: a
- * station boxed in by cottages leaves no way through for track.
- */
-function roomiestFirst(state: GameState, sites: readonly TileCoordinate[]): TileCoordinate[] {
-  const mostNeighbouringBuildingsForRoom = 1;
-  const isCrowded = (site: TileCoordinate) =>
-    allNeighboursOf(state.map, site).filter((neighbour) => (tileAt(state.map, neighbour)?.buildingId ?? null) !== null)
-      .length > mostNeighbouringBuildingsForRoom;
-  return [...sites.filter((site) => !isCrowded(site)), ...sites.filter(isCrowded)];
+/** Harbour sites with the most ore deposit in their carts' reach, so the mine can stand beside them. */
+function harbourSitesBesideOre(state: GameState, data: GameData, sites: readonly TileCoordinate[]): TileCoordinate[] {
+  const islandId = sites[0] === undefined ? null : (tileAt(state.map, sites[0])?.islandId ?? null);
+  const oreTiles = (islandId === null ? [] : tilesOfIsland(state, islandId)).filter((tile) => tileAt(state.map, tile)?.terrain === 'ironOreDeposit');
+  const oreInReach = new Map(
+    sites.map((site) => [tileKeyOf(site), oreTiles.filter((ore) => chebyshevDistanceTiles(site, ore) <= oreSearchTiles && isInCartReach(state, data, site, ore)).length]),
+  );
+  const countOf = (site: TileCoordinate) => oreInReach.get(tileKeyOf(site)) ?? 0;
+  return sites.filter((site) => countOf(site) > 0).sort((first, second) => countOf(second) - countOf(first));
 }

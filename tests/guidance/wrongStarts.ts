@@ -1,4 +1,3 @@
-// @ts-nocheck -- awaiting interface port: written for the old transport model; see tests/helpers/skipReasons.ts.
 // Ways a new player might start badly, as the owner did in their first
 // session: producers the depot cannot reach, too few workers, cottages far
 // from food, every plank spent on the wrong thing. Each places buildings
@@ -75,10 +74,15 @@ export const wrongStarts: readonly WrongStart[] = [
     },
   },
   {
-    name: 'two stations first, with nothing for them to serve',
+    name: 'a short spur of track drawn straight out from beside the depot',
     play: (game) => {
-      placeAtDistanceFromDepot(game, 'station', 3, 5);
-      placeAtDistanceFromDepot(game, 'station', 8, 10);
+      const depot = homeDepot(game).tile;
+      for (const [columnStep, rowStep] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const drag = [2, 3, 4, 5, 6, 7].map((tiles) => ({ column: depot.column + columnStep * tiles, row: depot.row + rowStep * tiles }));
+        if (game.layTrack(drag).succeeded) {
+          return;
+        }
+      }
     },
   },
 ];

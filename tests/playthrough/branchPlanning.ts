@@ -14,6 +14,8 @@ import {
 import type { PlaythroughGame } from './playthroughGame';
 import { tileKeyOf } from './siteFinding';
 
+const edgeSteps = [{ column: 1, row: 0 }, { column: -1, row: 0 }, { column: 0, row: 1 }, { column: 0, row: -1 }];
+
 /** Main-line tiles nearest the target that the player tries a branch from. */
 const junctionsTried = 12;
 
@@ -22,6 +24,8 @@ export interface BranchLengths {
   readonly withinTiles: number;
   readonly shortestTiles: number;
   readonly longestTiles: number;
+  /** False lets the branch run right beside other track, as a last resort when no better drag exists. */
+  readonly keepsApartFromTrack: boolean;
 }
 
 /**
@@ -56,7 +60,7 @@ export function branchDragTowards(
     const outwards = across ? [{ column: 0, row: -1 }, { column: 0, row: 1 }] : [{ column: -1, row: 0 }, { column: 1, row: 0 }];
     for (const direction of outwards) {
       const first = { column: junction.column + direction.column, row: junction.row + direction.row };
-      const path = freePathTo(game, new Set([...trackKeys, ...avoidTileKeys]), junction, first, target, lengths);
+      const path = freePathTo(game, { trackKeys, avoidTileKeys }, junction, first, target, lengths);
       if (path !== null) {
         return [junction, ...path];
       }
@@ -65,21 +69,33 @@ export function branchDragTowards(
   return null;
 }
 
-/** Breadth-first over free land from `start`, never back next to the main line; the path from start to a tile near the target. */
+/**
+ * Breadth-first over free land from `start`, never right beside other track
+ * (that would hem in the stations and buildings between), nor back next to
+ * the junction; the path from start to a tile near the target.
+ */
 function freePathTo(
   game: PlaythroughGame,
-  trackKeys: ReadonlySet<string>,
+  { trackKeys, avoidTileKeys }: { readonly trackKeys: ReadonlySet<string>; readonly avoidTileKeys: ReadonlySet<string> },
   junction: TileCoordinate,
   start: TileCoordinate,
   target: TileCoordinate,
-  { withinTiles, shortestTiles, longestTiles }: BranchLengths,
+  { withinTiles, shortestTiles, longestTiles, keepsApartFromTrack }: BranchLengths,
 ): TileCoordinate[] | null {
   const islandId = game.homeIsland().id;
   const reserved = new Set([...Object.values(game.state.roads.tilesByKey).map((road) => tileKeyOf(road.tile))]);
   const isFree = (tile: TileCoordinate) => {
     const mapTile = tileAt(game.state.map, tile);
-    return mapTile !== null && mapTile.islandId === islandId && mapTile.terrain !== 'ocean' && mapTile.buildingId === null && !trackKeys.has(tileKeyOf(tile)) && !reserved.has(tileKeyOf(tile));
+    const key = tileKeyOf(tile);
+    return mapTile !== null && mapTile.islandId === islandId && mapTile.terrain !== 'ocean' && mapTile.buildingId === null && !trackKeys.has(key) && !avoidTileKeys.has(key) && !reserved.has(key);
   };
+  const junctionKey = tileKeyOf(junction);
+  const besideOtherTrack = (tile: TileCoordinate) =>
+    keepsApartFromTrack &&
+    edgeSteps.some((step) => {
+      const key = tileKeyOf({ column: tile.column + step.column, row: tile.row + step.row });
+      return key !== junctionKey && trackKeys.has(key);
+    });
   if (!isFree(start)) {
     return null;
   }
@@ -97,10 +113,10 @@ function freePathTo(
     if (next.length >= longestTiles) {
       continue;
     }
-    for (const step of [{ column: 1, row: 0 }, { column: -1, row: 0 }, { column: 0, row: 1 }, { column: 0, row: -1 }]) {
+    for (const step of edgeSteps) {
       const neighbour = { column: next.tile.column + step.column, row: next.tile.row + step.row };
       const nearMainLine = next.length < 2 && chebyshevDistanceTiles(neighbour, junction) <= 1;
-      if (cameFrom.has(tileKeyOf(neighbour)) || nearMainLine || !isFree(neighbour) || Math.abs(level(neighbour) - level(next.tile)) > 1) {
+      if (cameFrom.has(tileKeyOf(neighbour)) || nearMainLine || !isFree(neighbour) || besideOtherTrack(neighbour) || Math.abs(level(neighbour) - level(next.tile)) > 1) {
         continue;
       }
       cameFrom.set(tileKeyOf(neighbour), next.tile);

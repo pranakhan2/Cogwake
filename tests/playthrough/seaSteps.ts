@@ -23,6 +23,9 @@ const oreSearchTiles = 8;
 /** A train runs up a branch only if the whole train fits on it: room for a locomotive and a few wagons. */
 const shortestBranchTiles = 6;
 
+/** Other shore sites the player tries a tidy branch to before settling for an untidy one. */
+const shoreSitesTriedForABranch = 10;
+
 /** Before the harbour is unlocked the player can already see the shore where it would go. */
 const dataWithHarbourOpen = { ...gameData, initiallyUnlockedBuildings: [...gameData.initiallyUnlockedBuildings, 'harbour' as BuildingKind] };
 
@@ -34,19 +37,24 @@ export function chooseHarbourSite(notes: PlayerNotes): PlayerStep {
     if (railway === undefined) {
       return waitingOn('a railway');
     }
-    const mainTiles = railway.mainLine.tiles.map((trackTile) => trackTile.tile);
-    const shore = game.tilesOfIsland(game.homeIsland()).filter((tile) => {
-      const refusal = findPlacementRefusal(game.state, dataWithHarbourOpen, 'harbour', tile);
-      return (refusal === null || refusal.reason === 'cannotAfford') && !notes.isKeptClear(tile);
-    });
-    const distanceToLine = (tile: TileCoordinate) => Math.min(...mainTiles.map((trackTile) => chebyshevDistanceTiles(trackTile, tile)));
-    const site = [...shore].sort((first, second) => distanceToLine(first) - distanceToLine(second))[0];
+    const site = shoreNearestTheLine(game, notes)[0];
     if (site === undefined) {
       return waitingOn('a shore where a harbour could stand');
     }
     notes.harbourSite = site;
     return done;
   });
+}
+
+/** Shore tiles where a harbour could stand, nearest the main line first. */
+function shoreNearestTheLine(game: PlaythroughGame, notes: PlayerNotes): TileCoordinate[] {
+  const mainTiles = (game.state.railways[game.homeIsland().id]?.mainLine.tiles ?? []).map((trackTile) => trackTile.tile);
+  const shore = game.tilesOfIsland(game.homeIsland()).filter((tile) => {
+    const refusal = findPlacementRefusal(game.state, dataWithHarbourOpen, 'harbour', tile);
+    return (refusal === null || refusal.reason === 'cannotAfford') && !notes.isKeptClear(tile);
+  });
+  const distanceToLine = (tile: TileCoordinate) => Math.min(...mainTiles.map((trackTile) => chebyshevDistanceTiles(trackTile, tile)));
+  return [...shore].sort((first, second) => distanceToLine(first) - distanceToLine(second));
 }
 
 export function layBranchTowardsHarbour(notes: PlayerNotes): PlayerStep {
@@ -60,11 +68,19 @@ function branchDrag(game: PlaythroughGame, notes: PlayerNotes): readonly TileCoo
   if (notes.branchDrag !== null || railway === undefined || site === null) {
     return notes.branchDrag ?? [];
   }
-  const drag = branchDragTowards(game, railway, site, { withinTiles: branchEndsWithinTilesOfHarbour, shortestTiles: shortestBranchTiles, longestTiles: longestBranchTiles }, new Set([tileKeyOf(site)]));
+  // A branch kept apart from the other track, to the chosen shore or another nearby; failing that, any branch to the chosen shore.
+  const lengths = { withinTiles: branchEndsWithinTilesOfHarbour, shortestTiles: shortestBranchTiles, longestTiles: longestBranchTiles };
+  const apart = { ...lengths, keepsApartFromTrack: true };
+  const shores = [site, ...shoreNearestTheLine(game, notes).slice(0, shoreSitesTriedForABranch)];
+  const kept = shores
+    .map((shore) => ({ shore, drag: branchDragTowards(game, railway, shore, apart, new Set([tileKeyOf(shore)])) }))
+    .find((candidate) => candidate.drag !== null) ?? { shore: site, drag: branchDragTowards(game, railway, site, { ...lengths, keepsApartFromTrack: false }, new Set([tileKeyOf(site)])) };
+  const drag = kept.drag;
   const end = drag?.[drag.length - 1];
   if (drag === null || end === undefined) {
     return [];
   }
+  notes.harbourSite = kept.shore;
   notes.branchDrag = drag;
   notes.rememberStation('harbourStation', end);
   game.plannedStationTiles.push(end);
@@ -79,7 +95,7 @@ export function buildHomeHarbour(notes: PlayerNotes): PlayerStep {
     kind: 'harbour',
     island: (game) => game.homeIsland(),
     // Only where the station at the branch end can send its carts: a harbour hemmed in by track gets nothing.
-    // Failing a site by the branch's station, one any other station's carts reach.
+    // Best by the branch's station; failing that, where any other station's carts reach.
     sitesBestFirst: (game, sites) => {
       const branchStation = notes.plannedStationTile('harbourStation');
       const otherStations = Object.values(game.state.railways[game.homeIsland().id]?.stations ?? {}).map((station) => station.tile);
@@ -90,7 +106,8 @@ export function buildHomeHarbour(notes: PlayerNotes): PlayerStep {
           return notes.harbourSite === null ? served : nearestFirst(served, notes.harbourSite);
         }
       }
-      return [];
+      // Failing both, the chosen shore anyway: a road will bring the carts (see chores).
+      return notes.harbourSite === null ? clear : nearestFirst(clear, notes.harbourSite);
     },
     remember: notes.remember('homeHarbour'),
   });

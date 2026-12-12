@@ -16,7 +16,7 @@ import {
 } from '../../src/simulation/population/settlementSystem';
 import { Simulation } from '../../src/simulation/Simulation';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
-import { build, createSmallWorld, homeIslandId, ironIslandId, residentsOf, runTicks, runUntil, ticksIn } from '../helpers/smallWorld';
+import { build, createSmallWorld, employ, homeIslandId, ironIslandId, residentsOf, runTicks, runUntil, ticksIn } from '../helpers/smallWorld';
 import { findFreeTile, homeDepot, homeIsland, requireValue, terrainAt, testSeed } from '../helpers/testWorld';
 
 /** A finished cottage with nobody in it yet. */
@@ -105,6 +105,21 @@ describe('settlers', () => {
     expect(whatHoldsSettlersBack(state, gameData, homeIslandId)).toBeNull();
     runTicks(state, ticksIn(slowest), [welcomeSettlers]);
     expect(cottage.housing?.residentWorkerIds).toHaveLength(1);
+  });
+
+  it('while nobody works a farm, settlers come to a bed a walk from it even with no food, but not once a farmhand is at work', () => {
+    const state = createSmallWorld({ oceanColumn: 24 });
+    build(state, 'depot', 2, 2);
+    build(state, 'cottage', 4, 2);
+    build(state, 'quarry', 6, 4);
+    build(state, 'quarry', 6, 6);
+    const farm = build(state, 'farm', 16, 4);
+    const besideFarm = emptyCottage(state, 16, 6);
+    expect(whatHoldsSettlersBack(state, gameData, homeIslandId)).toBeNull();
+    runTicks(state, ticksIn(slowest), [welcomeSettlers]);
+    const farmhand = requireValue(residentsOf(state, besideFarm)[0], 'farmhand');
+    employ(farmhand, farm);
+    expect(whatHoldsSettlersBack(state, gameData, homeIslandId)).toBe('noFoodInReach');
   });
 
   it('settlers wait for food on an iron island with no farmland, until the ship brings some', () => {

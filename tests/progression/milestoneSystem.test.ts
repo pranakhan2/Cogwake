@@ -60,17 +60,17 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'firstLine')).toBe(true);
   });
 
-  it('Iron horse: trains deliver 15 goods or passengers while it is the goal', () => {
+  it('Iron horse: trains deliver 12 goods or passengers while it is the goal', () => {
     const state = worldAtMilestone('ironHorse');
     state.statistics.cargoUnitsDeliveredByTrain = 10;
     state.progression.countsWhenMilestoneBegan.cargoUnitsDeliveredByTrain = 10;
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 15 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 12 });
     state.statistics.cargoUnitsDeliveredByTrain = 20;
-    state.statistics.passengersCarriedByTrain = 4;
+    state.statistics.passengersCarriedByTrain = 1;
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(false);
-    state.statistics.passengersCarriedByTrain = 5;
+    state.statistics.passengersCarriedByTrain = 2;
     check(state);
     expect(isCompleted(state, 'ironHorse')).toBe(true);
   });
@@ -85,12 +85,13 @@ describe('milestoneSystem', () => {
     expect(isCompleted(state, 'roadInland')).toBe(true);
   });
 
-  it('Close the loop: 10 deliveries on a railway whose main line is a loop', () => {
+  it('Close the loop: 8 deliveries on a railway whose main line is a loop', () => {
     const state = worldAtMilestone('closeTheLoop');
     state.statistics.cargoUnitsDeliveredByTrain = 40;
+    state.statistics.trainDeliveriesAroundLoops = 7;
     check(state);
     expect(isCompleted(state, 'closeTheLoop')).toBe(false);
-    state.statistics.trainDeliveriesAroundLoops = 10;
+    state.statistics.trainDeliveriesAroundLoops = 8;
     check(state);
     expect(isCompleted(state, 'closeTheLoop')).toBe(true);
   });
@@ -132,10 +133,10 @@ describe('milestoneSystem', () => {
     check(state);
     expect(isCompleted(state, 'roadInland')).toBe(true);
     // The 30 loop deliveries made while Road inland was showing do not count towards Close the loop.
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 10 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 0, required: 8 });
     state.statistics.trainDeliveriesAroundLoops = 37;
     check(state);
-    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 7, required: 10 });
+    expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 7, required: 8 });
   });
 
   it('the railway and roads need no unlocking; the quarry is open from the start for their stone', () => {

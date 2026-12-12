@@ -72,6 +72,6 @@ export const roadSettings: RoadSettings = {
     loadUnits: 5,
     rangeSeconds: 20,
     cartsPerStorehouse: 3,
-    cartsPerStation: 2,
+    cartsPerStation: 3,
   },
 };

@@ -5,13 +5,14 @@
 // job is offered only for a worthwhile load, which keeps carts from dashing
 // back and forth for a unit at a time:
 // - fetch when a full cart load is waiting, or the producer's store is full;
-// - supply when a full cart load is wanted, or the consumer has none left;
+// - supply when a full cart load is wanted, or the consumer has none left,
+//   the good it is shortest of first;
 // - clear a platform when a full load is spare, or the platform is full.
 // Amounts count goods already promised to other carts, so two carts never
 // count on the same goods or the same room.
 
 import type { ResourceKind } from '../../game-data';
-import { stockOf, type CartPlace } from './cartPlaces';
+import { stockOf, wantOf, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
 import { clearingStorehouse, comingTo, fetchingHub, platformSurplus, promisedFrom, roomFor, spareForConsumersAt, stillWanted, supplyingHub } from './cartService';
 import type { CartFleet, CartJob } from './cartState';
@@ -37,7 +38,7 @@ export function jobOfferFor(view: CartView, fleet: CartFleet, place: CartPlace):
       return offer;
     }
   }
-  for (const resource of resourcesIn(place.wants)) {
+  for (const resource of shortestFirst(fleet, place)) {
     const offer = supplyOffer(view, fleet, place, resource, loadUnits);
     if (offer !== null) {
       return offer;
@@ -95,6 +96,16 @@ function clearOffer(view: CartView, fleet: CartFleet, station: CartPlace, resour
 
 function offer(kind: CartJob['kind'], servedPlaceId: string, pickupPlaceId: string, dropoffPlaceId: string, resource: ResourceKind, amount: number, hubId: string): JobOffer {
   return { job: { kind, servedPlaceId, pickupPlaceId, dropoffPlaceId, resource, amount }, hubId };
+}
+
+/**
+ * The goods a place wants, the one it is shortest of (for its want) first, so
+ * a good that keeps arriving never crowds out another the place also needs.
+ * Ties go in name order, so the choice is stable.
+ */
+function shortestFirst(fleet: CartFleet, place: CartPlace): ResourceKind[] {
+  const filledShare = (resource: ResourceKind) => (stockOf(place, resource) + comingTo(fleet, place.id, resource)) / Math.max(wantOf(place, resource), 1);
+  return resourcesIn(place.wants).sort((first, second) => filledShare(first) - filledShare(second));
 }
 
 function resourcesIn(amounts: Partial<Record<ResourceKind, number>>): ResourceKind[] {

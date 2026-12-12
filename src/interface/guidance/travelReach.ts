@@ -30,6 +30,18 @@ export function isBeyondCartReach(state: GameState, data: GameData, hubTile: Til
   return cartSeconds(state, data, hubTile, tile, marginSeconds) === null;
 }
 
+/**
+ * True if carts from the hub reach `tile` only thanks to roads: over the
+ * same ground at their off-road pace everywhere, the trip is beyond range.
+ */
+export function isInCartReachOnlyByRoad(state: GameState, data: GameData, hubTile: TileCoordinate, tile: TileCoordinate): boolean {
+  const pace = data.roads.carts.pace;
+  const offRoadEverywhere: TravelPace = { ...pace, onRoadTilesPerSecond: pace.offRoadTilesPerSecond };
+  const range = data.roads.carts.rangeSeconds;
+  const withRoads = secondsWithin(state, data, `cart${range}`, pace, range, hubTile, tile);
+  return withRoads !== null && secondsWithin(state, data, `roadlessCart${range}`, offRoadEverywhere, range, hubTile, tile) === null;
+}
+
 /** Seconds a walker takes between the tiles, within the walking range and with seconds in hand; null beyond it. */
 export function shortWalkSeconds(state: GameState, data: GameData, from: TileCoordinate, to: TileCoordinate): number | null {
   const range = data.roads.walkingRangeSeconds - marginSeconds;

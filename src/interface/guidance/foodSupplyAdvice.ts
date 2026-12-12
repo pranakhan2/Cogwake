@@ -54,7 +54,7 @@ export function adviceToStockFoodAt(state: GameState, data: GameData, store: Bui
   if (collector === null) {
     return null;
   }
-  const action: BuildAction = { kind: 'build', buildingKind: 'farm', islandId, purpose: { kind: 'collectedBy', serverIds: [collector.id] } };
+  const action: BuildAction = { kind: 'build', buildingKind: 'farm', islandId, purpose: { kind: 'collectedBy', hubIds: [collector.id] } };
   return buildOrSaveUp(state, data, problem('noFoodToShip', text, action, store.id));
 }
 
@@ -85,7 +85,7 @@ function hasRoomForAFarmBy(state: GameState, data: GameData, store: Building): b
     kind: 'build',
     buildingKind: 'farm',
     islandId: store.islandId,
-    purpose: { kind: 'collectedBy', serverIds: [store.id] },
+    purpose: { kind: 'collectedBy', hubIds: [store.id] },
   };
   return suggestedSites(state, data, action).length > 0;
 }

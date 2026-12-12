@@ -78,7 +78,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   {
     id: 'ironHorse',
     // Enough that the first train runs a few rounds, not just exists.
-    condition: { kind: 'trainDeliveries', deliveries: 15 },
+    condition: { kind: 'trainDeliveries', deliveries: 12 },
     unlocksBuildings: [],
     isCelebrated: false,
   },
@@ -92,7 +92,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   {
     id: 'closeTheLoop',
     // Counted after the loop is closed, so a loop closed early still asks for trains to run round it.
-    condition: { kind: 'deliveriesAroundLoop', deliveries: 10 },
+    condition: { kind: 'deliveriesAroundLoop', deliveries: 8 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

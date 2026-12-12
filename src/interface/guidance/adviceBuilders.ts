@@ -4,10 +4,11 @@
 // way to make any, demolish something for a full refund). That way the
 // guidance never suggests a step the player cannot take.
 
-import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
+import type { BuildingKind, GameData, ResourceAmounts, ResourceKind } from '../../game-data';
 import {
   findConstructionPayer,
   isBuildingUnlocked,
+  islandStorageTotals,
   type GameState,
   type IslandId,
 } from '../../simulation';
@@ -19,7 +20,7 @@ import { demolishForRefund } from './refundAdvice';
 import { adviceToShipIn } from './shippingAdvice';
 // The two files call each other: a shortfall may be fixed by mending a producer, and mending one may need a build.
 import { adviceForProducer } from './producerAdvice';
-import { suggestedSites } from './siteSuggestions';
+import { placeTiles, suggestedSites } from './siteSuggestions';
 import {
   buildingsOfKind,
   homeIslandId,
@@ -46,7 +47,25 @@ export function buildOrSaveUp(state: GameState, data: GameData, wantedAdvice: Ad
   if (firstShortage === undefined) {
     return advice;
   }
-  return adviceForShortage(state, data, advice.action.buildingKind, advice.action.islandId, firstShortage.resource, firstShortage.amount);
+  return adviceForShortage(state, data, data.buildings[advice.action.buildingKind].displayName, advice.action.islandId, firstShortage.resource, firstShortage.amount);
+}
+
+/**
+ * The same for anything else the stores pay for (track, a station, a
+ * train): the advice if the island's stores cover the cost, otherwise what
+ * to do about the first thing they are short of.
+ */
+export function payOrSaveUp(state: GameState, data: GameData, advice: Advice, wantedName: string, islandId: IslandId, cost: ResourceAmounts): Advice {
+  const stored = islandStorageTotals(state, data, islandId);
+  const shortfall: ResourceAmounts = {};
+  for (const resource of data.resourceKinds) {
+    const missing = (cost[resource] ?? 0) - (stored[resource] ?? 0);
+    if (missing > 0) {
+      shortfall[resource] = missing;
+    }
+  }
+  const [firstShortage] = amountsAsList(shortfall, data);
+  return firstShortage === undefined ? advice : adviceForShortage(state, data, wantedName, islandId, firstShortage.resource, firstShortage.amount);
 }
 
 function withASiteThatExists(state: GameState, data: GameData, advice: AdviceWith<BuildAction>): AdviceWith<BuildAction> {
@@ -54,26 +73,17 @@ function withASiteThatExists(state: GameState, data: GameData, advice: AdviceWit
   if (purpose.kind !== 'collectedBy' || suggestedSites(state, data, advice.action).length > 0) {
     return advice;
   }
-  const [mainServerId, ...otherServerIds] = purpose.serverIds;
-  const mainServer = mainServerId === undefined ? undefined : state.buildings[mainServerId];
-  if (mainServer === undefined) {
+  const [mainHubId, ...otherHubIds] = purpose.hubIds;
+  const [mainHubTile] = mainHubId === undefined ? [] : placeTiles(state, [mainHubId]);
+  if (mainHubId === undefined || mainHubTile === undefined) {
     return advice;
   }
-  // Reaching the main server alone is the next best thing; failing that, as near it as can be.
-  const fallback: BuildAction['purpose'] =
-    otherServerIds.length > 0 ? { kind: 'collectedBy', serverIds: [mainServer.id] } : { kind: 'nearTile', tile: mainServer.tile };
+  // Reaching the main hub alone is the next best thing; failing that, as near it as can be.
+  const fallback: BuildAction['purpose'] = otherHubIds.length > 0 ? { kind: 'collectedBy', hubIds: [mainHubId] } : { kind: 'nearTile', tile: mainHubTile };
   return withASiteThatExists(state, data, { ...advice, action: { ...advice.action, purpose: fallback } });
 }
 
-function adviceForShortage(
-  state: GameState,
-  data: GameData,
-  wantedKind: BuildingKind,
-  islandId: IslandId,
-  resource: ResourceKind,
-  amount: number,
-): Advice {
-  const wantedName = data.buildings[wantedKind].displayName;
+function adviceForShortage(state: GameState, data: GameData, wantedName: string, islandId: IslandId, resource: ResourceKind, amount: number): Advice {
   const goods = resourceWords(data, resource);
   if (islandId !== homeIslandId) {
     return shortageOverseas(state, data, islandId, resource, wantedName);
@@ -134,7 +144,7 @@ function adviceToMendOrBuildProducer(
     kind: 'build',
     buildingKind: producerKind,
     islandId,
-    purpose: { kind: 'collectedBy', serverIds: [storehouse.id] },
+    purpose: { kind: 'collectedBy', hubIds: [storehouse.id] },
   };
   const payer = findConstructionPayer(state, data, producerKind, islandId);
   if (!payer.canPay) {

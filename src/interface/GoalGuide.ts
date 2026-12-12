@@ -1,9 +1,10 @@
 // The goal guidance as the interface uses it: the advice for the current
 // goal, worked out about once a second (finding the best site for a building
 // looks at the whole island, which is too much to do every refresh), and
-// carrying out the advice when the player taps it, the way they would by
-// hand: the camera flies to the place, then the build, track, route or
-// question follows.
+// carrying out the advice when the player taps it: the camera flies to the
+// place, then the build, track, station, road, train, route or question
+// follows. Track and roads are laid along the route the advice names, just
+// as if the player had drawn it, and the works appear on the map.
 
 import type { Building, BuildingId, TileCoordinate } from '../simulation';
 import type { GameSession } from '../session';
@@ -101,10 +102,25 @@ export class GoalGuide {
         );
         return;
       }
-      case 'connectStations':
-        this.showBuilding(action.fromStationId);
-        session.submit({ kind: 'connectStations', fromStationId: action.fromStationId, toStationId: action.toStationId });
-        interaction.select({ kind: 'building', buildingId: action.fromStationId });
+      case 'layTrack':
+        this.focusOnFirst(action.drawnTiles);
+        session.submit({ kind: 'layTrack', drawnTiles: action.drawnTiles });
+        return;
+      case 'placeStation':
+        this.focusCamera(action.tile);
+        session.submit({ kind: 'placeStation', tile: action.tile });
+        return;
+      case 'layRoad':
+        this.focusOnFirst(action.drawnTiles);
+        session.submit({ kind: 'layRoad', drawnTiles: action.drawnTiles });
+        return;
+      case 'buyTrain':
+        this.focusCamera(action.nearTile);
+        session.submit({ kind: 'buyTrain', islandId: action.islandId, wagons: action.wagons, nearTile: action.nearTile });
+        return;
+      case 'setTrainWagons':
+        session.submit({ kind: 'setTrainWagons', trainId: action.trainId, wagons: action.wagons });
+        interaction.select({ kind: 'train', trainId: action.trainId });
         return;
       case 'chartSeaRoute':
         this.showBuilding(action.fromHarbourId);
@@ -129,6 +145,13 @@ export class GoalGuide {
         interaction.select({ kind: 'building', buildingId: action.buildingId });
         void confirmDemolition(session, this.modals, action.buildingId);
         return;
+    }
+  }
+
+  private focusOnFirst(tiles: readonly TileCoordinate[]): void {
+    const [first] = tiles;
+    if (first !== undefined) {
+      this.focusCamera(first);
     }
   }
 

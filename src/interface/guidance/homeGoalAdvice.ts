@@ -1,129 +1,204 @@
-// Advice for the three goals played on the home island: First timber
-// (produce something), A roof and a meal (house and feed workers) and Iron
-// horse (connect by rail). Each looks at the island and returns the one
-// thing most worth doing next: fix what is stuck first, then the next step,
-// and otherwise say what the player is waiting for. A building still going
-// up is waited for only once there is no step the player could take meanwhile;
-// while only waiting, a hitch in the balance of people and posts comes first.
+// Advice for the first three goals, played round the home depot: First line
+// (a stretch of track with a station at each end), Iron horse (a train, and
+// goods out at the far station for it to fetch) and Road inland (a road that
+// brings a producer into the carts' reach). Each looks at the island and
+// returns the one thing most worth doing next: fix what is stuck first,
+// then the next step, and otherwise say what the player is waiting for. A
+// building going up is waited for only once there is no step to take
+// meanwhile; while only waiting, a hitch in people and posts comes first.
 
 import type { GameData } from '../../game-data';
-import { isBuildingUnlocked, type Building, type GameState } from '../../simulation';
-import { collectorsOf } from '../queries/catchment';
+import { isBuildingUnlocked, tileAt, type Building, type GameState, type TileCoordinate } from '../../simulation';
+import { collectingHubs } from '../queries/cartService';
 import { buildingName } from '../queries/names';
 import { populationFiguresOf } from '../queries/population';
 import { guidanceText } from '../text';
-import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
+import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
+import { suggestedSites } from './siteSuggestions';
+import { closingRouteFor } from './closingRoute';
 import { firstStepBeforeWaiting } from './constructionAdvice';
-import {
-  buildingsOfKind,
-  hasWorkersAssigned,
-  homeIslandId,
-  isCollected,
-  mainStorehouseOf,
-} from './islandFacts';
+import { adviceWhenFoodRunsShort } from './farmingAdvice';
+import { homeLoopPlanOf } from './homeLoopPlan';
+import { adviceOnFood } from './hungerAdvice';
+import { buildingsOfKind, hasWorkersAssigned, homeIslandId, isCollected, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
+import { adviceToBuyTrain, adviceToLayTrack, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { adviceOnPopulationBalance } from './populationAdvice';
-import { adviceForProducer, adviceOnFood, adviceToLinkByRail } from './producerAdvice';
+import { adviceForProducer } from './producerAdvice';
+import { adviceWhenCartsCannotKeepUp, adviceWhenStoresAreFull } from './storesAdvice';
+import { adviceToGiveTheTrainsWork, trainOnlyProducers } from './trainFreight';
+import { firstLineStationTiles } from './stationSites';
+import { isInCartReachOnlyByRoad } from './travelReach';
 
 export interface GoalProgress {
   readonly achieved: number;
   readonly required: number;
 }
 
-/** Produce something: a lumber camp the depot can reach, with workers to run it. */
-export function adviseOnFirstTimber(state: GameState, data: GameData, progress: GoalProgress): Advice {
-  const depot = mainStorehouseOf(state, data, homeIslandId);
-  const camps = buildingsOfKind(state, homeIslandId, 'lumberCamp');
-  if (depot !== null && camps.length === 0) {
-    const reach = data.buildings[depot.kind].catchmentRadiusTiles ?? 0;
-    return buildOrSaveUp(state, data, step('buildLumberCamp', guidanceText.buildLumberCamp(reach), collectedByDepot('lumberCamp', depot)));
-  }
-  const fixes = firstStepBeforeWaiting([
-    adviceForFirstStuck(state, data, camps),
-    adviceOnFood(state, data, homeIslandId),
-    adviceForFirstStuck(state, data, buildingsOfKind(state, homeIslandId, 'farm')),
-  ]);
-  if (fixes.step !== null) {
-    return fixes.step;
-  }
-  if (depot !== null && buildingsOfKind(state, homeIslandId, 'farm').length === 0) {
-    return buildOrSaveUp(state, data, step('buildFarm', guidanceText.farmWhileYouWait, collectedByDepot('farm', depot)));
-  }
-  return fixes.wait ?? adviceWhileWaiting(state, data, waiting('waitForWood', guidanceText.waitForWood(progress.required - progress.achieved)));
-}
-
-/** While the goal only needs time: a hitch in the balance of people and posts first, if there is one. */
-function adviceWhileWaiting(state: GameState, data: GameData, wait: Advice): Advice {
-  return adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, homeIslandId)) ?? wait;
-}
-
 /**
- * Cottages housing this many workers serve the goal's meals in a few
- * minutes; fewer manage it, but slowly, so the guidance asks for this many.
+ * Two stations on track: first the producers and cottages that keep the
+ * builders supplied, then the first stretch of the planned loop, then a
+ * station at each end once the track is down.
  */
-const workersHousedForBriskMeals = 12;
-
-/** House and feed: a working farm, then cottages until enough mouths are eating. */
-export function adviseOnARoofAndAMeal(state: GameState, data: GameData, progress: GoalProgress): Advice {
+export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   const depot = mainStorehouseOf(state, data, homeIslandId);
-  const farms = buildingsOfKind(state, homeIslandId, 'farm');
-  const foodFix = adviceOnFood(state, data, homeIslandId);
-  if (foodFix !== null) {
-    return foodFix;
+  if (depot === null) {
+    return waiting('allGoalsReached', guidanceText.allGoalsReached);
   }
-  if (depot !== null && farms.length === 0) {
-    return buildOrSaveUp(state, data, step('buildFarm', guidanceText.buildFarm, collectedByDepot('farm', depot)));
+  const basics = adviceOnTheBasics(state, data, depot);
+  if (basics.step !== null) {
+    return basics.step;
   }
-  const farmFix = firstStepBeforeWaiting([adviceForFirstStuck(state, data, farms)]);
-  if (farmFix.step !== null) {
-    return farmFix.step;
+  const railway = railwayOn(state, homeIslandId);
+  const trackWorks = worksUnderWay(state, homeIslandId, ['track']);
+  const plan = homeLoopPlanOf(state, data);
+  if ((railway === null || railway.mainLine.tiles.length === 0) && trackWorks.length === 0) {
+    const firstStretch = plan === null ? null : adviceToLayTrack(state, data, 'layFirstStretch', guidanceText.layFirstStretch, plan.firstStretch);
+    return firstStretch ?? (plan === null ? null : adviceToClearTheWay(state, data, plan.firstStretch, depot)) ?? waiting('layFirstStretch', guidanceText.drawFirstLine);
   }
-  // Spare beds and cottages still going up count: settlers will fill them, and more cottages would only overshoot.
-  const figures = populationFiguresOf(state, data, homeIslandId);
-  const housed = figures.housed + figures.spareBeds + figures.housingToCome;
-  if (depot !== null && housed < workersHousedForBriskMeals) {
-    const action: BuildAction = {
-      kind: 'build',
-      buildingKind: 'cottage',
-      islandId: homeIslandId,
-      purpose: { kind: 'withinWalkOf', buildingIds: [depot.id] },
-    };
-    return buildOrSaveUp(state, data, step('buildCottageForMoreWorkers', guidanceText.buildCottage(housed, workersHousedForBriskMeals), action));
+  const quarry = adviceToBuildQuarry(state, data, depot);
+  if (quarry !== null) {
+    return quarry;
   }
-  return farmFix.wait ?? adviceWhileWaiting(state, data, waiting('waitForFood', guidanceText.waitForMeals(progress.achieved, progress.required)));
-}
-
-/** Connect by rail: a producer beyond the depot's reach, a station at each end, track between, workers. */
-export function adviseOnIronHorse(state: GameState, data: GameData, progress: GoalProgress): Advice {
-  const depot = mainStorehouseOf(state, data, homeIslandId);
-  const distantProducers = producersBeyondStorehouseReach(state, data);
-  const alreadyWorking = distantProducers.find((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer));
-  if (alreadyWorking === undefined) {
-    const target = distantProducers[0];
-    if (target !== undefined) {
-      const fix = adviceToLinkByRail(state, data, target) ?? adviceForProducer(state, data, target);
-      if (fix !== null) {
-        return fix;
-      }
-    } else if (depot !== null) {
-      const kind = isBuildingUnlocked(state, data, 'quarry') ? 'quarry' : 'lumberCamp';
-      const action: BuildAction = {
-        kind: 'build',
-        buildingKind: kind,
-        islandId: homeIslandId,
-        purpose: { kind: 'beyondReachOf', storehouseId: depot.id },
-      };
-      const text = guidanceText.buildProducerForRailway(data.buildings[kind].displayName);
-      return buildOrSaveUp(state, data, step('buildProducerForRailway', text, action));
+  const waitForWorks = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, homeIslandId, ['track', 'station']), 'waitForTrack', guidanceText.waitForTrack);
+  if (waitForWorks !== null || railway === null) {
+    return waitForWorks ?? waiting('waitForTrack', guidanceText.drawFirstLine);
+  }
+  const stationTiles = firstLineStationTiles(state, data, railway, plan, depot);
+  if (stationTiles.length + stationsOn(state, homeIslandId).length < 2) {
+    const route = closingRouteFor(state, data, railway, plan);
+    const lengthen = route === null ? null : adviceToLayTrack(state, data, 'lengthenFirstLine', guidanceText.lengthenFirstLine, route);
+    if (lengthen !== null) {
+      return lengthen;
     }
   }
-  if (alreadyWorking !== undefined && hasVacantPosts(data, alreadyWorking)) {
-    return adviceToFillPosts(state, data, alreadyWorking);
+  const text = stationsOn(state, homeIslandId).length === 0 ? guidanceText.placeDepotStation : guidanceText.placeFarStation;
+  for (const tile of stationTiles) {
+    const station = adviceToPlaceStation(state, data, tile, text);
+    if (station !== null) {
+      return station;
+    }
   }
+  return basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
+}
+
+/** The first building (never the depot) standing on the planned track, to knock down; null when the way is clear. */
+function adviceToClearTheWay(state: GameState, data: GameData, tiles: readonly TileCoordinate[], depot: Building): Advice | null {
+  const inTheWay = tiles
+    .map((tile) => tileAt(state.map, tile)?.buildingId ?? null)
+    .find((buildingId): buildingId is string => buildingId !== null && buildingId !== depot.id);
+  if (inTheWay === undefined) {
+    return null;
+  }
+  return problem('buildingInTheWay', guidanceText.buildingInTheWay(buildingName(state, data, inTheWay)), { kind: 'demolish', buildingId: inTheWay }, inTheWay);
+}
+
+/** A lumber camp and a farm the depot reaches, each with workers: what every early step is paid and fed from. */
+function adviceOnTheBasics(state: GameState, data: GameData, depot: Building): { readonly step: Advice | null; readonly wait: Advice | null } {
+  const camps = buildingsOfKind(state, homeIslandId, 'lumberCamp');
+  if (camps.length === 0) {
+    return { step: buildOrSaveUp(state, data, step('buildLumberCamp', guidanceText.buildLumberCamp(data.roads.carts.rangeSeconds), collectedByDepot('lumberCamp', depot))), wait: null };
+  }
+  const farms = buildingsOfKind(state, homeIslandId, 'farm');
+  const fixes = firstStepBeforeWaiting([adviceForFirstStuck(state, data, camps), adviceOnFood(state, data, homeIslandId), adviceForFirstStuck(state, data, farms)]);
+  if (fixes.step !== null || farms.length > 0) {
+    return fixes;
+  }
+  return { step: buildOrSaveUp(state, data, step('buildFarm', guidanceText.buildFarm, collectedByDepot('farm', depot))), wait: fixes.wait };
+}
+
+/** Track eats stone: a quarry the depot reaches, where there is rock in its reach. */
+function adviceToBuildQuarry(state: GameState, data: GameData, depot: Building): Advice | null {
+  if (buildingsOfKind(state, homeIslandId, 'quarry').length > 0) {
+    return null;
+  }
+  const action = collectedByDepot('quarry', depot);
+  return suggestedSites(state, data, action).length === 0 ? null : buildOrSaveUp(state, data, step('buildQuarry', guidanceText.buildQuarry, action));
+}
+
+/** A train, then a producer by the far station that only the train can fetch from, with hands to work it. */
+export function adviseOnIronHorse(state: GameState, data: GameData, progress: GoalProgress): Advice {
+  const depot = mainStorehouseOf(state, data, homeIslandId);
+  const railway = railwayOn(state, homeIslandId);
+  const foodFix = adviceOnFood(state, data, homeIslandId);
+  if (foodFix !== null || depot === null || railway === null) {
+    return foodFix ?? waiting('allGoalsReached', guidanceText.allGoalsReached);
+  }
+  const stations = stationsOn(state, homeIslandId);
+  const byDistanceFromDepot = [...stations].sort((first, second) => distanceBetween(first.tile, depot.tile) - distanceBetween(second.tile, depot.tile));
+  const nearStation = byDistanceFromDepot[0];
+  if (Object.keys(railway.trains).length === 0 && nearStation !== undefined) {
+    const train = adviceToBuyTrain(state, data, homeIslandId, nearStation.tile);
+    if (train !== null) {
+      return train;
+    }
+  }
+  const trainFed = trainOnlyProducers(state, data);
+  const forTheTrain = adviceToGiveTheTrainsWork(state, data);
+  if (forTheTrain !== null) {
+    return forTheTrain;
+  }
+  const fix = firstStepBeforeWaiting([adviceForFirstStuck(state, data, trainFed)]);
+  if (fix.step !== null) {
+    return fix.step;
+  }
+  const shortHanded = trainFed.find((producer) => hasVacantPosts(data, producer));
+  if (shortHanded !== undefined) {
+    return adviceToFillPosts(state, data, shortHanded);
+  }
+  return fix.wait ?? adviceWhileWaiting(state, data, waiting('waitForTrainLoads', guidanceText.waitForTrainLoads(progress.achieved, progress.required)));
+}
+
+/** Producers worth a road, the likeliest to find a site first. */
+const roadProducerKinds = ['lumberCamp', 'quarry', 'farm'] as const;
+
+/** A producer beyond every hub's reach, a road to bring it in, and hands to work it. */
+export function adviseOnRoadInland(state: GameState, data: GameData, progress: GoalProgress): Advice {
+  const depot = mainStorehouseOf(state, data, homeIslandId);
+  const foodFix = adviceOnFood(state, data, homeIslandId);
+  if (foodFix !== null || depot === null) {
+    return foodFix ?? waiting('allGoalsReached', guidanceText.allGoalsReached);
+  }
+  const uncollected = homeProducers(state).find((producer) => !isCollected(state, data, producer));
+  if (uncollected !== undefined) {
+    return adviceForProducer(state, data, uncollected) ?? waiting('waitForRoadGoods', guidanceText.waitForRoadGoods(progress.achieved, progress.required));
+  }
+  const roadWorks = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, homeIslandId, ['road']), 'waitForRoadGoods', guidanceText.waitForRoad);
+  if (roadWorks !== null) {
+    return roadWorks;
+  }
+  const roadFed = homeProducers(state).filter((producer) => isServedOnlyByRoad(state, data, producer));
+  if (roadFed.length === 0) {
+    const hubIds = [depot.id, ...stationsOn(state, homeIslandId).map((station) => station.id)];
+    const actions = roadProducerKinds
+      .filter((kind) => isBuildingUnlocked(state, data, kind))
+      .map((kind): BuildAction => ({ kind: 'build', buildingKind: kind, islandId: homeIslandId, purpose: { kind: 'whereARoadBringsItIn', hubIds } }));
+    const action = actions.find((candidate) => suggestedSites(state, data, candidate).length > 0) ?? actions[0];
+    if (action !== undefined) {
+      return buildOrSaveUp(state, data, step('buildProducerForRoad', guidanceText.buildProducerForRoad(data.buildings[action.buildingKind].displayName), action));
+    }
+  }
+  const fix = firstStepBeforeWaiting([adviceForFirstStuck(state, data, roadFed)]);
   return (
-    adviceOnFood(state, data, homeIslandId) ??
-    adviceWhileWaiting(state, data, waiting('waitForCargo', guidanceText.waitForCargo(progress.achieved, progress.required)))
+    fix.step ??
+    adviceWhenStoresAreFull(state, data) ??
+    fix.wait ??
+    adviceWhileWaiting(state, data, waiting('waitForRoadGoods', guidanceText.waitForRoadGoods(progress.achieved, progress.required)))
   );
+}
+
+/** While the goal only needs time: carts that cannot keep up with a farm, or a hitch in people and posts, first. */
+export function adviceWhileWaiting(state: GameState, data: GameData, wait: Advice): Advice {
+  return adviceWhenCartsCannotKeepUp(state, data) ?? adviceWhenFoodRunsShort(state, data) ?? adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, homeIslandId)) ?? wait;
+}
+
+/** The first producer that is collected and staffed needs nothing; otherwise the fix for the most promising one. */
+export function adviceForFirstStuck(state: GameState, data: GameData, producers: readonly Building[]): Advice | null {
+  if (producers.some((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer))) {
+    return null;
+  }
+  const mostPromising = producers.find((producer) => isCollected(state, data, producer)) ?? producers[0];
+  return mostPromising === undefined ? null : adviceForProducer(state, data, mostPromising);
 }
 
 function hasVacantPosts(data: GameData, producer: Building): boolean {
@@ -132,35 +207,25 @@ function hasVacantPosts(data: GameData, producer: Building): boolean {
 
 /** A short-handed producer on the railway fills the train slowly: a cottage nearby means more loads sooner. */
 function adviceToFillPosts(state: GameState, data: GameData, producer: Building): Advice {
-  const action: BuildAction = {
-    kind: 'build',
-    buildingKind: 'cottage',
-    islandId: producer.islandId,
-    purpose: { kind: 'withinWalkOf', buildingIds: [producer.id] },
-  };
+  const action: BuildAction = { kind: 'build', buildingKind: 'cottage', islandId: producer.islandId, purpose: { kind: 'withinWalkOf', placeIds: [producer.id] } };
   const text = guidanceText.moreHandsForRailway(buildingName(state, data, producer.id));
   return buildOrSaveUp(state, data, step('buildCottageForWorkplace', text, action, producer.id));
 }
 
-/** The first producer that is collected and staffed needs nothing; otherwise the fix for the most promising one. */
-function adviceForFirstStuck(state: GameState, data: GameData, producers: readonly Building[]): Advice | null {
-  if (producers.some((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer))) {
-    return null;
-  }
-  const mostPromising = producers.find((producer) => isCollected(state, data, producer)) ?? producers[0];
-  return mostPromising === undefined ? null : adviceForProducer(state, data, mostPromising);
+function homeProducers(state: GameState): Building[] {
+  return Object.values(state.buildings).filter((building) => building.islandId === homeIslandId && building.production !== null);
 }
 
-/** Producers no depot or harbour reaches: only a train can fetch their goods. */
-function producersBeyondStorehouseReach(state: GameState, data: GameData): Building[] {
-  return Object.values(state.buildings).filter(
-    (building) =>
-      building.islandId === homeIslandId &&
-      building.production !== null &&
-      collectorsOf(state, data, building).every((collector) => !data.buildings[collector.kind].isStorehouse),
-  );
+/** Producers whose every collecting hub reaches them only thanks to a road. */
+function isServedOnlyByRoad(state: GameState, data: GameData, producer: Building): boolean {
+  const hubs = collectingHubs(state, data, producer);
+  return hubs.length > 0 && hubs.every((entry) => isInCartReachOnlyByRoad(state, data, entry.hub.tile, producer.tile));
 }
 
-function collectedByDepot(kind: 'lumberCamp' | 'farm', depot: Building): BuildAction {
-  return { kind: 'build', buildingKind: kind, islandId: homeIslandId, purpose: { kind: 'collectedBy', serverIds: [depot.id] } };
+function collectedByDepot(kind: 'lumberCamp' | 'farm' | 'quarry', depot: Building): BuildAction {
+  return { kind: 'build', buildingKind: kind, islandId: homeIslandId, purpose: { kind: 'collectedBy', hubIds: [depot.id] } };
+}
+
+function distanceBetween(first: { column: number; row: number }, second: { column: number; row: number }): number {
+  return Math.hypot(first.column - second.column, first.row - second.row);
 }

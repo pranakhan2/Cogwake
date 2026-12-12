@@ -5,8 +5,9 @@
 // - A station serves the consumers its carts reach: producers that take a
 //   good, and harbours whose ships load it. For food it also serves the
 //   cottages whose residents can walk to it. Consumers that a storehouse
-//   already serves (by cart, or for cottages on foot) are left out: island
-//   storage looks after them, so trains need not.
+//   already serves are left out: by cart, while that storehouse has the good
+//   to spare, or for cottages, on foot. Island storage looks after them, so
+//   trains need not.
 // - Its consumer target for a good is one full store for each consumer it
 //   serves (what each consumer wants kept in stock), at most what the
 //   platform holds. Trains bring a good to a station only while it is below
@@ -36,7 +37,7 @@ export function consumerTargetAt(state: GameState, data: GameData, view: CartVie
   const servedByCart = view.places
     .filter((place) => place.id !== station.id && place.islandId === station.islandId && wantOf(place, resource) > 0)
     .filter((place) => place.role === 'workplace' || place.role === 'storehouse')
-    .filter((place) => view.tripSeconds(station, place) !== null && !servedByStorehouse(view, place))
+    .filter((place) => view.tripSeconds(station, place) !== null && !storehouseSupplies(view, place, resource))
     .reduce((total, place) => total + wantOf(place, resource), 0);
   const servedOnFoot = resource === 'food' ? cottagesFedOnlyFrom(state, data, view, station).length * cottagePantry(data) : 0;
   return Math.min(servedByCart + servedOnFoot, station.capacityPerResource);
@@ -77,8 +78,14 @@ function shortfallsAt(state: GameState, data: GameData, view: CartView, station:
   return shortfalls;
 }
 
-function servedByStorehouse(view: CartView, place: CartPlace): boolean {
-  return hubsInReach(view, place).some((entry) => entry.hub.role === 'storehouse');
+/**
+ * True if a storehouse whose carts reach the consumer has the good to spare.
+ * A storehouse is stocked only with what producers in its reach make (and a
+ * harbour with what its ships bring or load), so one without the good does
+ * not look after that want, and trains must.
+ */
+function storehouseSupplies(view: CartView, place: CartPlace, resource: ResourceKind): boolean {
+  return hubsInReach(view, place).some((entry) => entry.hub.role === 'storehouse' && stockOf(entry.hub, resource) > wantOf(entry.hub, resource));
 }
 
 function cottagePantry(data: GameData): number {

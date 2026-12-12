@@ -1,10 +1,10 @@
 // Tiles the guidance keeps free of the buildings it suggests, so the track it
 // will suggest later still has a way through: the planned loop until it is
-// closed, the ground beside its two planned stations, and the planned branch
-// until one is laid. Worked out once per state and tick.
+// closed, the ground beside every station (planned or standing) so carts can
+// still reach a platform, and the planned branch until one is laid. Worked out once per state and tick.
 
 import type { GameData } from '../../game-data';
-import { allNeighboursOf, type GameState, type TileCoordinate } from '../../simulation';
+import { allNeighboursOf, roadGroundOf, type GameState, type TileCoordinate } from '../../simulation';
 import { branchPlanFor, type BranchPlan } from './branchPlan';
 import { tileKeyOf } from './buildingSites';
 import { homeLoopPlanOf } from './homeLoopPlan';
@@ -20,6 +20,12 @@ const keptClearByState = new WeakMap<GameState, KeptClear>();
 
 export function keptClearTileKeys(state: GameState, data: GameData): ReadonlySet<string> {
   return keptClearFor(state, data).keys;
+}
+
+/** The ground for road searches with the kept-clear tiles fenced off, so a suggested road never blocks the track to come. */
+export function roadGroundKeepingClear(state: GameState, data: GameData): ReturnType<typeof roadGroundOf> {
+  const ground = roadGroundOf(state);
+  return { ...ground, reservedTileKeys: new Set([...(ground.reservedTileKeys ?? []), ...keptClearTileKeys(state, data)]) };
 }
 
 /** The branch the guidance has in mind, once the loop is closed and while no branch or home harbour exists. */
@@ -38,7 +44,7 @@ function keptClearFor(state: GameState, data: GameData): KeptClear {
   const wantsBranch =
     railway !== null && railway.mainLine.isLoop && Object.keys(railway.branches).length === 0 && buildingsOfKind(state, homeIslandId, 'harbour').length === 0;
   const branch = wantsBranch ? branchPlanFor(state, data, railway, loopKeys) : null;
-  const keys = new Set([...loopKeys, ...(branch?.drag ?? []).map(tileKeyOf), ...besidePlannedStations(state, data).map(tileKeyOf)]);
+  const keys = new Set([...loopKeys, ...(branch?.drag ?? []).map(tileKeyOf), ...besideStations(state, data).map(tileKeyOf)]);
   const fresh = { tick: state.tick, keys, branch };
   keptClearByState.set(state, fresh);
   return fresh;
@@ -49,14 +55,14 @@ function plannedLoopTiles(state: GameState, data: GameData): readonly TileCoordi
   return plan === null || railwayOn(state, homeIslandId)?.mainLine.isLoop === true ? [] : plan.tiles;
 }
 
-/** Ground round the planned stations stays free of buildings until the stations stand: roads may come up to the platform. */
-function besidePlannedStations(state: GameState, data: GameData): TileCoordinate[] {
+/**
+ * Ground round the stations stays free of buildings: carts only reach a
+ * platform from open ground beside it, so a building on each side would cut
+ * the station off.
+ */
+function besideStations(state: GameState, data: GameData): TileCoordinate[] {
   const plan = homeLoopPlanOf(state, data);
-  if (plan === null) {
-    return [];
-  }
-  const stationTiles = Object.values(railwayOn(state, homeIslandId)?.stations ?? {}).map((station) => tileKeyOf(station.tile));
-  return [plan.depotStationTile, plan.distantStationTile]
-    .filter((tile) => !stationTiles.includes(tileKeyOf(tile)))
-    .flatMap((tile) => allNeighboursOf(state.map, tile));
+  const planned = plan === null ? [] : [plan.depotStationTile, plan.distantStationTile];
+  const standing = Object.values(state.railways).flatMap((railway) => Object.values(railway.stations).map((station) => station.tile));
+  return [...planned, ...standing].flatMap((tile) => allNeighboursOf(state.map, tile));
 }

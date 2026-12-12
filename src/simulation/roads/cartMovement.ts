@@ -1,6 +1,7 @@
 // The cart system's tick: keep carts valid (cartRecovery), move every cart
-// along its path and act on arrival (cartTrips), then give idle carts jobs
-// in turn (cartJobs). Carts are handled in id order and places in turn
+// along its path and act on arrival (cartTrips), send carts left holding
+// goods their home cannot take on with them (strandedLoads), then give idle
+// carts jobs in turn (cartJobs). Carts are handled in id order and places in turn
 // order, so the same state always gives the same result.
 
 import type { CartView } from './cartReach';
@@ -8,6 +9,7 @@ import { reconcileCarts, type CartRecoveryReport } from './cartRecovery';
 import { jobOfferFor, placesByTurn } from './cartJobs';
 import type { Cart, CartFleet } from './cartState';
 import { arriveAt, startJob, unloadAtHome, type CartDelivery } from './cartTrips';
+import { carryStrandedLoad, isStrandedAtHome } from './strandedLoads';
 import { pointAtSeconds, totalSeconds } from './timedPath';
 import { sameTile } from '../railway/tileSteps';
 
@@ -60,7 +62,9 @@ function assignJobs(view: CartView, fleet: CartFleet): void {
   const idleByHub = new Map<string, Cart[]>();
   for (const cart of cartsInOrder(fleet)) {
     const home = view.placeById.get(cart.homePlaceId);
-    if (home !== undefined && isIdleAtHome(cart, home.tile)) {
+    if (home !== undefined && isStrandedAtHome(cart, home)) {
+      carryStrandedLoad(view, fleet, cart, home);
+    } else if (home !== undefined && isIdleAtHome(cart, home.tile)) {
       idleByHub.set(home.id, [...(idleByHub.get(home.id) ?? []), cart]);
     }
   }

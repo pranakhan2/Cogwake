@@ -1,6 +1,6 @@
 // Advice for the three goals that reach across the sea: Set sail (a harbour
-// at each end and a route between), Foothold (supplies out, an iron mine and
-// its workers on the iron island) and First pour (ore home, and a smelter
+// on the iron island, a route there and supplies on the ship), Foothold (an
+// iron mine and its workers on the iron island) and First pour (ore home, and a smelter
 // by the home harbour). The guidance follows the plainest way to play them;
 // a player who smelts on the iron island instead is told what to wait for.
 
@@ -21,14 +21,15 @@ import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
-import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId, stationOnLineServing } from './islandFacts';
-import { adviceForProducer, adviceOnFood, adviceToLinkByRail, adviceToStaff } from './producerAdvice';
+import { adviceOnFood } from './hungerAdvice';
+import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId, servedStationFor } from './islandFacts';
+import { adviceForProducer, adviceToStaff } from './producerAdvice';
 import { suggestedSites } from './siteSuggestions';
 
 /** What the iron island needs from home to get started: food for its workers, wood and stone to build. */
 const suppliesForTheIronIsland: readonly ResourceKind[] = ['food', 'wood', 'stone'];
 
-export function adviseOnSetSail(state: GameState, data: GameData): Advice {
+export function adviseOnSetSail(state: GameState, data: GameData, progress: GoalProgress): Advice {
   const homeHarbour = buildingsOfKind(state, homeIslandId, 'harbour')[0];
   const ironIsland = state.islands[ironIslandId];
   if (homeHarbour === undefined) {
@@ -42,12 +43,9 @@ export function adviseOnSetSail(state: GameState, data: GameData): Advice {
   }
   const ironHarbour = buildingsOfKind(state, ironIslandId, 'harbour')[0];
   if (ironHarbour === undefined) {
-    const action: BuildAction = {
-      kind: 'build',
-      buildingKind: 'harbour',
-      islandId: ironIslandId,
-      purpose: { kind: 'nearTile', tile: homeHarbour.tile },
-    };
+    const besideOre: BuildAction = { kind: 'build', buildingKind: 'harbour', islandId: ironIslandId, purpose: { kind: 'besideOre' } };
+    const action: BuildAction =
+      suggestedSites(state, data, besideOre).length > 0 ? besideOre : { ...besideOre, purpose: { kind: 'nearTile', tile: homeHarbour.tile } };
     return buildOrSaveUp(state, data, step('buildHarbourOverseas', guidanceText.buildHarbourOverseas, action));
   }
   // A ship can only be sent once both harbours stand.
@@ -55,28 +53,26 @@ export function adviseOnSetSail(state: GameState, data: GameData): Advice {
   if (risingHarbour !== undefined) {
     return adviceWhileUnderConstruction(state, data, risingHarbour);
   }
-  return step(
-    'chartSeaRoute',
-    guidanceText.chartSeaRoute,
-    { kind: 'chartSeaRoute', fromHarbourId: homeHarbour.id, toHarbourId: ironHarbour.id },
-    homeHarbour.id,
+  const voyage = voyageToIronIsland(state);
+  if (voyage === null) {
+    return step(
+      'chartSeaRoute',
+      guidanceText.chartSeaRoute,
+      { kind: 'chartSeaRoute', fromHarbourId: homeHarbour.id, toHarbourId: ironHarbour.id },
+      homeHarbour.id,
+    );
+  }
+  return (
+    adviceToLoad(data, voyage, voyage.outward, suppliesForTheIronIsland, 'loadShipOutbound', guidanceText.loadShipOutbound) ??
+    waiting('shipBringsSupplies', guidanceText.waitForLanding(progress.achieved, progress.required), homeHarbour.id)
   );
 }
 
-export function adviseOnFoothold(state: GameState, data: GameData): Advice {
+export function adviseOnFoothold(state: GameState, data: GameData, progress: GoalProgress): Advice {
   const voyage = voyageToIronIsland(state);
-  if (voyage === null) {
-    return adviseOnSetSail(state, data);
-  }
-  const loading = adviceToLoad(data, voyage, voyage.outward, suppliesForTheIronIsland, 'loadShipOutbound', guidanceText.loadShipOutbound);
-  const homeHarbour = state.buildings[voyage.homeHarbourId];
-  const ironHarbour = state.buildings[voyage.ironHarbourId];
-  if (loading !== null || homeHarbour === undefined || ironHarbour === undefined) {
-    return loading ?? waiting('waitForOre', guidanceText.waitForOre);
-  }
-  const railToHarbour = adviceToLinkByRail(state, data, homeHarbour);
-  if (railToHarbour !== null) {
-    return railToHarbour;
+  const ironHarbour = voyage === null ? undefined : state.buildings[voyage.ironHarbourId];
+  if (voyage === null || ironHarbour === undefined) {
+    return adviseOnSetSail(state, data, progress);
   }
   const mine = buildingsOfKind(state, ironIslandId, 'ironMine')[0];
   if (mine === undefined) {
@@ -109,12 +105,12 @@ export function adviseOnFirstPour(state: GameState, data: GameData, progress: Go
   const homeHarbour = voyage === null ? undefined : state.buildings[voyage.homeHarbourId];
   if (smelters.length === 0 && homeHarbour !== undefined) {
     // Beside the harbour for the ore, and its station too, so trains bring it wood.
-    const harbourStation = stationOnLineServing(state, data, homeHarbour);
+    const harbourStation = servedStationFor(state, data, homeHarbour);
     const action: BuildAction = {
       kind: 'build',
       buildingKind: 'smelter',
       islandId: homeIslandId,
-      purpose: { kind: 'collectedBy', serverIds: harbourStation === null ? [homeHarbour.id] : [homeHarbour.id, harbourStation.id] },
+      purpose: { kind: 'collectedBy', hubIds: harbourStation === null ? [homeHarbour.id] : [homeHarbour.id, harbourStation.id] },
     };
     return buildOrSaveUp(state, data, step('buildSmelter', guidanceText.buildSmelter, action));
   }
@@ -136,13 +132,6 @@ function adviceForIronMaking(state: GameState, data: GameData, smelters: readonl
     }
   }
   const starvedSmelter = smelters.find((smelter) => smelter.production?.stall === 'missingInputs');
-  if (starvedSmelter !== undefined && stationOnLineServing(state, data, starvedSmelter) === null) {
-    // Wood reaches a smelter by train, so one no train serves waits for ever.
-    const railFix = adviceToLinkByRail(state, data, starvedSmelter);
-    if (railFix !== null) {
-      return railFix;
-    }
-  }
   if (starvedSmelter !== undefined && starvedSmelter.production?.completedCycles === 0) {
     return waiting('smelterWaitingForInputs', guidanceText.smelterWaitingForInputs(buildingName(state, data, starvedSmelter.id)), starvedSmelter.id);
   }
@@ -155,7 +144,7 @@ function adviceToBuildMine(state: GameState, data: GameData, ironHarbour: Buildi
     kind: 'build',
     buildingKind: 'ironMine',
     islandId: ironIslandId,
-    purpose: { kind: 'collectedBy', serverIds: [ironHarbour.id] },
+    purpose: { kind: 'collectedBy', hubIds: [ironHarbour.id] },
   };
   const action: BuildAction =
     suggestedSites(state, data, inReach).length > 0 ? inReach : { ...inReach, purpose: { kind: 'nearTile', tile: ironHarbour.tile } };

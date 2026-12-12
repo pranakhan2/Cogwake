@@ -1,7 +1,7 @@
 // Chores the scripted player sees to at every look, whatever step it is on.
 // A careful player glances at the buildings now and then: one whose goods no
-// cart takes away (track laid round it, a station with no train beside it)
-// gets the road the game suggests ("Would a road help?"), across the track at
+// cart takes away (track laid round it, a station with no train beside it),
+// or a harbour no cart brings its ship's goods to, gets the road the game suggests ("Would a road help?"), across the track at
 // a level crossing if need be.
 
 import { gameData } from '../../src/game-data';
@@ -56,14 +56,24 @@ function roadThatBringsIn(game: PlaythroughGame, notes: PlayerNotes, placeId: st
   return across !== null && across.bringsIntoRange ? across : null;
 }
 
-/** Finished workplaces with output waiting that no hub's carts would take. */
+/**
+ * Finished workplaces with output waiting that no hub's carts would take,
+ * and storehouses wanting goods (a harbour for its ship) that no other hub's
+ * carts reach.
+ */
 function uncollectedPlaceIds(game: PlaythroughGame): string[] {
   return cartPlacesOf(game.state, gameData)
-    .filter((place) => place.role === 'workplace' && place.offers.some((resource) => (place.storage[resource] ?? 0) > 0))
     .filter((place) => game.building(place.id)?.construction === null)
     .filter((place) => {
       const service = cartServiceOf(game.state, gameData, place.id);
-      return service !== null && place.offers.some((resource) => service.collectedBy[resource] === null);
+      if (service === null) {
+        return false;
+      }
+      if (place.role === 'storehouse') {
+        return Object.values(place.wants).some((amount) => (amount ?? 0) > 0) && service.hubsInReach.length === 0;
+      }
+      const hasOutputWaiting = place.offers.some((resource) => (place.storage[resource] ?? 0) > 0);
+      return place.role === 'workplace' && hasOutputWaiting && place.offers.some((resource) => service.collectedBy[resource] === null);
     })
     .map((place) => place.id);
 }

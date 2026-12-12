@@ -3,7 +3,7 @@
 // building goes and its goods come back.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import type { Building, GameState, IslandId } from '../../simulation';
+import { isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { guidanceText, resourceWords } from '../text';
 import { problem, waiting } from './adviceTones';
@@ -25,19 +25,22 @@ export function demolishForRefund(state: GameState, data: GameData, islandId: Is
   );
 }
 
-/** A producer whose goods nobody collects, then an empty cottage, then any cottage: the cheapest loss. */
+/**
+ * A producer whose goods nobody collects, then a cottage whose residents
+ * have no work, then any lived-in cottage: the cheapest loss. Buildings still
+ * going up and cottages waiting for their first settlers were only just
+ * advised, so knocking them down would go round in circles.
+ */
 function leastUsefulBuilding(state: GameState, data: GameData, islandId: IslandId): Building | null {
   const buildings = Object.values(state.buildings).filter(
-    (building) => building.islandId === islandId && !data.buildings[building.kind].isStorehouse,
+    (building) => building.islandId === islandId && !data.buildings[building.kind].isStorehouse && !isUnderConstruction(building),
   );
   const uncollectedProducer = buildings.find(
     (building) => building.production !== null && !isCollected(state, data, building),
   );
-  const cottageWithoutJobs = buildings.find(
-    (building) =>
-      building.housing !== null &&
-      building.housing.residentWorkerIds.every((workerId) => state.workers[workerId]?.workplaceId === null),
+  const livedIn = buildings.filter((building) => (building.housing?.residentWorkerIds.length ?? 0) > 0);
+  const cottageWithoutJobs = livedIn.find((building) =>
+    building.housing?.residentWorkerIds.every((workerId) => state.workers[workerId]?.workplaceId === null),
   );
-  const anyCottage = buildings.find((building) => building.housing !== null);
-  return uncollectedProducer ?? cottageWithoutJobs ?? anyCottage ?? buildings[0] ?? null;
+  return uncollectedProducer ?? cottageWithoutJobs ?? livedIn[0] ?? null;
 }

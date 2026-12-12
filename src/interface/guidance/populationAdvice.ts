@@ -30,8 +30,10 @@ import { guidanceText, populationText } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
+import { areFarmsFallingBehind } from './farmingAdvice';
 import { homeIslandId, mainStorehouseOf, storedOnIsland } from './islandFacts';
-import { adviceOnFood, adviceWhenSettlersCannotEat, cottageToStaff } from './producerAdvice';
+import { adviceOnFood, adviceWhenSettlersCannotEat } from './hungerAdvice';
+import { cottageToStaff } from './producerAdvice';
 import { adviceToShipFoodTo } from './foodSupplyAdvice';
 
 /** A cottage's worth of empty posts: fewer fill up from the next cottage anyway. */
@@ -145,7 +147,7 @@ function adviceToGiveNewcomersWork(state: GameState, data: GameData, islandId: I
   if (storehouse === null || kind === null) {
     return null;
   }
-  const action: BuildAction = { kind: 'build', buildingKind: kind, islandId, purpose: { kind: 'collectedBy', serverIds: [storehouse.id] } };
+  const action: BuildAction = { kind: 'build', buildingKind: kind, islandId, purpose: { kind: 'collectedBy', hubIds: [storehouse.id] } };
   return buildOrSaveUp(state, data, step('settlersHeldBack', guidanceText.settlersNeedWork(data.buildings[kind].displayName), action));
 }
 
@@ -192,7 +194,7 @@ function adviceForHunger(state: GameState, data: GameData, islandId: IslandId, h
   if (storehouse === null) {
     return waiting('pantriesRefilling', populationText.pantriesRefilling(hungry), firstHungry?.id ?? null);
   }
-  const action: BuildAction = { kind: 'build', buildingKind: 'farm', islandId, purpose: { kind: 'collectedBy', serverIds: [storehouse.id] } };
+  const action: BuildAction = { kind: 'build', buildingKind: 'farm', islandId, purpose: { kind: 'collectedBy', hubIds: [storehouse.id] } };
   return buildOrSaveUp(state, data, problem('storesOutOfFood', populationText.farmCannotKeepUp(hungry), action, null));
 }
 
@@ -213,14 +215,17 @@ function adviceForMorePeopleThanPosts(state: GameState, data: GameData, islandId
   if (storehouse === null || kind === null) {
     return null;
   }
-  const action: BuildAction = { kind: 'build', buildingKind: kind, islandId, purpose: { kind: 'collectedBy', serverIds: [storehouse.id] } };
+  const action: BuildAction = { kind: 'build', buildingKind: kind, islandId, purpose: { kind: 'collectedBy', hubIds: [storehouse.id] } };
   return buildOrSaveUp(state, data, step('morePeopleThanPosts', guidanceText.morePeopleThanPosts(count, data.buildings[kind].displayName), action));
 }
 
-/** Wood pays for nearly everything; stone once the stores hold less of it; ore on the iron island. */
+/** A farm while the farms fall behind; else wood, which pays for nearly everything, or stone once the stores hold less of it; ore on the iron island. */
 function usefulWorkplaceFor(state: GameState, data: GameData, islandId: IslandId): BuildingKind | null {
   if (islandId !== homeIslandId) {
     return isBuildingUnlocked(state, data, 'ironMine') ? 'ironMine' : null;
+  }
+  if (areFarmsFallingBehind(state, data)) {
+    return 'farm';
   }
   const isShortOfStone = storedOnIsland(state, data, islandId, 'stone') < storedOnIsland(state, data, islandId, 'wood');
   return isShortOfStone && isBuildingUnlocked(state, data, 'quarry') ? 'quarry' : 'lumberCamp';

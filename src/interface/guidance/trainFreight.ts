@@ -1,0 +1,68 @@
+// Goods for the trains to carry. A producer whose goods a storehouse's carts
+// fetch directly gives a train nothing to do. One that only stations' carts
+// reach sends everything by rail, as long as the trains have somewhere to
+// take it: goods left on a platform go to the next station a storehouse's
+// carts reach. The guidance keeps at least one of those going while a goal
+// counts train deliveries.
+
+import type { GameData } from '../../game-data';
+import type { Building, GameState, TileCoordinate } from '../../simulation';
+import { collectingHubs, storehousesServing } from '../queries/cartService';
+import { guidanceText } from '../text';
+import { buildOrSaveUp, step, type BuildAction } from './adviceBuilders';
+import type { Advice } from './adviceTypes';
+import { homeLoopPlanOf } from './homeLoopPlan';
+import { homeIslandId, stationsOn, storehousesOf } from './islandFacts';
+import { suggestedSites } from './siteSuggestions';
+
+/** Home producers collected only by stations whose goods go on by train: nothing else takes their goods away. */
+export function trainOnlyProducers(state: GameState, data: GameData): Building[] {
+  return Object.values(state.buildings).filter((producer) => {
+    if (producer.islandId !== homeIslandId || producer.production === null) {
+      return false;
+    }
+    const hubs = collectingHubs(state, data, producer);
+    return hubs.length > 0 && hubs.every((entry) => entry.hub.role === 'station' && sendsGoodsByTrain(state, data, entry.hub.id));
+  });
+}
+
+/** Another station on the line has storehouse carts, so the trains carry this station's goods there. */
+function sendsGoodsByTrain(state: GameState, data: GameData, stationId: string): boolean {
+  return stationsOn(state, homeIslandId).some((other) => other.id !== stationId && storehousesServing(state, data, other.id).length > 0);
+}
+
+/** A lumber camp or quarry in the station's cart reach and beyond the other hubs': goods only a train can carry. */
+function adviceToBuildForTheTrain(state: GameState, data: GameData, stationId: string, beyondHubIds: readonly string[]): Advice | null {
+  const kinds = homeLoopPlanOf(state, data)?.distantProducerKinds ?? ['lumberCamp', 'quarry'];
+  const actions = kinds.map(
+    (kind): BuildAction => ({ kind: 'build', buildingKind: kind, islandId: homeIslandId, purpose: { kind: 'collectedOnlyBy', hubId: stationId, beyondHubIds } }),
+  );
+  const action = actions.find((candidate) => suggestedSites(state, data, candidate).length > 0);
+  if (action === undefined) {
+    return null;
+  }
+  return buildOrSaveUp(state, data, step('buildProducerForRailway', guidanceText.buildProducerForRailway(data.buildings[action.buildingKind].displayName), action));
+}
+
+/**
+ * With nothing out of the storehouses' reach for the trains to fetch: a
+ * producer where only one station's carts reach, trying the stations
+ * farthest from the storehouses first. Null while some producer already
+ * sends its goods by train, or no station has such a site.
+ */
+export function adviceToGiveTheTrainsWork(state: GameState, data: GameData): Advice | null {
+  if (trainOnlyProducers(state, data).length > 0) {
+    return null;
+  }
+  const storehouses = storehousesOf(state, data, homeIslandId);
+  const nearestStorehouse = (tile: TileCoordinate) => Math.min(...storehouses.map((storehouse) => Math.hypot(storehouse.tile.column - tile.column, storehouse.tile.row - tile.row)));
+  const sending = stationsOn(state, homeIslandId).filter((station) => sendsGoodsByTrain(state, data, station.id));
+  const stations = [...sending].sort((first, second) => nearestStorehouse(second.tile) - nearestStorehouse(first.tile));
+  for (const station of stations) {
+    const advice = adviceToBuildForTheTrain(state, data, station.id, storehouses.map((storehouse) => storehouse.id));
+    if (advice !== null) {
+      return advice;
+    }
+  }
+  return null;
+}

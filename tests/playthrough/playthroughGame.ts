@@ -177,7 +177,8 @@ export class PlaythroughGame {
     }
     const grid = this.plannedGrid(islandId);
     const key = `${kind}/${from.column},${from.row}`;
-    const reach = this.reaches.get(key) ?? travelReachFrom(grid, from, pace, rangeSeconds);
+    // A building not built yet will be left as buildings are, so the walk starts from it standing there.
+    const reach = this.reaches.get(key) ?? travelReachFrom(withPlaceAt(grid, from), from, pace, rangeSeconds);
     this.reaches.set(key, reach);
     const toIndex = to.row * grid.widthTiles + to.column;
     if (grid.cells[toIndex] === 'place') {
@@ -213,4 +214,9 @@ export class PlaythroughGame {
     }
     return island;
   }
+}
+
+function withPlaceAt(grid: TravelGrid, tile: TileCoordinate): TravelGrid {
+  const index = tile.row * grid.widthTiles + tile.column;
+  return grid.cells[index] === 'place' ? grid : { ...grid, cells: grid.cells.map((cell, at) => (at === index ? 'place' : cell)) };
 }
