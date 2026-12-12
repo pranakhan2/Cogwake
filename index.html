@@ -6,9 +6,19 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#1f5f6b" />
+    <meta name="theme-color" content="#000000" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Cogwake</title>
+    <!-- The studio logo is the first thing on screen: fetched before anything else. -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      fetchpriority="high"
+      href="/art/studio/desert-stardust-studios-1152.webp"
+      imagesrcset="/art/studio/desert-stardust-studios-768.webp 768w, /art/studio/desert-stardust-studios-1152.webp 1152w, /art/studio/desert-stardust-studios-1536.webp 1536w"
+      imagesizes="min(90vw, 135vh)"
+    />
     <style>
       html,
       body {
@@ -17,7 +27,8 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: #1f5f6b;
+        /* Black behind the studio splash; the title screens and the world cover it afterwards. */
+        background: #000;
         /* The game handles every gesture itself: no page scrolling, bouncing or double-tap zoom. */
         overscroll-behavior: none;
         touch-action: none;
@@ -31,9 +42,138 @@
         inset: 0;
         pointer-events: none;
       }
+
+      /* The studio splash, styled here so it shows before any script has loaded
+         (src/interface/frontEnd/StudioSplash.ts takes it from there). The logo
+         is contained, never cropped, in any orientation; its own black
+         surround melts into the page. */
+      .studio-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 100;
+        display: grid;
+        place-items: center;
+        background: #000;
+        transition: opacity 1100ms ease 500ms;
+      }
+      .studio-splash[hidden] {
+        display: none;
+      }
+      /* A soft neon haze, pink above and blue below like the logo, that rises with it. */
+      .studio-splash::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 38% 30% at 50% 40%, rgba(255, 40, 160, 0.16), transparent 70%),
+          radial-gradient(ellipse 52% 26% at 50% 62%, rgba(40, 90, 255, 0.14), transparent 72%);
+        opacity: 0;
+        animation: studio-haze 2600ms ease-out 600ms forwards, studio-breathe 4200ms ease-in-out 3200ms infinite alternate;
+      }
+      .studio-splash__logo {
+        position: relative;
+        display: block;
+        width: min(90vw, 135vh);
+        height: auto;
+        max-height: 90vh;
+        object-fit: contain;
+        opacity: 0;
+        transform: scale(0.97);
+        animation: studio-logo-in 2400ms cubic-bezier(0.22, 1, 0.36, 1) 250ms forwards;
+        transition: opacity 900ms ease, transform 1400ms ease;
+        -webkit-user-select: none;
+        user-select: none;
+        -webkit-user-drag: none;
+        pointer-events: none;
+      }
+      /* Leaving: the logo dims first, then the black lifts to reveal the title screen. */
+      .studio-splash.is-leaving {
+        opacity: 0;
+      }
+      .studio-splash.is-leaving .studio-splash__logo {
+        animation: none;
+        opacity: 0;
+        transform: scale(1.02);
+      }
+      .studio-splash.is-leaving::before {
+        animation: none;
+        opacity: 0;
+        transition: opacity 700ms ease;
+      }
+      @keyframes studio-logo-in {
+        0% {
+          opacity: 0;
+          transform: scale(0.97);
+          filter: brightness(0.5);
+        }
+        55% {
+          opacity: 1;
+          filter: brightness(1.18);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+          filter: none;
+        }
+      }
+      @keyframes studio-haze {
+        to {
+          opacity: 1;
+        }
+      }
+      @keyframes studio-breathe {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0.55;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .studio-splash::before {
+          animation: studio-haze 1200ms ease-out forwards;
+        }
+        .studio-splash__logo {
+          transform: none;
+          animation: studio-haze 1200ms ease-out forwards;
+        }
+        .studio-splash.is-leaving .studio-splash__logo {
+          transform: none;
+        }
+      }
     </style>
   </head>
   <body>
+    <div id="studio-splash" class="studio-splash" data-testid="studio-splash">
+      <img
+        class="studio-splash__logo"
+        src="/art/studio/desert-stardust-studios-1152.webp"
+        srcset="/art/studio/desert-stardust-studios-768.webp 768w, /art/studio/desert-stardust-studios-1152.webp 1152w, /art/studio/desert-stardust-studios-1536.webp 1536w"
+        sizes="min(90vw, 135vh)"
+        width="1536"
+        height="1024"
+        alt="Desert Stardust Studios"
+        fetchpriority="high"
+        draggable="false"
+      />
+    </div>
+    <script>
+      // Notes when the splash appeared, so it stays its full minimum time, and
+      // hides it before the first paint when the address skips it (see
+      // src/interface/frontEnd/entryOptions.ts for the parameters).
+      (function () {
+        var splash = document.getElementById('studio-splash');
+        var parameters = new URLSearchParams(window.location.search);
+        var isOn = function (name) {
+          var value = parameters.get(name);
+          return value !== null && value !== '0' && value !== 'false';
+        };
+        splash.dataset.shownAt = String(performance.now());
+        if (isOn('skipSplash') || isOn('debug') || parameters.has('preview') || parameters.has('scenario')) {
+          splash.hidden = true;
+        }
+      })();
+    </script>
     <!-- The 3D world fills the window; the HTML interface is laid over it. -->
     <div id="world"></div>
     <div id="interface"></div>

@@ -1,5 +1,5 @@
 // The goal card and milestone celebrations: each milestone's title and
-// one-line description in the company foreman's voice, and the card's own
+// one-line description in the guide's voice, and the card's own
 // labels. Counts come from game data and are passed in, so the words never
 // disagree with the rules.
 
@@ -14,7 +14,7 @@ export interface MilestoneWords {
 export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
   firstLine: {
     title: 'A first line',
-    description: (required) => `Draw some track and put ${required} stations on it. Every railway starts with a short stretch.`,
+    description: (required) => `Draw some track and put ${required} stations on it. Every great railway starts with a short stretch.`,
   },
   ironHorse: {
     title: 'The iron horse',
@@ -60,7 +60,7 @@ export const milestoneText = {
   nothingUnlocked: 'Splendid work. On to the next one.',
   finaleTitle: 'The first pour',
   finaleBody:
-    'Molten iron, made on your own islands. The company is very proud of you. Rumour has it the skies are next…',
+    'Molten iron, made on your own islands. I have checked the figures twice, and the company is very proud of you. Rumour has it the skies are next…',
   finaleKeepPlaying: 'Keep building',
   allComplete: 'Every goal reached',
   allCompleteDescription: 'The islands are yours. Build as you please; the skies can wait.',

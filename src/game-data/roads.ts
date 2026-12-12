@@ -66,7 +66,7 @@ export const roadSettings: RoadSettings = {
   steepestRoadClimbLevels: 1,
   longestRoadBridgeSpanTiles: 2,
   longestDragWiggleTiles: 4,
-  roadBuildSecondsPerTile: 1,
+  roadBuildSecondsPerTile: 1.5,
   roadBridgeBuildSecondsPerTile: 3,
   walkingPace: { offRoadTilesPerSecond: 0.4, onRoadTilesPerSecond: 0.8, offRoadSlopeSpeedFactor: 0.5 },
   walkingRangeSeconds: 20,

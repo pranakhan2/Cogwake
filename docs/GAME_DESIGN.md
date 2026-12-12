@@ -382,7 +382,7 @@ The pace is balanced in `src/game-data` (build times, production, carts
 per station, the counted goals), not by special rules.
 
 One goal is shown at a time on the **goal card**: its title, one line about
-it, a progress bar, what it unlocks, and the foreman's advice for the next
+it, a progress bar, what it unlocks, and the guide's advice for the next
 step. The advice is always something the player can do now or a plain
 statement of what they are waiting for:
 
@@ -558,12 +558,24 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
 ## 14. Voice
 
 Every player-facing word lives in the text catalogue (`src/interface/text`)
-and speaks with one voice: a friendly foreman, or a cheerful company
-dispatch. Warm, a little playful, lightly steampunk ("The saws are
-singing", "Trains are poor swimmers"), with a wink now and then.
+and speaks with one voice. The advice comes from **the guide**, the
+company surveyor, for now named Miss Ada Brasswick (her name is defined
+once, in `guideText.ts`). She is warm, quick-witted and a little teasing;
+confident and precise about figures (she carries a pocket watch and a
+survey case); never bossy, never condescending. A British turn of phrase,
+no modern slang: "Track eats stone, I'm afraid", "A railway without a
+train is a very long bench", "I am timing them". Labels, toasts and
+refusals keep the same warm company register without her "I".
+
+Her portrait speaks with her: on the goal card, beside each "How to fix
+it" box, on the celebration card and in the first-run welcome. Her face
+follows what she says: a knowing smirk for a step or a wait, a thoughtful
+look for a hitch, a laugh when a goal is reached.
 
 - The instruction always comes first and plainly: what to do, or what is
-  wrong. Humour rides along; it never replaces the information.
+  wrong. Humour rides along; it never replaces the information. She
+  suggests rather than orders ("would keep the planks coming", "I think"),
+  but always says something true the player can act on.
 - Short sentences. One or two per message; no walls of text.
 - Name the place and the thing ("Build a station near the depot"), with the
   numbers the rules use (reach in tiles, amounts still needed).

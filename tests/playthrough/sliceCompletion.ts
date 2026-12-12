@@ -8,8 +8,8 @@ import { type PlayerPlan, playThrough } from './scriptedPlayer';
 import { describeTimeline } from './timelineReport';
 
 export const seedsToPlay = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-/** The scripted players finish in 20 to 29 minutes and a goal-card follower in 21 to 30; allow twice the upper end of a slower player's 30. */
-export const generousTimeLimitSeconds = 60 * 60;
+/** The scripted players aim to finish in 40 to 50 minutes (GAME_DESIGN.md section 9); allow twice the upper end. */
+export const generousTimeLimitSeconds = 100 * 60;
 /** The first milestone should come within about two minutes; this allows for slower players. */
 const longestFirstMilestoneSeconds = 4 * 60;
 

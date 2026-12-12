@@ -40,6 +40,7 @@ export function startDebugMode(host: DebugHost, switchOff: () => void): RunningD
   const context: DebugContext = {
     session,
     worldView,
+    ...(host.sound === undefined ? {} : { sound: host.sound }),
     recorder,
     frames,
     clock,

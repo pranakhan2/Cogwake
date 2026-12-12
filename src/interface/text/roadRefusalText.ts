@@ -1,4 +1,4 @@
-// Why a road cannot be laid, in the foreman's voice: shown live in the
+// Why a road cannot be laid, in the company's voice: shown live in the
 // drawing bar and as a toast when a command is refused.
 
 import type { RoadRefusal } from '../../simulation';

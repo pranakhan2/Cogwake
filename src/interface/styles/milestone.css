@@ -15,7 +15,7 @@
   gap: 0.7em;
 }
 
-/* The foreman's advice: a big, tappable line. Its colour says whether it is a
+/* The guide's advice: a big, tappable line. Its colour says whether it is a
    step to take, a hitch to fix, or simply a matter of waiting. */
 .goal-advice {
   display: flex;

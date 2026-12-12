@@ -31,6 +31,8 @@ import { WorldEnvironment } from './world/WorldEnvironment';
 export interface WorldView {
   /** Glides the camera to centre on a tile; `zoomTiles` sets how far away the camera ends up. */
   focusOnTile(tile: TileCoordinate, zoomTiles?: number): void;
+  /** Turns the camera round the point it looks at, as a two-finger twist does; the title screens drift with it. */
+  turnCameraBy(deltaRadians: number): void;
   /** 'automatic' picks a tier from the device and steps down if frames run slow. */
   setQualityPreference(preference: QualityPreference): void;
   readonly qualityPreference: QualityPreference;
@@ -188,6 +190,10 @@ class WorldViewRenderer implements WorldView {
 
   focusOnTile(tile: TileCoordinate, zoomTiles?: number): void {
     this.rig.flyTo(tile.column, tile.row, zoomTiles);
+  }
+
+  turnCameraBy(deltaRadians: number): void {
+    this.rig.turnBy(deltaRadians, 0);
   }
 
   screenPositionOf(x: number, y: number, z: number): { readonly left: number; readonly top: number } | null {

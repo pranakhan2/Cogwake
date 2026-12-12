@@ -1,7 +1,8 @@
 // What every part of the debug mode shares: the running game, the world
-// view (absent when WebGL failed), the movement recorder, frame timings, the
-// testing clock and the record of debug modifications.
+// view (absent when WebGL failed), the sound, the movement recorder, frame
+// timings, the testing clock and the record of debug modifications.
 
+import type { SoundSwitch } from '../audio/soundSwitch';
 import type { WorldView } from '../presentation';
 import type { GameSession, Selection } from '../session';
 import type { MovementRecorder } from './movements/MovementRecorder';
@@ -14,6 +15,8 @@ export interface DebugHost {
   readonly session: GameSession;
   /** Null when the 3D world could not start and a plain sea stands in for it. */
   readonly worldView: WorldView | null;
+  /** The game's sound, for the Sound section; absent where the game runs without it. */
+  readonly sound?: SoundSwitch;
 }
 
 export interface DebugContext extends DebugHost {

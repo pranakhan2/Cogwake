@@ -11,6 +11,6 @@ export interface SettlementSettings {
 }
 
 export const settlementSettings: SettlementSettings = {
-  secondsBetweenSettlers: 9,
-  secondsBetweenSettlersWhenWellFed: 4,
+  secondsBetweenSettlers: 12,
+  secondsBetweenSettlersWhenWellFed: 6,
 };

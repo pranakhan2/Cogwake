@@ -18,7 +18,9 @@ export type GlyphName =
   | 'road'
   | 'train'
   | 'eraser'
-  | 'loop';
+  | 'loop'
+  | 'soundOn'
+  | 'soundOff';
 
 const glyphPaths: Readonly<Record<GlyphName, string>> = {
   pause: '<rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/>',
@@ -44,6 +46,9 @@ const glyphPaths: Readonly<Record<GlyphName, string>> = {
   eraser:
     '<path d="M14.5 4.5l5 5-9 9H6l-2.5-2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 9.5l5 5M11 19h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   loop: '<path d="M18.5 9A7 7 0 1 0 19 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M15 9h4V5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  soundOn:
+    '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  soundOff: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
 };
 
 export function glyph(name: GlyphName): SVGSVGElement {

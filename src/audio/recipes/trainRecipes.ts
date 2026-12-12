@@ -53,7 +53,7 @@ export const trainWhistle: SoundRecipe = (canvas) => {
   const start = canvas.startTime;
   const holdSeconds = varied(canvas, 0.55, 0.1);
   const stop = start + holdSeconds + 0.8;
-  const pipes = gainNode(canvas);
+  const pipes = gainNode(canvas, 1);
   const mellow = filterNode(canvas, 'lowpass', 2200, 0.5);
   pipes.connect(mellow);
   const envelope = shapedInto(canvas, mellow, canvas.output);

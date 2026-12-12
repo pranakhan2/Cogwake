@@ -2,7 +2,7 @@
 //
 //   world bus ─────┐
 //   interface bus ─┼─> mix ─┬──────────────> limiter ─> master ─> speakers
-//   ambience bus ──┘        └─> room ─> wet ┘
+//   ambience bus ──┘        └─> room ─> wet ┘   (then a highpass against rumble)
 //
 // Each bus has its own volume (the player's effects and ambience sliders);
 // the room adds a little generated space; a gentle compressor keeps busy
@@ -20,6 +20,8 @@ const roomSendLevel = 0.16;
 const interfaceRoomShare = 0.25;
 /** Volume changes glide over this long, so moving a slider never clicks. */
 const volumeGlideSeconds = 0.08;
+/** Below this nothing is heard on a phone or tablet speaker, and it would only waste headroom. */
+const lowestUsefulHertz = 45;
 /** Mute and unmute fade over this long; the context may be suspended once a mute has faded. */
 export const muteFadeSeconds = 0.25;
 
@@ -45,7 +47,12 @@ export class AudioGraph {
     limiter.ratio.value = 4;
     limiter.attack.value = 0.01;
     limiter.release.value = 0.3;
-    limiter.connect(this.master);
+    // Tiny speakers cannot play deep bass anyway; taking it out keeps the limiter from pumping on it.
+    const rumbleFilter = context.createBiquadFilter();
+    rumbleFilter.type = 'highpass';
+    rumbleFilter.frequency.value = lowestUsefulHertz;
+    limiter.connect(rumbleFilter);
+    rumbleFilter.connect(this.master);
 
     const room = context.createConvolver();
     room.buffer = createRoomImpulse(context);

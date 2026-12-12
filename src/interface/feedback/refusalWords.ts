@@ -1,4 +1,4 @@
-// Turns any refusal the simulation can give into the foreman's words: the
+// Turns any refusal the simulation can give into the company's words: the
 // plain reasons straight from the catalogue, and the detailed ones (track,
 // roads, stations, trains, a shortfall) with their details filled in. Used
 // by the refusal toasts and the drawing bar alike.

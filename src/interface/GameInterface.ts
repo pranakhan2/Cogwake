@@ -13,7 +13,7 @@ import { InspectionPanel } from './inspection/InspectionPanel';
 import type { InterfaceContext, LivePart } from './InterfaceContext';
 import { BuildMenu } from './parts/BuildMenu';
 import { FirstRunHints } from './parts/FirstRunHints';
-import { GameMenu, type DebugModeToggle } from './parts/GameMenu';
+import { GameMenu, type DebugModeToggle, type TitleScreenLinks } from './parts/GameMenu';
 import { MilestoneBanner } from './parts/MilestoneBanner';
 import { MilestoneCelebration } from './parts/MilestoneCelebration';
 import { ModalLayer } from './parts/ModalLayer';
@@ -35,6 +35,8 @@ const refreshIntervalMilliseconds = 200;
 export interface InterfaceOptions {
   /** Starts a fresh world after the player confirms "New game". */
   readonly startNewGame: () => void;
+  /** The way back to the title screens from the game menu and its settings; absent in development worlds that have none. */
+  readonly titleScreens?: TitleScreenLinks;
   /** Glides the camera to a tile, so a tap on the goal card shows the place it means. */
   readonly focusCameraOn?: CameraFocus;
   /** Floats markers over buildings that block the current goal. */
@@ -73,7 +75,7 @@ export class GameInterface {
       transport,
     );
     this.context = { session, modals, toasts, guide, transport };
-    this.gameMenu = new GameMenu(this.context, options.startNewGame, options.debugMode);
+    this.gameMenu = new GameMenu(this.context, options.startNewGame, options.debugMode, options.titleScreens);
 
     this.populationOverview = new PopulationOverview(this.context);
     const storageBar = new StorageBar(this.context, () => this.populationOverview.open());

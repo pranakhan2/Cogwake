@@ -19,7 +19,8 @@ describe('the debug land stock', () => {
     const [row] = landStockRows(state, gameData, 'all');
     expect(row?.buildingId).toBe(camp.id);
     expect(row?.ground).toBe('forest × 10 tiles');
-    expect(row?.stock).toMatch(/ \/ 220 \(\d+%\)/);
+    const fullForest = 10 * (gameData.naturalResources.grounds.find((ground) => ground.terrain === 'forest')?.fullAmountPerTile ?? 0);
+    expect(row?.stock).toMatch(new RegExp(` / ${fullForest} \\(\\d+%\\)`));
     expect(row?.outlook).toMatch(/pace 1\.00; settles \d+%/);
     expect(summariseState(state, gameData).landStock).toHaveLength(1);
   });

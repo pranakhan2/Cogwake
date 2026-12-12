@@ -136,6 +136,16 @@ button.worker-chip:hover {
   animation: paused-pulse 1.8s ease-in-out infinite;
 }
 
+/* The sound switch shows the speaker it will leave: waves while on, a cross while muted. */
+.sound-button .glyph--soundOff,
+.sound-button[aria-pressed='true'] .glyph--soundOn {
+  display: none;
+}
+
+.sound-button[aria-pressed='true'] .glyph--soundOff {
+  display: block;
+}
+
 @keyframes paused-pulse {
   50% {
     box-shadow: var(--button-shadow), 0 0 0 5px rgba(79, 163, 154, 0.35);

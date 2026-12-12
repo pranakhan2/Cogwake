@@ -74,3 +74,44 @@ interface GameModel {
 `public/art/icons/` (`viewBox="0 0 48 48"`, front-on SVG): `wood.svg`,
 `stone.svg`, `food.svg`, `iron-ore.svg`, `iron.svg`, `worker.svg`. The
 interface uses cream paper panels with brass trim and warm dark text.
+
+## The guide
+
+The guide (the company surveyor who gives the advice; see "Voice" in
+GAME_DESIGN.md) is drawn on her character sheet,
+`docs/art-reference/guide-character-sheet.png`: a full-length pose,
+turnarounds, three expression busts and details. Her portraits are cut from
+it by `scripts/cutGuidePortraits.py` (crop boxes documented in the script;
+re-run it when new art arrives) into `public/art/guide/`:
+
+| File | Use |
+|---|---|
+| `smirk.webp` | Her default: a step to take, or a wait |
+| `thinking.webp` | A hitch to fix, or something stuck; every "How to fix it" box |
+| `laugh.webp` | A goal just reached, or every goal done |
+| `full-figure.webp` | Her first-run welcome |
+
+- The busts keep the sheet's own size (about 230 × 300 px, around 20 kB):
+  enough for the goal card's bust at 2× on an iPad. The full figure is
+  900 px tall (about 70 kB). The paper is removed by a flood fill from the
+  edge of each crop, so the cream blouse stays; the sheet's sharpening
+  halo is treated as paper, and the painted floor shadow becomes a
+  see-through one.
+- On the goal card her bust stands at the card's right edge, leaning over
+  its border, and lets taps through to the map. On a landscape phone (and
+  narrow portrait screens) she shrinks to a round likeness inside the card,
+  centred on her face. Beside "How to fix it" boxes she is always that
+  round likeness. Expressions cross-fade; she breathes slowly and bobs when
+  she starts on new advice, and keeps still for reduced motion.
+- Portraits load lazily and carry alt text naming her and her expression.
+
+Her colours are accents wherever she speaks (her name, the fix boxes, her
+welcome card), never a restyle of the whole interface:
+
+| Name | Hex | Use |
+|---|---|---|
+| Guide burgundy | `#753135` | Her name, her welcome's title and top rule, fix box border |
+| Guide gold | `#cb8a43` | Goal card border, round likeness rim |
+
+The sheet's other swatches (dark brown `#532f2a`, mid brown `#7f4a3a`, brass ochre `#ab6939`,
+cream `#efd2bb`, grey-green `#777567`) sit close to the existing palette.

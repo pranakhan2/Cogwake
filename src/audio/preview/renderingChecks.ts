@@ -8,9 +8,17 @@ export const clippingPeak = 1;
 const quietestAudiblePeak = 0.005;
 /** A sound's mean must be this close to zero, or it would thump and waste headroom. */
 const largestDirectCurrentOffset = 0.002;
-/** The first and last few milliseconds must be this quiet, or the sound would click. */
+/**
+ * A sound must begin at silence (its very first samples) and end at silence
+ * (its last few milliseconds), and never jump by more than `largestStep`
+ * between two samples: any of those would be heard as a click. A struck
+ * sound may still rise within a couple of milliseconds; that is an attack,
+ * not a click.
+ */
 const edgeSilenceLevel = 0.01;
-const edgeWindowSeconds = 0.005;
+const startWindowSeconds = 0.0001;
+const endWindowSeconds = 0.005;
+const largestStep = 0.25;
 /** A sound has ended once it stays below this share of its peak (60 dB down). */
 const endThresholdShareOfPeak = 0.001;
 
@@ -19,6 +27,8 @@ export interface RenderingMeasurements {
   readonly directCurrentOffset: number;
   readonly startLevel: number;
   readonly endLevel: number;
+  /** The largest change between two neighbouring samples. */
+  readonly largestStep: number;
   /** Seconds from the start until the sound stays 60 dB below its peak. */
   readonly audibleSeconds: number;
 }
@@ -30,8 +40,10 @@ export interface DurationRange {
 
 export function measureRendering(channels: readonly Float32Array[], sampleRate: number): RenderingMeasurements {
   const length = channels[0]?.length ?? 0;
-  const edgeSamples = Math.max(1, Math.round(edgeWindowSeconds * sampleRate));
+  const startSamples = Math.max(1, Math.round(startWindowSeconds * sampleRate));
+  const endSamples = Math.max(1, Math.round(endWindowSeconds * sampleRate));
   let peak = 0;
+  let step = 0;
   let total = 0;
   let startLevel = 0;
   let endLevel = 0;
@@ -41,10 +53,11 @@ export function measureRendering(channels: readonly Float32Array[], sampleRate: 
       const level = Math.abs(sample);
       peak = Math.max(peak, level);
       total += sample;
-      if (index < edgeSamples) {
+      step = Math.max(step, Math.abs(sample - (samples[index - 1] ?? 0)));
+      if (index < startSamples) {
         startLevel = Math.max(startLevel, level);
       }
-      if (index >= length - edgeSamples) {
+      if (index >= length - endSamples) {
         endLevel = Math.max(endLevel, level);
       }
     }
@@ -54,6 +67,7 @@ export function measureRendering(channels: readonly Float32Array[], sampleRate: 
     directCurrentOffset: length === 0 ? 0 : total / (length * channels.length),
     startLevel,
     endLevel,
+    largestStep: step,
     audibleSeconds: lastAudibleSample(channels, peak * endThresholdShareOfPeak) / sampleRate,
   };
 }
@@ -75,6 +89,9 @@ export function problemsWithRendering(measured: RenderingMeasurements, expected:
   }
   if (measured.endLevel > edgeSilenceLevel) {
     problems.push(`ends with a click (${measured.endLevel.toFixed(3)})`);
+  }
+  if (measured.largestStep > largestStep) {
+    problems.push(`jumps by ${measured.largestStep.toFixed(3)} between samples`);
   }
   if (measured.audibleSeconds < expected.shortestSeconds || measured.audibleSeconds > expected.longestSeconds) {
     problems.push(`lasts ${measured.audibleSeconds.toFixed(2)} s, expected ${expected.shortestSeconds}–${expected.longestSeconds} s`);

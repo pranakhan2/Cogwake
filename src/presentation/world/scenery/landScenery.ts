@@ -41,8 +41,8 @@ const stumpGoneAtTreeHeight = 0.55;
 /** A boulder is cut away over this much of the share, ending at its threshold. */
 const cuttingSpanShare = 0.3;
 /** Tired fields shrink to this height and fade this much towards bare earth. */
-const tiredFieldHeight = 0.3;
-const tiredFieldFade = 0.35;
+const tiredFieldHeight = 0.6;
+const tiredFieldFade = 0.2;
 
 export function landShapeOf(part: LandPart | null, look: TileLook | null): LandShape {
   if (part === null || look === null) {

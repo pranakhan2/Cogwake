@@ -1,7 +1,8 @@
 // What the goal card says: the next step towards the current goal, what is
 // stuck and how to mend it, or what the player is waiting for. Written in
-// the foreman's voice (see "Voice" in docs/GAME_DESIGN.md): the instruction
-// always comes through plainly, the flavour rides along.
+// the guide's voice, Miss Brasswick the company surveyor (see "Voice" in
+// docs/GAME_DESIGN.md): the instruction always comes through plainly, the
+// flavour rides along.
 
 import type { GameData, ResourceKind } from '../../game-data';
 import { joinAsSentence } from './listWords';
@@ -39,39 +40,39 @@ export const guidanceText = {
 
   // First line
   buildLumberCamp: (cartRangeSeconds: number) =>
-    `Rails want timber. A lumber camp by the forest, within a ${cartRangeSeconds}-second cart trip of the depot, would keep the planks coming.`,
-  buildFarm: 'A farm on fertile soil near the depot would keep the crews fed while the rails go down.',
-  buildQuarry: 'Track eats stone. A quarry by the rocks, in the depot’s cart reach, would help it along.',
+    `Rails want timber. A lumber camp by the forest, no more than a ${cartRangeSeconds}-second cart trip from the depot, would keep the planks coming.`,
+  buildFarm: 'A farm on fertile soil near the depot, I think. Crews lay rails better on a full stomach.',
+  buildQuarry: 'Track eats stone, I’m afraid. A quarry by the rocks, in the depot’s cart reach, would keep it fed.',
   layFirstStretch:
-    'Time for rails! Tap here to see the first stretch the foreman has in mind, from beside the depot some way round the island. Build it, or draw your own.',
-  waitForTrack: (secondsToGo: number) => `The navvies are laying track: about ${secondsToGo} seconds to go.`,
-  placeDepotStation: 'The rails are down. A station beside the depot lets its carts load the trains. Tap to put one there.',
-  placeFarStation: 'And a station at the far end, so a train has somewhere to go. Tap to put one there.',
-  placeStationOnTrack: 'A railway needs two stations. Tap to put one on a straight piece of track.',
+    'Time for rails. Tap to see the first stretch I have surveyed, from beside the depot some way round the island. Build it, or draw your own; I shan’t be offended.',
+  waitForTrack: (secondsToGo: number) => `The navvies are laying track: about ${secondsToGo} seconds to go. I am timing them.`,
+  placeDepotStation: 'Rails down, and nicely straight. A station beside the depot lets its carts load the trains. Tap to put one there.',
+  placeFarStation: 'Now one at the far end, so a train has somewhere to go. Tap to put it there.',
+  placeStationOnTrack: 'A railway wants two stations. Tap to put one on a straight piece of track.',
 
   // Iron horse
-  buyTrain: (cost: string) => `A railway without a train is just a very long bench. Tap to buy one with a goods wagon and a carriage (${cost}).`,
+  buyTrain: (cost: string) => `A railway without a train is a very long bench. Tap to buy one with a goods wagon and a carriage (${cost}).`,
   buildProducerForRailway: (producerName: string) =>
-    `${capitalised(withArticle(producerName))} by the far station, out of the depot’s reach, would give the train something to fetch.`,
+    `${capitalised(withArticle(producerName))} by the far station, out of the depot’s reach, would give the train something worth fetching.`,
   moreHandsForRailway: (producerName: string) =>
-    `${producerName} is short-handed, so the train waits for loads. A cottage a short walk from it would help.`,
+    `${producerName} is short-handed, so the train waits for loads. A cottage a short walk from it would sort that out.`,
   waitForTrainLoads: (carried: number, required: number) =>
-    `Choo-choo! ${Math.floor(carried)} of ${required} loads delivered so far. Sit back and watch them go.`,
+    `${Math.floor(carried)} of ${required} loads delivered so far, by my count. Do sit back and watch them go.`,
 
   // Road inland
   buildProducerForRoad: (producerName: string) =>
     `Carts only get so far over rough ground. ${capitalised(withArticle(producerName))} a little beyond their reach, where a road could bring it in, would show what roads are for.`,
   waitForRoad: (secondsToGo: number) => `The road gang is at it: about ${secondsToGo} seconds to go.`,
   waitForRoadGoods: (brought: number, required: number) =>
-    `The carts are rattling down the new road: ${Math.floor(brought)} of ${required} loads in.`,
+    `The carts are rattling down the new road: ${Math.floor(brought)} of ${required} loads in. Not bad at all.`,
 
   // Close the loop
-  closeTheLoop: 'On an open line the trains shuffle back and forth together. Tap to see the rest of the loop on the map; build it and they will run round and round instead.',
+  closeTheLoop: 'On an open line the trains shuffle back and forth like partners at a dance. Tap to see the rest of the loop on the map; build it and they will go round properly.',
   drawTheLoop: 'To close the loop, draw track from one end of the line round to the other: Track, in the build menu.',
   waitForLoopLoads: (carried: number, required: number) => `Round and round they go: ${Math.floor(carried)} of ${required} loads delivered on the loop.`,
 
   // Reach farther
-  layBranch: 'That shore past the loop would make a fine harbour. Tap to see a branch out towards it, ready to build.',
+  layBranch: 'That shore past the loop would make a fine harbour; I have taken the soundings. Tap to see a branch out towards it, ready to build.',
   drawABranch: 'Reach farther with a branch off a straight piece of the loop, or a bridge over the water: Track, in the build menu.',
   waitForBranch: (secondsToGo: number) => `The branch is going down: about ${secondsToGo} seconds to go.`,
 
@@ -85,9 +86,9 @@ export const guidanceText = {
   aTrain: 'train',
   aRoad: 'road',
   moreWagons: 'longer train',
-  buildingInTheWay: (buildingName: string) => `${buildingName} stands right where the line wants to run. Knock it down and you get back every plank it cost.`,
+  buildingInTheWay: (buildingName: string) => `${buildingName} stands right where the line wants to run. Knock it down and every plank it cost comes back.`,
   takeUpShortLine: 'This bit of line is too short for two stations to sit apart. Tap to see it marked for taking up (most of it comes back), then lay a longer one.',
-  drawFirstLine: 'Rails next! Draw a first stretch of track, from beside the depot some way round the island: Track, in the build menu.',
+  drawFirstLine: 'Rails next. Draw a first stretch of track, from beside the depot some way round the island: Track, in the build menu.',
   roadForGoods: (producerName: string, goods: string) =>
     `${producerName}’s ${goods} sits waiting: no cart comes for it. Tap to see a road on the map; build it and the carts will trundle over.`,
   longHaulGoods: (producerName: string, goods: string, hubName: string, affordableNow: readonly string[]) =>
@@ -107,15 +108,15 @@ export const guidanceText = {
   storesFull: 'The depot is bursting at the seams, so trains and carts have nowhere to unload. Another depot by a far station would give them room.',
 
   // Workers and food
-  needsWorkers: (workplaceName: string) => `${workplaceName} has nobody to work it. A cottage a short walk away would fix that.`,
+  needsWorkers: (workplaceName: string) => `${workplaceName} has nobody to work it. A cottage a short walk away would put that right.`,
   everyoneBusy: (workplaceName: string) =>
-    `Every worker already has a job. Another cottage near ${workplaceName} would bring fresh hands.`,
+    `Every worker already has a job, bless them. Another cottage near ${workplaceName} would bring fresh hands.`,
   nobodyCanReach: (workplaceName: string) =>
     `Nobody lives within walking distance of ${workplaceName}. A cottage close by would do it.`,
   cottageOutOfReachOfFood: (cottageName: string) =>
     `${cottageName} is too far from any food. Tap to knock it down for a full refund, then build it nearer the depot.`,
   storesOutOfFood: 'The pantry shelves are bare. A farm the depot’s carts can reach would fill them.',
-  foodRunningShort: 'The pantries are emptying faster than the fields can fill them. Another farm near the depot would catch up.',
+  foodRunningShort: 'The pantries are emptying faster than the fields can fill them. Another farm near the depot would even the sums.',
   shipFoodOverseas: "The iron island's pantry is bare. Tap to put food on the ship's load.",
   noFoodToShip: 'The ship has no food to carry: the home harbour holds none. A farm beside it would help.',
   foodOnTheShip: 'The iron island is out of food until the ship docks. A busy farm at home keeps it coming.',
@@ -156,26 +157,26 @@ export const guidanceText = {
 
   // Set sail
   harbourOutOfReach: 'No cart reaches the harbour, so the ship sails with an empty hold. Tap to see a road to it, ready to build.',
-  buildHarbourAtHome: 'Harbours are open! One on the shore by the branch, where a station’s carts reach it, would be just the thing.',
+  buildHarbourAtHome: 'Harbours are open. One on the shore by the branch, where a station’s carts reach it, would be just the thing.',
   buildHarbourOverseas: 'Now a harbour on the iron island, by the ore. Home pays for this one and ships it over.',
-  chartSeaRoute: 'Tap here to open a sea route between your two harbours.',
+  chartSeaRoute: 'Two harbours, and the sea between them doing nothing. Tap to open a route.',
   waitForLanding: (landed: number, required: number) => `The ship is plying the strait: ${Math.floor(landed)} of ${required} loads landed on the iron island so far.`,
 
   // Foothold
   loadShipOutbound: (goods: string) => `Tap to load the ship with ${goods} for the iron island. It needs all three to get going.`,
-  buildCottageOverseas: 'Iron mines are open! First a cottage by the iron harbour, so miners have somewhere to live while the mine goes up.',
+  buildCottageOverseas: 'Iron mines are open. First a cottage by the iron harbour, so the miners have a roof while the mine goes up.',
   shipOnlyFoodOverseas: 'The iron island has the wood and stone it needs. Tap to ship only food from now on, so there is room in the hold for it.',
   buildIronMine: 'Now an iron mine on the ore, in the iron harbour’s cart reach, and the digging can start.',
-  waitForOre: 'The miners are digging. First ore is moments away.',
+  waitForOre: 'The miners are digging. First ore is moments away; I have my watch out.',
 
   // First pour
   loadShipReturn: (goods: string) => `Tap to have the ship bring ${goods} home on its way back.`,
   shipOnlyFood: 'The iron island is built. Tap to ship only food from now on, so wood and stone stay home for a smelter.',
-  buildSmelter: 'Smelters are open! One by the home harbour, where the ore comes ashore, would set the iron pouring.',
+  buildSmelter: 'Smelters are open. One by the home harbour, where the ore comes ashore, would set the iron pouring.',
   smelterWaitingForInputs: (smelterName: string) =>
     `${smelterName} is waiting for ore and wood. The ship brings the ore; trains keep the harbour stocked with wood.`,
   waitForIron: (stored: number, required: number) =>
     `Iron is pouring: ${Math.floor(stored)} of ${required}. While it does, a second mine and smelter would speed things along.`,
 
-  allGoalsReached: 'Every goal reached. The skies beckon. Keep building as you please.',
+  allGoalsReached: 'Every goal reached, and not a figure out of place. The skies beckon, I hear. Build as you please.',
 } as const;

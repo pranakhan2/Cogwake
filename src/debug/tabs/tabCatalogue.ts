@@ -15,6 +15,7 @@ import { settlementSection } from './population/settlementSection';
 import { cheatsSection } from './tools/cheatsSection';
 import { overlaysSection } from './tools/overlaysSection';
 import { saveAndReportSection } from './tools/saveAndReportSection';
+import { soundSection } from './tools/soundSection';
 import { clockSection, worldStateSection } from './tools/stateSections';
 
 export const debugTabCatalogue: readonly DebugTabDefinition[] = [
@@ -39,5 +40,5 @@ export const debugTabCatalogue: readonly DebugTabDefinition[] = [
     ],
   },
   { id: 'movements', title: 'Movements', shortTitle: 'Moves', refreshIntervalMilliseconds: 500, sections: [lastMinuteTotalsSection, movementLogSection] },
-  { id: 'tools', title: 'State & tools', shortTitle: 'Tools', refreshIntervalMilliseconds: 500, sections: [worldStateSection, clockSection, overlaysSection, saveAndReportSection, cheatsSection] },
+  { id: 'tools', title: 'State & tools', shortTitle: 'Tools', refreshIntervalMilliseconds: 500, sections: [worldStateSection, clockSection, overlaysSection, soundSection, saveAndReportSection, cheatsSection] },
 ];

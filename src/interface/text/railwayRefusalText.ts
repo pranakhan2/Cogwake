@@ -1,4 +1,4 @@
-// Why track, a station or a train cannot be had, in the foreman's voice:
+// Why track, a station or a train cannot be had, in the company's voice:
 // shown live in the drawing bar while the player drags, and as a toast when
 // a command is refused. Each names what is wrong first, then what to try.
 

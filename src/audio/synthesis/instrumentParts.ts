@@ -36,11 +36,14 @@ export function brassNote(canvas: SoundCanvas, destination: AudioNode, frequency
   const vibrato = oscillator(canvas, 'sine', brassVibratoHertz, start, stop);
   const vibratoDepth = gainNode(canvas, brassVibratoDepthCents);
   vibrato.connect(vibratoDepth);
+  // Each reed at half level, so the pair together peaks where one would.
+  const reeds = gainNode(canvas, 0.5);
+  reeds.connect(tone);
   for (const detune of [-brassDetuneCents, brassDetuneCents]) {
     const reed = oscillator(canvas, 'sawtooth', frequency, start, stop);
     reed.detune.value = detune;
     vibratoDepth.connect(reed.detune);
-    reed.connect(tone);
+    reed.connect(reeds);
   }
   return swell(envelope.gain, start, peak, riseSeconds, holdSeconds, fallSeconds);
 }

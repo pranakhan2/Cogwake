@@ -1,12 +1,14 @@
 // The game menu: back to the game, a new game (after confirmation), the
-// graphics quality setting, a few words about the game, and the switch for
+// graphics quality setting, the shared settings card (sound on and off and
+// the volumes, among others), a few words about the game, and the switch for
 // the debug mode.
 
 import { qualityPreferences } from '../../session';
 import { button, element } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
+import { SettingsPanel } from '../frontEnd/parts/SettingsPanel';
 import type { InterfaceContext } from '../InterfaceContext';
-import { menuText, qualityNames } from '../text';
+import { menuText, qualityNames, settingsText } from '../text';
 
 /** The debug mode's switch (see src/debug/debugSwitch), as the menu needs it. */
 export interface DebugModeToggle {
@@ -34,6 +36,7 @@ export class GameMenu {
           'menu-actions',
           button('action-button is-primary', menuText.resume, () => modals.close()),
           button('action-button', menuText.newGame, () => void this.confirmNewGame()),
+          button('action-button', settingsText.title, () => this.openSettings()),
           button('action-button', menuText.about, () => this.openAbout()),
           ...this.debugModeButton(),
         ),
@@ -93,6 +96,19 @@ export class GameMenu {
     if (confirmed) {
       this.startNewGame();
     }
+  }
+
+  /** The settings card shared with the title screens; leaving it comes back to this menu. */
+  private openSettings(): void {
+    const modals = this.context.modals;
+    const panel = new SettingsPanel({
+      preferences: this.context.session.preferences,
+      confirm: (request) => modals.confirm(request),
+      resetProgress: () => this.startNewGame(),
+      hasProgress: () => true,
+      leave: () => this.open(),
+    });
+    modals.open({ className: 'game-settings', children: [panel.element], onDismiss: () => modals.close() });
   }
 
   private openAbout(): void {

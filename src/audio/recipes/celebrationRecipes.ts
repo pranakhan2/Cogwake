@@ -17,7 +17,7 @@ const thunkSpacingSeconds = 0.065;
 export const buildingDone: SoundRecipe = (canvas) => {
   const start = canvas.startTime;
   const notes = [noteHertz.c4, noteHertz.e4, noteHertz.g4];
-  const ends = notes.map((hertz, index) => brassNote(canvas, canvas.output, hertz, { start: start + index * 0.11, holdSeconds: 0.08 + index * 0.1, peak: 0.22 }));
+  const ends = notes.map((hertz, index) => brassNote(canvas, canvas.output, hertz, { start: start + index * 0.11, holdSeconds: 0.08 + index * 0.1, peak: 0.34 }));
   ends.push(bellNote(canvas, canvas.output, noteHertz.c6, start + 0.33, 0.12, 0.9));
   return lastOf(...ends);
 };
@@ -40,10 +40,10 @@ export const goalFanfare: SoundRecipe = (canvas) => {
     [noteHertz.c5, 0.16],
     [noteHertz.e5, 0.32],
   ];
-  const ends = leadIns.map(([hertz, offset]) => brassNote(canvas, canvas.output, hertz, { start: start + offset, holdSeconds: 0.09, peak: 0.2 }));
+  const ends = leadIns.map(([hertz, offset]) => brassNote(canvas, canvas.output, hertz, { start: start + offset, holdSeconds: 0.09, peak: 0.32 }));
   const chordStart = start + 0.5;
   for (const hertz of [noteHertz.c4, noteHertz.g4, noteHertz.c5, noteHertz.e5]) {
-    ends.push(brassNote(canvas, canvas.output, hertz, { start: chordStart, holdSeconds: 0.75, peak: 0.13 }));
+    ends.push(brassNote(canvas, canvas.output, hertz, { start: chordStart, holdSeconds: 0.75, peak: 0.2 }));
   }
   ends.push(thump(canvas, canvas.output, noteHertz.g3 / 2, chordStart, 0.25, 0.4));
   return lastOf(...ends);

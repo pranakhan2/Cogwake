@@ -16,4 +16,6 @@ export { readAutosave, writeAutosave, deleteAutosave } from './autosave';
 export type { AutosaveReading } from './autosave';
 export { readStartOptions, pickRandomSeed } from './startOptions';
 export type { StartOptions, StartScenario } from './startOptions';
-export { startGameSession } from './startGame';
+export { startGameSession, continueSavedGame, startNewGameSession } from './startGame';
+export { gameDataAtComplexity } from './complexityGameData';
+export { readSavedComplexity } from './savedComplexity';

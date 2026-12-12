@@ -32,7 +32,7 @@ const places = {
       const { view, session } = window.cogwakePreview;
       window.cartCheck = {
         carts: () => view.cartAnimations(),
-        buildingTiles: () => Object.values(session.state.buildings).map((building) => building.tile),
+        obstacleTiles: () => obstacleTilesOf(session.state),
         lookAt: (cart, zoom) => view.focusOnTile({ column: cart.column, row: cart.row }, zoom),
         onScreen: (cart) => view.screenPositionOf(cart.column, view.groundHeightAt(cart.column, cart.row), cart.row),
         togglePause: () => session.togglePause(),
@@ -46,7 +46,7 @@ const places = {
       const development = window.cogwakeDevelopment;
       window.cartCheck = {
         carts: () => development.cartAnimations(),
-        buildingTiles: () => Object.values(development.session.state.buildings).map((building) => building.tile),
+        obstacleTiles: () => obstacleTilesOf(development.session.state),
         lookAt: (cart, zoom) => development.lookAtTile({ column: cart.column, row: cart.row }, zoom),
         onScreen: (cart) => development.tileOnScreen({ column: cart.column, row: cart.row }),
         togglePause: () => development.session.togglePause(),
@@ -67,7 +67,7 @@ export async function checkCartAnimation(browser, serverUrl, placeName, { saveFr
     }
     await page.waitForFunction(place.ready, null, { timeout: 120000 });
     await page.evaluate(place.install);
-    await page.evaluate(installFrameCapture);
+    await page.evaluate(installPageHelpers);
     const cart = await waitForAMovingCart(page);
     await page.evaluate(([chosen, zoom]) => window.cartCheck.lookAt(chosen, zoom), [cart, closestZoomTiles]);
     await page.waitForTimeout(2000);
@@ -88,12 +88,12 @@ export async function checkCartAnimation(browser, serverUrl, placeName, { saveFr
   }
 }
 
-/** A cart on its way, away from buildings, whose roofs would hide it from the camera. */
+/** A cart on its way, away from buildings and track, where roofs and trains would hide it from the camera. */
 async function waitForAMovingCart(page) {
   for (let look = 0; look < 90; look += 1) {
     const moving = await page.evaluate((clearance) => {
-      const buildings = window.cartCheck.buildingTiles();
-      const isInTheOpen = (cart) => buildings.every((tile) => Math.hypot(tile.column - cart.column, tile.row - cart.row) > clearance);
+      const obstacles = window.cartCheck.obstacleTiles();
+      const isInTheOpen = (cart) => obstacles.every((tile) => Math.hypot(tile.column - cart.column, tile.row - cart.row) > clearance);
       return window.cartCheck.carts().find((cart) => cart.isMoving && cart.groundSpeedTilesPerSecond > 0.2 && isInTheOpen(cart)) ?? null;
     }, clearanceFromBuildingsTiles);
     if (moving !== null) {
@@ -125,10 +125,15 @@ async function followTheCart(page, cartId, saveFrames) {
 }
 
 /**
- * Runs in the page: on the next animation frame, after the map has drawn it,
- * reads the cart and cuts the map around it into an image (a data URL).
+ * Runs in the page: what hides a cart from the camera (buildings and track),
+ * and a frame grab that, on the next animation frame after the map has drawn
+ * it, reads the cart and cuts the map around it into an image (a data URL).
  */
-function installFrameCapture() {
+function installPageHelpers() {
+  window.obstacleTilesOf = (state) => [
+    ...Object.values(state.buildings).map((building) => building.tile),
+    ...Object.values(state.railways).flatMap((railway) => [railway.mainLine, ...Object.values(railway.branches)].flatMap((line) => line.tiles.map((trackTile) => trackTile.tile))),
+  ];
   window.captureCartFrame = (cartId, size, withImage) =>
     new Promise((resolve) => {
       // Asked from a timer, this runs after the map's own drawing in the next frame, while its picture is still there.

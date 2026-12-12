@@ -83,8 +83,8 @@ export interface FirstRunHint {
 
 export const firstRunHints: readonly FirstRunHint[] = [
   {
-    title: 'Welcome aboard',
-    body: 'This card is your foreman. It shows the goal and the next step. Tap the step and it takes you there.',
+    title: 'My card',
+    body: 'This is where I keep the goal and the next step. Tap the step and I shall take you there.',
     button: 'Next',
     pointsAt: 'milestone',
   },
@@ -102,7 +102,7 @@ export const firstRunHints: readonly FirstRunHint[] = [
   },
   {
     title: 'Off you go',
-    body: 'Buildings, track, stations, roads and trains are all in here. Locked buildings say which goal opens them.',
+    body: 'Buildings, track, stations, roads and trains, all in here. Locked ones say which goal opens them. I shall be in the corner.',
     button: 'Let’s build',
     pointsAt: 'buildButton',
   },

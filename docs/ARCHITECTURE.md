@@ -61,9 +61,12 @@ src/
     guidance/      The goal card's advice: pure functions of GameState that
                    say the next step, or what is stuck and its fix.
     text/          Every player-facing word (see "Voice" in GAME_DESIGN.md).
+    guide/         The guide's portrait and which face she pulls for her advice.
   debug/           The debug window (overlays, state and movement tabs).
   main.ts
 public/art/icons/  SVG icons for the interface. See docs/ART_GUIDE.md.
+public/art/guide/  The guide's portraits, cut from her character sheet by
+                   scripts/cutGuidePortraits.py.
 tests/             Vitest tests mirroring src/simulation, plus scripted-player
                    playthroughs on every seed (tests/playthrough).
 ```

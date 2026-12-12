@@ -10,6 +10,17 @@ it('debug', () => {
   wrongStarts[1].play(game);
   followTheGoalCard(game, 600);
   const s = game.state;
+  console.log('stats', JSON.stringify(s.statistics));
+  const r0 = Object.values(s.railways)[0];
+  let last = '';
+  for (let i = 0; i < 70; i += 1) {
+    game.waitOneSecond();
+    const t = Object.values(r0.trains)[0];
+    const line = `${JSON.stringify(r0.stations['railwayStation-12']?.storage)} ${JSON.stringify(r0.stations['railwayStation-10']?.storage)} ${JSON.stringify(t.cargo)} ${JSON.stringify(t.activity)} q14=${JSON.stringify(s.buildings['building-14']?.storage)} jobs=${Object.values(s.carts?.carts ?? {}).filter((c) => c.job !== null).map((c) => c.id + ':' + c.job?.kind + ':' + c.job?.pickupPlaceId + '>' + c.job?.dropoffPlaceId + ':' + c.job?.resource).join(',')}`;
+    if (line !== last) console.log('T', i, line);
+    last = line;
+  }
+
   for (const r of Object.values(s.railways)) {
     for (const st of Object.values(r.stations)) console.log('station', st.id, JSON.stringify(st.tile), JSON.stringify(st.storage));
     for (const t of Object.values(r.trains)) console.log('train', t.id, JSON.stringify(t.activity), JSON.stringify(t.cargo), t.holdReason);

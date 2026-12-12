@@ -81,7 +81,7 @@ export const mineCartRoll: SoundRecipe = (canvas) => {
   const start = canvas.startTime;
   const duration = varied(canvas, 1.1, 0.2);
   const rumble = noise(canvas, 'brown', start, start + duration + 0.05);
-  const rumbleEnvelope = shapedInto(canvas, rumble, canvas.output, filterNode(canvas, 'lowpass', 300, 1.2));
+  const rumbleEnvelope = shapedInto(canvas, rumble, canvas.output, filterNode(canvas, 'highpass', 60, 0.7), filterNode(canvas, 'lowpass', 300, 1.2));
   const rolled = swell(rumbleEnvelope.gain, start, 0.4, duration * 0.3, duration * 0.3, duration * 0.4);
   const clacks = [0.25, 0.55, 0.85].map((share) => woodKnock(canvas, canvas.output, varied(canvas, 480, 30), start + duration * share, 0.12));
   return lastOf(rolled, ...clacks);

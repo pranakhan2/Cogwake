@@ -19,3 +19,5 @@ export * from './roadRefusalText';
 export * from './transportToolText';
 export * from './routeDrawingText';
 export * from './railwayPanelText';
+export * from './frontEndText';
+export * from './soundText';
