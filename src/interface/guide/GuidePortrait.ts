@@ -56,6 +56,8 @@ export class GuidePortrait {
       return known;
     }
     const picture = element('img', 'guide-portrait__picture');
+    // Lets the styles centre a round likeness on her face, which sits differently in each bust.
+    picture.dataset.expression = expression;
     picture.alt = '';
     picture.loading = 'lazy';
     picture.decoding = 'async';

@@ -10,7 +10,9 @@ import {
   debugCompleteAllConstruction,
   debugCompleteCurrentMilestone,
   debugFinishAllWorks,
+  debugSetLandStock,
 } from '../../tools/developmentCheats';
+import { groundHarvestedBy } from '../../state/simulationQueries';
 import { buildingLabel, buildingsOf, isStorehouseKind } from '../../state/stateAccess';
 import { stationLabel, stationsOf } from '../../state/transportAccess';
 import { choiceField, debugButton, element, setTextIfChanged, textField, toolbar } from '../../window/dom';
@@ -38,6 +40,12 @@ export function cheatsSection(context: DebugContext): DebugSection {
   const amount = textField('Amount', '50', 'number');
   const settlerIsland = choiceField('Island', islandChoices(session.state).slice(1), islandChoices(session.state)[1]?.value ?? '', () => undefined);
   const settlerCount = textField('Settlers', '4', 'number');
+  const producerChoices = () =>
+    buildingsOf(session.state)
+      .filter((building) => groundHarvestedBy(session.gameData, building.kind) !== null)
+      .map((building) => ({ value: building.id, label: buildingLabel(building) }));
+  const producer = choiceField('Producer', producerChoices(), producerChoices()[0]?.value ?? '', () => undefined);
+  const landPercent = textField('Land % full', '20', 'number');
 
   return {
     title: 'Cheats — for testing only',
@@ -61,6 +69,11 @@ export function cheatsSection(context: DebugContext): DebugSection {
         debugButton('Add settlers', () => run(() => debugAddSettlers(session.state, session.gameData, settlerIsland.select.value, Math.max(0, Math.floor(Number(settlerCount.input.value))))), 'is-cheat'),
       ),
       toolbar(
+        producer.element,
+        landPercent.element,
+        debugButton('Set land in reach', () => run(() => debugSetLandStock(session.state, session.gameData, producer.select.value, Number(landPercent.input.value))), 'is-cheat'),
+      ),
+      toolbar(
         debugButton('Complete all construction', () => run(() => debugCompleteAllConstruction(session.state, session.gameData)), 'is-cheat'),
         debugButton('Finish all works', () => run(() => debugFinishAllWorks(session.state, session.gameData)), 'is-cheat'),
         debugButton('Complete current milestone', () => run(() => debugCompleteCurrentMilestone(session.state, session.gameData)), 'is-cheat'),
@@ -70,6 +83,7 @@ export function cheatsSection(context: DebugContext): DebugSection {
     refresh() {
       holder.setChoices(holderChoices());
       settlerIsland.setChoices(islandChoices(session.state).slice(1));
+      producer.setChoices(producerChoices());
     },
   };
 }

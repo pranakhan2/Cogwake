@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Cogwake sound preview</title>
+  <style>
+    body { font: 15px/1.4 system-ui, sans-serif; margin: 2em; background: #f6efe1; color: #3a2a16; }
+    table { border-collapse: collapse; }
+    td, th { padding: 0.35em 0.8em; border-bottom: 1px solid #e0d2b4; text-align: left; }
+    audio { height: 2em; }
+  </style>
+</head>
+<body>
+  <h1>Cogwake sound preview</h1>
+  <p>Every sound in the game, synthesized in code and rendered offline through the game's mixing graph at the default volumes
+  (mono, 24 kHz). Regenerate with <code>npm run audio-preview</code>. Beds are rendered as five seconds with a fade in and out.</p>
+  <table>
+    <tr><th>Sound</th><th>What it imitates</th><th>Listen</th><th>Length (dry)</th><th>Peak (mixed)</th></tr>
+    <tr>
+      <td><code>trainChuff</code></td>
+      <td>A steam piston stroke: a soft puff of steam</td>
+      <td><audio controls preload="none" src="trainChuff.wav"></audio></td>
+      <td>0.16 s</td>
+      <td>0.12</td>
+    </tr>
+    <tr>
+      <td><code>trainClatter</code></td>
+      <td>Wheels over a rail joint</td>
+      <td><audio controls preload="none" src="trainClatter.wav"></audio></td>
+      <td>0.14 s</td>
+      <td>0.08</td>
+    </tr>
+    <tr>
+      <td><code>trainWhistle</code></td>
+      <td>A three-pipe chime whistle, leaving a station</td>
+      <td><audio controls preload="none" src="trainWhistle.wav"></audio></td>
+      <td>0.00 s</td>
+      <td>0.00</td>
+    </tr>
+    <tr>
+      <td><code>trainBrakeHiss</code></td>
+      <td>Brakes on and steam let off, arriving</td>
+      <td><audio controls preload="none" src="trainBrakeHiss.wav"></audio></td>
+      <td>1.24 s</td>
+      <td>0.16</td>
+    </tr>
+    <tr>
+      <td><code>couplingClunk</code></td>
+      <td>Couplings taking up the slack while loading</td>
+      <td><audio controls preload="none" src="couplingClunk.wav"></audio></td>
+      <td>0.28 s</td>
+      <td>0.24</td>
+    </tr>
+    <tr>
+      <td><code>cartCreak</code></td>
+      <td>A wooden cart wheel creaking on its axle</td>
+      <td><audio controls preload="none" src="cartCreak.wav"></audio></td>
+      <td>0.25 s</td>
+      <td>0.07</td>
+    </tr>
+    <tr>
+      <td><code>cartThud</code></td>
+      <td>Goods set down on (or lifted off) a cart</td>
+      <td><audio controls preload="none" src="cartThud.wav"></audio></td>
+      <td>0.16 s</td>
+      <td>0.25</td>
+    </tr>
+    <tr>
+      <td><code>sawStroke</code></td>
+      <td>One stroke of a hand saw through timber</td>
+      <td><audio controls preload="none" src="sawStroke.wav"></audio></td>
+      <td>0.37 s</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <td><code>axeChop</code></td>
+      <td>An axe biting into a log</td>
+      <td><audio controls preload="none" src="axeChop.wav"></audio></td>
+      <td>0.11 s</td>
+      <td>0.30</td>
+    </tr>
+    <tr>
+      <td><code>pickStrike</code></td>
+      <td>An iron pick on stone</td>
+      <td><audio controls preload="none" src="pickStrike.wav"></audio></td>
+      <td>0.17 s</td>
+      <td>0.20</td>
+    </tr>
+    <tr>
+      <td><code>chiselTap</code></td>
+      <td>A mallet tapping a chisel</td>
+      <td><audio controls preload="none" src="chiselTap.wav"></audio></td>
+      <td>0.20 s</td>
+      <td>0.13</td>
+    </tr>
+    <tr>
+      <td><code>mineCartRoll</code></td>
+      <td>An ore cart rolling out of the mine</td>
+      <td><audio controls preload="none" src="mineCartRoll.wav"></audio></td>
+      <td>0.95 s</td>
+      <td>0.21</td>
+    </tr>
+    <tr>
+      <td><code>smelterPour</code></td>
+      <td>Molten iron poured, sizzling</td>
+      <td><audio controls preload="none" src="smelterPour.wav"></audio></td>
+      <td>1.55 s</td>
+      <td>0.23</td>
+    </tr>
+    <tr>
+      <td><code>scytheSwish</code></td>
+      <td>A scythe swishing through grain</td>
+      <td><audio controls preload="none" src="scytheSwish.wav"></audio></td>
+      <td>0.44 s</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <td><code>hammerStrike</code></td>
+      <td>A mallet driving a peg into a beam</td>
+      <td><audio controls preload="none" src="hammerStrike.wav"></audio></td>
+      <td>0.09 s</td>
+      <td>0.23</td>
+    </tr>
+    <tr>
+      <td><code>buildingDone</code></td>
+      <td>A building finished: a rising brass flourish</td>
+      <td><audio controls preload="none" src="buildingDone.wav"></audio></td>
+      <td>1.05 s</td>
+      <td>0.39</td>
+    </tr>
+    <tr>
+      <td><code>worksDone</code></td>
+      <td>A stretch of track or road finished</td>
+      <td><audio controls preload="none" src="worksDone.wav"></audio></td>
+      <td>0.84 s</td>
+      <td>0.19</td>
+    </tr>
+    <tr>
+      <td><code>shipHorn</code></td>
+      <td>A low steam horn, leaving harbour</td>
+      <td><audio controls preload="none" src="shipHorn.wav"></audio></td>
+      <td>1.28 s</td>
+      <td>0.64</td>
+    </tr>
+    <tr>
+      <td><code>shipBell</code></td>
+      <td>The ship's bell, arriving</td>
+      <td><audio controls preload="none" src="shipBell.wav"></audio></td>
+      <td>1.84 s</td>
+      <td>0.34</td>
+    </tr>
+    <tr>
+      <td><code>shipCreak</code></td>
+      <td>A wooden hull creaking in the swell</td>
+      <td><audio controls preload="none" src="shipCreak.wav"></audio></td>
+      <td>0.69 s</td>
+      <td>0.07</td>
+    </tr>
+    <tr>
+      <td><code>birdSong</code></td>
+      <td>A small songbird</td>
+      <td><audio controls preload="none" src="birdSong.wav"></audio></td>
+      <td>0.20 s</td>
+      <td>0.08</td>
+    </tr>
+    <tr>
+      <td><code>tap</code></td>
+      <td>A soft wooden tick under the finger</td>
+      <td><audio controls preload="none" src="tap.wav"></audio></td>
+      <td>0.09 s</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <td><code>panelOpen</code></td>
+      <td>A panel sliding open</td>
+      <td><audio controls preload="none" src="panelOpen.wav"></audio></td>
+      <td>0.16 s</td>
+      <td>0.05</td>
+    </tr>
+    <tr>
+      <td><code>panelClose</code></td>
+      <td>A panel sliding shut</td>
+      <td><audio controls preload="none" src="panelClose.wav"></audio></td>
+      <td>0.15 s</td>
+      <td>0.04</td>
+    </tr>
+    <tr>
+      <td><code>toolSelected</code></td>
+      <td>A brass latch: a tool taken up</td>
+      <td><audio controls preload="none" src="toolSelected.wav"></audio></td>
+      <td>0.24 s</td>
+      <td>0.05</td>
+    </tr>
+    <tr>
+      <td><code>buildPlaced</code></td>
+      <td>Something set down in place</td>
+      <td><audio controls preload="none" src="buildPlaced.wav"></audio></td>
+      <td>0.41 s</td>
+      <td>0.25</td>
+    </tr>
+    <tr>
+      <td><code>trackLaid</code></td>
+      <td>Sleepers thunking down, one per tile drawn</td>
+      <td><audio controls preload="none" src="trackLaid.wav"></audio></td>
+      <td>0.55 s</td>
+      <td>0.31</td>
+    </tr>
+    <tr>
+      <td><code>roadLaid</code></td>
+      <td>Gravel crunching, one per tile drawn</td>
+      <td><audio controls preload="none" src="roadLaid.wav"></audio></td>
+      <td>0.43 s</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <td><code>undo</code></td>
+      <td>A reverse whoosh: taken back</td>
+      <td><audio controls preload="none" src="undo.wav"></audio></td>
+      <td>0.28 s</td>
+      <td>0.11</td>
+    </tr>
+    <tr>
+      <td><code>refusal</code></td>
+      <td>Two soft falling notes: not like that</td>
+      <td><audio controls preload="none" src="refusal.wav"></audio></td>
+      <td>0.36 s</td>
+      <td>0.10</td>
+    </tr>
+    <tr>
+      <td><code>stopShort</code></td>
+      <td>A muted knock: the route stops short</td>
+      <td><audio controls preload="none" src="stopShort.wav"></audio></td>
+      <td>0.09 s</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <td><code>notEnough</code></td>
+      <td>Knocking on an empty crate</td>
+      <td><audio controls preload="none" src="notEnough.wav"></audio></td>
+      <td>0.20 s</td>
+      <td>0.11</td>
+    </tr>
+    <tr>
+      <td><code>goalFanfare</code></td>
+      <td>A short brass fanfare: goal completed</td>
+      <td><audio controls preload="none" src="goalFanfare.wav"></audio></td>
+      <td>1.52 s</td>
+      <td>0.42</td>
+    </tr>
+    <tr>
+      <td><code>adviceChime</code></td>
+      <td>A pocket watch ticks and chimes: new advice</td>
+      <td><audio controls preload="none" src="adviceChime.wav"></audio></td>
+      <td>0.92 s</td>
+      <td>0.11</td>
+    </tr>
+    <tr>
+      <td><code>settlerArrives</code></td>
+      <td>A friendly rising pair: a settler arrives</td>
+      <td><audio controls preload="none" src="settlerArrives.wav"></audio></td>
+      <td>0.53 s</td>
+      <td>0.12</td>
+    </tr>
+    <tr>
+      <td><code>speedChange</code></td>
+      <td>Ratchet clicks, one per speed step</td>
+      <td><audio controls preload="none" src="speedChange.wav"></audio></td>
+      <td>0.23 s</td>
+      <td>0.09</td>
+    </tr>
+    <tr>
+      <td><code>pause</code></td>
+      <td>A clock winding down: paused</td>
+      <td><audio controls preload="none" src="pause.wav"></audio></td>
+      <td>0.30 s</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <td><code>resume</code></td>
+      <td>A clock winding up: running again</td>
+      <td><audio controls preload="none" src="resume.wav"></audio></td>
+      <td>0.27 s</td>
+      <td>0.06</td>
+    </tr>
+    <tr>
+      <td><code>seaWash</code></td>
+      <td>Waves washing on the shore</td>
+      <td><audio controls preload="none" src="seaWash.wav"></audio></td>
+      <td>5.00 s</td>
+      <td>0.34</td>
+    </tr>
+    <tr>
+      <td><code>windInTrees</code></td>
+      <td>Wind through the trees</td>
+      <td><audio controls preload="none" src="windInTrees.wav"></audio></td>
+      <td>5.00 s</td>
+      <td>0.14</td>
+    </tr>
+    <tr>
+      <td><code>furnaceRoar</code></td>
+      <td>The smelter's furnace roaring</td>
+      <td><audio controls preload="none" src="furnaceRoar.wav"></audio></td>
+      <td>4.99 s</td>
+      <td>0.35</td>
+    </tr>
+    <tr>
+      <td><code>shipWater</code></td>
+      <td>Water lapping a ship's hull</td>
+      <td><audio controls preload="none" src="shipWater.wav"></audio></td>
+      <td>5.00 s</td>
+      <td>0.14</td>
+    </tr>
+    <tr>
+      <td><code>cartRumble</code></td>
+      <td>Cart wheels rumbling on the track</td>
+      <td><audio controls preload="none" src="cartRumble.wav"></audio></td>
+      <td>5.00 s</td>
+      <td>0.25</td>
+    </tr>
+    <tr>
+      <td><code>trainRolling</code></td>
+      <td>A train rolling on the rails</td>
+      <td><audio controls preload="none" src="trainRolling.wav"></audio></td>
+      <td>5.00 s</td>
+      <td>0.17</td>
+    </tr>
+  </table>
+</body>
+</html>

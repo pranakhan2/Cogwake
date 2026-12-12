@@ -4,6 +4,7 @@
 
 import { buildingsSection } from './buildings/buildingSections';
 import type { DebugTabDefinition } from './DebugSection';
+import { landStockSection } from './land/landStockSection';
 import { cartHubsSection, cartsSection } from './logistics/cartSections';
 import { logisticsProblemsSection, seaRoutesSection, storehousesSection, worksSection } from './logistics/logisticsSections';
 import { islandTransportSection, stationsSection, trainsSection } from './logistics/railwaySections';
@@ -19,7 +20,7 @@ import { clockSection, worldStateSection } from './tools/stateSections';
 export const debugTabCatalogue: readonly DebugTabDefinition[] = [
   { id: 'performance', title: 'Performance', shortTitle: 'Perf', refreshIntervalMilliseconds: 250, sections: [framesSection, displaySection, entityCountsSection] },
   { id: 'population', title: 'Population', shortTitle: 'Jobs', refreshIntervalMilliseconds: 500, sections: [settlementSection, workersSection, workplacesSection] },
-  { id: 'buildings', title: 'Buildings', shortTitle: 'Bldgs', refreshIntervalMilliseconds: 500, sections: [buildingsSection] },
+  { id: 'buildings', title: 'Buildings', shortTitle: 'Bldgs', refreshIntervalMilliseconds: 500, sections: [buildingsSection, landStockSection] },
   {
     id: 'logistics',
     title: 'Logistics',

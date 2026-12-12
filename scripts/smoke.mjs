@@ -1,5 +1,6 @@
 // Smoke test: boots the game in a headless browser at landscape phone size
-// and plays it the way a player would. It follows the goal card until it
+// and plays it the way a player would. It checks the guide welcomes a new
+// player once, and her portrait sits on the goal card. It follows the goal card until it
 // suggests track, taps it and checks the route waits on the map for "Build
 // it", then presses it and waits for the crews. It opens the build menu,
 // drags more track across the map (lifting the finger builds it), drags a
@@ -37,6 +38,7 @@ async function runSmokeTest() {
     await page.goto(`${server.url}?seed=1234`);
     await waitForGame(page);
     await playTheGame(page, steps);
+    await checkTheWelcomeShowsOnce(page, server.url, steps);
     await page.close();
 
     const drawn = await checkDrawing(browser, server.url, { name: 'phone', ...phoneViewport, deviceScaleFactor: 1 }, { caseNames: coreCaseNames });
@@ -63,8 +65,7 @@ async function playTheGame(page, steps) {
   const worldViewKind = await page.evaluate(() => window.cogwakeDevelopment.worldViewKind);
   assert(worldViewKind === 'real', 'the 3D world view did not start, so nothing can be drawn on the map');
   steps.push('game booted with the 3D world view');
-  await page.getByRole('button', { name: 'Skip' }).click();
-  steps.push('first-run hints skipped');
+  await meetTheGuide(page, steps);
 
   await page.evaluate(() => window.cogwakeDevelopment.session.setSpeed(3));
   await followTheGoalCardToItsTrack(page, steps);
@@ -88,6 +89,33 @@ async function playTheGame(page, steps) {
   await page.getByTestId('menu-button').click();
   await page.getByRole('button', { name: 'Back to the game' }).click();
   steps.push('game menu opened and closed');
+}
+
+/** A fresh game opens with the guide's welcome; skipping it ends the first-run hints. Her portrait is on the goal card. */
+async function meetTheGuide(page, steps) {
+  const welcome = page.locator('.first-run-hint--welcome');
+  await welcome.waitFor({ state: 'visible', timeout: 5000 });
+  const figureAlt = await welcome.locator('.guide-welcome__figure').getAttribute('alt');
+  assert(figureAlt !== null && figureAlt.length > 0, 'the welcome shows no figure of the guide, or it has no alt text');
+  steps.push(`the guide welcomes a new player: "${figureAlt}"`);
+  await welcome.getByRole('button', { name: 'Skip' }).click();
+  await page.getByTestId('first-run-hint').waitFor({ state: 'hidden' });
+  steps.push('first-run welcome and hints skipped');
+
+  const portrait = page.getByTestId('milestone-banner').getByTestId('guide-portrait');
+  const label = await portrait.getAttribute('aria-label');
+  assert(label !== null && label.length > 0, 'the goal card has no portrait of the guide');
+  await page.waitForFunction(() => document.querySelector('.milestone-banner .guide-portrait__picture.is-shown')?.naturalWidth > 0, null, { timeout: 5000 });
+  steps.push(`the goal card shows the guide's portrait: "${label}"`);
+}
+
+/** A new world in the same browser: the welcome, once skipped, does not come back. */
+async function checkTheWelcomeShowsOnce(page, baseUrl, steps) {
+  await page.goto(`${baseUrl}?seed=4321`);
+  await waitForGame(page);
+  await page.waitForTimeout(1000);
+  assert(await page.getByTestId('first-run-hint').isHidden(), 'the welcome showed again after it was skipped');
+  steps.push('a second new game does not show the welcome again');
 }
 
 /**

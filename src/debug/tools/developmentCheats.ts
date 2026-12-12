@@ -7,11 +7,13 @@ import type { GameData, ResourceKind } from '../../game-data';
 import type { Building, GameState, IslandId } from '../../simulation';
 import {
   advanceWorks,
+  groundHarvestedBy,
   completeConstruction,
   cottageForNextSettler,
   currentMilestone,
   isUnderConstruction,
   moveResidentsIn,
+  workedTilesOf,
 } from '../state/simulationQueries';
 import { buildingLabel, buildingWithId, buildingsOf, islandNameOf, storageCapacityOf } from '../state/stateAccess';
 import { stationLabel, stationWithId, worksOf } from '../state/transportAccess';
@@ -72,6 +74,28 @@ export function debugCompleteCurrentMilestone(state: GameState, data: GameData):
   state.progression.completedMilestoneIds.push(milestone.id);
   state.progression.countsWhenMilestoneBegan = structuredClone(state.statistics);
   return `Completed milestone "${milestone.id}".`;
+}
+
+/**
+ * Sets every tile in a producer's working area to `percent` of full, as if
+ * the land had been worked down (or had grown back) that far.
+ */
+export function debugSetLandStock(state: GameState, data: GameData, producerId: string, percent: number): string {
+  const producer = buildingWithId(state, producerId);
+  const ground = producer === null ? null : groundHarvestedBy(data, producer.kind);
+  if (producer === null || ground === null || !Number.isFinite(percent)) {
+    return 'Nothing changed: no such producer working the land, or no percentage.';
+  }
+  const share = Math.min(1, Math.max(0, percent / 100));
+  const workedTiles = workedTilesOf(state, ground, producer);
+  for (const { tileIndex } of workedTiles) {
+    if (share >= 1) {
+      delete state.naturalResources.amountByTileIndex[tileIndex];
+    } else {
+      state.naturalResources.amountByTileIndex[tileIndex] = share * ground.fullAmountPerTile;
+    }
+  }
+  return `Set ${workedTiles.length} ${ground.terrain} tiles round ${buildingLabel(producer)} to ${Math.round(share * 100)}% full.`;
 }
 
 /**

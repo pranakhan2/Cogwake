@@ -120,6 +120,7 @@ const stallExplanations: Record<string, string> = {
   noWorkersOnSite: 'no workers on site',
   missingInputs: 'missing inputs',
   outputStorageFull: 'output storage full (not collected)',
+  nothingLeftToHarvest: 'nothing left to harvest in reach',
 };
 
 function stallText(building: Building): string {

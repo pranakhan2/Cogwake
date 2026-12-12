@@ -111,11 +111,27 @@
   box-shadow: inset 0 0 0 1px rgba(255, 250, 235, 0.6);
 }
 
-/* The face fills the circle: the bust drawn larger, hat brim and chin in view. */
+/* The face fills the circle: the bust drawn larger, moved so her face is in
+   the middle. Each bust has her face in a different place. */
+.guide-portrait__picture[data-expression='smirk'] {
+  --face-left: -87%;
+  --face-top: -69%;
+}
+
+.guide-portrait__picture[data-expression='laugh'] {
+  --face-left: -60%;
+  --face-top: -61%;
+}
+
+.guide-portrait__picture[data-expression='thinking'] {
+  --face-left: -77%;
+  --face-top: -45%;
+}
+
 .guide-portrait--fix-box .guide-portrait__picture {
   inset: auto;
-  left: -42%;
-  top: -22%;
+  left: var(--face-left);
+  top: var(--face-top);
   width: 190%;
   height: auto;
 }
@@ -161,8 +177,8 @@
 
   .guide-portrait--goal-card .guide-portrait__picture {
     inset: auto;
-    left: -42%;
-    top: -22%;
+    left: var(--face-left);
+    top: var(--face-top);
     width: 190%;
     height: auto;
   }

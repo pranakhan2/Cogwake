@@ -15,6 +15,7 @@ import {
   shortId,
   workersOf,
 } from '../state/stateAccess';
+import { landStockLines } from '../tabs/land/landStockRows';
 import { summariseTransport, type TransportSummary } from './transportSummary';
 
 export interface StateSummary {
@@ -28,6 +29,8 @@ export interface StateSummary {
   readonly islands: readonly IslandSummary[];
   readonly transport: TransportSummary;
   readonly seaRoutes: readonly string[];
+  /** Each producer that works the land: what is left in its reach and whether it will hold. */
+  readonly landStock: readonly string[];
 }
 
 export interface IslandSummary {
@@ -57,6 +60,7 @@ export function summariseState(state: GameState, data: GameData): StateSummary {
       (route) =>
         `${shortId(route.id)}: ${shortId(route.originHarbourId)} → ${shortId(route.destinationHarbourId)}; out [${route.manifests.outbound.join(', ')}], back [${route.manifests.return.join(', ')}]; hold ${JSON.stringify(route.ship.cargo)}`,
     ),
+    landStock: landStockLines(state, data),
   };
 }
 

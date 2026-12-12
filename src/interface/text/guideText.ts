@@ -41,7 +41,7 @@ export const guideText = {
   /** Said on the celebration card when a goal is reached; one per goal, in turn. */
   goalReachedLines: [
     'Right on schedule. I checked my watch.',
-    'Splendid. That goes in the survey twice.',
+    'Lovely. That goes in the survey twice.',
     'There. I told you it would fit.',
     'Very tidy indeed. The board will be insufferable about it.',
     'Oh, well done. I may have to sharpen my pencil.',
