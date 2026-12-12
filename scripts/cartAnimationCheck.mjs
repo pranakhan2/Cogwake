@@ -18,6 +18,8 @@ const viewport = { width: 900, height: 640 };
 const framesOnTheSheet = 8;
 const closestZoomTiles = 1.5;
 const clearanceFromBuildingsTiles = 1.6;
+/** Each frame on the sheet shows this much of the map round the cart, in CSS pixels. */
+const frameSize = { width: 170, height: 128 };
 /** A walking pusher's legs swing at least this far, in radians. */
 const smallestWalkingSwing = 0.3;
 
@@ -65,6 +67,7 @@ export async function checkCartAnimation(browser, serverUrl, placeName, { saveFr
     }
     await page.waitForFunction(place.ready, null, { timeout: 120000 });
     await page.evaluate(place.install);
+    await page.evaluate(installFrameCapture);
     const cart = await waitForAMovingCart(page);
     await page.evaluate(([chosen, zoom]) => window.cartCheck.lookAt(chosen, zoom), [cart, closestZoomTiles]);
     await page.waitForTimeout(2000);
@@ -101,21 +104,53 @@ async function waitForAMovingCart(page) {
   throw new Error('no cart was on its way in the open within 90 seconds');
 }
 
-/** Frames of the cart on its way, with what the hooks say about it in each; the camera keeps it in view. */
+/**
+ * Frames of the cart on its way, with what the hooks say about it in each;
+ * the camera keeps it in view. Software rendering is slow enough that a
+ * screenshot would land frames after the reading, so each frame is cut from
+ * the map's own canvas in the very animation frame the cart is read in.
+ */
 async function followTheCart(page, cartId, saveFrames) {
   const frames = [];
   for (let frame = 0; frame < framesOnTheSheet; frame += 1) {
-    const cart = await page.evaluate((id) => window.cartCheck.carts().find((each) => each.cartId === id) ?? null, cartId);
-    if (cart === null || !cart.isMoving) {
+    const captured = await page.evaluate(([id, size, withImage]) => captureCartFrame(id, size, withImage), [cartId, frameSize, saveFrames]);
+    if (captured === null || !captured.cart.isMoving) {
       break;
     }
-    const point = await page.evaluate((chosen) => window.cartCheck.onScreen(chosen), cart);
-    const image = saveFrames && point !== null ? await page.screenshot({ clip: clipAround(point) }) : null;
-    frames.push({ cart, image });
-    await page.evaluate(([chosen, zoom]) => window.cartCheck.lookAt(chosen, zoom), [cart, closestZoomTiles]);
+    frames.push(captured);
+    await page.evaluate(([chosen, zoom]) => window.cartCheck.lookAt(chosen, zoom), [captured.cart, closestZoomTiles]);
     await page.waitForTimeout(300);
   }
   return frames;
+}
+
+/**
+ * Runs in the page: on the next animation frame, after the map has drawn it,
+ * reads the cart and cuts the map around it into an image (a data URL).
+ */
+function installFrameCapture() {
+  window.captureCartFrame = (cartId, size, withImage) =>
+    new Promise((resolve) => {
+      // Asked from a timer, this runs after the map's own drawing in the next frame, while its picture is still there.
+      requestAnimationFrame(() => {
+        const cart = window.cartCheck.carts().find((each) => each.cartId === cartId) ?? null;
+        const point = cart === null ? null : window.cartCheck.onScreen(cart);
+        if (cart === null || point === null || !withImage) {
+          resolve(cart === null ? null : { cart, image: null });
+          return;
+        }
+        const map = [...document.querySelectorAll('canvas')].sort((first, second) => second.width * second.height - first.width * first.height)[0];
+        const box = map.getBoundingClientRect();
+        const scale = map.width / box.width;
+        const cut = document.createElement('canvas');
+        cut.width = size.width * scale;
+        cut.height = size.height * scale;
+        const left = (point.left - box.left - size.width / 2) * scale;
+        const top = (point.top - box.top - size.height * 0.6) * scale;
+        cut.getContext('2d').drawImage(map, left, top, cut.width, cut.height, 0, 0, cut.width, cut.height);
+        resolve({ cart, image: cut.toDataURL('image/png') });
+      });
+    });
 }
 
 function checkWalking(frames) {
@@ -173,19 +208,11 @@ async function checkStandingStill(page, cartId) {
   }
 }
 
-function clipAround(point) {
-  const width = 170;
-  const height = 128;
-  const left = Math.min(Math.max(point.left - width / 2, 0), viewport.width - width);
-  const top = Math.min(Math.max(point.top - height * 0.6, 0), viewport.height - height);
-  return { x: left, y: top, width, height };
-}
-
 /** Lays the frames out in a row of cards, each captioned with the stride and wheel readings. */
 async function saveContactSheet(browser, frames, placeName) {
   const cards = frames
     .filter((frame) => frame.image !== null)
-    .map(({ cart, image }, index) => `<figure><img src="data:image/png;base64,${image.toString('base64')}"><figcaption>${index + 1}: stride ${cart.stridePhase.toFixed(2)} · legs ±${cart.legSwingRadians.toFixed(2)} · wheel ${cart.wheelAngleRadians.toFixed(1)} rad</figcaption></figure>`)
+    .map(({ cart, image }, index) => `<figure><img src="${image}"><figcaption>${index + 1}: stride ${cart.stridePhase.toFixed(2)} · legs ±${cart.legSwingRadians.toFixed(2)} · wheel ${cart.wheelAngleRadians.toFixed(1)} rad</figcaption></figure>`)
     .join('');
   const sheet = await browser.newPage({ viewport: { width: 1416, height: 400 } });
   try {

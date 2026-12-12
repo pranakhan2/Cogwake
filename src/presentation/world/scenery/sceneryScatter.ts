@@ -5,9 +5,12 @@
 // planted; crop fields fill their tile; reeds look for the water's edge.
 // Nothing is left standing in the sea, and each item gets a slight tint of
 // its own so a wood or a patchwork of fields is never one flat colour.
+// Scenery on worked land is then given its part in showing the land's stock
+// (see landPlanting).
 
 import type { TileMap } from '../../../simulation';
 import { hashToFraction } from '../seededNoise';
+import { withLandParts, type ScatteredItem } from './landPlanting';
 import type { SceneryItem, SceneryKind, SceneryTint } from './sceneryKinds';
 import { plantingsFor, type Planting } from './terrainPlanting';
 
@@ -27,12 +30,14 @@ export function scatterScenery(map: TileMap, seed: number, groundHeightAt: (x: n
     const row = Math.floor(tileIndex / map.widthTiles);
     const random = tileRandom(seed, column, row);
     const plantings = plantingsFor({ terrain: tile.terrain, column, row, seed, random });
+    const tileItems: ScatteredItem[] = [];
     plantings.forEach((planting, slot) => {
       const spot = findSpot(planting, column, row, slot, random, groundHeightAt);
       if (spot !== null) {
-        items.push({ kind: planting.kind, tileIndex, ...spot, ...sizeAndTurn(planting.kind, column, row, random), tint: tintFor(planting.kind, random), thinningRank: random() });
+        tileItems.push({ kind: planting.kind, tileIndex, ...spot, ...sizeAndTurn(planting.kind, column, row, random), tint: tintFor(planting.kind, random), thinningRank: random() });
       }
     });
+    items.push(...withLandParts(tile.terrain, tileItems));
   });
   return items;
 }

@@ -2,18 +2,25 @@
 // costs a handful of draw calls. Scenery on a tile disappears when a building
 // or track takes the tile, and lower quality tiers thin it: trees and rocks a
 // little, small decorations (bushes, flowers, grass, beach debris) more.
+// Scenery on worked land takes its size and tint from the land's stock (see
+// LandStockView); when that changes only the items on the changed tiles are
+// placed again, never the whole layer.
 
 import { Color, Group, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three';
 import {
   advanceSceneryWind,
   createCropFieldScenery,
+  createCutStoneScenery,
   createIronOreOutcropScenery,
   createPlantScenery,
   createRockScenery,
   createShoreScenery,
+  createStumpScenery,
   createTreeScenery,
   type InstancedSceneryModel,
 } from '../../models';
+import { landShapeOf } from './landScenery';
+import type { LandStockView } from './LandStockView';
 import { castsShadow, isDecoration, isThinnable, modelKeyOf, standsTall, type SceneryItem, type SceneryKind } from './sceneryKinds';
 
 /** Scenery is sunk this far into the ground so it never floats on a slope. */
@@ -25,11 +32,29 @@ interface ModelGroup {
   readonly items: readonly SceneryItem[];
 }
 
+/** Where an item was put by the latest refresh: its mesh and instance slot. */
+interface ItemPlacement {
+  readonly group: ModelGroup;
+  readonly slot: number;
+}
+
+const upAxis = new Vector3(0, 1, 0);
+
 export class SceneryLayer {
   readonly object = new Group();
   private readonly groups: ModelGroup[] = [];
+  private readonly placements = new Map<SceneryItem, ItemPlacement>();
+  private readonly matrix = new Matrix4();
+  private readonly turn = new Quaternion();
+  private readonly position = new Vector3();
+  private readonly size = new Vector3();
+  private readonly tint = new Color();
 
-  constructor(items: readonly SceneryItem[], private readonly groundHeightAt: (x: number, z: number) => number) {
+  constructor(
+    items: readonly SceneryItem[],
+    private readonly groundHeightAt: (x: number, z: number) => number,
+    private readonly landStock: LandStockView,
+  ) {
     this.object.name = 'scenery';
     for (const [modelKey, itemsOfModel] of groupByModel(items)) {
       const firstKind = itemsOfModel[0]?.kind;
@@ -45,10 +70,7 @@ export class SceneryLayer {
    * Tiles in front of buildings keep only low scenery.
    */
   refresh(occupiedTileIndices: ReadonlySet<number>, frontageTileIndices: ReadonlySet<number>, density: number): void {
-    const matrix = new Matrix4();
-    const turn = new Quaternion();
-    const upAxis = new Vector3(0, 1, 0);
-    const tint = new Color();
+    this.placements.clear();
     for (const group of this.groups) {
       let shown = 0;
       for (const item of group.items) {
@@ -56,20 +78,27 @@ export class SceneryLayer {
         if (occupiedTileIndices.has(item.tileIndex) || isBlockingFrontage || !isKeptAt(item, density)) {
           continue;
         }
-        const groundHeight = this.groundHeightAt(item.x, item.z) - sinkIntoGroundTiles;
-        turn.setFromAxisAngle(upAxis, item.turnRadians);
-        matrix.compose(new Vector3(item.x, groundHeight, item.z), turn, new Vector3(item.scale, item.scale, item.scale));
-        group.mesh.setMatrixAt(shown, matrix);
-        group.mesh.setColorAt(shown, tint.setRGB(...item.tint));
+        this.placeItem(group, shown, item);
+        this.placements.set(item, { group, slot: shown });
         shown += 1;
       }
       group.mesh.count = shown;
-      group.mesh.instanceMatrix.needsUpdate = true;
-      if (group.mesh.instanceColor !== null) {
-        group.mesh.instanceColor.needsUpdate = true;
-      }
+      markChanged(group.mesh);
       group.mesh.computeBoundingSphere();
     }
+  }
+
+  /** Places these items again after the land under them changed; items not shown are skipped. */
+  redraw(items: readonly SceneryItem[]): void {
+    const changedMeshes = new Set<InstancedMesh>();
+    for (const item of items) {
+      const placement = this.placements.get(item);
+      if (placement !== undefined) {
+        this.placeItem(placement.group, placement.slot, item);
+        changedMeshes.add(placement.group.mesh);
+      }
+    }
+    changedMeshes.forEach(markChanged);
   }
 
   /** Moves the breeze that sways trees and crops (the sway itself is in the models' shared material). */
@@ -84,6 +113,17 @@ export class SceneryLayer {
     }
   }
 
+  private placeItem(group: ModelGroup, slot: number, item: SceneryItem): void {
+    const shape = landShapeOf(item.landPart, this.landStock.look(item.tileIndex));
+    const scale = item.scale * shape.scale;
+    this.position.set(item.x, this.groundHeightAt(item.x, item.z) - sinkIntoGroundTiles, item.z);
+    this.turn.setFromAxisAngle(upAxis, item.turnRadians);
+    this.size.set(scale, scale * shape.heightScale, scale);
+    group.mesh.setMatrixAt(slot, this.matrix.compose(this.position, this.turn, this.size));
+    const [red, green, blue] = item.tint;
+    group.mesh.setColorAt(slot, this.tint.setRGB(red * shape.tint[0], green * shape.tint[1], blue * shape.tint[2]));
+  }
+
   private addModelGroup(modelKey: string, kind: SceneryKind, items: readonly SceneryItem[]): void {
     const model = createSceneryModel(kind);
     const mesh = new InstancedMesh(model.geometry, model.material, items.length);
@@ -94,6 +134,13 @@ export class SceneryLayer {
     mesh.setColorAt(0, new Color(1, 1, 1));
     this.object.add(mesh);
     this.groups.push({ model, mesh, items });
+  }
+}
+
+function markChanged(mesh: InstancedMesh): void {
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor !== null) {
+    mesh.instanceColor.needsUpdate = true;
   }
 }
 
@@ -119,6 +166,10 @@ function createSceneryModel(kind: SceneryKind): InstancedSceneryModel {
       return createPlantScenery(kind.variant);
     case 'shore':
       return createShoreScenery(kind.variant);
+    case 'stump':
+      return createStumpScenery();
+    case 'cutStone':
+      return createCutStoneScenery();
   }
 }
 
