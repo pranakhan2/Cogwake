@@ -9,7 +9,7 @@ import { button, element } from '../../dom/elements';
 import { glyph } from '../../dom/glyphs';
 import type { ConfirmationRequest } from '../../parts/ModalLayer';
 import { qualityNames, settingsText } from '../../text';
-import { menuThemeCredit } from '../music/menuTheme';
+import { gameCredit, musicCredit } from '../credits';
 import '../styles/settings.css';
 
 export interface SettingsHost {
@@ -47,7 +47,7 @@ export class SettingsPanel {
       this.section(settingsText.sound, ...volumeSliders.map((slider) => this.volumeSlider(slider.setting, slider.label)), this.muteSwitch()),
       this.section(settingsText.graphics, this.qualityChoice(), this.reduceMotionSwitch()),
       this.section(settingsText.progress, this.resetButton()),
-      this.section(settingsText.credits, element('p', 'settings-panel__credit', menuThemeCredit)),
+      this.section(settingsText.credits, element('p', 'settings-panel__credit', gameCredit), element('p', 'settings-panel__credit', musicCredit)),
       element('div', 'modal-actions', button('action-button is-primary', settingsText.back, () => host.leave())),
     );
     this.element.dataset.testid = 'settings-panel';

@@ -5,7 +5,7 @@
 import { button, element } from '../../dom/elements';
 import { complexityWords, mainMenuText } from '../../text';
 import type { SavedGame } from '../savedGame';
-import { menuThemeCredit } from '../music/menuTheme';
+import { gameCredit, musicCredit } from '../credits';
 import { createWordmark } from './Wordmark';
 
 export interface MainMenuActions {
@@ -30,7 +30,7 @@ export class MainMenu {
         this.menuButton(mainMenuText.newGame, 'new-game', () => actions.newGame()),
         this.menuButton(mainMenuText.settings, 'settings', () => actions.openSettings()),
       ),
-      element('footer', 'main-menu__credits', element('p', 'main-menu__credit', mainMenuText.credit), element('p', 'main-menu__music-credit', menuThemeCredit)),
+      element('footer', 'main-menu__credits', element('p', 'main-menu__credit', gameCredit), element('p', 'main-menu__music-credit', musicCredit)),
     );
     this.element.setAttribute('aria-label', mainMenuText.tagline);
   }

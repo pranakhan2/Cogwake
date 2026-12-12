@@ -12,7 +12,6 @@ export const mainMenuText = {
   continue: 'Continue',
   newGame: 'New game',
   settings: 'Settings',
-  credit: 'A Desert Stardust Studios game',
   /** The line under Continue: where the player left off. */
   savedGameLine: (islandName: string, goalLine: string, timeLine: string) => `${islandName} · ${goalLine} · ${timeLine}`,
   goalReached: (completed: number, total: number, title: string) => (completed === total ? 'Every goal reached' : `Goal ${completed + 1} of ${total}: ${title}`),
