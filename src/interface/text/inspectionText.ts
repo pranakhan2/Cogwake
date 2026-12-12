@@ -35,6 +35,7 @@ export const inspectionLabels = {
   workers: 'Workers',
   production: 'Production',
   producing: 'Working normally.',
+  producingAtLandPace: (speed: string) => `Working, at ${speed}: the land in reach is running thin.`,
   recipe: (inputs: string, outputs: string) => (inputs === '' ? `Makes ${outputs} a batch` : `${inputs} → ${outputs}`),
   cyclesCompleted: (cycles: number) => (cycles === 1 ? '1 batch made so far' : `${cycles} batches made so far`),
   residents: 'Residents',

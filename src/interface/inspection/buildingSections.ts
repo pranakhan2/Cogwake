@@ -4,10 +4,10 @@
 // and harbour cargo live in their own files.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
-import { workersOnSite, type Building, type GameState } from '../../simulation';
+import { harvestPaceOf, workersOnSite, type Building, type GameState } from '../../simulation';
 import { element, setAttributeIfChanged, setFraction, setTextIfChanged } from '../dom/elements';
 import { amountsAsList } from '../queries/affordability';
-import { inspectionLabels, staffingText, stallExplanations } from '../text';
+import { inspectionLabels, staffingText, stallExplanations, workSpeedWords } from '../text';
 import { inspectorSection, StatusLine } from './Inspector';
 import { explainEmptyPosts, explainFullStore } from './problemExplanations';
 
@@ -38,7 +38,11 @@ export class ProductionSection implements BuildingSection {
     if (production === null || recipe === null) {
       return;
     }
-    if (production.stall === null) {
+    const landPace = harvestPaceOf(state, building);
+    if (production.stall === null && landPace < 1) {
+      // Working, but only as fast as the land in reach allows (see the land section).
+      this.status.set(inspectionLabels.producingAtLandPace(workSpeedWords(landPace)), 'normal');
+    } else if (production.stall === null) {
       this.status.set(inspectionLabels.producing, 'good');
     } else if (production.stall === 'noWorkersOnSite' && building.assignedWorkerIds.length > 0) {
       // Assigned workers resting or travelling is part of every shift, not a fault.
