@@ -10,6 +10,7 @@ import type { Selection } from '../../session/InteractionState';
 import { AttentionMarkers } from './AttentionMarkers';
 import { BuildingViews } from './BuildingViews';
 import { ShipViews } from './ShipViews';
+import { ThinLandMarkers } from './ThinLandMarkers';
 import type { TransportWorld } from '../transportWorld';
 import { TransportLayer, type TransportLayerGround } from './TransportLayer';
 import { WorkerViews } from './WorkerViews';
@@ -21,6 +22,7 @@ export class EntityLayer {
   private readonly ships = new ShipViews();
   private readonly workers: WorkerViews;
   private readonly attentionMarkers = new AttentionMarkers();
+  private readonly thinLandMarkers = new ThinLandMarkers();
   private readonly cameraPosition = new Vector3();
   private cameraDistanceTiles = 0;
   private readonly modelOfBuilding = (buildingId: BuildingId) => this.buildings.modelObjectOf(buildingId);
@@ -32,7 +34,7 @@ export class EntityLayer {
     this.buildings = new BuildingViews(groundHeightAt);
     this.transport = new TransportLayer(ground);
     this.workers = new WorkerViews(groundHeightAt, (buildingId) => this.buildings.constructionSiteOf(buildingId));
-    this.object.add(this.buildings.object, this.buildings.effects, this.transport.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object);
+    this.object.add(this.buildings.object, this.buildings.effects, this.transport.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object, this.thinLandMarkers.object);
   }
 
   /** Adds and removes models to match the state. Cheap enough to call whenever the structure changes. */
@@ -70,6 +72,7 @@ export class EntityLayer {
     this.ships.update(state, tickProgress, deltaSeconds);
     this.workers.update(state, tickProgress, deltaSeconds);
     this.attentionMarkers.update(state, this.modelOfBuilding, this.progressRingTopOf, this.cameraPosition, this.cameraDistanceTiles, deltaSeconds);
+    this.thinLandMarkers.update(state, this.modelOfBuilding, this.cameraPosition, deltaSeconds);
   }
 
   /** The model showing a selected thing, or null if it is gone or out of sight (a worker indoors). */
@@ -110,6 +113,7 @@ export class EntityLayer {
     this.ships.dispose();
     this.workers.dispose();
     this.attentionMarkers.dispose();
+    this.thinLandMarkers.dispose();
   }
 }
 

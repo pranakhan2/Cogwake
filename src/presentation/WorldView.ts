@@ -245,6 +245,7 @@ class WorldViewRenderer implements WorldView {
     this.entities.setViewpoint(this.rig.camera.position, this.rig.distanceTiles);
     this.entities.update(state, world, this.session.tickProgress, deltaSeconds);
     this.mapInteraction.advance(deltaSeconds);
+    this.environment.followLandStock(state, this.session.gameData, deltaSeconds);
     this.environment.advance(deltaSeconds, this.elapsedSeconds, this.rig.camera, this.rig.distanceTiles);
     this.islandFocus.advance(deltaSeconds, state, this.rig.target.x, this.rig.target.y);
     if (this.postProcessing === null) {

@@ -24,10 +24,13 @@ const viewports = [
  * the Playwright page, for scenes a pointer has to reach.
  */
 const scenes = [
+  { name: 'guide-welcome', world: 'fresh', act: (dev) => dev.showWelcome() },
   { name: 'first-run-hint-1', world: 'fresh', act: (dev) => dev.showFirstRunHint(0) },
   { name: 'first-run-hint-2', world: 'fresh', act: (dev) => dev.showFirstRunHint(1) },
   { name: 'first-run-hint-3', world: 'fresh', act: (dev) => dev.showFirstRunHint(2) },
   { name: 'first-run-hint-4', world: 'fresh', act: (dev) => dev.showFirstRunHint(3) },
+  // The goal card's first advice is a step to take: the guide's knowing smirk.
+  { name: 'goal-card-smirk', world: 'fresh', act: () => undefined },
   { name: 'build-menu-start', world: 'fresh', act: (dev) => dev.openBuildMenu() },
   { name: 'placing-building', world: 'fresh', act: (dev) => dev.session.interaction.setMode({ kind: 'placingBuilding', buildingKind: 'lumberCamp' }) },
   { name: 'draw-track-start', world: 'fresh', act: (dev) => dev.useTransportTool('drawTrack') },
@@ -66,6 +69,8 @@ const scenes = [
       dev.inspectBuilding('lumberCamp');
     },
   },
+  // Straight after the hitch above, with its panel closed: the goal card names the hitch, and the guide ponders it.
+  { name: 'goal-card-thinking', world: 'fresh', act: () => undefined },
   // Builds where the card says until it suggests a route, then taps it: the route waits as a plan in its drawing tool.
   { name: 'goal-card-route-plan', world: 'fresh', drive: (page) => followTheGoalCardToARoute(page) },
   { name: 'overview', world: 'established', act: () => undefined },
@@ -130,6 +135,15 @@ const scenes = [
       ].forEach((refusal) => dev.showRefusal(refusal)),
   },
   { name: 'milestone-celebration', world: 'established', act: (dev) => dev.celebrateMilestone(1) },
+  // Just after a goal, with the celebration card gone: the guide is still laughing on the goal card.
+  {
+    name: 'goal-card-laugh',
+    world: 'established',
+    act: (dev) => {
+      dev.celebrateMilestone(1);
+      dev.closeEverything();
+    },
+  },
   { name: 'completion-screen', world: 'established', act: (dev) => dev.showCompletionScreen() },
   { name: 'game-menu', world: 'established', act: (dev) => dev.openGameMenu() },
   {

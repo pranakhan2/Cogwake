@@ -48,25 +48,28 @@ export function landStockReportFor(state: GameState, data: GameData, producer: B
     const verdict = slowing + landStockText.outrunning(terrain, minutesLeft);
     return { title, shareOfFull, verdict, tone: 'warning', advice: helpFor(outlook, landStockText.outrunningAlone(terrain)) };
   }
-  return { title, shareOfFull, ...sustainableVerdict(outlook, shareOfFull, slowing) };
+  if (outlook.pace < 1) {
+    const verdict = landStockText.workedDown(terrain, Math.round(outlook.pace * percent));
+    return { title, shareOfFull, verdict, tone: 'warning', advice: helpFor(outlook, landStockText.restIt(terrain)) };
+  }
+  return { title, shareOfFull, ...sustainableVerdict(outlook, shareOfFull) };
 }
 
-/** The verdict for land that will hold at this rate. */
-function sustainableVerdict(outlook: StockOutlook, shareOfFull: number, slowing: string): Pick<LandStockReport, 'verdict' | 'tone' | 'advice'> {
+/** The verdict for land worked at full speed that will hold at this rate. */
+function sustainableVerdict(outlook: StockOutlook, shareOfFull: number): Pick<LandStockReport, 'verdict' | 'tone' | 'advice'> {
   const terrain = outlook.ground.terrain;
   const changeShare = outlook.stockChangePerMinute / outlook.fullStock;
-  const tone = slowing === '' ? 'good' : 'normal';
   if (shareOfFull >= untouchedShare && outlook.harvestPerMinute < untouchedHarvestPerMinute) {
     return { verdict: landStockText.standingFull(terrain), tone: 'good', advice: null };
   }
   if (changeShare > steadySharePerMinute) {
-    return { verdict: slowing + landStockText.recovering(terrain), tone, advice: null };
+    return { verdict: landStockText.recovering(terrain), tone: 'good', advice: null };
   }
   const settlesAt = outlook.settlesAtShare;
   if (settlesAt !== null && changeShare < -steadySharePerMinute && settlesAt < shareOfFull - settlingWorthMentioningShare) {
-    return { verdict: slowing + landStockText.settling(terrain, Math.round(settlesAt * percent)), tone: 'normal', advice: null };
+    return { verdict: landStockText.settling(terrain, Math.round(settlesAt * percent)), tone: 'normal', advice: null };
   }
-  return { verdict: slowing + landStockText.asFastAsItGrows(terrain), tone, advice: null };
+  return { verdict: landStockText.asFastAsItGrows(terrain), tone: 'good', advice: null };
 }
 
 /** Crowding is the likeliest cause, so it is named first when other producers share the patch. */

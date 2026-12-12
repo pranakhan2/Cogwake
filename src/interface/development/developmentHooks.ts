@@ -30,6 +30,8 @@ export interface DevelopmentHandle extends DevelopmentRailwayHandle {
   celebrateMilestone(index: number): void;
   showCompletionScreen(): void;
   showFirstRunHint(step: number): void;
+  /** The guide's first-run welcome, with her full-length figure. */
+  showWelcome(): void;
   /** Moves the camera to the island's centre; the storage bar and build menu follow it. */
   lookAtIsland(islandRole: 'home' | 'iron'): void;
   /** Moves the camera to the newest building of that kind. */
@@ -91,11 +93,13 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
     celebrateMilestone: (index) => {
       const milestone = gameData.milestones[index];
       if (milestone !== undefined) {
-        gameInterface.celebration.celebrate(milestone);
+        // As the session announces a reached goal, so the goal card's guide laughs along with the celebration card.
+        session.milestoneCompleted.emit(milestone);
       }
     },
     showCompletionScreen: () => gameInterface.celebration.showCompletionScreen(),
     showFirstRunHint: (step) => gameInterface.firstRunHints.show(step),
+    showWelcome: () => gameInterface.firstRunHints.welcome(),
     lookAtIsland: (islandRole) => {
       const islandId = islandIdFor(islandRole);
       const centre = state.islands[islandId]?.centreTile;

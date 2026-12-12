@@ -2,13 +2,17 @@
 // rivers, the sky and haze, the sunlight and the scenery. Built once per game
 // from the tile map, the height levels and the seed; afterwards it animates,
 // refits its shadows to the view, grades the ground under whatever is built
-// and clears scenery from tiles that get built on.
+// and clears scenery from tiles that get built on; forests, rock, ore and
+// fields show how much the land still holds.
 
 import { Fog, Vector3, type PerspectiveCamera, type Scene } from 'three';
+import type { GameData } from '../../game-data';
+import { groundRuleFor, shareOfFullOnTile, type GameState } from '../../simulation';
 import { atmosphere } from './atmosphere';
 import type { GroundFormations } from './groundFormations';
 import { GroundField, type GroundShapeSources } from './GroundField';
 import type { GroundOverlay } from './GroundOverlay';
+import { LandStockView } from './scenery/LandStockView';
 import { SceneryLayer } from './scenery/SceneryLayer';
 import { scatterScenery } from './scenery/sceneryScatter';
 import { SkyDome } from './SkyDome';
@@ -27,6 +31,7 @@ export class WorldEnvironment {
   private readonly water: WaterSurface;
   private readonly sky = new SkyDome();
   private readonly scenery: SceneryLayer;
+  private readonly landStock: LandStockView;
   private readonly fog = new Fog(atmosphere.hazeColour, 30, 150);
 
   constructor(private readonly scene: Scene, ground: GroundShapeSources) {
@@ -36,7 +41,9 @@ export class WorldEnvironment {
     this.terrain = createTerrain(this.field, seed, map.widthTiles, map.heightTiles);
     this.water = new WaterSurface(this.field, mapCentre.x, mapCentre.z);
     this.lighting = new WorldLighting(scene, mapCentre);
-    this.scenery = new SceneryLayer(scatterScenery(map, seed, this.field.groundHeightAt), this.field.groundHeightAt);
+    const sceneryItems = scatterScenery(map, seed, this.field.groundHeightAt);
+    this.landStock = new LandStockView(sceneryItems);
+    this.scenery = new SceneryLayer(sceneryItems, this.field.groundHeightAt, this.landStock);
     scene.fog = this.fog;
     scene.background = atmosphere.hazeColour;
     scene.add(this.terrain.mesh, this.water.mesh, this.sky.mesh, this.scenery.object);
@@ -60,6 +67,19 @@ export class WorldEnvironment {
   /** Hides scenery on built tiles, and tall scenery in front of buildings; call when anything is built or removed, or the density changes. */
   refreshScenery(occupiedTileIndices: ReadonlySet<number>, frontageTileIndices: ReadonlySet<number>, density: number): void {
     this.scenery.refresh(occupiedTileIndices, frontageTileIndices, density);
+  }
+
+  /** Brings forests, rock, ore and fields in line with what the land holds; call every frame. */
+  followLandStock(state: GameState, data: GameData, deltaSeconds: number): void {
+    const shareOfTile = (tileIndex: number): number => {
+      const terrain = state.map.tiles[tileIndex]?.terrain;
+      const ground = terrain === undefined ? null : groundRuleFor(data, terrain);
+      return ground === null ? 1 : shareOfFullOnTile(state, ground, tileIndex);
+    };
+    const changed = this.landStock.follow(shareOfTile, deltaSeconds);
+    if (changed.length > 0) {
+      this.scenery.redraw(changed);
+    }
   }
 
   advance(deltaSeconds: number, elapsedSeconds: number, camera: PerspectiveCamera, cameraDistance: number): void {

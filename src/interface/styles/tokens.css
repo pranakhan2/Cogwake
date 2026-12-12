@@ -21,6 +21,11 @@
   --gaslight: #ffd27a;
   --good: #3f7f5a;
   --warning: #a8512a;
+  /* The guide's own colours, from her character sheet: accents wherever she speaks. */
+  --guide-burgundy: #753135;
+  --guide-burgundy-dark: #521f24;
+  --guide-brown: #532f2a;
+  --guide-gold: #cb8a43;
 
   /* Type: local fonts only. Headings in a bookish serif, the rest in the system face. */
   --heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;

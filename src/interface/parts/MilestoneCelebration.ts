@@ -1,12 +1,14 @@
 // Celebrates each completed milestone with a card that names what it
-// unlocked, and the final milestone with a completion screen.
+// unlocked, with the guide laughing beside a line of her own, and the final
+// milestone with a completion screen.
 
 import type { MilestoneDefinition } from '../../game-data';
 import { buildingPictureUrl } from '../art';
 import { button, element, iconImage } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
+import { GuidePortrait } from '../guide/GuidePortrait';
 import type { InterfaceContext } from '../InterfaceContext';
-import { milestoneText, milestoneWords } from '../text';
+import { goalReachedLine, milestoneText, milestoneWords } from '../text';
 
 const celebrationLifetimeMilliseconds = 5200;
 const leavingAnimationMilliseconds = 300;
@@ -69,13 +71,15 @@ export class MilestoneCelebration {
     const unlockedPictures = milestone.unlocksBuildings.map((kind) =>
       iconImage(buildingPictureUrl(kind), 'celebration-card__picture'),
     );
+    const goalsReachedBefore = data.milestones.findIndex((each) => each.id === milestone.id);
     return [
-      element('span', 'celebration-card__medal', glyph('star')),
+      new GuidePortrait('celebration', 'laugh').element,
       element(
         'span',
         'celebration-card__text',
         element('span', 'celebration-card__heading', milestoneText.completedHeading),
         element('span', 'celebration-card__title', milestoneWords[milestone.id].title),
+        element('span', 'celebration-card__guide-line', goalReachedLine(goalsReachedBefore)),
         element(
           'span',
           'celebration-card__unlocked',

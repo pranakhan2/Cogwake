@@ -7,6 +7,8 @@ export { InteractionState } from './InteractionState';
 export type { InteractionMode, Selection } from './InteractionState';
 export { Preferences, qualityPreferences } from './preferences';
 export type { QualityPreference } from './preferences';
+export { defaultSoundPreferences } from './soundPreferences';
+export type { SoundPreferences } from './soundPreferences';
 export { Signal } from './Signal';
 export type { Listener } from './Signal';
 export type { WorldDriver } from './WorldDriver';

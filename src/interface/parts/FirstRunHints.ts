@@ -1,11 +1,13 @@
-// A short sequence of hint cards for a brand-new player, pointing at the
-// milestone banner, the island's stores, the worker count and the build button. Shown once:
+// A brand-new player's welcome: the guide introduces herself, full length,
+// then a short sequence of hint cards points at the milestone banner, the
+// island's stores, the worker count and the build button. Shown once:
 // finishing or skipping it is remembered in localStorage.
 
+import { guideFullFigureUrl } from '../art';
 import { button, element } from '../dom/elements';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext } from '../InterfaceContext';
-import { firstRunHints, firstRunSkip, type FirstRunHint } from '../text';
+import { firstRunHints, firstRunSkip, guideText, type FirstRunHint } from '../text';
 
 const hintsSeenStorageKey = 'cogwake.firstRunHintsSeen';
 
@@ -28,8 +30,36 @@ export class FirstRunHints {
   startIfNew(): void {
     const isFreshGame = this.context.session.state.progression.completedMilestoneIds.length === 0;
     if (isFreshGame && !haveHintsBeenSeen()) {
-      this.show(0);
+      this.welcome();
     }
+  }
+
+  /** The guide says hello; her one button leads on to the hint cards, and Skip ends it all. */
+  welcome(): void {
+    this.clearHighlight();
+    this.element.className = 'panel first-run-hint first-run-hint--welcome';
+    const figure = element('img', 'guide-welcome__figure');
+    figure.src = guideFullFigureUrl;
+    figure.alt = guideText.fullFigureAlt;
+    figure.loading = 'lazy';
+    figure.decoding = 'async';
+    figure.draggable = false;
+    this.element.replaceChildren(
+      figure,
+      element(
+        'div',
+        'guide-welcome__words',
+        element('h2', 'first-run-hint__title', guideText.welcomeTitle),
+        ...guideText.welcomeLines.map((line) => element('p', 'first-run-hint__body', line)),
+        element(
+          'div',
+          'first-run-hint__footer',
+          button('text-button', firstRunSkip, () => this.finish()),
+          button('action-button is-primary', guideText.welcomeButton, () => this.show(0)),
+        ),
+      ),
+    );
+    this.element.hidden = false;
   }
 
   show(stepIndex: number): void {

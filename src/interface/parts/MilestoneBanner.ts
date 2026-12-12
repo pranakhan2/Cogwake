@@ -1,7 +1,8 @@
 // The goal card, always on screen: which goal this is, its title and one
-// line about it, a progress bar, the foreman's advice for the next step (a
+// line about it, a progress bar, the guide's advice for the next step (a
 // tap carries it out, or takes the player to what is stuck), and what the
-// goal unlocks. Once every goal is reached it says so.
+// goal unlocks. Once every goal is reached it says so. The guide's portrait
+// sits at the card's edge, her face following the advice: see guideExpression.
 
 import type { MilestoneDefinition } from '../../game-data';
 import { currentMilestone } from '../../simulation';
@@ -9,15 +10,20 @@ import { buildingPictureUrl } from '../art';
 import { element, iconImage, replaceChildrenIfChanged, setFraction, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
+import { guideExpressionFor } from '../guide/guideExpression';
+import { GuidePortrait } from '../guide/GuidePortrait';
 import type { Advice } from '../guidance/adviceTypes';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
-import { guidanceText, milestoneText, milestoneWords } from '../text';
+import { guidanceText, guideCharacter, milestoneText, milestoneWords } from '../text';
 
 const adviceHeadings: Readonly<Record<Advice['tone'], string>> = {
   step: guidanceText.heading,
   problem: guidanceText.problemHeading,
   waiting: guidanceText.waitingHeading,
 };
+
+/** How long the guide keeps laughing on the card after a goal is reached, about as long as the celebration card shows. */
+const laughAfterGoalMilliseconds = 6000;
 
 export class MilestoneBanner implements LivePart {
   readonly element = element('section', 'panel milestone-banner');
@@ -26,20 +32,30 @@ export class MilestoneBanner implements LivePart {
   private readonly description = element('p', 'milestone-banner__description');
   private readonly progressBar = element('div', 'progress-bar milestone-banner__bar');
   private readonly progressLabel = element('span', 'milestone-banner__count');
+  private readonly portrait = new GuidePortrait('goal-card', 'smirk');
   private readonly adviceHeading = element('span', 'goal-advice__heading');
   private readonly adviceText = element('span', 'goal-advice__text');
   private readonly adviceButton: HTMLButtonElement;
   private readonly unlocks = element('div', 'milestone-banner__unlocks');
   private shownAdvice: Advice | null = null;
+  private laughingUntil = Number.NEGATIVE_INFINITY;
 
   constructor(private readonly context: InterfaceContext) {
+    context.session.milestoneCompleted.add(() => {
+      this.laughingUntil = performance.now() + laughAfterGoalMilliseconds;
+    });
     shieldMapFromPointerEvents(this.element);
     this.element.dataset.testid = 'milestone-banner';
     this.progressBar.append(element('span', 'progress-bar__fill'));
     this.adviceButton = element(
       'button',
       'goal-advice',
-      element('span', 'goal-advice__words', this.adviceHeading, this.adviceText),
+      element(
+        'span',
+        'goal-advice__words',
+        element('span', 'goal-advice__byline', element('span', 'goal-advice__speaker', guideCharacter.formalName), this.adviceHeading),
+        this.adviceText,
+      ),
       element('span', 'goal-advice__arrow', glyph('arrow')),
     );
     this.adviceButton.type = 'button';
@@ -59,7 +75,7 @@ export class MilestoneBanner implements LivePart {
           this.progressBar,
         ),
       ),
-      this.adviceButton,
+      element('div', 'milestone-banner__advice-row', this.portrait.element, this.adviceButton),
       this.unlocks,
     );
   }
@@ -91,7 +107,11 @@ export class MilestoneBanner implements LivePart {
 
   private refreshAdvice(): void {
     const advice = this.context.guide.advice;
+    if (advice.id !== this.shownAdvice?.id) {
+      this.portrait.speak();
+    }
     this.shownAdvice = advice;
+    this.portrait.show(guideExpressionFor(advice, performance.now() < this.laughingUntil));
     const hasNothingToShow = advice.action === null && advice.subjectId === null;
     this.adviceButton.className = `goal-advice goal-advice--${advice.tone}`;
     this.adviceButton.disabled = hasNothingToShow;

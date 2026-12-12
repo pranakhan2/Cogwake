@@ -38,6 +38,8 @@ export { advanceSceneryWind } from './scenery/sceneryMaterials';
 
 /** The floating brass emblem that points at a building needing the player's help. */
 export { createAttentionMarkerObject, attentionMarkerPointDepth } from './markers/attentionMarker';
+/** The quiet plaque over a producer whose land is running thin. */
+export { createThinLandMarkerObject } from './markers/thinLandMarker';
 
 /** Brightens every gaslit window together as evening falls. */
 export { setWindowGlowStrength } from './materials';

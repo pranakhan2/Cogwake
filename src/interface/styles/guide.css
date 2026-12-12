@@ -1,0 +1,249 @@
+/* The guide, Miss Brasswick (see src/interface/text/guideText.ts): her
+   portrait at the goal card's edge, beside "How to fix it" boxes and on the
+   celebration card, and her full-length welcome. Her burgundy and gold are
+   accents wherever she speaks; the advice keeps its own tone colours. */
+
+/* One picture per expression, stacked; only the current one shows, so a change cross-fades. */
+.guide-portrait {
+  position: relative;
+  flex: none;
+}
+
+.guide-portrait__picture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  opacity: 0;
+  transition: opacity 420ms ease;
+  user-select: none;
+}
+
+.guide-portrait__picture.is-shown {
+  opacity: 1;
+}
+
+/* A small bob and tilt as she starts on new advice. */
+.guide-portrait.is-speaking .guide-portrait__picture {
+  transform-origin: 50% 100%;
+  animation: guide-bob 700ms var(--ease-out);
+}
+
+@keyframes guide-bob {
+  35% {
+    transform: translateY(-0.22em) rotate(-2.5deg);
+  }
+  70% {
+    transform: translateY(0.05em) rotate(0.8deg);
+  }
+}
+
+/* Breathing: so slow it reads as life rather than movement. */
+@keyframes guide-breathe {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.014) translateY(-0.04em);
+  }
+}
+
+/* On the goal card she stands at its right edge like a speaker's portrait,
+   her shoulders on the card's bottom line, leaning over its border. She
+   lets taps through to the map beside the card. */
+.milestone-banner {
+  position: relative;
+  border-color: var(--guide-gold);
+}
+
+.milestone-banner__advice-row {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-right: 0.7em;
+}
+
+.milestone-banner__advice-row .goal-advice {
+  flex: 1;
+  min-width: 0;
+}
+
+.guide-portrait--goal-card {
+  position: absolute;
+  right: -5em;
+  bottom: 0;
+  width: 6.6em;
+  height: 8.6em;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: guide-breathe 6s ease-in-out infinite;
+  filter: drop-shadow(0 0.25em 0.35em rgba(36, 22, 10, 0.4));
+}
+
+/* Her name, small, above her advice. */
+.goal-advice__byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.45em;
+}
+
+.goal-advice__speaker {
+  font-family: var(--heading-font);
+  font-size: 0.74em;
+  font-style: italic;
+  font-weight: 700;
+  color: var(--guide-burgundy);
+}
+
+/* A round likeness of her, where there is no room for the bust: beside a
+   "How to fix it" box, and on the goal card on small screens. */
+.guide-portrait--fix-box {
+  width: 2.9em;
+  height: 2.9em;
+  border-radius: 50%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, var(--cream-light), var(--cream-shade));
+  border: 1.5px solid var(--guide-gold);
+  box-shadow: inset 0 0 0 1px rgba(255, 250, 235, 0.6);
+}
+
+/* The face fills the circle: the bust drawn larger, hat brim and chin in view. */
+.guide-portrait--fix-box .guide-portrait__picture {
+  inset: auto;
+  left: -42%;
+  top: -22%;
+  width: 190%;
+  height: auto;
+}
+
+.guide-says {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+}
+
+.guide-says .status-line {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The fix box takes her colours: her words, her accent. */
+.guidance-section {
+  border-color: rgba(117, 49, 53, 0.4);
+  background: linear-gradient(180deg, #fbf1e8, #f4e4d6);
+}
+
+/* Short landscape phones and narrow portrait screens: the map cannot spare
+   the room, so the bust becomes a small round likeness inside the card and
+   goes wherever the card goes. */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 600px) {
+  .milestone-banner__advice-row {
+    margin-right: 0;
+  }
+
+  .guide-portrait--goal-card {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    width: 2.6em;
+    height: 2.6em;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, var(--cream-light), var(--cream-shade));
+    border: 1.5px solid var(--guide-gold);
+    animation: none;
+    filter: none;
+  }
+
+  .guide-portrait--goal-card .guide-portrait__picture {
+    inset: auto;
+    left: -42%;
+    top: -22%;
+    width: 190%;
+    height: auto;
+  }
+}
+
+/* On the celebration card she laughs over its top edge. */
+.guide-portrait--celebration {
+  align-self: flex-end;
+  width: 4.4em;
+  height: 5.7em;
+  margin: -1.9em -0.2em -0.7em -0.2em;
+  filter: drop-shadow(0 0.2em 0.3em rgba(36, 22, 10, 0.35));
+  animation: guide-pop 650ms var(--ease-out);
+}
+
+@keyframes guide-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(0.8em) scale(0.85);
+  }
+  60% {
+    transform: translateY(-0.15em) scale(1.03);
+  }
+}
+
+.celebration-card__guide-line {
+  font-family: var(--heading-font);
+  font-style: italic;
+  font-size: 0.92em;
+  color: var(--guide-burgundy);
+}
+
+/* Her welcome: centred over the map, standing full length beside her words. */
+.first-run-hint--welcome {
+  inset: 0;
+  margin: auto;
+  width: min(31em, 88vw);
+  height: fit-content;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.9em;
+  padding: 1em 1.1em 0.5em 0.6em;
+  border-color: var(--guide-gold);
+  box-shadow: var(--panel-shadow), inset 0 3px 0 var(--guide-burgundy);
+}
+
+.first-run-hint--welcome::after {
+  display: none;
+}
+
+.guide-welcome__figure {
+  flex: none;
+  height: min(21em, calc(100vh - 6em));
+  width: auto;
+  aspect-ratio: 373 / 900;
+  margin-bottom: 0.2em;
+  user-select: none;
+  filter: drop-shadow(0 0.3em 0.4em rgba(36, 22, 10, 0.3));
+}
+
+.guide-welcome__words {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  min-width: 0;
+  align-self: center;
+}
+
+.first-run-hint--welcome .first-run-hint__title {
+  color: var(--guide-burgundy);
+}
+
+.first-run-hint--welcome .first-run-hint__body {
+  color: var(--ink);
+}
+
+/* Reduced motion: she keeps still. (The interface-wide rule only shortens
+   animations, which would make the endless breathing flicker.) */
+@media (prefers-reduced-motion: reduce) {
+  .game-interface .guide-portrait,
+  .game-interface .guide-portrait__picture {
+    animation: none !important;
+  }
+}

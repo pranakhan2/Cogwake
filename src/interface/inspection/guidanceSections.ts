@@ -1,10 +1,12 @@
 // The inspector section that tells the player what to do next with the
 // building in front of them: a producer that cannot deliver says why and
-// offers the fix (the same advice the goal card would give).
+// offers the fix (the same advice the goal card would give), with the
+// guide's thoughtful face beside it so it is clear who is speaking.
 
 import type { Building } from '../../simulation';
 import { button, element, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
+import { GuidePortrait } from '../guide/GuidePortrait';
 import type { Advice } from '../guidance/adviceTypes';
 import type { InterfaceContext } from '../InterfaceContext';
 import { guidanceText, inspectionLabels } from '../text';
@@ -25,7 +27,8 @@ export class FixSection implements BuildingSection {
   constructor(private readonly context: InterfaceContext) {
     this.showMe = button('action-button is-primary', [guidanceText.showMe, glyph('arrow')], () => this.follow());
     this.showMe.dataset.testid = 'fix-it';
-    this.element = inspectorSection(inspectionLabels.fixTitle, this.advice, this.showMe);
+    const portrait = new GuidePortrait('fix-box', 'thinking');
+    this.element = inspectorSection(inspectionLabels.fixTitle, element('div', 'guide-says', portrait.element, this.advice), this.showMe);
     this.element.classList.add('guidance-section');
     this.element.hidden = true;
   }

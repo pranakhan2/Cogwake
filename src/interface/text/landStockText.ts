@@ -61,6 +61,10 @@ export const landStockText = {
     return `${words.working} faster than ${words.ground} ${words.growsBack}: ${minutesWords(minutes)} left at this rate.`;
   },
   slowing: (percent: number) => `Running thin, so the work goes at ${percent}% speed.`,
+  workedDown: (terrain: TerrainKind, percent: number) => {
+    const words = wordsFor(terrain);
+    return `Worked right down: whatever ${words.ground} ${words.growsBack} is taken at once, so the work crawls at ${percent}% speed.`;
+  },
   stopped: (terrain: TerrainKind) => {
     const words = wordsFor(terrain);
     return `Nothing left to ${words.verb} in reach. Work waits until ${words.ground} ${words.growsBack}.`;
