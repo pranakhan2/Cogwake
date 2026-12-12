@@ -62,6 +62,11 @@ export interface LoopGuaranteeSettings {
 }
 
 export interface RailwaySettings {
+  /**
+   * Ordinary track is sleepers and rails: wood only, so closing the first
+   * loop (which brings the free first train) never waits on a quarry.
+   * Bridges and stations still need stone.
+   */
   readonly trackCostPerTile: ResourceAmounts;
   /** Each tile of bridge over water costs this instead of ordinary track. */
   readonly bridgeCostPerTile: ResourceAmounts;
@@ -100,7 +105,7 @@ export interface RailwaySettings {
 }
 
 export const railwaySettings: RailwaySettings = {
-  trackCostPerTile: { wood: 2, stone: 1 },
+  trackCostPerTile: { wood: 3 },
   bridgeCostPerTile: { wood: 8, stone: 6 },
   stationCost: { wood: 10, stone: 5 },
   stationPlatformCapacityPerResource: 30,
