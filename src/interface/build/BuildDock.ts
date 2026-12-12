@@ -8,17 +8,17 @@
 
 import { storehousesOnIsland } from '../../simulation';
 import { makeOnlyThisTabbable, focusNeighbourFor } from '../dom/arrowKeyFocus';
-import { button, element, setAttributeIfChanged, setVisible } from '../dom/elements';
+import { element, setVisible } from '../dom/elements';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import { islandName, viewedIslandId } from '../queries/islandOverview';
-import { buildCategoryWords, buildDockText, buildMenuText, placementText } from '../text';
+import { buildMenuText, placementText } from '../text';
 import type { TransportToolController } from '../transport/TransportToolController';
 import { ActiveItemChip, itemInHand } from './ActiveItemChip';
 import { buildCategoryIds, buildItemKey, type BuildCategoryId } from './buildCatalogue';
-import { categoryEmblem, cogRim } from './buildEmblems';
 import { describeBuildCategories, type BuildCategoryState, type BuildItemState } from './buildItemStates';
-import { BuildTray, buildTrayId } from './BuildTray';
+import { BuildTray } from './BuildTray';
+import { createCategoryButton, refreshCategoryButton } from './categoryButton';
 import { takeUpBuildItem } from './takeUpBuildItem';
 
 /** A second tap on an open category this soon after the first takes up its remembered item instead of closing. */
@@ -46,7 +46,7 @@ export class BuildDock implements LivePart {
     this.dock.dataset.testid = 'build-dock';
     this.dock.setAttribute('role', 'toolbar');
     this.dock.setAttribute('aria-label', buildMenuText.title);
-    this.categoryButtons = buildCategoryIds.map((category) => this.createCategoryButton(category));
+    this.categoryButtons = buildCategoryIds.map((category) => createCategoryButton(category, () => this.pressCategory(category)));
     makeOnlyThisTabbable(this.categoryButtons, this.categoryButtons[0] ?? this.dock);
     this.dock.append(...this.categoryButtons);
     this.listenToTheKeyboard();
@@ -113,7 +113,12 @@ export class BuildDock implements LivePart {
       suggestion: this.context.guide.advice.action,
       canDrawOnMap: this.tools.isAvailable,
     });
-    this.categories.forEach((category) => this.refreshCategoryButton(category));
+    for (const category of this.categories) {
+      const categoryButton = this.buttonFor(category.id);
+      if (categoryButton !== undefined) {
+        refreshCategoryButton(categoryButton, category, category.id === this.openCategory);
+      }
+    }
     setVisible(this.dock, isBrowsing);
     this.chip.show(inHand);
     const openCategory = this.categories.find((category) => category.id === this.openCategory);
@@ -122,37 +127,6 @@ export class BuildDock implements LivePart {
     } else {
       this.tray.show(openCategory, this.rememberedKeys.get(openCategory.id) ?? null, this.islandNote());
     }
-  }
-
-  private createCategoryButton(category: BuildCategoryId): HTMLButtonElement {
-    const words = buildCategoryWords[category];
-    const categoryButton = button(
-      'build-dock__category brass-button',
-      [
-        element('span', 'brass-button__disc', cogRim(), element('span', 'brass-button__face', categoryEmblem(category))),
-        element('span', 'build-dock__label', words.name),
-      ],
-      () => this.pressCategory(category),
-    );
-    categoryButton.dataset.category = category;
-    categoryButton.dataset.testid = `build-category-${category}`;
-    categoryButton.title = words.holds;
-    categoryButton.setAttribute('aria-controls', buildTrayId);
-    return categoryButton;
-  }
-
-  private refreshCategoryButton(category: BuildCategoryState): void {
-    const categoryButton = this.buttonFor(category.id);
-    if (categoryButton === undefined) {
-      return;
-    }
-    const isOpen = category.id === this.openCategory;
-    categoryButton.classList.toggle('is-open', isOpen);
-    categoryButton.classList.toggle('is-suggested', category.holdsNextStep && !isOpen);
-    setAttributeIfChanged(categoryButton, 'aria-expanded', String(isOpen));
-    const words = buildCategoryWords[category.id];
-    const label = `${words.name}: ${words.holds}${category.holdsNextStep ? `, ${buildDockText.holdsNextStep}` : ''}`;
-    setAttributeIfChanged(categoryButton, 'aria-label', label);
   }
 
   private pressCategory(category: BuildCategoryId): void {
@@ -175,7 +149,7 @@ export class BuildDock implements LivePart {
   }
 
   private choose(itemState: BuildItemState): void {
-    const category = this.categories.find((each) => each.items.includes(itemState))?.id;
+    const category = this.categories.find((each) => each.items.some((item) => item.key === itemState.key))?.id;
     if (takeUpBuildItem(this.context, itemState) && category !== undefined) {
       this.rememberedKeys.set(category, itemState.key);
     }

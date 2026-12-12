@@ -60,10 +60,6 @@ export class BuildTray {
     });
   }
 
-  get category(): BuildCategoryId | null {
-    return this.shownCategory;
-  }
-
   /** Shows the category's cards; `rememberedKey` is the item last used from it. */
   show(category: BuildCategoryState, rememberedKey: string | null, islandNote: string | null): void {
     if (this.shownCategory !== category.id) {
