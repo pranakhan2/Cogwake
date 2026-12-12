@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "test:release": "COGWAKE_FULL_RELEASE_TESTS=1 vitest run",
+    "test:release": "vitest run --config vitest.release.config.ts",
     "typecheck": "tsc --noEmit",
     "smoke": "node scripts/smoke.mjs",
     "screenshots": "node scripts/interfaceScreenshots.mjs",

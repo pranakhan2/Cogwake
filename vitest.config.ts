@@ -7,7 +7,7 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 
 /** Long randomised runs and whole playthroughs need far more than the default on slow build machines. */
-const testTimeoutMilliseconds = 120_000;
+export const testTimeoutMilliseconds = 120_000;
 
 /** Whole playthroughs and endurance runs: most of the suite's running time, kept for full releases. */
 const longRunningTests = [
@@ -19,12 +19,10 @@ const longRunningTests = [
   'tests/loopRailway/largeIsland.test.ts',
 ];
 
-const isFullReleaseRun = process.env['COGWAKE_FULL_RELEASE_TESTS'] === '1';
-
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
-    exclude: [...configDefaults.exclude, ...(isFullReleaseRun ? [] : longRunningTests)],
+    exclude: [...configDefaults.exclude, ...longRunningTests],
     environment: 'node',
     testTimeout: testTimeoutMilliseconds,
   },
