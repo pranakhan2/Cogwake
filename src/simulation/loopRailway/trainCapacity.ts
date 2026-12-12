@@ -1,58 +1,80 @@
 // How many trains a network holds without ever jamming.
 //
-// Why a cap proves there is no gridlock: a train only ever stands still at
-// the end of the track it holds, wanting the next tile (or, before a
-// junction, the junction and the run beyond it that lets it clear it), and
-// some tile of that is held by another train. If every train stood still,
-// following "wants a tile held by" from train to train would come back round
-// to a train already met, tracing a closed way round the track. That way is
-// no longer than the track those trains hold and want, and any closed way is
-// at least as long as the shortest circuit. So if all trains together hold
-// and want less than the shortest circuit, they can never all stand still:
-// someone always moves, stops end, and every train gets on. Buying trains,
-// refitting them and laying circuits all keep to this cap; taking track up
-// lifts off any trains beyond it.
+// The rules trains keep: a junction is entered only together with its
+// clearance run, so a train that has moved through stands clear of it; a
+// train at a platform stands clear of junctions too (stations need a long
+// enough stretch, loopStations); at a junction the train waiting longest goes
+// first; and a train kept waiting there a while tries every way on, not only
+// its best. So a train that stands for good stands on a plain stretch, at
+// most ceil(length + gap) + 1 tiles held, either behind another train or,
+// at the end of the stretch, waiting for every clearance run on.
+//
+// Why the cap below rules out a jam. Suppose some trains stood for good,
+// each held up only by the others' track. On each stretch they are packed up
+// to its end, so its free tiles are the first ones after the junction it
+// starts at. Call a stretch open if a run long enough to clear any of the
+// trains could pass into it: at least that many tiles free, or all its tiles
+// free when it is shorter. A junction leading into an open stretch has a free
+// run on; so does a junction leading through a short free stretch to such a
+// junction. No standing train can be waiting at one of these (it would take
+// that run), so the stretches into them hold no standing train and are free:
+// the set spreads backwards, and as every tile reaches every other, over the
+// whole network, which then holds no standing train at all. So with trains
+// standing, no stretch is open: a stretch of at least `clear` tiles has fewer
+// than `clear` free, a shorter one is free at most in full, and junctions are
+// free. The standing trains then hold at least
+//   track tiles - sum over stretches of min(length, clear - 1) - junctions,
+// which the cap keeps them from ever doing. With no junctions the trains
+// would have to hold the whole loop. Buying trains, refitting them and laying
+// circuits keep to the cap; taking track up queues any trains beyond it.
 
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { trainLengthTiles } from '../railway/trainPhysics';
 import { longestClearanceRunTiles } from './clearanceRuns';
 import type { LoopRailway } from './loopRailwayState';
-import { shortestCircuitTiles } from './networkMeasures';
-import { isJunction, type TrackNetwork } from './trackNetwork';
+import { plainStretchesOf } from './plainStretches';
+import type { TrackNetwork } from './trackNetwork';
 
-/** Plain tiles a train must hold beyond a junction before it enters it, so its tail clears the junction. */
+/** Plain tiles a train must hold beyond a junction before it enters it, so its tail clears the junction once it has moved up. */
 export function junctionClearanceTiles(wagonCount: number, settings: LoopRailwaySettings): number {
-  return Math.ceil(trainLengthTiles(wagonCount, settings.track.trains)) + 1;
+  return Math.floor(trainLengthTiles(wagonCount, settings.track.trains) + settings.trains.followingGapTiles) + 1;
 }
 
-/**
- * The most track one standing train can hold and want: the tiles it touches
- * and the one its front is heading into, its following gap, and the next
- * tile, or with junctions about, the longest junction-and-run it may need.
- */
-function trainFootprintTiles(network: TrackNetwork, wagonCount: number, settings: LoopRailwaySettings): number {
-  const held = Math.ceil(trainLengthTiles(wagonCount, settings.track.trains)) + 2 + Math.ceil(settings.trains.followingGapTiles);
-  const hasJunctions = network.tiles.some((_trackTile, index) => isJunction(network, index));
-  const wanted = hasJunctions ? longestClearanceRunTiles(network, junctionClearanceTiles(wagonCount, settings)) : 1;
-  return held + wanted;
+/** The most track a train standing for good can hold: its length and following gap, over whole tiles. */
+function standingTrainTiles(wagonCount: number, settings: LoopRailwaySettings): number {
+  return Math.ceil(trainLengthTiles(wagonCount, settings.track.trains) + settings.trains.followingGapTiles) + 1;
 }
 
 /** True if trains of these wagon counts can share the network under the cap. */
 export function networkHoldsTrains(network: TrackNetwork, wagonCounts: readonly number[], settings: LoopRailwaySettings): boolean {
-  return wagonCounts.length === 0 || trackNeededByTrains(network, wagonCounts, settings) < shortestCircuitTiles(network);
+  if (wagonCounts.length === 0) {
+    return true;
+  }
+  const clearTiles = junctionClearanceTiles(Math.max(...wagonCounts), settings);
+  // Where clearance runs could go round for ever (junctions too close all the way), no train may run.
+  if (!Number.isFinite(longestClearanceRunTiles(network, clearTiles))) {
+    return false;
+  }
+  return trackNeededByTrains(wagonCounts, settings) < trackTrainsMayHold(network, clearTiles);
 }
 
-export function trackNeededByTrains(network: TrackNetwork, wagonCounts: readonly number[], settings: LoopRailwaySettings): number {
-  const footprints = new Map<number, number>();
-  return wagonCounts.reduce((total, wagonCount) => {
-    const footprint = footprints.get(wagonCount) ?? trainFootprintTiles(network, wagonCount, settings);
-    footprints.set(wagonCount, footprint);
-    return total + footprint;
-  }, 0);
+/** What the trains could hold standing for good, all together. */
+export function trackNeededByTrains(wagonCounts: readonly number[], settings: LoopRailwaySettings): number {
+  return wagonCounts.reduce((total, wagonCount) => total + standingTrainTiles(wagonCount, settings), 0);
 }
 
+/** Track tiles less what may lie free while trains stand: the junctions and up to `clearTiles - 1` tiles of every stretch. */
+export function trackTrainsMayHold(network: TrackNetwork, clearTiles: number): number {
+  const stretches = plainStretchesOf(network);
+  if (stretches.junctionCount === 0) {
+    return network.tiles.length;
+  }
+  const mayLieFree = stretches.lengths.reduce((total, length) => total + Math.min(length, clearTiles - 1), stretches.junctionCount);
+  return network.tiles.length - mayLieFree;
+}
+
+/** Wagon counts of every train on the railway and on its way to it, in id order. */
 export function wagonCountsOf(railway: LoopRailway): number[] {
-  return Object.values(railway.trains)
-    .sort((first, second) => first.id.localeCompare(second.id))
-    .map((train) => train.wagons.length);
+  const trains = [...Object.values(railway.trains), ...railway.trainsOnTheWay.map((delivery) => delivery.train)];
+  return trains.sort((first, second) => first.id.localeCompare(second.id)).map((train) => train.wagons.length);
 }

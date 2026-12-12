@@ -180,6 +180,14 @@ export interface LoopFirstTrainGrant {
   readonly grantedAtTick: number;
 }
 
+/** A train bought (or lifted off track taken up) with no clear place to set it down yet: it comes on at the first gap. */
+export interface LoopTrainDelivery {
+  /** The train as it will run; its trail is empty until it is set down. */
+  readonly train: LoopTrain;
+  /** Set down as near here as there is room. */
+  readonly nearTile: TileCoordinate | null;
+}
+
 export interface LoopRailway {
   readonly islandId: IslandId;
   /** Track in service, keyed by tileKey. */
@@ -187,6 +195,8 @@ export interface LoopRailway {
   unfinishedCircuits: Record<CircuitWorksId, UnfinishedCircuit>;
   stations: Record<LoopStationId, LoopStation>;
   trains: Record<LoopTrainId, LoopTrain>;
+  /** Trains waiting to be set down, first bought first; they count towards the network's trains. */
+  trainsOnTheWay: LoopTrainDelivery[];
   /** Goes up whenever track in service changes, so indexes built from it can be kept. */
   trackRevision: number;
   /** Set once, when the island's first loop is finished. */
@@ -201,6 +211,7 @@ export function createEmptyLoopRailway(islandId: IslandId): LoopRailway {
     unfinishedCircuits: {},
     stations: {},
     trains: {},
+    trainsOnTheWay: [],
     trackRevision: 0,
     firstTrainGrant: null,
     tally: createEmptyTally(),
