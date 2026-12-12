@@ -66,6 +66,14 @@ describe('goods are never stranded', () => {
     });
   }
 
+  it('brings food by long haul to an empty cottage beyond walking reach of any food, so settlers can come', () => {
+    const state = createSmallWorld();
+    build(state, 'depot', 5, 5, { food: 100 });
+    const cottage = build(state, 'cottage', 5 + 2 * cartRangeTiles, 5);
+    runUntil(state, () => (cottage.storage.food ?? 0) > 0, [advanceCartSystem], ticksIn(longHaulAllowanceSeconds));
+    expect(cottage.storage.food ?? 0).toBeGreaterThan(0);
+  });
+
   it('brings stone home from a full quarry beyond the depot range, beside a station no train calls at, with none in store', () => {
     const state = createSmallWorld();
     const depot = build(state, 'depot', 5, 5, { wood: 110, food: 178 });

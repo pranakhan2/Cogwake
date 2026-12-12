@@ -10,7 +10,9 @@
 // a road brings food nearer, a hill pushes it away, and food is never
 // fetched across water except over a road bridge. The pantry is refilled
 // from the quickest source first. Food is eaten one whole unit at a time; a
-// unit lasts 60 ÷ foodEatenPerMinute seconds. Carts do not serve cottages.
+// unit lasts 60 ÷ foodEatenPerMinute seconds. Carts do not serve cottages,
+// except that a long haul brings food to an empty pantry (roads/longHaul), so
+// a cottage out of walking reach of any food is still fed.
 
 import type { GameData, HousingDefinition, ResourceAmounts } from '../../game-data';
 import type { Building, HousingState } from '../economy/buildingState';

@@ -32,6 +32,12 @@ export interface CartPlace {
   readonly wants: ResourceAmounts;
   /** Stations: true when a train calls to carry goods on. Producer output waits only at such a station. */
   readonly hasTrainService: boolean;
+  /**
+   * Goods only a long haul brings, and only once none is left or on its way:
+   * a cottage's pantry, which its residents otherwise fill on foot (see
+   * longHaul). Missing for every other place.
+   */
+  readonly longHaulWants?: ResourceAmounts;
 }
 
 export function isHub(place: CartPlace): boolean {

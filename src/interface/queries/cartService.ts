@@ -6,7 +6,7 @@
 // carts serve.
 
 import type { GameData } from '../../game-data';
-import { cartServiceOf, placesServedByHub, type Building, type GameState, type HubInReach } from '../../simulation';
+import { cartServiceOf, isUnderConstruction, nearestStorehouseByCart, placesServedByHub, type Building, type GameState, type HubInReach } from '../../simulation';
 
 /** Hubs whose carts reach the place (a building or a station), quickest first; empty if none does. */
 export function hubsServing(state: GameState, data: GameData, placeId: string): readonly HubInReach[] {
@@ -34,6 +34,10 @@ export function isCollected(state: GameState, data: GameData, producer: Building
 export function longHaulerOf(state: GameState, data: GameData, producer: Building): HubInReach | null {
   if (isCollected(state, data, producer)) {
     return null;
+  }
+  if (isUnderConstruction(producer)) {
+    // Not making anything yet: the storehouse that will long-haul its goods once it is finished.
+    return nearestStorehouseByCart(state, data, producer.id);
   }
   const hauledBy = cartServiceOf(state, data, producer.id)?.longHauledBy ?? {};
   return Object.values(hauledBy).find((entry): entry is HubInReach => entry !== null && entry !== undefined) ?? null;

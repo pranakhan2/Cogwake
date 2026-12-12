@@ -10,6 +10,9 @@
 // - A station's platform is a station. What it wants waiting for trains is
 //   filled in afterwards by stationDemand, which needs cart reach first.
 // - Everything else (cottages, construction sites) is 'other': carts go round it.
+//   A finished cottage's pantry is filled on foot, but a long haul brings
+//   food once it is empty (longHaulWants), so a cottage out of walking reach
+//   of any food still gets fed and settled.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import type { Building } from '../economy/buildingState';
@@ -44,6 +47,9 @@ function placeForBuilding(state: GameState, data: GameData, building: Building):
   }
   if (definition.isStorehouse) {
     return { ...base, role: 'storehouse', offers: [], wants: harbourWants(state, data, building) };
+  }
+  if (definition.housing !== null) {
+    return { ...base, role: 'other', offers: [], wants: {}, longHaulWants: { food: definition.storageCapacityPerResource } };
   }
   const recipe = definition.production;
   if (recipe !== null) {

@@ -41,6 +41,19 @@ export function longHaulCollector(view: CartView, fleet: CartFleet, producer: Ca
   return nearestStorehouseFor(view, producer, (hub) => roomFor(fleet, hub, resource) > 0);
 }
 
+/** A cart load of food for an empty pantry nothing else is bringing food to, from the nearest storehouse with some to spare. */
+function longHaulToPantry(view: CartView, fleet: CartFleet, place: CartPlace): LongHaulOffer | null {
+  for (const resource of Object.keys(place.longHaulWants ?? {}) as ResourceKind[]) {
+    const isEmpty = stockOf(place, resource) + comingTo(fleet, place.id, resource) === 0;
+    const hub = isEmpty ? nearestStorehouseFor(view, place, (candidate) => spareAt(fleet, candidate, resource) > 0) : null;
+    const amount = hub === null ? 0 : Math.min(place.longHaulWants?.[resource] ?? 0, view.settings.carts.loadUnits, spareAt(fleet, hub.hub, resource));
+    if (hub !== null && amount > 0) {
+      return { hubId: hub.hub.id, job: { kind: 'supply', servedPlaceId: place.id, pickupPlaceId: hub.hub.id, dropoffPlaceId: place.id, resource, amount } };
+    }
+  }
+  return null;
+}
+
 /**
  * Producers, and platforms no train serves, are long-hauled from. A storehouse
  * keeps what it has, and a platform a train calls at keeps its goods for the train.
@@ -68,6 +81,10 @@ export function longHaulOfferFor(view: CartView, fleet: CartFleet, place: CartPl
     if (hub !== null && (amount >= loadUnits || (amount > 0 && isFull))) {
       return { hubId: hub.hub.id, job: { kind: 'fetch', servedPlaceId: place.id, pickupPlaceId: place.id, dropoffPlaceId: hub.hub.id, resource, amount } };
     }
+  }
+  const pantry = longHaulToPantry(view, fleet, place);
+  if (pantry !== null) {
+    return pantry;
   }
   // Hubs are stocked by trains, ships and their own carts; long hauls bring supplies only to buildings.
   const takesSupplies = place.role === 'workplace' || place.role === 'other';

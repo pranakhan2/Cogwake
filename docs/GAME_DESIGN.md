@@ -241,10 +241,18 @@ beat a short steep one.
   stops at every station it passes unless told to skip it.
 
 ### Trains
-- The player buys trains for an island's railway (a locomotive) and chooses
-  each train's wagons (goods wagons of 10 units, passenger carriages of 8
-  seats, at most six). More wagons carry more and climb more slowly. Any
-  number of trains may run.
+- **The first train comes with the loop.** On every island, the moment its
+  first loop of track is finished, the company sends a train free of charge
+  (a locomotive with a goods wagon and a passenger carriage), set down on the
+  loop ready to run. It comes once per island and is remembered in the save;
+  an island already running a train of its own when its loop closes counts
+  as served. So no player is ever asked for stone or wood to get a first
+  train. (When track becomes "always a one-way loop from the first drag",
+  this reads: the first loop you draw comes with a train.)
+- Further trains are bought (a locomotive) and the player chooses each
+  train's wagons (goods wagons of 10 units, passenger carriages of 8 seats,
+  at most six). More wagons carry more and climb more slowly. Any number of
+  trains may run.
 - **On an open line** trains run as a convoy: all travel the same way,
   keeping their distance, and the whole convoy turns round when it has
   gathered at the end. Simple and safe, but slow — a reason to close the
@@ -349,27 +357,30 @@ that join two islands.
 ## 9. Progression (vertical slice milestone chain)
 
 The chain teaches the railway one idea at a time: draw a first stretch with
-two stations, run a train, lay a road, close the loop, reach farther, then
-go overseas.
+two stations, close it into a loop (which brings the free first train), lay
+a road, reach farther, then go overseas. No goal asks the player to buy a
+train before the loop exists.
 
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | 40 loads delivered by train | — |
+| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 70 loads delivered by trains on the loop | — (celebrated) |
 | 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
-| 4 | *Close the loop* (`closeTheLoop`) | 45 loads delivered by trains on a closed loop | — (celebrated) |
-| 5 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
-| 6 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
-| 7 | *Set sail* (`setSail`) | 55 goods landed on the iron island | Iron mine |
-| 8 | *A foothold* (`foothold`) | an iron mine on the iron island completes a batch | Smelter |
-| 9 | *The first pour* (`firstPour`) | 35 iron stored on one island | — (celebrated; teases airships) |
+| 4 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
+| 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
+| 6 | *Set sail* (`setSail`) | 55 goods landed on the iron island | Iron mine |
+| 7 | *A foothold* (`foothold`) | an iron mine on the iron island completes a batch | Smelter |
+| 8 | *The first pour* (`firstPour`) | 35 iron stored on one island | — (celebrated; teases airships) |
+
+*Close the loop* was a goal of its own until the free first train folded it
+into *The iron horse*; its id stays only so older saves still read.
 
 Depot, cottage, lumber camp, quarry and farm are available from the start
 (the quarry because track and stations need stone). Track, stations,
 trains and roads are never locked. Counted goals (loads, goods) count only
 what happens while that goal is on screen, so none completes the moment the
-previous one does; *Close the loop* counts only deliveries made after the
-loop is closed.
+previous one does; *The iron horse* counts only deliveries made round the
+closed loop.
 
 **Pace: relaxing for a casual player.** The slice should feel unhurried,
 never grindy: there is always something maturing to watch (a building
