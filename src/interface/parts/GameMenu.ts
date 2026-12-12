@@ -1,14 +1,21 @@
 // The game menu: back to the game, a new game (after confirmation), the
-// graphics quality setting, the shared settings card (sound on and off and
-// the volumes, among others), a few words about the game, and the switch for
-// the debug mode.
+// settings card shared with the title screens (sound, graphics quality,
+// reduce motion, reset progress), the way back to the main menu, a few
+// words about the game, and the switch for the debug mode.
 
-import { qualityPreferences } from '../../session';
 import { button, element } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import { SettingsPanel } from '../frontEnd/parts/SettingsPanel';
 import type { InterfaceContext } from '../InterfaceContext';
-import { menuText, qualityNames, settingsText } from '../text';
+import { inGameFrontEndText, menuText, settingsText } from '../text';
+
+/** The way back to the title screens (see src/launchGame.ts). */
+export interface TitleScreenLinks {
+  /** Saves, then shows the main menu. */
+  returnToMainMenu(): void;
+  /** Deletes the saved game, then shows the main menu. */
+  resetProgress(): void;
+}
 
 /** The debug mode's switch (see src/debug/debugSwitch), as the menu needs it. */
 export interface DebugModeToggle {
@@ -22,6 +29,7 @@ export class GameMenu {
     /** Starts a fresh world; the interface supplies how (normally by reloading the page). */
     private readonly startNewGame: () => void,
     private readonly debugMode?: DebugModeToggle,
+    private readonly titleScreens?: TitleScreenLinks,
   ) {}
 
   open(): void {
@@ -30,7 +38,6 @@ export class GameMenu {
       className: 'game-menu',
       children: [
         element('div', 'modal-heading', element('h2', 'modal-title', menuText.title), this.closeButton()),
-        element('div', 'menu-section', element('h3', 'menu-label', menuText.quality), this.qualityChoice()),
         element(
           'div',
           'menu-actions',
@@ -38,11 +45,22 @@ export class GameMenu {
           button('action-button', menuText.newGame, () => void this.confirmNewGame()),
           button('action-button', settingsText.title, () => this.openSettings()),
           button('action-button', menuText.about, () => this.openAbout()),
+          ...this.mainMenuButton(),
           ...this.debugModeButton(),
         ),
       ],
       onDismiss: () => modals.close(),
     });
+  }
+
+  private mainMenuButton(): HTMLButtonElement[] {
+    const titleScreens = this.titleScreens;
+    if (titleScreens === undefined) {
+      return [];
+    }
+    const mainMenu = button('action-button', inGameFrontEndText.mainMenu, () => titleScreens.returnToMainMenu());
+    mainMenu.dataset.testid = 'game-menu-main-menu';
+    return [mainMenu];
   }
 
   private debugModeButton(): HTMLButtonElement[] {
@@ -65,26 +83,6 @@ export class GameMenu {
     return closeButton;
   }
 
-  private qualityChoice(): HTMLElement {
-    const preferences = this.context.session.preferences;
-    const group = element('div', 'segmented');
-    group.setAttribute('role', 'radiogroup');
-    group.setAttribute('aria-label', menuText.quality);
-    const choiceButtons = qualityPreferences.map((quality) => {
-      const choice = button('segmented__option', qualityNames[quality], () => {
-        preferences.setQuality(quality);
-        for (const [index, other] of choiceButtons.entries()) {
-          other.setAttribute('aria-checked', String(qualityPreferences[index] === quality));
-        }
-      });
-      choice.setAttribute('role', 'radio');
-      choice.setAttribute('aria-checked', String(preferences.quality === quality));
-      return choice;
-    });
-    group.append(...choiceButtons);
-    return group;
-  }
-
   private async confirmNewGame(): Promise<void> {
     const confirmed = await this.context.modals.confirm({
       title: menuText.newGameTitle,
@@ -104,7 +102,7 @@ export class GameMenu {
     const panel = new SettingsPanel({
       preferences: this.context.session.preferences,
       confirm: (request) => modals.confirm(request),
-      resetProgress: () => this.startNewGame(),
+      resetProgress: () => (this.titleScreens === undefined ? this.startNewGame() : this.titleScreens.resetProgress()),
       hasProgress: () => true,
       leave: () => this.open(),
     });

@@ -5,8 +5,8 @@ import { shipOreHomePlan } from '../playthrough/verticalSlicePlans';
 import { harvestPaceOf } from '../../src/simulation/naturalResources/naturalResourceSystem';
 
 it('debug1', () => {
-  const game = new PlaythroughGame(1);
-  playThrough(game, shipOreHomePlan(), { timeLimitSeconds: 40 * 60 });
+  const game = new PlaythroughGame(5);
+  playThrough(game, shipOreHomePlan(), { timeLimitSeconds: 45 * 60 });
   const s = game.state;
   const iron = game.ironIsland().id;
   for (const b of Object.values(s.buildings).filter((b) => b.islandId !== iron && true)) console.log('home', b.kind, harvestPaceOf(s, b), JSON.stringify(b.production), JSON.stringify(b.tile), JSON.stringify(b.storage), b.assignedWorkerIds.length);

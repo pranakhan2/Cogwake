@@ -29,7 +29,7 @@ describe('voice limiting', () => {
     expect(limiter.activeAt(5)).toEqual([]);
   });
 
-  it('twenty carts thudding at once play as two thuds', () => {
+  it('twenty carts thudding within a fifth of a second play as one thud, not twenty', () => {
     const limiter = new VoiceLimiter(rules, 28);
     let played = 0;
     for (let cart = 0; cart < 20; cart += 1) {

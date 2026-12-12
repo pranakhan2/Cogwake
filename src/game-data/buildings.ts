@@ -147,7 +147,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     isStorehouse: false,
     workerPosts: 2,
     storageCapacityPerResource: 10,
-    production: { inputs: {}, outputs: { food: 7 }, cycleSeconds: 20 },
+    production: { inputs: {}, outputs: { food: 6 }, cycleSeconds: 20 },
     housing: null,
   },
   ironMine: {
