@@ -34,6 +34,11 @@ export function isInCartReach(state: GameState, data: GameData, hubTile: TileCoo
   return seconds !== null && seconds + marginSeconds <= data.roads.carts.rangeSeconds;
 }
 
+/** True if carts from the hub would reach a building on `tile` at all, with no seconds in hand. */
+export function isWithinCartRange(state: GameState, data: GameData, hubTile: TileCoordinate, tile: TileCoordinate): boolean {
+  return cartSeconds(state, data, hubTile, tile, 0) !== null;
+}
+
 /** True if carts from the hub would not reach `tile`, even with the land a little changed. */
 export function isBeyondCartReach(state: GameState, data: GameData, hubTile: TileCoordinate, tile: TileCoordinate): boolean {
   return cartSeconds(state, data, hubTile, tile, marginSeconds) === null;

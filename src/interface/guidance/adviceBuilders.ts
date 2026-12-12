@@ -11,6 +11,7 @@ import {
   islandStorageTotals,
   type GameState,
   type IslandId,
+  type TileCoordinate,
 } from '../../simulation';
 import { amountsAsList } from '../queries/affordability';
 import { guidanceText, resourceWords } from '../text';
@@ -21,6 +22,7 @@ import { adviceToShipIn } from './shippingAdvice';
 // The two files call each other: a shortfall may be fixed by mending a producer, and mending one may need a build.
 import { adviceForProducer } from './producerAdvice';
 import { placeTiles, suggestedSites } from './siteSuggestions';
+import { isWithinCartRange } from './travelReach';
 import {
   buildingsOfKind,
   homeIslandId,
@@ -69,19 +71,29 @@ export function payOrSaveUp(state: GameState, data: GameData, advice: Advice, wa
 }
 
 function withASiteThatExists(state: GameState, data: GameData, advice: AdviceWith<BuildAction>): AdviceWith<BuildAction> {
-  const purposes = [advice.action.purpose, ...fallbackPurposes(state, advice.action.purpose)];
   const withPurpose = (purpose: BuildAction['purpose']): AdviceWith<BuildAction> => ({ ...advice, action: { ...advice.action, purpose } });
-  const servable = purposes.find((purpose, index) => index === purposes.length - 1 || suggestedSites(state, data, withPurpose(purpose).action).length > 0);
-  return servable === undefined || servable === advice.action.purpose ? advice : withPurpose(servable);
+  const choices: FallbackPurpose[] = [{ purpose: advice.action.purpose, takes: () => true }, ...fallbackPurposes(state, data, advice.action.purpose)];
+  const chosen = choices.find((choice, index) => {
+    const [bestSite] = suggestedSites(state, data, withPurpose(choice.purpose).action);
+    return index === choices.length - 1 || (bestSite !== undefined && choice.takes(bestSite));
+  });
+  return chosen === undefined || chosen.purpose === advice.action.purpose ? advice : withPurpose(chosen.purpose);
+}
+
+/** A purpose to fall back on, taken only if its best site passes the test. */
+interface FallbackPurpose {
+  readonly purpose: BuildAction['purpose'];
+  readonly takes: (bestSite: TileCoordinate) => boolean;
 }
 
 /**
  * The next best purposes, in order, for a building that must be collected
- * by hubs: reaching the main hub alone; beyond it, where a road from it
- * would bring the building in (the road advice follows once it stands); as
- * near the hub as can be.
+ * by hubs: reaching the main hub alone; as near the hub as can be, if the
+ * hub's carts still reach that (with no seconds in hand); beyond it, where
+ * a road from it would bring the building in (the road advice follows once
+ * it stands); as near the hub as can be, whatever the reach.
  */
-function fallbackPurposes(state: GameState, purpose: BuildAction['purpose']): BuildAction['purpose'][] {
+function fallbackPurposes(state: GameState, data: GameData, purpose: BuildAction['purpose']): FallbackPurpose[] {
   if (purpose.kind !== 'collectedBy') {
     return [];
   }
@@ -90,10 +102,12 @@ function fallbackPurposes(state: GameState, purpose: BuildAction['purpose']): Bu
   if (mainHubId === undefined || mainHubTile === undefined) {
     return [];
   }
+  const nearTheHub: BuildAction['purpose'] = { kind: 'nearTile', tile: mainHubTile };
   return [
-    ...(otherHubIds.length > 0 ? [{ kind: 'collectedBy', hubIds: [mainHubId] } as const] : []),
-    { kind: 'whereARoadBringsItIn', hubIds: [mainHubId] },
-    { kind: 'nearTile', tile: mainHubTile },
+    ...(otherHubIds.length > 0 ? [{ purpose: { kind: 'collectedBy', hubIds: [mainHubId] } as const, takes: () => true }] : []),
+    { purpose: nearTheHub, takes: (site) => isWithinCartRange(state, data, mainHubTile, site) },
+    { purpose: { kind: 'whereARoadBringsItIn', hubIds: [mainHubId] }, takes: () => true },
+    { purpose: nearTheHub, takes: () => true },
   ];
 }
 

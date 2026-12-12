@@ -45,16 +45,29 @@ const fourSteps = [
 /** Shore sites tried for a branch, nearest the main line first. */
 const shoreSitesTried = 10;
 
+/** How fussy a branch search is: whether it keeps apart from other track, and clear round the harbour site. */
+interface BranchRules {
+  readonly keepsApartFromTrack: boolean;
+  readonly keepsHarbourClear: boolean;
+}
+
+/** The tidiest first; the last is what any branch to the shore needs. */
+const branchRulesTidiestFirst: readonly BranchRules[] = [
+  { keepsApartFromTrack: true, keepsHarbourClear: true },
+  { keepsApartFromTrack: false, keepsHarbourClear: true },
+  { keepsApartFromTrack: false, keepsHarbourClear: false },
+];
+
 /**
- * A branch kept apart from other track to one of the shore sites nearest
- * the main line; failing that, one that runs beside other track. Null if
+ * A branch to one of the shore sites nearest the main line, by the
+ * tidiest rules any of them allows (see branchRulesTidiestFirst). Null if
  * no branch can be dragged to any of them.
  */
 export function branchPlanFor(state: GameState, data: GameData, railway: Railway, keptClearKeys: ReadonlySet<string>): BranchPlan | null {
   const shore = shoreNearestTheLine(state, data, railway, keptClearKeys).slice(0, shoreSitesTried);
-  for (const keepsApartFromTrack of [true, false]) {
+  for (const rules of branchRulesTidiestFirst) {
     for (const harbourSite of shore) {
-      const drag = branchDragTowards(state, railway, harbourSite, keepsApartFromTrack);
+      const drag = branchDragTowards(state, railway, harbourSite, rules);
       if (drag !== null) {
         return { harbourSite, drag };
       }
@@ -76,7 +89,7 @@ function shoreNearestTheLine(state: GameState, data: GameData, railway: Railway,
 }
 
 /** From the plain straight main-line tiles nearest the target, the first that has a free way out to it. */
-function branchDragTowards(state: GameState, railway: Railway, target: TileCoordinate, keepsApartFromTrack: boolean): TileCoordinate[] | null {
+function branchDragTowards(state: GameState, railway: Railway, target: TileCoordinate, rules: BranchRules): TileCoordinate[] | null {
   const layout = describeLayout(railway);
   const trackKeys = new Set(allTrackTiles(railway).map((trackTile) => tileKeyOf(trackTile.tile)));
   const mainTiles = railway.mainLine.tiles.map((trackTile) => trackTile.tile);
@@ -96,7 +109,7 @@ function branchDragTowards(state: GameState, railway: Railway, target: TileCoord
     const outwards = alongRow ? [{ column: 0, row: -1 }, { column: 0, row: 1 }] : [{ column: -1, row: 0 }, { column: 1, row: 0 }];
     for (const direction of outwards) {
       const first = { column: junction.column + direction.column, row: junction.row + direction.row };
-      const path = freePathTo(state, { trackKeys, keepsApartFromTrack }, junction, first, target);
+      const path = freePathTo(state, trackKeys, rules, junction, first, target);
       if (path !== null) {
         return [junction, ...path];
       }
@@ -107,13 +120,15 @@ function branchDragTowards(state: GameState, railway: Railway, target: TileCoord
 
 /**
  * Breadth-first over free land from `start`, never back beside the junction
- * nor round the harbour site (its land side must stay open for carts and a
- * smelter), and, if asked, never right beside other track (that would hem
- * in the stations and buildings between); the path to a tile near the target.
+ * nor onto the harbour site; if the rules ask, never round the harbour site
+ * (its land side must stay open for carts and a smelter) nor right beside
+ * other track (that would hem in the stations and buildings between). The
+ * path to a tile near the target.
  */
 function freePathTo(
   state: GameState,
-  { trackKeys, keepsApartFromTrack }: { readonly trackKeys: ReadonlySet<string>; readonly keepsApartFromTrack: boolean },
+  trackKeys: ReadonlySet<string>,
+  { keepsApartFromTrack, keepsHarbourClear }: BranchRules,
   junction: TileCoordinate,
   start: TileCoordinate,
   target: TileCoordinate,
@@ -129,7 +144,7 @@ function freePathTo(
       mapTile.buildingId === null &&
       !trackKeys.has(key) &&
       !roadKeys.has(key) &&
-      chebyshevDistanceTiles(tile, target) > 1
+      chebyshevDistanceTiles(tile, target) > (keepsHarbourClear ? 1 : 0)
     );
   };
   const junctionKey = tileKeyOf(junction);

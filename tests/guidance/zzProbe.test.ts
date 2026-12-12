@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { it } from 'vitest';
 import { gameData } from '../../src/game-data';
-import { suggestRoad, cartViewOf, roadGroundOf, secondsThroughDoors, secondsTo, travelGridOf, travelReachFrom, withPlaceAt, allTrackTiles, cartServiceOf, hasRoad } from '../../src/simulation';
+import { suggestRoadFor, suggestRoad, cartViewOf, roadGroundOf, secondsThroughDoors, secondsTo, travelGridOf, travelReachFrom, withPlaceAt, allTrackTiles, cartServiceOf, hasRoad } from '../../src/simulation';
 import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 import { isInCartReach } from '../../src/interface/guidance/travelReach';
 import { heightLevelAt } from '../../src/simulation/terrain/heightField';
@@ -75,6 +75,10 @@ it('probe', () => {
       const fenced = suggestRoad(cartViewOf(state, gameData), roadGroundKeepingClear(state, gameData), place as never, gameData.roads);
       out.push(`road ${spec} free ${JSON.stringify(free && { b: free.bringsIntoRange, t: free.routeTiles.map((x) => x.column + ',' + x.row).join(' ') })} fenced ${JSON.stringify(fenced && { b: fenced.bringsIntoRange, t: fenced.routeTiles.map((x) => x.column + ',' + x.row).join(' '), clear: isRoadKeepingClear(state, gameData, fenced.routeTiles) })} beyond ${isBeyondCartReach(state, gameData, depot.tile, site)}`);
     }
+  }
+  for (const b of Object.values(state.buildings).filter((x) => x.kind === (process.env.ROADFOR ?? 'none'))) {
+    const r = suggestRoadFor(state, gameData, b.id, roadGroundKeepingClear(state, gameData));
+    out.push(`roadfor ${b.id} ${b.tile.column},${b.tile.row} ${JSON.stringify(r && { b: r.bringsIntoRange, s: r.shortensTrip, now: r.tripSecondsNow, w: r.tripSecondsWithRoad, t: r.routeTiles.map((x) => x.column + ',' + x.row).join(' '), clear: isRoadKeepingClear(state, gameData, r.routeTiles) })}`);
   }
   if (process.env.HARBOUR) {
     const stations = Object.values(state.railways).flatMap((railway) => Object.values(railway.stations));
