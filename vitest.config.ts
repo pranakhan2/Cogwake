@@ -1,13 +1,30 @@
 // Vitest configuration: unit tests for the simulation live under tests/.
+//
+// There are two sets of tests:
+//   - the everyday set (`npm test`), which finishes in a few minutes, and
+//   - the full release set (`npm run test:release`), which adds the long
+//     playthroughs and endurance runs below. Run it before a full release.
 import { configDefaults, defineConfig } from 'vitest/config';
 
 /** Long randomised runs and whole playthroughs need far more than the default on slow build machines. */
 const testTimeoutMilliseconds = 120_000;
 
+/** Whole playthroughs and endurance runs: most of the suite's running time, kept for full releases. */
+const longRunningTests = [
+  'tests/guidance/followingTheGoalCard.test.ts',
+  'tests/playthrough/shipOreHome.test.ts',
+  'tests/playthrough/playthroughDeterminism.test.ts',
+  'tests/roads/cartSafety.test.ts',
+  'tests/loopRailway/noGridlock.test.ts',
+  'tests/loopRailway/largeIsland.test.ts',
+];
+
+const isFullReleaseRun = process.env['COGWAKE_FULL_RELEASE_TESTS'] === '1';
+
 export default defineConfig({
   test: {
     include: ['tests/**/*.test.ts'],
-    exclude: [...configDefaults.exclude],
+    exclude: [...configDefaults.exclude, ...(isFullReleaseRun ? [] : longRunningTests)],
     environment: 'node',
     testTimeout: testTimeoutMilliseconds,
   },
