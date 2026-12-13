@@ -6,7 +6,7 @@
 // counts train deliveries.
 
 import type { GameData } from '../../game-data';
-import { legalStationTiles, type Building, type GameState, type TileCoordinate } from '../../simulation';
+import { chebyshevDistanceTiles, everyTrackTile, legalStationTiles, stationTilesOnceLaid, type Building, type GameState, type TileCoordinate } from '../../simulation';
 import { collectingHubs, storehousesServing } from '../queries/cartService';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, type BuildAction } from './adviceBuilders';
@@ -14,7 +14,8 @@ import type { Advice } from './adviceTypes';
 import { homeLoopPlanOf } from './homeLoopPlan';
 import { acceptableSites } from './buildingSites';
 import { homeIslandId, railwayOn, stationsOn, storehousesOf, trainCountOn } from './islandFacts';
-import { adviceToPlaceStation } from './railwaySteps';
+import { adviceToLayCircuit, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { sideLoopOffTheTrack } from './sideLoopsOffTheTrack';
 import { suggestedSites } from './siteSuggestions';
 import { isBeyondCartReach, isInCartReach } from './travelReach';
 
@@ -88,21 +89,42 @@ export function adviceToGiveTheTrainsWork(state: GameState, data: GameData): Adv
   return adviceToPlaceStationForTrainWork(state, data);
 }
 
-/** A station beyond every storehouse's reach, by a producer site no storehouse reaches: the farthest from the storehouses first. */
+/** A side loop for train work may reach this far out from the track: on a large island the stores' carts reach a long way. */
+const farthestSideLoopForTrainWorkTiles = 12;
+
+/**
+ * A station beyond every storehouse's reach, by a producer site no
+ * storehouse reaches: the farthest from the storehouses first. Where the
+ * track has no such place, a side loop out to one, then the station on it.
+ */
 function adviceToPlaceStationForTrainWork(state: GameState, data: GameData): Advice | null {
   const railway = railwayOn(state, homeIslandId);
   if (railway === null) {
     return null;
+  }
+  const sideLoopWorks = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, homeIslandId, ['track']), 'waitForBranch', guidanceText.waitForBranch);
+  if (sideLoopWorks !== null) {
+    return sideLoopWorks;
   }
   const storehouseTiles = storehousesOf(state, data, homeIslandId).map((storehouse) => storehouse.tile);
   const kinds = homeLoopPlanOf(state, data)?.distantProducerKinds ?? ['lumberCamp', 'quarry'];
   const trainOnlySites = kinds
     .flatMap((kind) => acceptableSites(state, data, kind, homeIslandId))
     .filter((site) => storehouseTiles.every((storehouse) => isBeyondCartReach(state, data, storehouse, site)));
-  const servesATrainOnlySite = (tile: TileCoordinate) =>
-    storehouseTiles.every((storehouse) => isBeyondCartReach(state, data, storehouse, tile)) && trainOnlySites.some((site) => isInCartReach(state, data, tile, site));
+  const isBeyondTheStores = (tile: TileCoordinate) => storehouseTiles.every((storehouse) => isBeyondCartReach(state, data, storehouse, tile));
+  const servesATrainOnlySite = (tile: TileCoordinate) => isBeyondTheStores(tile) && trainOnlySites.some((site) => isInCartReach(state, data, tile, site));
   const nearestStorehouse = (tile: TileCoordinate) => Math.min(...storehouseTiles.map((storehouse) => Math.hypot(storehouse.column - tile.column, storehouse.row - tile.row)));
   const tiles = legalStationTiles(railway, data.railway).sort((first, second) => nearestStorehouse(second) - nearestStorehouse(first));
   const tile = tiles.find(servesATrainOnlySite);
-  return tile === undefined ? null : adviceToPlaceStation(state, data, tile, guidanceText.placeStationForTrainWork);
+  if (tile !== undefined) {
+    return adviceToPlaceStation(state, data, tile, guidanceText.placeStationForTrainWork);
+  }
+  const trackTiles = everyTrackTile(railway).map((trackTile) => trackTile.tile);
+  const distanceToTrack = (site: TileCoordinate) => Math.min(...trackTiles.map((trackTile) => chebyshevDistanceTiles(trackTile, site)));
+  const [nearestSite] = [...trainOnlySites].sort((first, second) => distanceToTrack(first) - distanceToTrack(second));
+  const sideLoop =
+    nearestSite === undefined
+      ? null
+      : sideLoopOffTheTrack(state, data, trackTiles, nearestSite, isBeyondTheStores, (plan) => stationTilesOnceLaid(state, data, plan).some(servesATrainOnlySite), farthestSideLoopForTrainWorkTiles);
+  return sideLoop === null ? null : adviceToLayCircuit(state, data, 'laySideLoopForStation', guidanceText.laySideLoopForTrainWork, sideLoop.routeTiles);
 }

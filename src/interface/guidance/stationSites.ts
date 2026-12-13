@@ -5,7 +5,7 @@
 // depot, and the one farthest from it, on track the player drew themselves.
 
 import type { GameData } from '../../game-data';
-import { everyTrackTile, legalStationTiles, type Building, type GameState, type LoopRailway, type LoopStation, type TileCoordinate } from '../../simulation';
+import { legalStationTiles, type Building, type GameState, type LoopRailway, type LoopStation, type TileCoordinate } from '../../simulation';
 import { tileKeyOf } from './buildingSites';
 import { homeLoopPlanOf, type HomeLoopPlan } from './homeLoopPlan';
 
@@ -44,12 +44,6 @@ export function sideLoopStationTile(state: GameState, data: GameData, railway: L
 export function sideLoopStation(state: GameState, data: GameData, railway: LoopRailway): LoopStation | null {
   const loopKeys = plannedLoopKeys(state, data);
   return Object.values(railway.stations).find((station) => !loopKeys.has(tileKeyOf(station.tile))) ?? null;
-}
-
-/** Whether any track, finished or being built, lies off the planned home loop. */
-export function hasSideLoopTrack(state: GameState, data: GameData, railway: LoopRailway): boolean {
-  const loopKeys = plannedLoopKeys(state, data);
-  return everyTrackTile(railway).some((trackTile) => !loopKeys.has(tileKeyOf(trackTile.tile)));
 }
 
 function plannedLoopKeys(state: GameState, data: GameData): ReadonlySet<string> {

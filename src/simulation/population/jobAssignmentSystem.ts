@@ -15,7 +15,9 @@
 // construction site or works (track, road, station) they can reach that
 // still wants builders (see buildingCrews). A site is not a workplace: it
 // has no vacancies until it is complete. Workers with a job are never
-// moved, to build or otherwise.
+// moved, to build or otherwise, except that one with nothing in reach may
+// take over the post of someone who lives much farther from it (see
+// postHandOver).
 
 import { isWaitingForWorks } from '../works/worksSystem';
 import type { GameData } from '../../game-data';
@@ -25,6 +27,7 @@ import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { joinBuildingCrew, joinWorksCrew, siteNeedsBuilders, worksNeedBuilders } from './buildingCrews';
 import { JourneyPlanner } from './journeyPlanner';
+import { isTimeToLookForHandOvers, takeOverAPost } from './postHandOver';
 import { workSiteOf, type WorkSite } from './workplaces';
 import type { Worker } from './workerState';
 
@@ -34,6 +37,7 @@ export function assignJobs(state: GameState, data: GameData): void {
     return;
   }
   const planner = new JourneyPlanner(state, data);
+  const mayTakeOverPosts = isTimeToLookForHandOvers(state, data);
   for (const worker of unemployedWorkers) {
     const workplace = nearestReachable(state, planner, worker, workplacesWithVacanciesOnIsland(state, data, worker.islandId));
     if (workplace !== null) {
@@ -43,6 +47,8 @@ export function assignJobs(state: GameState, data: GameData): void {
     const site = nearestReachable(state, planner, worker, sitesWantingBuildersOnIsland(state, data, worker.islandId));
     if (site !== null) {
       joinCrewOf(state, worker, site);
+    } else if (mayTakeOverPosts) {
+      takeOverAPost(state, data, planner, worker);
     }
   }
 }

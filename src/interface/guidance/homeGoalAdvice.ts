@@ -125,13 +125,15 @@ export function adviceWhileWaiting(state: GameState, data: GameData, wait: Advic
   return adviceWhenCartsCannotKeepUp(state, data) ?? adviceWhenFoodRunsShort(state, data) ?? adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, homeIslandId)) ?? wait;
 }
 
-/** The first producer that is collected and staffed needs nothing; otherwise the fix for the most promising one. */
+/** The first producer that is collected and staffed needs nothing; otherwise the fix for the most promising one, if it has one. */
 export function adviceForFirstStuck(state: GameState, data: GameData, producers: readonly Building[]): Advice | null {
   if (producers.some((producer) => isCollected(state, data, producer) && hasWorkersAssigned(producer))) {
     return null;
   }
   const mostPromising = producers.find((producer) => isCollected(state, data, producer)) ?? producers[0];
-  return mostPromising === undefined ? null : adviceForProducer(state, data, mostPromising);
+  const fix = mostPromising === undefined ? null : adviceForProducer(state, data, mostPromising);
+  // A long haul does deliver: a road to tap is worth a step, but merely waiting on it would hold up everything else.
+  return fix?.id === 'goodsComeByLongHaul' && fix.action === null ? null : fix;
 }
 
 function hasVacantPosts(data: GameData, producer: Building): boolean {

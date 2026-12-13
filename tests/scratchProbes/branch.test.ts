@@ -29,4 +29,12 @@ it.skipIf(process.env.PROBE_BRANCH === undefined)('branch probe', () => {
     const { plan } = routeCircuitFor(game.state, gameData, { from: from!, to: site });
     appendFileSync(out, `site ${site.column},${site.row} from ${from!.column},${from!.row} kind ${plan.kind} pieces ${plan.pieces.length} refusals ${plan.refusals.map((r) => r.reason).join(',')} buildable ${plan.isBuildable}\n`);
   }
+  const near = shore[0]!;
+  const ends = tilesOfIsland(game.state, 'island-home').filter((tile) => distanceToTrack(tile) >= 3 && distanceToTrack(tile) <= 6).sort((a, b) => chebyshevDistanceTiles(a, near) - chebyshevDistanceTiles(b, near)).slice(0, 8);
+  for (const end of ends) {
+    const [from] = [...trackTiles].sort((a, b) => chebyshevDistanceTiles(a, end) - chebyshevDistanceTiles(b, end));
+    const { plan } = routeCircuitFor(game.state, gameData, { from: from!, to: end });
+    appendFileSync(out, `end ${end.column},${end.row} from ${from!.column},${from!.row} kind ${plan.kind} pieces ${plan.pieces.length} refusals ${plan.refusals.map((r) => r.reason).join(',')}\n`);
+  }
+  appendFileSync(out, `stations ${JSON.stringify(Object.values(railway.stations).map((s) => s.tiles ?? s))}`.slice(0, 1500) + '\n');
 }, 900000);

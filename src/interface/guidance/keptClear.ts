@@ -1,7 +1,7 @@
 // Tiles the guidance keeps free of the buildings it suggests, so the track it
 // will suggest later still has a way through: the planned loop until it is
 // laid, the ground beside every station (planned or standing) so carts can
-// still reach a platform, and the planned side loop until one is laid. Roads
+// still reach a platform, and the planned side loop until Reach farther. Roads
 // are kept off the planned station tiles and the side loop, and may cross
 // the planned loop only squarely, as a level crossing. Worked out once per
 // state and tick.
@@ -12,7 +12,6 @@ import { branchPlanFor, type BranchPlan } from './branchPlan';
 import { tileKeyOf } from './buildingSites';
 import { homeLoopPlanOf } from './homeLoopPlan';
 import { buildingsOfKind, homeIslandId, railwayOn } from './islandFacts';
-import { hasSideLoopTrack } from './stationSites';
 
 interface KeptClear {
   readonly tick: number;
@@ -39,8 +38,9 @@ export function roadGroundKeepingClear(state: GameState, data: GameData): Return
 /**
  * True when the road keeps off the planned stations and side loop (even where
  * track is down already, as no level crossing may go there) and crosses the planned loop only
- * squarely, one tile at a time, the way a level crossing must: running along
- * it, or across it on a bend, would leave the loop no way through.
+ * squarely, one tile at a time and with no road beside the crossing, the way
+ * a level crossing must: running along it, across it on a bend, or beside
+ * another road would leave the loop no way through.
  */
 export function isRoadKeepingClear(state: GameState, data: GameData, roadTiles: readonly TileCoordinate[]): boolean {
   const { loopTiles, roadFence } = keptClearFor(state, data);
@@ -48,6 +48,9 @@ export function isRoadKeepingClear(state: GameState, data: GameData, roadTiles: 
     return false;
   }
   const loopIndexByKey = new Map(loopTiles.map((tile, index) => [tileKeyOf(tile), index]));
+  // Roads still being laid count too: they will stand beside the crossing soon enough.
+  const roadsBeingLaid = Object.values(state.works).filter((works) => works.kind === 'road').flatMap((works) => works.remainingSteps.flatMap((step) => step.tiles));
+  const newRoadKeys = new Set([...roadTiles, ...roadsBeingLaid].map(tileKeyOf));
   return roadTiles.every((tile, index) => {
     const loopIndex = loopIndexByKey.get(tileKeyOf(tile));
     if (loopIndex === undefined) {
@@ -64,11 +67,16 @@ export function isRoadKeepingClear(state: GameState, data: GameData, roadTiles: 
     const loopRunsDownRows = loopBefore.column === loopAfter.column;
     const roadRunsDownRows = before.column === tile.column && after.column === tile.column;
     const roadRunsAcrossColumns = before.row === tile.row && after.row === tile.row;
-    return (loopRunsAcrossColumns && roadRunsDownRows) || (loopRunsDownRows && roadRunsAcrossColumns);
+    // A road beside the crossing, along the loop, would bend the crossing road's shape.
+    const besideAlongTheLoop = loopRunsAcrossColumns
+      ? [{ column: tile.column - 1, row: tile.row }, { column: tile.column + 1, row: tile.row }]
+      : [{ column: tile.column, row: tile.row - 1 }, { column: tile.column, row: tile.row + 1 }];
+    const hasRoadBeside = besideAlongTheLoop.some((beside) => state.roads.tilesByKey[tileKeyOf(beside)] !== undefined || newRoadKeys.has(tileKeyOf(beside)));
+    return !hasRoadBeside && ((loopRunsAcrossColumns && roadRunsDownRows) || (loopRunsDownRows && roadRunsAcrossColumns));
   });
 }
 
-/** The side loop the guidance has in mind, once the first loop is in service and while no side loop or home harbour exists. */
+/** The side loop the guidance has in mind, once the first loop is in service and until Reach farther is reached (while no home harbour exists). */
 export function plannedBranch(state: GameState, data: GameData): BranchPlan | null {
   return keptClearFor(state, data).branch;
 }
@@ -85,7 +93,7 @@ function keptClearFor(state: GameState, data: GameData): KeptClear {
     railway !== null &&
     Object.keys(railway.track).length > 0 &&
     Object.keys(railway.unfinishedCircuits).length === 0 &&
-    !hasSideLoopTrack(state, data, railway) &&
+    !state.progression.completedMilestoneIds.includes('reachFarther') &&
     buildingsOfKind(state, homeIslandId, 'harbour').length === 0;
   const branch = wantsBranch ? branchPlanFor(state, data, railway, loopKeys) : null;
   const branchKeys = (branch?.drawnTiles ?? []).map(tileKeyOf);

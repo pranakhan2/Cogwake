@@ -57,22 +57,19 @@ function surveyHomeLoop(state: GameState, data: GameData): HomeLoopPlan | null {
   const patchTerrains = data.worldGeneration.islands.find((settings) => settings.role === 'home')?.terrainPatches.map((patch) => patch.terrain) ?? [];
   const patches = patchTerrains.map((terrain) => ({ name: terrain, tiles: islandTiles.filter((tile) => tileAt(state.map, tile)?.terrain === terrain) }));
   const beyondTheDepot = patches.map((patch) => ({ ...patch, tiles: patch.tiles.filter((tile) => isBeyondCartReach(state, data, depot.tile, tile)) }));
-  // Best a short loop out to the nearest edge of each patch beyond the depot's carts (on a large
-  // island a whole patch can lie far off), with the far station out of their reach so its goods
-  // go by train; failing that, longer loops, or a far station the depot's carts also reach.
-  const surveys = [
-    () => surveyPassing(state, data, depot, beyondTheDepot.map((patch) => nearestEdgeOf(patch, depot.tile)), true),
-    () => surveyPassing(state, data, depot, patches, true),
-    () => surveyPassing(state, data, depot, patches.map((patch) => nearestEdgeOf(patch, depot.tile)), false),
-    () => surveyPassing(state, data, depot, patches, false),
-  ];
-  for (const survey of surveys) {
-    const plan = survey();
-    if (plan !== null) {
-      return plan;
-    }
-  }
-  return null;
+  // The shortest loop with its far station out of the depot's carts' reach, so its goods go by
+  // train: out to the nearest edge of each patch beyond them (on a large island a whole patch can
+  // lie far off), or past whole patches, whichever is shorter. Failing both, the shortest loop
+  // whose far station the depot's carts also reach.
+  const nearestEdges = (from: readonly SurveySite[]) => from.map((patch) => nearestEdgeOf(patch, depot.tile));
+  const strict = [surveyPassing(state, data, depot, nearestEdges(beyondTheDepot), true), surveyPassing(state, data, depot, patches, true)];
+  const lenient = () => [surveyPassing(state, data, depot, nearestEdges(patches), false), surveyPassing(state, data, depot, patches, false)];
+  return shortestOf(strict) ?? shortestOf(lenient());
+}
+
+function shortestOf(plans: readonly (HomeLoopPlan | null)[]): HomeLoopPlan | null {
+  const found = plans.filter((plan): plan is HomeLoopPlan => plan !== null);
+  return found.sort((first, second) => first.tiles.length - second.tiles.length)[0] ?? null;
 }
 
 /** Only the patch's tiles at most a few tiles farther from the depot than its nearest. */

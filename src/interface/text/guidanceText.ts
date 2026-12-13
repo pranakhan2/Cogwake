@@ -41,6 +41,8 @@ export const guidanceText = {
   // First line
   buildLumberCamp: (cartRangeSeconds: number) =>
     `Rails want timber. A lumber camp by the forest, no more than a ${cartRangeSeconds}-second cart trip from the depot, would keep the planks coming.`,
+  anotherLumberCamp: (woodShort: number) =>
+    `The loop wants ${woodShort} more wood than the stores hold. Another lumber camp in the depot’s cart reach costs little and would bring it in a good deal faster.`,
   buildFarm: 'A farm on fertile soil near the depot, I think. Crews lay rails better on a full stomach.',
   buildQuarry: 'Track eats stone, I’m afraid. A quarry by the rocks, in the depot’s cart reach, would keep it fed.',
   layFirstLoop:
@@ -56,6 +58,8 @@ export const guidanceText = {
   buyTrain: (cost: string) => `A railway without a train is a very long bench. Tap to buy one with a goods wagon and a carriage (${cost}).`,
   placeStationForTrainWork:
     'The train has nothing to fetch: every producer is in the depot’s reach. A station out here, beyond it, would let a lumber camp or quarry send its goods by rail. Tap to put it there.',
+  laySideLoopForTrainWork:
+    'The train has nothing to fetch: the whole line lies in the depot’s reach. A side loop out beyond it, with a station there, would let a lumber camp or quarry send its goods by rail. Tap to see it.',
   buildProducerForRailway: (producerName: string) =>
     `${capitalised(withArticle(producerName))} by the far station, out of the depot’s reach, would give the train something worth fetching.`,
   moreHandsForRailway: (producerName: string) =>

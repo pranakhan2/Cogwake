@@ -9,16 +9,16 @@ import { chebyshevDistanceTiles, routeCircuitFor, tileAt, type CircuitPlan, type
 import { tilesOfIsland } from './buildingSites';
 import { homeIslandId } from './islandFacts';
 
-/** The drag ends on free ground this far from the track. */
+/** How far from the track the drag ends on free ground, unless the caller asks for farther. */
 const nearestDragEndTiles = 3;
-const farthestDragEndTiles = 6;
+const usualFarthestDragEndTiles = 6;
 /** Routing a side loop takes a moment: only this many drag ends are tried, nearest `nearTile` first. */
 const dragEndsTried = 8;
 
 /**
  * The first side loop that can be laid once paid for and that `isWanted`
  * accepts, dragged out to free ground off the track that `isDragEnd`
- * allows; null if none of those tried will do.
+ * allows, at most `farthestDragEndTiles` away; null if none of those tried will do.
  */
 export function sideLoopOffTheTrack(
   state: GameState,
@@ -27,6 +27,7 @@ export function sideLoopOffTheTrack(
   nearTile: TileCoordinate,
   isDragEnd: (tile: TileCoordinate) => boolean,
   isWanted: (plan: CircuitPlan) => boolean,
+  farthestDragEndTiles = usualFarthestDragEndTiles,
 ): CircuitPlan | null {
   if (trackTiles.length === 0) {
     return null;

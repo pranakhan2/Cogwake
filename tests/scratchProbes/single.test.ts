@@ -21,6 +21,6 @@ it.skipIf(process.env.PROBE_SEED === undefined)('single probe', () => {
       appendFileSync(out, `${building.kind} ${building.islandId} ${building.tile.column},${building.tile.row} storage ${JSON.stringify(building.storage)} hubs ${hubsServing(game.state, gameData, building.id).map((hub) => JSON.stringify(hub).slice(0, 80)).join(' | ')}\n`);
     }
   }
-  for (const route of Object.values(game.state.seaRoutes)) appendFileSync(out, JSON.stringify(route).slice(0, 1500) + '\n');
+  for (const railway of Object.values(game.state.railways)) for (const train of Object.values(railway.trains)) appendFileSync(out, 'TRAIN ' + JSON.stringify(train).slice(0, 1500) + '\n');
   for (const railway of Object.values(game.state.railways)) for (const station of Object.values(railway.stations)) appendFileSync(out, JSON.stringify(station).slice(0, 600) + '\n');
 }, 1_800_000);

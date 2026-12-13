@@ -490,16 +490,18 @@ that no cart reaches says how to fix it (a road, a station, a storehouse),
 with a button that does. A scripted player who only obeys the goal card is
 to finish the slice from several deliberately wrong starts (tests/guidance).
 
-For the railway the goal card has a first loop in mind: a short one out
-from the depot to the nearest edge of the forest and rock beyond the
-depot's carts, with one station by the depot and one out there, so the free
-train has goods to fetch from the start (a longer loop only where no short
-one will do). Where the player drew their own, it works with what is there:
-a side loop to make room when the track has no straight stretch for a
-second station far enough from the first, and, when every producer is
-already in a storehouse's reach so the train has nothing to carry, a
-station out beyond the storehouses' carts with a lumber camp or quarry
-beside it.
+For the railway the goal card has a first loop in mind: the shortest it
+can find out from the depot to the forest and rock beyond the depot's
+carts (to their nearest edge, or past whole patches), with one station by
+the depot and one out there, so the free train has goods to fetch from the
+start. While the stores are far short of the wood the loop costs, it
+suggests another lumber camp or two in the depot's reach first. Where the
+player drew their own track, it works with what is there: a side loop to
+make room when the track has no straight stretch for a second station far
+enough from the first, and, when every producer is already in a
+storehouse's reach so the train has nothing to carry, a station out beyond
+the storehouses' carts with a lumber camp or quarry beside it, on a side
+loop out there if the track has no such place.
 
 ## 10. Art direction
 

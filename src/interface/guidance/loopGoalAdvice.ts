@@ -4,11 +4,10 @@
 // goods).
 
 import type { GameData } from '../../game-data';
-import { chebyshevDistanceTiles, findPlacementRefusal, legalStationTiles, type GameState, type LoopRailway, type TileCoordinate } from '../../simulation';
+import { chebyshevDistanceTiles, legalStationTiles, type GameState, type LoopRailway, type TileCoordinate } from '../../simulation';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { tilesOfIsland } from './buildingSites';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceForFirstStuck } from './homeGoalAdvice';
 import { buildingsOfKind, homeIslandId, ironIslandId, railwayOn, stationsOn, storehousesOf } from './islandFacts';
@@ -32,16 +31,16 @@ export function adviseOnReachFarther(state: GameState, data: GameData): Advice {
 
 /** A station out on the side loop, the harbour where its carts reach, and three goods wagons on the train. */
 export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
-  // The side loop's station decides where the harbour goes: wait for the side loop to be finished.
+  // The side loop and its station decide where the harbour goes: wait for them to be finished.
   const sideLoopWorks = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, homeIslandId, ['track']), 'waitForBranch', guidanceText.waitForBranch);
-  if (sideLoopWorks !== null) {
-    return sideLoopWorks;
+  const stationWorks = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, homeIslandId, ['station']), 'waitForTrack', guidanceText.waitForTrack);
+  if (sideLoopWorks !== null || stationWorks !== null) {
+    return sideLoopWorks ?? stationWorks ?? waiting('waitForTrack', guidanceText.drawABranch);
   }
   const railway = railwayOn(state, homeIslandId);
   const stationTile = railway === null ? null : sideLoopStationTile(state, data, railway);
   if (stationTile !== null) {
-    const works = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, homeIslandId, ['station']), 'waitForTrack', guidanceText.waitForTrack);
-    const station = works ?? adviceToPlaceStation(state, data, stationTile, guidanceText.placeBranchStation);
+    const station = adviceToPlaceStation(state, data, stationTile, guidanceText.placeBranchStation);
     if (station !== null) {
       return station;
     }
@@ -83,19 +82,23 @@ function harbourFacingTheIronIsland(state: GameState): BuildAction {
 }
 
 /**
- * Where no hub has a harbour site the goal card would suggest: a harbour as
- * near as can be to a station whose carts reach the shore, or, if no
- * station's do, the track tile nearest the shore where a station's would.
+ * Where no hub has a harbour site the goal card would suggest: a harbour on
+ * a shore site a station's carts reach, or, if no station's do, the track
+ * tile nearest the shore where a station's would.
  */
 function shoreServedByTheTrack(state: GameState, data: GameData, railway: LoopRailway): { readonly harbour: BuildAction | null; readonly stationTile: TileCoordinate | null } {
-  const shore = tilesOfIsland(state, homeIslandId).filter((tile) => {
-    const refusal = findPlacementRefusal(state, data, 'harbour', tile);
-    return refusal === null || refusal.reason === 'cannotAfford';
-  });
+  // The sites the goal card would suggest for a harbour anywhere, so the one it picks near a station is among them.
+  const nearTile = (tile: TileCoordinate): BuildAction => ({ kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'nearTile', tile } });
+  const stations = Object.values(railway.stations);
+  const [anyStation] = stations;
+  if (anyStation === undefined) {
+    return { harbour: null, stationTile: null };
+  }
+  const shore = suggestedSites(state, data, nearTile(anyStation.tile));
   const reachesTheShore = (tile: TileCoordinate) => shore.some((site) => isInCartReach(state, data, tile, site));
-  const station = Object.values(railway.stations).find((candidate) => reachesTheShore(candidate.tile));
-  if (station !== undefined) {
-    return { harbour: { kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'nearTile', tile: station.tile } }, stationTile: null };
+  const servedSite = stations.map((station) => shore.find((site) => isInCartReach(state, data, station.tile, site))).find((site) => site !== undefined);
+  if (servedSite !== undefined) {
+    return { harbour: nearTile(servedSite), stationTile: null };
   }
   const distanceToShore = (tile: TileCoordinate) => Math.min(...shore.map((site) => chebyshevDistanceTiles(site, tile)));
   const nearestFirst = legalStationTiles(railway, data.railway).sort((first, second) => distanceToShore(first) - distanceToShore(second));
