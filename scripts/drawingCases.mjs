@@ -266,7 +266,7 @@ export const drawingCases = [
     },
   },
   {
-    letter: 'j',
+    letter: 'l',
     name: 'remove tool',
     run: async (drawing) => {
       const page = drawing.page;
