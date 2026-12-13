@@ -7,7 +7,7 @@
 
 import { Vector3 } from 'three';
 import type { TileCoordinate } from '../../../simulation';
-import type { LoopRailway } from '../../../simulation/loopRailway';
+import type { LoopRailway, LoopStation } from '../../../simulation/loopRailway';
 import { neighbourAcross, tileKeyOf, type DrawnTrackPiece } from './drawnTrackPieces';
 import { pointAlongRun, railRunsOf, type RailPoint, type RailRun } from './railRuns';
 import type { TrackBuilders } from './trackBedGeometry';
@@ -29,12 +29,12 @@ const platformBackOffset = 0.43;
 const platformTopAboveFormation = 0.13;
 const shelterRoofHeight = 0.3;
 
-/** Where each station's platform runs and which side of the track it stands. */
-export function stationPlatformsOf(railway: LoopRailway, pieces: readonly DrawnTrackPiece[]): StationPlatform[] {
+/** Where each station's platform runs and which side of the track it stands: the open stations unless others are given. */
+export function stationPlatformsOf(railway: LoopRailway, pieces: readonly DrawnTrackPiece[], stations: readonly LoopStation[] = Object.values(railway.stations)): StationPlatform[] {
   const pieceByKey = new Map(pieces.map((piece) => [tileKeyOf(piece.tile), piece]));
   const canCarryPlatform = (piece: DrawnTrackPiece | undefined): piece is DrawnTrackPiece =>
     piece !== undefined && piece.shape === 'straight' && !piece.isBridge && !piece.hasLevelCrossing && !piece.isStation;
-  return Object.values(railway.stations).map((station) => {
+  return stations.map((station) => {
     const tiles = [station.tile];
     let piece = pieceByKey.get(tileKeyOf(station.tile));
     // Trains always come from one way, so the platform reaches back that way.

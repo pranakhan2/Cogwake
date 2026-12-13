@@ -4,7 +4,7 @@
 // finished road, and full stores, so every way of drawing can be tried in
 // one place. `drawingLandmarks` names the tiles the check drags between.
 
-import { layCircuitCommandFor, planDrawnCircuit, type Simulation, type TileCoordinate } from '../../simulation';
+import { layStretchCommandFor, planDrawnStretch, type Simulation, type TileCoordinate } from '../../simulation';
 import { addStock, advanceUntilWorksAreBuilt, firstBuildingOfKind } from './previewWorldBuilding';
 
 /** Tiles of the drawing world worth dragging from or to, all on the home island of the preview seed. */
@@ -40,7 +40,8 @@ const mostTicksToBuild = 20_000;
 export function buildDrawingWorld(simulation: Simulation): void {
   const depot = firstBuildingOfKind(simulation.state, 'depot');
   addStock(depot, { wood: 200, stone: 200, food: 200 });
-  simulation.submit(layCircuitCommandFor(planDrawnCircuit(simulation.state, simulation.gameData, firstLoopTiles)));
+  // Drawn round and back onto its first tile, so it wakes as the first loop once built.
+  simulation.submit(layStretchCommandFor(planDrawnStretch(simulation.state, simulation.gameData, [...firstLoopTiles, firstLoopTiles[0] ?? { column: 13, row: 30 }])));
   simulation.submit({ kind: 'layRoad', drawnTiles: roadTiles });
   advanceUntilWorksAreBuilt(simulation, mostTicksToBuild);
   // Filled to the brim (a depot holds 200 of each), so every stretch can be paid for and Undo has room for the refund.

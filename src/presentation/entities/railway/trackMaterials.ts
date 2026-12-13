@@ -2,12 +2,34 @@
 // timber and stone, metal for rails and ironwork, both coloured per vertex.
 // Ghost materials show a drawn plan as see-through track: planned track as a
 // faint chalky outline under the surveyor's pegs and string (see stakeOut),
-// track about to be taken up in solid warning red. Shared by every railway, so they are made once.
+// track about to be taken up in solid warning red. Dormant track (built but
+// not part of a loop yet) is dull and unlit, and a line that has just woken
+// glows for a moment. Shared by every railway, so they are made once.
 
 import { Color, DoubleSide, MeshStandardMaterial } from 'three';
 
 export const trackMatteMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: DoubleSide });
 export const trackMetalMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.6, side: DoubleSide });
+
+/** Dormant track: the same colours greyed and matt, as if waiting to be switched on. */
+export const dormantTrackMaterials = {
+  matte: new MeshStandardMaterial({ vertexColors: true, color: new Color('#a7a199'), roughness: 1, metalness: 0, side: DoubleSide }),
+  metal: new MeshStandardMaterial({ vertexColors: true, color: new Color('#8f8b85'), roughness: 0.95, metalness: 0.05, side: DoubleSide }),
+} as const;
+
+/** The brief warm glow over a line that has just woken; its opacity is faded out by the track layer. */
+export const wakeGlowMaterial = new MeshStandardMaterial({
+  color: new Color('#ffd27a'),
+  emissive: new Color('#ffb640'),
+  emissiveIntensity: 1.2,
+  transparent: true,
+  opacity: 0,
+  depthWrite: false,
+  side: DoubleSide,
+  polygonOffset: true,
+  polygonOffsetFactor: -3,
+  polygonOffsetUnits: -3,
+});
 
 /** Buildable for a planned route; removal for track about to be taken up. */
 export type GhostVerdict = 'buildable' | 'removal';

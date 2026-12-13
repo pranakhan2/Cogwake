@@ -4,7 +4,7 @@
 //
 // The railway, roads and terrain modules are re-exported whole: their
 // types, the pure planners the commands use, and their queries. Their
-// functions that change a LoopRailway or RoadNetwork (layCircuit,
+// functions that change a LoopRailway or RoadNetwork (layStretch,
 // removeTrackStretch, placeLoopStation, buyLoopTrain, layRoad, removeRoad and
 // the like) are exported for tests and tools only; the game changes them
 // through commands.
@@ -22,29 +22,29 @@ export { createNewGame } from './world/createNewGame';
 export { generateWorld, islandIdFor, type GeneratedWorld } from './world/generateWorld';
 export { tileAt, allNeighboursOf, edgeNeighboursOf, chebyshevDistanceTiles } from './world/tileMap';
 
-// The railway (circuits of one-way track, stations, self-routing trains),
+// The railway (hand-drawn track, dormant until it closes into one-way circuits; stations; self-routing trains),
 // roads, walking and carts, and the land's heights and waterways.
 export * from './loopRailway';
 export * from './railway';
 export * from './roads';
 export * from './terrain';
-/** What a drawn route asks for, and why one stops short (see routeCircuit and routeRoad). */
+/** What a drawn route asks for, and why one stops short (see routeStretch and routeRoad). */
 export type { RouteRequest, RouteStop, RouteStopReason } from './routing/routeTypes';
 
 // Building jobs: what track, a road or a station would cost and why not, and
 // how far works under way have got.
 export {
-  previewCircuit,
+  previewStretch,
   previewRoad,
   previewStation,
   islandOfDrag,
-  type CircuitWorksPreview,
+  type StretchWorksPreview,
   type RoadWorksPreview,
   type StationWorksPreview,
   type StationPlacementRefusal,
 } from './works/worksPreviews';
-/** The whole circuit the game works out for drawn track, and the route for a drawn road, on the live game. */
-export { layCircuitCommandFor, planDrawnCircuit, routeCircuitFor, routeRoadFor, stationTilesOnceLaid } from './works/routePreviews';
+/** The stretch of track along the finger's trail, and the route for a drawn road, on the live game. */
+export { layStretchCommandFor, planDrawnStretch, routeStretchFor, routeRoadFor, stationTilesOnceLaid } from './works/routePreviews';
 export { worksProgress, worksWorkRate, isWaitingForWorks } from './works/worksSystem';
 /** The tile builders walk to for the step under way (null if the works have no land tile left). */
 export { worksSiteTile } from './works/worksSite';

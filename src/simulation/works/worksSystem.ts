@@ -1,17 +1,17 @@
 // Works system: raises every works a little each tick, step by step. A
 // finished road or station step goes into the world at once; a finished
-// circuit step is counted by the railway, which puts the circuit in service
-// when its last step is done.
+// stretch step is marked laid by the railway, which wakes the stretch's line
+// when its last step is done and the line is closed.
 //
 // Each tick the step under way gains, in work-seconds, the island's company
 // crew's work (as on a construction site; see economy/constructionSystem)
 // plus that of each builder on the works, at their work speed, counting at
 // most mostBuildersPerSite builders. When the step's work is done it is laid
-// through the railway's or roads' own rules (finishCircuitStep, layRoad,
+// through the railway's or roads' own rules (finishStretchStep, layRoad,
 // placeLoopStation), which check it again against the world as it is now. A
 // step that can no longer be laid (the station's track was removed
 // meanwhile, say) cancels the works, refunding what was not yet built; a
-// circuit is refunded whole. Finished works let their crew go.
+// stretch of track is taken up and refunded whole. Finished works let their crew go.
 //
 // Works queued behind others (drawn on from them before they were finished)
 // make no progress until those are finished, and are cancelled with them.
@@ -23,7 +23,7 @@ import { addAmounts } from '../economy/resourceAmounts';
 import { issueEntityId, type WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { buildersOnWorks, releaseWorksCrew } from '../population/buildingCrews';
-import { cancelCircuit, finishCircuitStep, placeLoopStation } from '../loopRailway';
+import { cancelStretch, finishStretchStep, placeLoopStation } from '../loopRailway';
 import { layRoad } from '../roads/layRoad';
 import { secondsPerTick } from '../SimulationSystem';
 import { issueRailwayIdFor } from '../trains/islandRailways';
@@ -77,14 +77,14 @@ export function openWorks(
   islandId: string,
   steps: readonly WorksStep[],
   waitsForWorksIds: readonly WorksId[] = [],
-  circuitId: string | null = null,
+  stretchId: string | null = null,
 ): WorksId {
   const works: Works = {
     id: issueEntityId(state, 'works'),
     kind,
     islandId,
     paidByIslandId: islandId,
-    ...(circuitId === null ? {} : { circuitId }),
+    ...(stretchId === null ? {} : { stretchId }),
     remainingSteps: [...steps],
     stepsFinished: 0,
     workDoneOnStepSeconds: 0,
@@ -97,16 +97,15 @@ export function openWorks(
 
 /**
  * Stops the works: every step not yet built is refunded in full, and the
- * crew is let go. Built road and station steps stay; a circuit goes whole,
- * refunded whole, with the circuits drawn from it. Works queued behind them
- * are cancelled too, since what they join will not be built.
+ * crew is let go. Built road and station steps stay; a stretch of track
+ * comes up whole, refunded whole (the Undo after a drag). Works queued
+ * behind them are cancelled too, since what they join will not be built.
  */
 export function cancelWorks(state: GameState, data: GameData, works: Works): void {
   const railway = state.railways[works.islandId];
-  if (works.circuitId !== undefined && railway?.unfinishedCircuits[works.circuitId] !== undefined) {
-    const cancelled = cancelCircuit(railway, works.circuitId, data.railway);
+  const cancelled = railway === undefined || works.stretchId === undefined ? null : cancelStretch(railway, works.stretchId, data.railway);
+  if (cancelled !== null) {
     storeOnIsland(state, data, works.paidByIslandId, cancelled.refund);
-    dropWorksOfCircuits(state, cancelled.cancelledIds);
   } else {
     storeOnIsland(state, data, works.paidByIslandId, works.remainingSteps.reduce((total, step) => addAmounts(total, step.cost), {}));
   }
@@ -119,10 +118,10 @@ export function cancelWorks(state: GameState, data: GameData, works: Works): voi
   }
 }
 
-/** Ends, without a refund, the works of circuits the railway has already taken back (and refunded). */
-export function dropWorksOfCircuits(state: GameState, circuitIds: readonly string[]): void {
+/** Ends, without a refund, the works of stretches the railway has already taken up (and refunded). */
+export function dropWorksOfStretches(state: GameState, stretchIds: readonly string[]): void {
   for (const works of Object.values(state.works)) {
-    if (works.circuitId !== undefined && circuitIds.includes(works.circuitId)) {
+    if (works.stretchId !== undefined && stretchIds.includes(works.stretchId)) {
       works.remainingSteps = [];
       finishWorks(state, works);
     }
@@ -150,10 +149,10 @@ function layStep(state: GameState, data: GameData, works: Works, step: WorksStep
   const railway = state.railways[works.islandId];
   switch (works.kind) {
     case 'track': {
-      if (railway === undefined || works.circuitId === undefined || railway.unfinishedCircuits[works.circuitId] === undefined) {
+      if (railway === undefined || works.stretchId === undefined || railway.stretchesBeingBuilt[works.stretchId] === undefined) {
         return false;
       }
-      const events = finishCircuitStep(railway, works.circuitId, data.railway, issueRailwayIdFor(state), state.tick);
+      const events = finishStretchStep(railway, works.stretchId, step.tiles, data.railway, issueRailwayIdFor(state), state.tick);
       events.forEach((event) => handleRailwayEvent(state, data, railway, event));
       return true;
     }

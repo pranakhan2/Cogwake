@@ -9,10 +9,10 @@ import { firstRuleBroken } from '../routing/firstRuleBroken';
 import { freeCell, tileOfIndexIn, type RouteGrid } from '../routing/routeGrid';
 import { whyRouteStops } from '../routing/whyRouteStops';
 import type { TileCoordinate } from '../world/worldState';
-import type { CircuitStop } from './circuitPlan';
+import type { RouteStop } from '../routing/routeTypes';
 import { searchLeg, type LegRequest } from './legSearch';
 
-export function whyLegStops(leg: LegRequest, stoppedAt: TileCoordinate, target: TileCoordinate, targetIsElsewhere: boolean, settings: RailwaySettings): CircuitStop {
+export function whyLegStops(leg: LegRequest, stoppedAt: TileCoordinate, target: TileCoordinate, targetIsElsewhere: boolean, settings: RailwaySettings): RouteStop {
   const grid: RouteGrid = leg.grid;
   if (!targetIsElsewhere) {
     const bent = searchLeg({ ...leg, bendsRules: true });

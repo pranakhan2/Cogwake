@@ -4,13 +4,14 @@
 // an upgrade step here for older saves. Loading needs the game data, since
 // converting a version 3 save refunds old track and stations and checks the
 // land against the generation rules (see fromVersionThree), and converting a
-// version 5 save lays the railway out again as circuits (fromVersionFive).
+// version 5 save lays the railway out again as loop track (fromVersionFive).
 
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
 import { createUntouchedNaturalResources } from '../naturalResources/naturalResourceState';
 import { copyOfStatistics, emptyStatistics } from '../statistics';
 import { convertFromVersionFive } from './fromVersionFive';
+import { convertFromVersionSix } from './fromVersionSix';
 import { convertFromVersionThree } from './fromVersionThree';
 
 /**
@@ -24,8 +25,10 @@ import { convertFromVersionThree } from './fromVersionThree';
  * producers and growing back.
  * Version 6 replaced the two-way railway with the loop railway: one-way
  * circuits, and trains that route themselves (see fromVersionFive).
+ * Version 7 lets the player draw track by hand, dormant until it is brought
+ * round into a circuit, with closed stations on it (see fromVersionSix).
  */
-export const currentSaveFormatVersion = 6;
+export const currentSaveFormatVersion = 7;
 
 interface SaveFile {
   readonly saveFormatVersion: number;
@@ -76,7 +79,9 @@ export function loadGameFromJson(json: string, data: GameData): LoadResult {
     return { loaded: false, problem: 'notASaveFile' };
   }
   const fromVersionSix = version <= 5 ? convertFromVersionFive(fromVersionFive, data) : fromVersionFive;
-  return { loaded: true, state: withEveryStatistic(fromVersionSix) };
+  // An older railway converts straight to the current shape; only a version 6 one still has circuits being built.
+  const fromVersionSeven = version === 6 ? convertFromVersionSix(fromVersionSix) : fromVersionSix;
+  return { loaded: true, state: withEveryStatistic(fromVersionSeven) };
 }
 
 /**

@@ -82,6 +82,7 @@ export class TransportLayer {
   }
 
   update(world: TransportWorld, tickProgress: number, deltaSeconds: number): void {
+    this.track.update(deltaSeconds);
     this.trains.update(Object.values(world.railways), world.railwaySettings, world.tick, tickProgress, deltaSeconds);
     this.carts.update(world.carts, world.roads, world.tick, tickProgress, deltaSeconds);
   }
@@ -120,7 +121,7 @@ export class TransportLayer {
 function layoutKeyOf(world: TransportWorld, railways: readonly LoopRailway[]): string {
   const railwayKeys = railways.map((railway) => {
     const tiles = Object.values(railway.track).map((trackTile) => `${tileKeyOf(trackTile.tile)}@${trackTile.railLevel}${trackTile.hasLevelCrossing ? 'x' : ''}`);
-    const stations = Object.values(railway.stations).map((station) => tileKeyOf(station.tile));
+    const stations = [...Object.values(railway.stations), ...Object.values(railway.closedStations)].map((station) => tileKeyOf(station.tile));
     return `${railway.islandId}:${railway.trackRevision}:${tiles.join(';')}:${stations.join(';')}`;
   });
   const works = [...world.trackWorks, ...world.roadWorks].map((work) => work.newTiles.map((tile) => tileKeyOf(tile.tile)).join(';'));

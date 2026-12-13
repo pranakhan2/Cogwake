@@ -1,4 +1,5 @@
-// Long randomized runs: networks of loops with random side loops, as many
+// Long randomized runs: networks of loops with random side loops (drawn by
+// a test player out through a random point and back onto the track), as many
 // trains as the network takes (at least one per 25 tiles of track), and
 // random supply and demand. Trains must
 // never collide (share a tile), none may stand stuck while it has work,
@@ -6,13 +7,11 @@
 
 import { describe, expect, it } from 'vitest';
 import type { WagonKind } from '../../src/game-data/railway';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
-import { inputOfPlan } from '../../src/simulation/loopRailway/circuitWorks';
 import type { LoopRailway, LoopStation, LoopTrain } from '../../src/simulation/loopRailway/loopRailwayState';
 import { addGoodsToPlatform, addWaitingPassengers, legalStationTiles, placeLoopStation, setStationWants } from '../../src/simulation/loopRailway/loopStations';
 import { findNetworkProblems } from '../../src/simulation/loopRailway/networkInvariant';
 import { buyLoopTrain, findLoopTrainPurchaseRefusal } from '../../src/simulation/loopRailway/trainPurchase';
-import { flatGround, idIssuer, layFinishedCircuit, rectangleRailway, runTicks, seededRandom, settings, tile, tilesHeldTwice } from './loopTestGround';
+import { drawSideLoopThrough, flatGround, idIssuer, rectangleRailway, runTicks, seededRandom, settings, tile, tilesHeldTwice } from './loopTestGround';
 
 const ground = flatGround(40, 28);
 const demandTicks = 6000;
@@ -31,10 +30,7 @@ function randomNetwork(seed: number): { railway: LoopRailway; stations: LoopStat
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const trackTiles = Object.values(railway.track);
     const from = trackTiles[Math.floor(random() * trackTiles.length)]?.tile ?? tile(4, 4);
-    const route = routeCircuit(ground, railway, { from, to: tile(pick(1, 38), pick(1, 26)) }, settings);
-    if (route.plan.isBuildable) {
-      layFinishedCircuit(ground, railway, inputOfPlan(route.plan), issueId);
-    }
+    drawSideLoopThrough(ground, railway, from, tile(pick(1, 38), pick(1, 26)), issueId);
   }
   const stations: LoopStation[] = [];
   const places = legalStationTiles(railway, settings);

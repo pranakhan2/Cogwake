@@ -2,8 +2,7 @@
 // train is doing, passenger journeys, track pieces and car placements.
 
 import { describe, expect, it } from 'vitest';
-import { layCircuit, finishCircuitStep, inputOfPlan } from '../../src/simulation/loopRailway/circuitWorks';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
+import { finishStretchStep, layStretch } from '../../src/simulation/loopRailway/stretchWorks';
 import { loopTrainCarPlacements } from '../../src/simulation/loopRailway/loopCarPlacement';
 import { addGoodsToPlatform, addWaitingPassengers, placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
 import { loopTrackPiecesOf } from '../../src/simulation/loopRailway/loopTrackPieces';
@@ -14,7 +13,7 @@ import { planRound } from '../../src/simulation/loopRailway/dispatcher';
 import { routeTablesOf } from '../../src/simulation/loopRailway/routeTables';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
 import { networkOf, shapeOf } from '../../src/simulation/loopRailway/trackNetwork';
-import { drawFinishedCircuit, flatGround, groundFromRows, idIssuer, rectangleRailway, rectangleRing, runTicks, settings, tile, emptyHomeRailway, layFinishedCircuit } from './loopTestGround';
+import { detour, emptyHomeRailway, flatGround, groundFromRows, idIssuer, layFinishedStretch, layFirstLoop, rectangleRailway, rectangleRing, runTicks, settings, tile } from './loopTestGround';
 
 const ground = flatGround(32, 22);
 
@@ -96,23 +95,23 @@ describe('passenger journeys', () => {
 });
 
 describe('drawing', () => {
-  it('lists one-way pieces with their travel edges, and laid pieces of circuits being built', () => {
+  it('lists one-way pieces with their travel edges, and dormant pieces with no direction, built or being built', () => {
     const { railway, issueId } = stationedRailway();
     const pieces = loopTrackPiecesOf(railway);
     expect(pieces).toHaveLength(60);
     const top = pieces.find((piece) => piece.tile.column === 10 && piece.tile.row === 5);
     expect(top).toMatchObject({ shape: 'straight', entryEdges: ['west'], exitEdges: ['east'], inService: true, stationId: expect.any(String) });
     expect(pieces.filter((piece) => piece.shape === 'curve')).toHaveLength(4);
-    const route = routeCircuit(ground, railway, { from: tile(15, 5), to: tile(15, 1) }, settings);
-    const works = layCircuit(ground, railway, inputOfPlan(route.plan), settings, issueId);
+    const works = layStretch(ground, railway, detour(tile(15, 5), tile(21, 5), 1), settings, issueId);
     if (!works.laid) {
       throw new Error('refused');
     }
-    finishCircuitStep(railway, works.circuit.id, settings, issueId, 0);
-    finishCircuitStep(railway, works.circuit.id, settings, issueId, 0);
-    const building = loopTrackPiecesOf(railway).filter((piece) => !piece.inService);
-    expect(building).toHaveLength(2);
-    expect(building.every((piece) => piece.circuitWorksId === works.circuit.id && piece.shape !== null)).toBe(true);
+    finishStretchStep(railway, works.stretch.id, works.stretch.tiles.slice(0, 2), settings, issueId, 0);
+    const dormant = loopTrackPiecesOf(railway).filter((piece) => !piece.inService);
+    expect(dormant).toHaveLength(works.stretch.tiles.length);
+    expect(dormant.every((piece) => piece.entryEdges.length === 0 && piece.exitEdges.length === 0 && piece.shape !== null)).toBe(true);
+    expect(dormant.filter((piece) => piece.stretchId === null).map((piece) => piece.tile)).toEqual(expect.arrayContaining(works.stretch.tiles.slice(0, 2)));
+    expect(dormant.filter((piece) => piece.stretchId === works.stretch.id)).toHaveLength(works.stretch.tiles.length - 2);
   });
 
   it('places each car on the rails, locomotive first, level on flat ground', () => {
@@ -132,7 +131,7 @@ describe('drawing', () => {
   it('draws a car at the trail\'s end through a merge straight on, not round its side entry', () => {
     const issueId = idIssuer();
     const railway = rectangleRailway(ground, 5, 5, 25, 15, issueId);
-    drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
+    layFinishedStretch(ground, railway, detour(tile(12, 5), tile(18, 5), 1), issueId);
     const network = networkOf(railway);
     const merge = network.tiles.find((trackTile, index) => trackTile.tile.row === 5 && shapeOf(network, index) === 'merge')?.tile ?? tile(0, 0);
     const [train] = Object.values(railway.trains);
@@ -150,7 +149,7 @@ describe('drawing', () => {
     const rows = ['~~~~~~~~~~~~~~~~', '~00000001111110~', '~00000001111110~', '~00000001111110~', '~00000001111110~', '~00000001111110~', '~00000000000000~', '~~~~~~~~~~~~~~~~'];
     const issueId = idIssuer();
     const railway = emptyHomeRailway();
-    layFinishedCircuit(groundFromRows(rows), railway, { kind: 'firstLoop', routeTiles: rectangleRing(1, 1, 14, 6), returnLegTileKeys: new Set() }, issueId);
+    layFirstLoop(groundFromRows(rows), railway, rectangleRing(1, 1, 14, 6), issueId);
     const [train] = Object.values(railway.trains);
     if (train === undefined) {
       throw new Error('no train');

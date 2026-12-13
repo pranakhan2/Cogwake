@@ -92,11 +92,12 @@ function keptClearFor(state: GameState, data: GameData): KeptClear {
   const wantsBranch =
     railway !== null &&
     Object.keys(railway.track).length > 0 &&
-    Object.keys(railway.unfinishedCircuits).length === 0 &&
+    Object.keys(railway.stretchesBeingBuilt).length === 0 &&
+    Object.keys(railway.dormantTrack).length === 0 &&
     !state.progression.completedMilestoneIds.includes('reachFarther') &&
     buildingsOfKind(state, homeIslandId, 'harbour').length === 0;
   const branch = wantsBranch ? branchPlanFor(state, data, railway, loopKeys) : null;
-  const branchKeys = (branch?.drawnTiles ?? []).map(tileKeyOf);
+  const branchKeys = (branch?.line.newTiles ?? []).map((trackTile) => tileKeyOf(trackTile.tile));
   const keys = new Set([...loopKeys, ...branchKeys, ...besideStations(state, data).map(tileKeyOf)]);
   const roadFence = new Set([...branchKeys, ...plannedStationTiles(state, data).map(tileKeyOf)]);
   const fresh = { tick: state.tick, keys, roadFence, loopTiles, branch };

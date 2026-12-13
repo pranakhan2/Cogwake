@@ -1,25 +1,22 @@
-// Drawing on from works still being built: a side loop may leave and rejoin
-// a circuit the builders have not finished, and track may cross a road
-// still being built. Each circuit joins the railway, whole, once it and the
-// track it hangs from are finished; cancelling a circuit cancels, with a full
-// refund, every circuit drawn off it (docs/LOOP_RAILWAY.md).
+// Drawing on from works still being built: a line may be carried on from
+// the open end of a stretch the builders have not finished, and track may
+// cross a road still being built. A line wakes once it is closed and every
+// stretch of it is built; cancelling a stretch refunds it in full and leaves
+// the stretch drawn on from it dormant (docs/LOOP_RAILWAY.md).
 
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
-import { executeCommand, layCircuitCommandFor, planDrawnCircuit, roadAt, type GameState, type TileCoordinate } from '../../src/simulation';
+import { executeCommand, layStretchCommandFor, planDrawnStretch, roadAt, type GameState, type TileCoordinate } from '../../src/simulation';
 import { islandStorageTotals } from '../../src/simulation/economy/islandStorage';
-import { finishAllWorks, loopAlong, straightRun } from '../helpers/railwayWorld';
+import { finishAllWorks, layLoopCommand, loopAlong, straightRun } from '../helpers/railwayWorld';
 import { build, createSmallWorld, homeIslandId } from '../helpers/smallWorld';
 
 const row = 10;
 /** East along row 10, down to row 13, back west and up again. */
 const firstLoop = loopAlong({ column: 4, row }, { column: 18, row }, 3);
-/** Off the south side, which runs west: out at column 14, back in at column 8. */
-const sideLoop: TileCoordinate[] = [
-  ...straightRun({ column: 14, row: row + 3 }, { column: 14, row: row + 6 }),
-  ...straightRun({ column: 13, row: row + 6 }, { column: 8, row: row + 6 }),
-  ...straightRun({ column: 8, row: row + 5 }, { column: 8, row: row + 3 }),
-];
+/** The loop drawn in two stretches: out along the top and down, then on round and back to the start. */
+const outward = firstLoop.slice(0, 20);
+const homeward: TileCoordinate[] = [firstLoop[19], ...firstLoop.slice(20), firstLoop[0]].filter((tile): tile is TileCoordinate => tile !== undefined);
 
 function stateWithStorage(): GameState {
   const state = createSmallWorld();
@@ -27,8 +24,8 @@ function stateWithStorage(): GameState {
   return state;
 }
 
-function layCircuit(state: GameState, drawnTiles: readonly TileCoordinate[]): string {
-  return createdIdOf(executeCommand(state, gameData, layCircuitCommandFor(planDrawnCircuit(state, gameData, drawnTiles))));
+function layStretch(state: GameState, lineTiles: readonly TileCoordinate[]): string {
+  return createdIdOf(executeCommand(state, gameData, layStretchCommandFor(planDrawnStretch(state, gameData, lineTiles))));
 }
 
 function layRoad(state: GameState, drawnTiles: readonly TileCoordinate[]): string {
@@ -47,21 +44,21 @@ function trackTileCount(state: GameState): number {
 }
 
 describe('drawing on from unfinished works', () => {
-  it('lays a side loop off a first loop still being built, and puts both in service once built', () => {
+  it('carries a line on from the open end of a stretch still being built, and wakes it once both are built', () => {
     const state = stateWithStorage();
-    layCircuit(state, firstLoop);
-    const sideLoopPlan = planDrawnCircuit(state, gameData, sideLoop);
-    expect(sideLoopPlan.kind).toBe('sideLoop');
-    layCircuit(state, sideLoop);
+    layStretch(state, outward);
+    expect(planDrawnStretch(state, gameData, homeward).outlook).toMatchObject({ kind: 'wakes', isFirstLoop: true });
+    layStretch(state, homeward);
     expect(trackTileCount(state)).toBe(0);
     finishAllWorks(state);
-    expect(trackTileCount(state)).toBe(firstLoop.length + sideLoopPlan.pieces.length);
+    expect(trackTileCount(state)).toBe(firstLoop.length);
+    expect(Object.keys(state.railways[homeIslandId]?.dormantTrack ?? {})).toHaveLength(0);
   });
 
   it('crosses a road still being built, finishing with level crossings', () => {
     const state = stateWithStorage();
     layRoad(state, straightRun({ column: 16, row: row - 4 }, { column: 16, row: row + 5 }));
-    layCircuit(state, firstLoop);
+    createdIdOf(executeCommand(state, gameData, layLoopCommand(state, firstLoop)));
     finishAllWorks(state);
     const railway = state.railways[homeIslandId];
     for (const crossingRow of [row, row + 3]) {
@@ -70,13 +67,21 @@ describe('drawing on from unfinished works', () => {
     }
   });
 
-  it('cancels, with a full refund, every circuit drawn off a cancelled one', () => {
+  it('refunds a cancelled stretch in full and leaves the stretch drawn on from it to be built, dormant', () => {
     const state = stateWithStorage();
     const before = islandStorageTotals(state, gameData, homeIslandId);
-    const first = layCircuit(state, firstLoop);
-    const second = layCircuit(state, sideLoop);
+    const first = layStretch(state, outward);
+    const afterFirst = islandStorageTotals(state, gameData, homeIslandId);
+    const second = layStretch(state, homeward);
+    const secondCost = Object.fromEntries(Object.entries(afterFirst).map(([resource, amount]) => [resource, amount - (islandStorageTotals(state, gameData, homeIslandId)[resource as keyof typeof afterFirst] ?? 0)]));
     expect(executeCommand(state, gameData, { kind: 'cancelWorks', worksId: first }).succeeded).toBe(true);
-    expect(state.works[second]).toBeUndefined();
-    expect(islandStorageTotals(state, gameData, homeIslandId)).toEqual(before);
+    expect(state.works[second]).toBeDefined();
+    const now = islandStorageTotals(state, gameData, homeIslandId);
+    for (const [resource, amount] of Object.entries(before)) {
+      expect(now[resource as keyof typeof now]).toBe(amount - (secondCost[resource] ?? 0));
+    }
+    finishAllWorks(state);
+    expect(trackTileCount(state)).toBe(0);
+    expect(Object.keys(state.railways[homeIslandId]?.dormantTrack ?? {})).toHaveLength(homeward.length - 2);
   });
 });

@@ -9,9 +9,8 @@ import { gameData } from '../../src/game-data';
 import {
   executeCommand,
   islandStorageTotals,
-  layCircuitCommandFor,
   loopTrainCost,
-  planDrawnCircuit,
+  planDrawnStretch,
   previewTrackRemovalAt,
   type GameState,
   type Refusal,
@@ -19,7 +18,7 @@ import {
 } from '../../src/simulation';
 import { addAmounts } from '../../src/simulation/economy/resourceAmounts';
 import { Simulation } from '../../src/simulation/Simulation';
-import { finishAllWorks, loopAlong, straightRun } from '../helpers/railwayWorld';
+import { finishAllWorks, layLoopCommand, lineToDraw, loopAlong, straightRun } from '../helpers/railwayWorld';
 import { build, createSmallWorld, homeIslandId } from '../helpers/smallWorld';
 
 const plenty = { wood: 300, stone: 300 };
@@ -47,8 +46,8 @@ function submit(state: GameState, command: Parameters<typeof executeCommand>[2])
   return executeCommand(state, gameData, command);
 }
 
-function layCircuitAlong(state: GameState, tiles: readonly TileCoordinate[]) {
-  return submit(state, layCircuitCommandFor(planDrawnCircuit(state, gameData, tiles)));
+function layLoopAlong(state: GameState, tiles: readonly TileCoordinate[]) {
+  return submit(state, layLoopCommand(state, tiles));
 }
 
 function refusalOf(result: ReturnType<typeof submit>): Refusal['reason'] | null {
@@ -67,7 +66,7 @@ function trackTileCount(state: GameState): number {
 /** The first loop finished, with stations on its north side; it brings the free first train. */
 function railwayReady(): GameState {
   const state = worldWithDepot();
-  expect(layCircuitAlong(state, loopTiles).succeeded).toBe(true);
+  expect(layLoopAlong(state, loopTiles).succeeded).toBe(true);
   finishAllWorks(state);
   for (const column of [8, 24]) {
     expect(submit(state, { kind: 'placeStation', tile: { column, row } }).succeeded).toBe(true);
@@ -77,12 +76,12 @@ function railwayReady(): GameState {
 }
 
 describe('laying and removing track', () => {
-  it('pays for the whole circuit, reserves its tiles and builds it as works', () => {
+  it('pays for the whole stretch, reserves its tiles and builds it as works', () => {
     const state = worldWithDepot();
     const before = stock(state);
-    const plan = planDrawnCircuit(state, gameData, loopTiles);
-    expect(plan.kind).toBe('firstLoop');
-    expect(layCircuitAlong(state, loopTiles).succeeded).toBe(true);
+    const plan = planDrawnStretch(state, gameData, lineToDraw(state, loopTiles));
+    expect(plan.outlook).toMatchObject({ kind: 'wakes', isFirstLoop: true });
+    expect(layLoopAlong(state, loopTiles).succeeded).toBe(true);
     expect(stock(state)).toEqual(less(before, plan.cost));
     const works = Object.values(state.works);
     expect(works).toHaveLength(1);
@@ -91,17 +90,17 @@ describe('laying and removing track', () => {
     expect(submit(state, { kind: 'placeBuilding', buildingKind: 'cottage', tile: { column: 12, row } })).toMatchObject({ succeeded: false });
   });
 
-  it('puts the circuit in service, whole, only when the builders finish it', () => {
+  it('wakes the loop, whole, only when the builders finish it', () => {
     const state = worldWithDepot();
     build(state, 'cottage', 6, 6);
-    layCircuitAlong(state, loopTiles);
+    layLoopAlong(state, loopTiles);
     const simulation = new Simulation(state);
     // One second at a time: a single advance runs at most maximumTicksPerAdvance ticks.
     for (let second = 0; second < gameData.railway.track.buildSecondsPerTile * 6; second += 1) {
       simulation.advance(1);
     }
-    const circuit = Object.values(state.railways[homeIslandId]?.unfinishedCircuits ?? {})[0];
-    expect(circuit?.stepsBuilt).toBeGreaterThan(0);
+    const dormant = Object.values(state.railways[homeIslandId]?.dormantTrack ?? {});
+    expect(dormant.filter((trackTile) => trackTile.stretchId === null).length).toBeGreaterThan(0);
     expect(trackTileCount(state)).toBe(0);
     finishAllWorks(state);
     expect(trackTileCount(state)).toBe(loopTiles.length);
@@ -114,18 +113,18 @@ describe('laying and removing track', () => {
 
   it('lays a side loop from track back to track', () => {
     const state = railwayReady();
-    const plan = planDrawnCircuit(state, gameData, sideLoopTiles);
-    expect(plan.kind).toBe('sideLoop');
+    const plan = planDrawnStretch(state, gameData, sideLoopTiles);
+    expect(plan.outlook).toMatchObject({ kind: 'wakes', isFirstLoop: false });
     expect(plan.refusals).toEqual([]);
-    expect(layCircuitAlong(state, sideLoopTiles).succeeded).toBe(true);
+    expect(layLoopAlong(state, sideLoopTiles).succeeded).toBe(true);
     finishAllWorks(state);
-    expect(trackTileCount(state)).toBe(loopTiles.length + plan.pieces.length);
+    expect(trackTileCount(state)).toBe(loopTiles.length + plan.newTiles.length);
   });
 
   it('refunds what is not yet built when the works are cancelled', () => {
     const state = worldWithDepot();
     const before = stock(state);
-    const result = layCircuitAlong(state, loopTiles);
+    const result = layLoopAlong(state, loopTiles);
     const worksId = result.succeeded ? result.createdId : null;
     expect(submit(state, { kind: 'cancelWorks', worksId: worksId ?? '' }).succeeded).toBe(true);
     expect(stock(state)).toEqual(before);
@@ -134,12 +133,12 @@ describe('laying and removing track', () => {
 
   it('refuses track the island cannot pay for, saying what is missing', () => {
     const state = worldWithDepot({ wood: 1, stone: 0 });
-    expect(refusalOf(layCircuitAlong(state, loopTiles))).toBe('cannotAfford');
+    expect(refusalOf(layLoopAlong(state, loopTiles))).toBe('cannotAfford');
   });
 
   it('takes up a stretch of a side loop and gives back everything it cost', () => {
     const state = railwayReady();
-    layCircuitAlong(state, sideLoopTiles);
+    layLoopAlong(state, sideLoopTiles);
     finishAllWorks(state);
     const before = stock(state);
     const tracksBefore = trackTileCount(state);

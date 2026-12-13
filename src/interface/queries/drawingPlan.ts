@@ -1,14 +1,14 @@
 // What the tag beside the finger says about the plan the map is showing:
-// how many tiles (for track, the whole circuit out and back), what it costs
-// (or gives back), what it snaps onto, and why it stops short of the
-// finger, all read from the rules' own plan. Because lifting the finger
+// how many new tiles, what it costs (or gives back), what it snaps onto
+// (for track: whether its line will wake once built, or why it cannot), and
+// why it stops short of the finger, all read from the rules' own plan. Because lifting the finger
 // builds, this is read during the drag.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import type { RoadRoutePreview, RouteNoteKind, TrackRoutePreview, TransportPreview } from '../../presentation';
 import { previewRemoval, previewStation, type GameState } from '../../simulation';
-import { refusalWords, roadRefusalWords, trackRefusalWords } from '../feedback/refusalWords';
-import { circuitStopWords, dragTagText, routeNoteText, routeStopText, stationRefusalText } from '../text';
+import { refusalWords, roadRefusalWords, trackRefusalWords, wakingRefusalWords } from '../feedback/refusalWords';
+import { dragTagText, routeNoteText, routeStopText, stationRefusalText, wakingOutlookText } from '../text';
 
 export interface PlanFigures {
   /** Tiles to be laid or taken up; null for a station. */
@@ -17,7 +17,7 @@ export interface PlanFigures {
   readonly cost: ResourceAmounts;
   /** What comes back for a removal; empty when building. */
   readonly refund: ResourceAmounts;
-  /** What the route snaps onto, in a few words ("rejoins the line"); null when nothing to say. */
+  /** What the route snaps onto, in a few words ("rejoins the line"), or for track what its line will do once built; null when nothing to say. */
   readonly snapWords: string | null;
   /** Why it stops short, is cut back or cannot be done; shown in amber. Null when all is well. */
   readonly warning: string | null;
@@ -39,12 +39,12 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
       const plan = preview.plan;
       const notes = new Set(preview.notes.map((note) => note.kind));
       const mainNote = notePriority.find((kind) => notes.has(kind));
-      const newTiles = preview.tool === 'drawTrack' ? preview.plan?.pieces.length : preview.plan?.newTiles.length;
+      const noteWords = mainNote === undefined ? null : routeNoteText[mainNote];
       return {
-        lengthTiles: newTiles ?? null,
+        lengthTiles: plan?.newTiles.length ?? null,
         cost: plan?.cost ?? nothing,
         refund: nothing,
-        snapWords: mainNote === undefined ? null : routeNoteText[mainNote],
+        snapWords: preview.tool === 'drawTrack' ? (outlookWords(preview) ?? noteWords) : noteWords,
         warning: routeWarning(preview, data),
         willBuild: preview.willBuild,
         isWaiting: preview.stage === 'waitingToBuild',
@@ -89,12 +89,26 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
   }
 }
 
-/** The router's reason it stops short, else the rules' reason nothing can be built, else a nudge to drag further. */
-function routeWarning(preview: TrackRoutePreview | RoadRoutePreview, data: GameData): string | null {
-  if (preview.tool === 'drawTrack' && preview.stop !== null) {
-    return circuitStopWords(preview.stop.reason);
+/** Whether a buildable stretch's line wakes once built, or stays dormant; null when it cannot be built. */
+function outlookWords(preview: TrackRoutePreview): string | null {
+  const outlook = preview.plan?.isBuildable === true ? preview.plan.outlook : null;
+  switch (outlook?.kind) {
+    case 'wakes':
+      return outlook.isFirstLoop ? wakingOutlookText.wakesFirstLoop : wakingOutlookText.wakesSideLoop;
+    case 'staysDormant':
+      return wakingOutlookText.staysDormant;
+    default:
+      return null;
   }
-  if (preview.tool === 'drawRoad' && preview.stop !== null) {
+}
+
+/**
+ * The router's reason it stops short, else the rules' reason nothing can be
+ * built, else (for track) why its closed line cannot wake, else a nudge to
+ * drag further.
+ */
+function routeWarning(preview: TrackRoutePreview | RoadRoutePreview, data: GameData): string | null {
+  if (preview.stop !== null) {
     return routeStopText[preview.stop.reason];
   }
   if (preview.plan === null) {
@@ -102,6 +116,9 @@ function routeWarning(preview: TrackRoutePreview | RoadRoutePreview, data: GameD
   }
   if (!preview.plan.isBuildable) {
     return planRefusalWords(preview, data);
+  }
+  if (preview.tool === 'drawTrack' && preview.plan.outlook?.kind === 'cannotWake') {
+    return wakingRefusalWords(preview.plan.outlook.refusal);
   }
   return preview.willBuild ? null : dragTagText.tooShort;
 }

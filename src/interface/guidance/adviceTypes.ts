@@ -29,8 +29,12 @@ export type GuidanceAction =
       readonly islandId: IslandId;
       readonly purpose: SitePurpose;
     }
-  /** Show the whole circuit drawn along the tiles (way back included) in the track tool, ready to build. */
-  | { readonly kind: 'layCircuit'; readonly drawnTiles: readonly TileCoordinate[] }
+  /**
+   * Take up the track tool, the camera over `from` where the line starts,
+   * with `towards` (a far point to draw out past) and `backTo` (where to
+   * bring the line back so it wakes) ringed. The player draws the line.
+   */
+  | { readonly kind: 'drawTrack'; readonly from: TileCoordinate; readonly towards: TileCoordinate; readonly backTo: TileCoordinate }
   /** Put a station on the tile of finished track. */
   | { readonly kind: 'placeStation'; readonly tile: TileCoordinate }
   /** Lay a road along the tiles (the road the game suggests). */
@@ -64,6 +68,8 @@ export type AdviceId =
   | 'buildCottageForWorkplace'
   | 'buildCottageForMoreWorkers'
   | 'layFirstLoop'
+  | 'finishTheLine'
+  | 'lineCannotWake'
   | 'placeStation'
   | 'waitForTrack'
   | 'buyTrain'

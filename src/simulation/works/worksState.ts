@@ -1,26 +1,26 @@
 // GameState types for works: building jobs for track, roads and stations
 // (GAME_DESIGN.md section 8, "Built over time").
 //
-// Confirming a circuit of track, a road or a station pays its whole cost and
+// Confirming a stretch of track, a road or a station pays its whole cost and
 // opens works. The works hold the job cut into steps (one tile, or a bridge
 // with its far bank, or one station), and are raised like a construction
 // site: the island's company crew works on them, and jobless workers join
 // their crew as builders. A road step goes into the world the moment it is
-// finished; a circuit is kept apart by the railway as an unfinished circuit
-// and joins the network when its last step is, since half a circuit is a
-// dead end (docs/LOOP_RAILWAY.md). Every tile of a step not yet finished is
+// finished; a stretch of track is dormant track from the start, its tiles
+// marked laid step by step, and wakes with its line once that is closed
+// (docs/LOOP_RAILWAY.md). Every tile of a step not yet finished is
 // reserved: nothing else may be built there meanwhile.
 //
 // New track or road may be drawn on from works still being built: it is
 // planned on the world as it will be once every works is finished (see
 // plannedWorld). A road that joins or crosses unfinished works is queued
 // behind them: it waits, unbuilt, until they are finished, and is cancelled
-// (refunded in full) if they are cancelled. A circuit drawn from one still
-// being built waits for it inside the railway, and goes if it goes.
+// (refunded in full) if they are cancelled. A stretch drawn on from one
+// still being built needs no queue: both are dormant until the line closes.
 
 import type { ResourceAmounts } from '../../game-data';
 import type { IslandId, WorkerId, WorksId } from '../entityIds';
-import type { CircuitWorksId } from '../loopRailway/loopRailwayState';
+import type { TrackStretchId } from '../loopRailway/loopRailwayState';
 import type { TileCoordinate } from '../world/worldState';
 
 export type WorksKind = 'track' | 'road' | 'station';
@@ -44,8 +44,8 @@ export interface Works {
   readonly islandId: IslandId;
   /** The island whose storehouses paid, and receive any refund. */
   readonly paidByIslandId: IslandId;
-  /** For track: the railway's unfinished circuit these works build. */
-  readonly circuitId?: CircuitWorksId;
+  /** For track: the railway's stretch these works lay. */
+  readonly stretchId?: TrackStretchId;
   /** Steps not yet finished, in building order; the first is under way. */
   remainingSteps: WorksStep[];
   stepsFinished: number;

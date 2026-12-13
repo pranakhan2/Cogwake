@@ -11,7 +11,6 @@ import { gridWithPlacesAt } from './serviceGuard';
 import { gameData, type BuildingKind, type MilestoneId, type TerrainKind, type TravelPace, type WagonKind } from '../../src/game-data';
 import {
   type Building,
-  type CircuitPlan,
   type CommandResult,
   createNewGame,
   currentMilestone,
@@ -19,11 +18,12 @@ import {
   type GameState,
   type Island,
   islandIdFor,
-  layCircuitCommandFor,
+  layStretchCommandFor,
   loadGameFromJson,
   saveGameToJson,
   secondsThroughDoors,
   Simulation,
+  type StretchPlan,
   tileAt,
   type TileCoordinate,
   travelReachFrom,
@@ -100,9 +100,9 @@ export class PlaythroughGame {
     return this.simulation.submit({ kind: 'placeBuilding', buildingKind, tile });
   }
 
-  /** Lays a circuit as planned, the way back the game found included. */
-  layCircuit(plan: CircuitPlan): CommandResult {
-    return this.simulation.submit(layCircuitCommandFor(plan));
+  /** Lays a stretch of track along the line the player drew. */
+  layStretch(plan: StretchPlan): CommandResult {
+    return this.simulation.submit(layStretchCommandFor(plan));
   }
 
   placeStation(tile: TileCoordinate): CommandResult {

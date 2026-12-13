@@ -4,7 +4,7 @@
 // once play as two or three thuds, not twenty.
 
 import { cartCreak, cartThud } from './recipes/cartRecipes';
-import { buildingDone, goalFanfare, roadLaid, trackLaid, worksDone } from './recipes/celebrationRecipes';
+import { buildingDone, goalFanfare, roadLaid, trackLaid, trackWakes, worksDone } from './recipes/celebrationRecipes';
 import * as interfaceRecipes from './recipes/interfaceRecipes';
 import { birdSong, shipBell, shipCreak, shipHorn } from './recipes/shipAndNatureRecipes';
 import { couplingClunk, trainBrakeHiss, trainChuff, trainClatter, trainWhistle } from './recipes/trainRecipes';
@@ -50,6 +50,7 @@ export const soundCatalogue = {
   hammerStrike: world(hammerStrike, 4, 0.12, 'A mallet driving a peg into a beam'),
   buildingDone: world(buildingDone, 1, 1.2, 'A building finished: a rising brass flourish'),
   worksDone: world(worksDone, 1, 1, 'A stretch of track or road finished'),
+  trackWakes: world(trackWakes, 1, 1.5, 'A line of track wakes into a loop: a rising peal of bells'),
   shipHorn: world(shipHorn, 1, 4, 'A low steam horn, leaving harbour'),
   shipBell: world(shipBell, 1, 3, "The ship's bell, arriving"),
   shipCreak: world(shipCreak, 1, 2.5, 'A wooden hull creaking in the swell'),

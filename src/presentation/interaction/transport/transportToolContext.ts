@@ -29,6 +29,8 @@ export interface TransportToolContext {
   /** Works a drag just started, or null once they can no longer be undone from here. */
   announceUndoable(works: UndoableWorks | null): void;
   announceTrainPicked(trainId: TrainId): void;
+  /** Tiles the goal card suggests drawing track out to and back, ringed while the track tool is in use. */
+  suggestedTrackPoints(): readonly TileCoordinate[];
 }
 
 export interface TransportToolHandler extends InteractionModeHandler {

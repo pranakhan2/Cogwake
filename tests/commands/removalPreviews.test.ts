@@ -9,9 +9,7 @@ import {
   addGoodsToPlatform,
   executeCommand,
   islandStorageTotals,
-  layCircuitCommandFor,
   loopTrainCost,
-  planDrawnCircuit,
   previewRemoval,
   removalCommandFor,
   type GameState,
@@ -20,7 +18,7 @@ import {
 } from '../../src/simulation';
 import { addAmounts } from '../../src/simulation/economy/resourceAmounts';
 import { planFiguresOf } from '../../src/interface/queries/drawingPlan';
-import { finishAllWorks, loopAlong, straightRun } from '../helpers/railwayWorld';
+import { finishAllWorks, layLoopCommand, loopAlong, straightRun } from '../helpers/railwayWorld';
 import { build, createSmallWorld, homeIslandId } from '../helpers/smallWorld';
 
 const row = 10;
@@ -37,7 +35,7 @@ function worldWithRailway(): GameState {
   const state = createSmallWorld();
   build(state, 'depot', 2, 2, { wood: 200, stone: 200 });
   for (const tiles of [loopAlong({ column: 4, row }, { column: 30, row }, 3), sideLoopTiles]) {
-    executeCommand(state, gameData, layCircuitCommandFor(planDrawnCircuit(state, gameData, tiles)));
+    executeCommand(state, gameData, layLoopCommand(state, tiles));
     finishAllWorks(state);
   }
   for (const column of [8, 24]) {

@@ -8,7 +8,7 @@
 
 import { gameData, type GameData, type MilestoneId } from '../../game-data';
 import { smallIslandsWorldGenerationSettings } from '../../game-data/smallIslandsWorldGeneration';
-import { createNewGame, islandIdFor, layCircuitCommandFor, planDrawnCircuit, Simulation, suggestRoadFor, type IslandId, type TileCoordinate } from '../../simulation';
+import { createNewGame, islandIdFor, layStretchCommandFor, planDrawnStretch, Simulation, suggestRoadFor, type IslandId, type TileCoordinate } from '../../simulation';
 import { GameSession } from '../../session';
 import { homeLoopPlanOf } from '../guidance/homeLoopPlan';
 import { buildDrawingWorld } from './previewDrawingWorld';
@@ -102,7 +102,8 @@ function buildTheHomeLoop(simulation: Simulation, homeId: IslandId): void {
   if (plan === null) {
     return;
   }
-  simulation.submit(layCircuitCommandFor(planDrawnCircuit(simulation.state, simulation.gameData, plan.tiles)));
+  // Drawn round and back onto its first tile, so it wakes as the first loop once built.
+  simulation.submit(layStretchCommandFor(planDrawnStretch(simulation.state, simulation.gameData, closedRound(plan.tiles))));
   advanceUntilWorksAreBuilt(simulation, mostTicksToBuildTheRailway);
   for (const tile of [plan.depotStationTile, plan.distantStationTile]) {
     simulation.submit({ kind: 'placeStation', tile });
@@ -141,3 +142,8 @@ function addThingsAPlayerMightGetWrong(simulation: Simulation, homeId: IslandId)
   return placeFarFromEverything(simulation, 'farm', homeId);
 }
 
+/** A ring of tiles drawn round and back onto its first tile. */
+function closedRound(ring: readonly TileCoordinate[]): TileCoordinate[] {
+  const [first] = ring;
+  return first === undefined ? [] : [...ring, first];
+}

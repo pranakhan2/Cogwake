@@ -17,6 +17,7 @@ import { ConstructionSiteInspector } from './ConstructionSiteInspector';
 import type { Inspector } from './Inspector';
 import { SeaRouteInspector } from './SeaRouteInspector';
 import { TileInspector } from './TileInspector';
+import { DormantTrackInspector } from './railway/DormantTrackInspector';
 import { RailwayPanel } from './railway/RailwayPanel';
 import { StationInspector } from './railway/StationInspector';
 import { TrainInspector } from './railway/TrainInspector';
@@ -97,6 +98,8 @@ export class InspectionPanel implements LivePart {
         return new WorksInspector(this.context, contents.worksId);
       case 'track':
         return new RailwayPanel(this.context, contents.islandId);
+      case 'dormantTrack':
+        return new DormantTrackInspector(this.context, contents.islandId, tile);
       case 'ground':
         return new TileInspector(this.context, tile);
     }

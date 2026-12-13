@@ -1,13 +1,13 @@
 // What makes drawing track different from drawing a road, for the route
 // drawing tool: how to ask the router, how to plan a route the game
 // suggests, what to ring on the map, how to show the ghost and how to lay it.
-// For track the route offered is always a whole circuit, out and back.
+// For track the route offered is the stretch along the finger's own trail.
 
 import type { RouteRequest, RouteStop, TileCoordinate } from '../../../simulation';
 import type { TransportCommandResult } from '../../transportWorld';
 import type { RouteNote, RouteStage, RouteToolKind, TransportPreview } from './transportTools';
 
-/** Why a route stops short: the router's reasons for a road, the circuit router's for track. */
+/** Why a route stops short, in the router's reasons. */
 export type AnyRouteStop = Omit<RouteStop, 'reason'> & { readonly reason: string };
 
 /** A route ready to show: the rules' plan with what it snaps onto and why it stops short. */

@@ -3,12 +3,14 @@
 // looks at the whole island, which is too much to do every refresh), and
 // carrying out the advice when the player taps it: the camera flies to the
 // place, then the build, station, train, route or question follows. Track
-// and roads are never laid for the player: the route the advice names is
-// put on the map in the drawing tool, waiting for "Build it", ghost and cost
-// and all, for the player to build with one press or redraw their own.
+// and roads are never laid for the player: for track the drawing tool is
+// taken up with where to draw out to and back ringed, and the player draws
+// the line; a suggested road is put on the map in its drawing tool, waiting
+// for "Build it", ghost and cost and all, for the player to build with one
+// press or redraw their own.
 
 import type { StrokeToolKind } from '../presentation';
-import { layCircuitCommandFor, planDrawnCircuit, type Building, type BuildingId, type Command, type TileCoordinate } from '../simulation';
+import { type Building, type BuildingId, type Command, type TileCoordinate } from '../simulation';
 import type { GameSession } from '../session';
 import { adviseOnCurrentGoal } from './guidance/goalGuidance';
 import { adviceForProducer } from './guidance/producerAdvice';
@@ -26,9 +28,12 @@ export type CameraFocus = (tile: TileCoordinate) => void;
 /** Floats a marker over each of these buildings (replacing the last set); does nothing where there is no 3D world. */
 export type AttentionMarkers = (buildingIds: readonly BuildingId[]) => void;
 
-/** Puts a suggested route on the map in its drawing tool, waiting for "Build it"; false where the map cannot draw. */
+/** Puts a suggestion on the map in its drawing tool; false where the map cannot draw. */
 export interface PlanShower {
+  /** A route waiting for "Build it". */
   showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): boolean;
+  /** The track tool, with these tiles ringed as places to draw out to and back. */
+  suggestTrack(tiles: readonly TileCoordinate[]): boolean;
 }
 
 export class GoalGuide {
@@ -110,8 +115,9 @@ export class GoalGuide {
         );
         return;
       }
-      case 'layCircuit':
-        this.showPlanOrSubmit('drawTrack', action.drawnTiles, () => layCircuitCommandFor(planDrawnCircuit(session.state, session.gameData, action.drawnTiles)));
+      case 'drawTrack':
+        this.focusCamera(action.from);
+        this.plans.suggestTrack([action.towards, action.backTo]);
         return;
       case 'placeStation':
         this.focusCamera(action.tile);

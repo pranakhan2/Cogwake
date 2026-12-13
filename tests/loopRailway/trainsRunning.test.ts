@@ -7,9 +7,10 @@ import type { WagonKind } from '../../src/game-data/railway';
 import { addGoodsToPlatform, addWaitingPassengers, placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
 import type { LoopRailway, LoopStation } from '../../src/simulation/loopRailway/loopRailwayState';
 import { removeTrackStretch } from '../../src/simulation/loopRailway/trackRemoval';
+import { wakeReadyTrack } from '../../src/simulation/loopRailway/waking';
 import { buyLoopTrain, findLoopTrainPurchaseRefusal, refitLoopTrain, removeLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
-import { drawFinishedCircuit, flatGround, idIssuer, rectangleRailway, runTicks, settings, tile, tilesHeldTwice } from './loopTestGround';
+import { detour, flatGround, layFinishedStretch, idIssuer, rectangleRailway, runTicks, settings, tile, tilesHeldTwice } from './loopTestGround';
 
 const ground = flatGround(32, 22);
 
@@ -159,12 +160,13 @@ describe('the free first train', () => {
     expect(railway.firstTrainGrant?.freeTrainId).toBe(freeTrain?.id);
     expect(freeTrain?.wagons).toEqual(settings.track.trains.freeFirstTrainWagons);
     removeLoopTrain(railway, freeTrain?.id ?? '', settings);
-    drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
+    layFinishedStretch(ground, railway, detour(tile(12, 5), tile(18, 5), 1), issueId);
     runTicks(railway, issueId, 1, 20);
     expect(Object.keys(railway.trains)).toHaveLength(0);
+    // Taking up the long way round leaves the side loop and the track it hangs from: a loop of their own, which wakes again.
     removeTrackStretch(railway, tile(15, 15), settings);
-    expect(Object.keys(railway.track)).toHaveLength(0);
-    drawFinishedCircuit(ground, railway, { from: tile(5, 10), to: tile(20, 10) }, issueId);
+    wakeReadyTrack(railway, settings, issueId, 21);
+    expect(Object.keys(railway.track).length).toBeGreaterThan(0);
     runTicks(railway, issueId, 21, 20);
     expect(Object.keys(railway.trains)).toHaveLength(0);
   });

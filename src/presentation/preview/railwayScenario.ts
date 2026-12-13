@@ -1,7 +1,8 @@
 // Development only. A world for judging railways and roads, built straight
 // from the rules modules on a new game: the home island's producers placed
 // near their terrain, a first loop of track found by the loop survey and
-// laid with layCircuit, a side loop (over the river if it can be), four
+// laid as one stretch, a side loop drawn by hand (over the river if it can
+// be), a dormant spur with its end open, four
 // stations, six trains of mixed wagons and carriages, roads laid with layRoad
 // from every producer to the depot, with a level crossing and a road bridge,
 // and one more side loop left as works for the builders. The real Simulation then runs it,
@@ -16,7 +17,7 @@ import {
   placeLoopStation,
   buyLoopTrain,
   tileAt,
-  type CircuitPlan,
+  type StretchPlan,
   type GameState,
   type IslandId,
   type IssueLoopRailwayId,
@@ -27,7 +28,7 @@ import {
 import { allCoordinatesOf } from '../../simulation/world/tileMap';
 import { addBuilding } from './showcaseState';
 import { findSite } from './showcaseSites';
-import { layFinishedCircuit, layScenarioSideLoop, stationTilesAlong, wagonsOfScenarioTrains } from './railwayScenarioTrack';
+import { layFinishedStretch, layScenarioSideLoop, stationTilesAlong, wagonsOfScenarioTrains } from './railwayScenarioTrack';
 import { layScenarioRoads } from './railwayScenarioRoads';
 
 /** Every storehouse and station runs this many carts here, so the roads are busy. */
@@ -41,7 +42,7 @@ export interface RailwayScenario {
   /** Tiles worth looking at, for screenshots. */
   readonly sights: Readonly<Record<string, TileCoordinate>>;
   /** The side loop to submit as track works once the Simulation runs. */
-  readonly worksPlan: CircuitPlan | null;
+  readonly worksPlan: StretchPlan | null;
 }
 
 /** The game data with more carts per hub, as the scenario runs it. */
@@ -69,12 +70,11 @@ export function createRailwayScenario(seed: number, data: GameData): RailwayScen
     terrainSite(state, home, 'rock'),
     terrainSite(state, home, 'fertileSoil'),
   ], data.railway);
-  // The survey closes the loop on its first tile; a first loop lists each tile once.
+  // The survey closes the loop on its first tile, as a stretch that comes back round to its start does.
   const loop = closedLoop?.slice(0, -1) ?? null;
   const railway = createEmptyLoopRailway(home);
   state.railways[home] = railway;
-  const firstLoop = { kind: 'firstLoop', routeTiles: loop ?? [], returnLegTileKeys: new Set<string>() } as const;
-  if (loop === null || !layFinishedCircuit(ground(), railway, firstLoop, data, issueId)) {
+  if (loop === null || closedLoop === null || !layFinishedStretch(ground(), railway, closedLoop, data, issueId)) {
     throw new Error('The railway scenario needs a loop on the home island');
   }
   const sideLoop = layScenarioSideLoop(state, data, home, issueId);
@@ -95,6 +95,7 @@ export function createRailwayScenario(seed: number, data: GameData): RailwayScen
       ...(stations[0] === undefined ? {} : { station: stations[0] }),
       ...(sideLoop.junction === null ? {} : { junction: sideLoop.junction }),
       ...(sideLoop.bridge === null ? {} : { bridge: sideLoop.bridge }),
+      ...(sideLoop.openEnd === null ? {} : { openEnd: sideLoop.openEnd }),
       ...(roads.levelCrossing === null ? {} : { levelCrossing: roads.levelCrossing }),
       ...(roads.roadBridge === null ? {} : { roadBridge: roads.roadBridge }),
       ...(roads.busiest === null ? {} : { carts: roads.busiest }),

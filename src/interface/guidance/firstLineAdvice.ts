@@ -1,32 +1,34 @@
 // Advice for the first goal, First line: the island's first loop of track
 // with two stations on it. First the producers and cottages that keep the
 // builders supplied (another camp or two while the loop is far out of reach
-// of the stores), then the planned home loop (clearing anything standing
-// on it), a quarry for the stone stations eat, and the two stations once the
-// track is down, with a side loop to make room for the second where the
+// of the stores), then a nudge to draw the first loop by hand (out past the
+// far point of the loop the guidance has in mind and back to where it
+// began, clearing anything standing on that loop), a word when a line stops
+// short, a quarry for the stone stations eat, and the two stations once the
+// track is awake, with a side loop to make room for the second where the
 // track has none.
 
 import type { GameData } from '../../game-data';
-import { islandStorageTotals, planDrawnCircuit, tileAt, type Building, type GameState, type TileCoordinate } from '../../simulation';
+import { chebyshevDistanceTiles, islandStorageTotals, planDrawnStretch, tileAt, type Building, type GameState, type StretchPlan, type TileCoordinate } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { firstStepBeforeWaiting } from './constructionAdvice';
 import { adviceForFirstStuck, adviceWhileWaiting } from './homeGoalAdvice';
-import { homeLoopPlanOf } from './homeLoopPlan';
+import { homeLoopPlanOf, type HomeLoopPlan } from './homeLoopPlan';
 import { adviceOnFood } from './hungerAdvice';
 import { adviceToStaff } from './producerAdvice';
 import { buildingsOfKind, hasWorkersAssigned, homeIslandId, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
-import { adviceToLayCircuit, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { adviceOnUnfinishedLines, adviceToDrawTrack, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
 import { adviceToMakeRoomForAStation } from './roomForAStation';
 import { firstLineStationTiles } from './stationSites';
 
 /**
  * Two stations on the first loop: first the producers and cottages that
- * keep the builders supplied, then the planned loop, then its two stations
- * once the track is down.
+ * keep the builders supplied, then the first loop drawn by hand, then its
+ * two stations once the track is awake.
  */
 export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   const depot = mainStorehouseOf(state, data, homeIslandId);
@@ -41,15 +43,20 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   const trackWorks = worksUnderWay(state, homeIslandId, ['track']);
   const plan = homeLoopPlanOf(state, data);
   if ((railway === null || Object.keys(railway.track).length === 0) && trackWorks.length === 0) {
+    const unfinished = adviceOnUnfinishedLines(state, data, homeIslandId);
+    if (unfinished !== null) {
+      return unfinished;
+    }
+    const idea = plan === null ? null : firstLoopIdea(state, data, plan, depot);
     const [camp] = buildingsOfKind(state, homeIslandId, 'lumberCamp');
-    if (plan !== null && camp !== undefined && !leavesWoodForTheCamp(state, data, plan.tiles)) {
+    if (idea !== null && camp !== undefined && !leavesWoodForTheCamp(state, data, idea.line)) {
       return basics.wait ?? adviceToStaff(state, data, camp);
     }
-    const moreWood = plan === null ? null : adviceToFetchWoodFaster(state, data, plan.tiles, depot);
+    const moreWood = idea === null ? null : adviceToFetchWoodFaster(state, data, idea.line, depot);
     if (moreWood !== null) {
       return moreWood;
     }
-    const firstLoop = plan === null ? null : adviceToLayCircuit(state, data, 'layFirstLoop', guidanceText.layFirstLoop, plan.tiles);
+    const firstLoop = idea === null ? null : adviceToDrawTrack(state, data, 'layFirstLoop', guidanceText.layFirstLoop, idea.line, idea.towards);
     return firstLoop ?? (plan === null ? null : adviceToClearTheWay(state, data, plan.tiles, depot)) ?? waiting('layFirstLoop', guidanceText.drawFirstLine);
   }
   const quarry = adviceToBuildQuarry(state, data, depot);
@@ -72,15 +79,28 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
 }
 
 /**
+ * The loop the guidance has in mind, as a line drawn from its tile nearest
+ * the depot round and back onto that tile, with the tile farthest from
+ * there: the far point the player is nudged to draw out past.
+ */
+function firstLoopIdea(state: GameState, data: GameData, plan: HomeLoopPlan, depot: Building): { readonly line: StretchPlan; readonly towards: TileCoordinate } {
+  const nearestDepot = plan.tiles.reduce((best, tile, index) => (chebyshevDistanceTiles(tile, depot.tile) < chebyshevDistanceTiles(plan.tiles[best] ?? tile, depot.tile) ? index : best), 0);
+  const round = [...plan.tiles.slice(nearestDepot), ...plan.tiles.slice(0, nearestDepot)];
+  const start = round[0] ?? depot.tile;
+  const towards = round.reduce((farthest, tile) => (chebyshevDistanceTiles(tile, start) > chebyshevDistanceTiles(farthest, start) ? tile : farthest), start);
+  return { line: planDrawnStretch(state, data, [...round, start]), towards };
+}
+
+/**
  * The loop takes most of the wood. Until a lumber camp has hands, what is
  * left after paying for it must still build a cottage for them, or wood
  * would stop coming in for good.
  */
-function leavesWoodForTheCamp(state: GameState, data: GameData, loopTiles: readonly TileCoordinate[]): boolean {
+function leavesWoodForTheCamp(state: GameState, data: GameData, loop: StretchPlan): boolean {
   if (buildingsOfKind(state, homeIslandId, 'lumberCamp').some(hasWorkersAssigned)) {
     return true;
   }
-  const woodLeft = (islandStorageTotals(state, data, homeIslandId).wood ?? 0) - (planDrawnCircuit(state, data, loopTiles).cost.wood ?? 0);
+  const woodLeft = (islandStorageTotals(state, data, homeIslandId).wood ?? 0) - (loop.cost.wood ?? 0);
   return woodLeft >= (data.buildings.cottage.constructionCost.wood ?? 0);
 }
 
@@ -94,8 +114,8 @@ const mostCampsForTheLoop = 3;
  * one camp brings it in slowly: another camp the depot's carts reach pays
  * for itself within a minute or two. Hands for a new camp come first, once it stands.
  */
-function adviceToFetchWoodFaster(state: GameState, data: GameData, loopTiles: readonly TileCoordinate[], depot: Building): Advice | null {
-  const woodShort = (planDrawnCircuit(state, data, loopTiles).cost.wood ?? 0) - (islandStorageTotals(state, data, homeIslandId).wood ?? 0);
+function adviceToFetchWoodFaster(state: GameState, data: GameData, loop: StretchPlan, depot: Building): Advice | null {
+  const woodShort = (loop.cost.wood ?? 0) - (islandStorageTotals(state, data, homeIslandId).wood ?? 0);
   if (woodShort <= 0) {
     return null;
   }

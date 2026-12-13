@@ -1,15 +1,14 @@
 // The ground track and roads are planned on, as the GameState has it: the
 // map and heights, the roads (for level crossings), the railways (for roads
 // crossing track), and every tile promised to works still being built.
-// Circuits still being built are the railway's own business when track is
-// planned (it plans on them), but roads keep off them.
+// Dormant track is the railway's own business when track is planned (it
+// plans on it), but roads keep off it until it is in service.
 // Works laying one of their own steps leave out their own tiles, since
 // those are the tiles they are about to build on, and those of works queued
 // behind them, which were planned to join or cross what they build.
 
 import type { WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { tileKey } from '../railway/tileSteps';
 import type { TrackGround } from '../railway/trackGround';
 import { roadAlignmentLookup } from '../roads/roadAlignment';
 import type { RoadGround } from '../roads/roadPlan';
@@ -19,18 +18,18 @@ export function trackGroundOf(state: GameState, laidByWorksId: WorksId | null = 
 }
 
 /**
- * Roads also keep off circuits still being built: they cross track only once
- * it is in service. A road being laid leaves out the circuits queued behind
- * it, which were planned to cross it and are built after it.
+ * Roads also keep off dormant track: they cross track only once it is in
+ * service. A road being laid leaves out the stretches queued behind it,
+ * which were planned to cross it and are built after it.
  */
 export function roadGroundOf(state: GameState, laidByWorksId: WorksId | null = null): RoadGround {
   const reservedTileKeys = reservedTileKeysExcept(state, laidByWorksId);
   const queuedBehind = laidByWorksId === null ? new Set<WorksId>() : worksQueuedBehind(state, laidByWorksId);
-  const circuitsQueuedBehind = new Set([...queuedBehind].map((worksId) => state.works[worksId]?.circuitId));
+  const stretchesQueuedBehind = new Set([...queuedBehind].map((worksId) => state.works[worksId]?.stretchId));
   for (const railway of Object.values(state.railways)) {
-    for (const circuit of Object.values(railway.unfinishedCircuits)) {
-      if (!circuitsQueuedBehind.has(circuit.id)) {
-        circuit.tiles.forEach((trackTile) => reservedTileKeys.add(tileKey(trackTile.tile)));
+    for (const [key, trackTile] of Object.entries(railway.dormantTrack)) {
+      if (trackTile.stretchId === null || !stretchesQueuedBehind.has(trackTile.stretchId)) {
+        reservedTileKeys.add(key);
       }
     }
   }

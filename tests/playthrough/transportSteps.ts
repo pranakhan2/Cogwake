@@ -1,5 +1,5 @@
-// Steps of the scripted player's plan that draw transport: laying a circuit
-// of track as planned, putting a station on a planned tile, laying the road the game
+// Steps of the scripted player's plan that draw transport: laying a line
+// of track as drawn, putting a station on a planned tile, laying the road the game
 // suggests, and waiting for the builders to finish. Each submits commands
 // only and says, in words, what it is waiting on.
 
@@ -8,12 +8,12 @@ import {
   type CartPlace,
   cartViewOf,
   chebyshevDistanceTiles,
-  type CircuitPlan,
   type CommandResult,
   legalStationTiles,
   roadGroundOf,
   suggestRoad,
   suggestRoadFor,
+  type StretchPlan,
   type TileCoordinate,
 } from '../../src/simulation';
 import type { PlaceRole, PlayerNotes, StationRole } from './playerNotes';
@@ -37,23 +37,23 @@ function worksOutcome(notes: PlayerNotes, result: CommandResult, what: string): 
 }
 
 /**
- * Lays the circuit. Where a road the player laid earlier lies across it at
- * an angle, the player takes up the road on the circuit's new tiles and
+ * Lays the drawn stretch. Where a road the player laid earlier lies across it at
+ * an angle, the player takes up the road on the stretch's new tiles and
  * lays the track next look (a road can be laid again across the track,
  * square-on).
  */
-export function layTrackStep(description: string, circuit: (game: PlaythroughGame) => CircuitPlan | null, notes: PlayerNotes): PlayerStep {
+export function layTrackStep(description: string, stretch: (game: PlaythroughGame) => StretchPlan | null, notes: PlayerNotes): PlayerStep {
   return {
     description,
     attempt: (game) => {
-      const plan = circuit(game);
+      const plan = stretch(game);
       if (plan === null) {
-        return waitingOn('a circuit of track to lay');
+        return waitingOn('a line of track to lay');
       }
-      const result = game.layCircuit(plan);
+      const result = game.layStretch(plan);
       const refusal = !result.succeeded && result.refusal.reason === 'trackNotBuildable' ? result.refusal.trackRefusal : null;
       if (refusal !== null && refusal.reason === 'roadCrossingNotSquare') {
-        const roadInTheWay = plan.pieces.map((piece) => piece.tile).filter((tile) => game.state.roads.tilesByKey[tileKeyOf(tile)] !== undefined);
+        const roadInTheWay = plan.newTiles.map((piece) => piece.tile).filter((tile) => game.state.roads.tilesByKey[tileKeyOf(tile)] !== undefined);
         roadInTheWay.forEach((tile) => game.simulation.submit({ kind: 'removeRoad', drawnTiles: [tile] }));
         return waitingOn('the road taken up where the track goes');
       }

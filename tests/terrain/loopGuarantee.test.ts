@@ -2,7 +2,7 @@
 // generated world, a loop of track of a reasonable length can be built on the
 // home island passing near the depot, forest, rock and fertile soil, and on
 // the iron island passing near the ore, rock, forest and a harbour site facing
-// home. Each loop found is checked by planCircuit itself, so it obeys every
+// home. Each loop found is checked by planStretch itself, so it obeys every
 // track rule: climbs, bridges, free land and length.
 
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { loopRailwaySettings } from '../../src/game-data/loopRailway';
 import { railwaySettings } from '../../src/game-data/railway';
 import type { TerrainKind } from '../../src/game-data';
 import { createEmptyLoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
-import { planCircuit } from '../../src/simulation/loopRailway/circuitPlanning';
+import { planStretch } from '../../src/simulation/loopRailway/stretchPlanning';
 import { findLoopNearSites, type SurveySite } from '../../src/simulation/railway/loopSurvey';
 import type { TrackGround } from '../../src/simulation/railway/trackGround';
 import { harbourSitesFacing } from '../../src/simulation/world/harbourSites';
@@ -33,10 +33,10 @@ function expectBuildableLoop(ground: TrackGround, islandId: string, sites: reado
   const lengthTiles = route.length - 1;
   expect(lengthTiles).toBeGreaterThanOrEqual(railwaySettings.loopGuarantee.shortestLoopTiles);
   expect(lengthTiles).toBeLessThanOrEqual(railwaySettings.loopGuarantee.longestLoopTiles);
-  // The survey closes the loop on its first tile; a first loop lists each tile once.
-  const plan = planCircuit(ground, createEmptyLoopRailway(islandId), { kind: 'firstLoop', routeTiles: route.slice(0, -1), returnLegTileKeys: new Set<string>() }, loopRailwaySettings);
+  // The survey closes the loop on its first tile, as a line drawn round and back to its start does.
+  const plan = planStretch(ground, createEmptyLoopRailway(islandId), route, loopRailwaySettings);
   expect(plan.refusals).toEqual([]);
-  expect(plan).toMatchObject({ isBuildable: true, kind: 'firstLoop', islandId });
+  expect(plan).toMatchObject({ isBuildable: true, islandId, outlook: { kind: 'wakes', isFirstLoop: true } });
   for (const site of sites) {
     const nearest = Math.min(
       ...route.flatMap((track) => site.tiles.map((tile) => Math.max(Math.abs(track.column - tile.column), Math.abs(track.row - tile.row)))),

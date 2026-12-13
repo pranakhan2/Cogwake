@@ -1,7 +1,7 @@
 // The small things that make track read at a glance: a buffer stop at the
 // end of a line, a point lever beside a junction, the timber deck and
 // crossing signs of a level crossing, an arrow showing which way trains run,
-// and the surveyor's pegs and flags that mark out track the builders have
+// the marker post at the open end of a line not yet looped, and the surveyor's pegs and flags that mark out track the builders have
 // not started yet.
 
 import { Vector3 } from 'three';
@@ -47,6 +47,27 @@ export function addBufferStop(builders: TrackBuilders, run: RailRun): void {
   builders.matte.addBox(offsetPoint(end, 0, 0.005, buffersHeight - 0.022), sidewaysVector(end), railGauge + 0.1, 0.035, 0.045, trackColours.signalRed);
   // A low heap of sand behind the stop.
   builders.matte.addBox(offsetPoint(end, 0, 0.12, 0.035), sidewaysVector(end), railGauge + 0.06, 0.12, 0.05, trackColours.freshEarth);
+}
+
+/**
+ * A tall striped post with a flag, beside the open end of a line that is not
+ * a loop yet: where the player should carry the line on from.
+ */
+export function addOpenEndMarker(builders: TrackBuilders, run: RailRun): void {
+  const end = run.points[run.points.length - 1];
+  if (end === undefined) {
+    return;
+  }
+  const foot = offsetPoint(end, railGauge / 2 + 0.16, -0.05, 0);
+  const bands = [trackColours.cream, trackColours.signalRed, trackColours.cream, trackColours.signalRed];
+  const bandHeight = 0.12;
+  bands.forEach((colour, index) => {
+    const bottom = foot.clone().add(new Vector3(0, index * bandHeight, 0));
+    builders.matte.addBeam(bottom, bottom.clone().add(new Vector3(0, bandHeight, 0)), 0.026, colour);
+  });
+  const top = foot.clone().add(new Vector3(0, bands.length * bandHeight, 0));
+  builders.matte.addBox(top.clone().add(sidewaysVector(end).multiplyScalar(0.06)).add(new Vector3(0, -0.05, 0)), sidewaysVector(end), 0.12, 0.01, 0.08, trackColours.surveyFlag);
+  builders.metal.addBox(top.clone().add(new Vector3(0, 0.015, 0)), headingVector(end), 0.05, 0.03, 0.05, trackColours.brass);
 }
 
 /** A point lever in its little iron box beside the junction, on the side away from the branch. */

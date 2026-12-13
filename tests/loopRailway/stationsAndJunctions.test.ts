@@ -1,24 +1,25 @@
 // Stations close to junctions: a station goes only where the longest train
-// allowed, standing at the platform, stays clear of every junction; side
-// loops never crowd a station; and a train standing at a platform never
-// holds a junction tile.
+// allowed, standing at the platform, stays clear of every junction; a side
+// loop that would crowd a station does not wake; a station on dormant track
+// is closed until it wakes; and a train standing at a platform never holds
+// a junction tile.
 
 import { describe, expect, it } from 'vitest';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
+import { planStretch } from '../../src/simulation/loopRailway/stretchPlanning';
 import { addGoodsToPlatform, findLoopStationRefusal, legalStationTiles, placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
 import { stationStretchTiles, stretchHoldsStation } from '../../src/simulation/loopRailway/plainStretches';
 import { heldTilesOf } from '../../src/simulation/loopRailway/trackHolding';
 import { isJunction, networkOf, shapeOf } from '../../src/simulation/loopRailway/trackNetwork';
 import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
 import { tileKey } from '../../src/simulation/railway/tileSteps';
-import { drawFinishedCircuit, flatGround, idIssuer, rectangleRailway, runTicks, settings, tile } from './loopTestGround';
+import { detour, flatGround, layFinishedStretch, idIssuer, rectangleRailway, runTicks, settings, tile } from './loopTestGround';
 
 const ground = flatGround(32, 22);
 
 function loopWithSideLoop() {
   const issueId = idIssuer();
   const railway = rectangleRailway(ground, 5, 5, 25, 15, issueId);
-  drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
+  layFinishedStretch(ground, railway, detour(tile(12, 5), tile(17, 5), 1), issueId);
   return { railway, issueId };
 }
 
@@ -45,15 +46,31 @@ describe('stations close to junctions', () => {
     expect(legal.size).toBeGreaterThan(20);
   });
 
-  it('never lays a side loop whose ends crowd a station between them', () => {
+  it('wakes no side loop whose ends crowd a station between them', () => {
     const issueId = idIssuer();
     const railway = rectangleRailway(ground, 5, 5, 25, 15, issueId);
     expect(placeLoopStation(railway, tile(12, 5), settings, issueId).placed).toBe(true);
-    const route = routeCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, settings);
-    expect(route.plan.isBuildable).toBe(true);
-    drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
+    const crowding = planStretch(ground, railway, detour(tile(10, 5), tile(15, 5), 1), settings);
+    expect(crowding.outlook).toMatchObject({ kind: 'cannotWake', refusal: { reason: 'junctionNotAllowedHere' } });
+    layFinishedStretch(ground, railway, detour(tile(16, 5), tile(21, 5), 1), issueId);
     const network = networkOf(railway);
+    expect(shapeOf(network, network.indexByKey.get('16,5') ?? -1)).toBe('diverge');
     expect(stretchHoldsStation(network, network.indexByKey.get('12,5') ?? -1, settings)).toBe(true);
+  });
+
+  it('keeps a station on dormant track closed until the track wakes', () => {
+    const issueId = idIssuer();
+    const railway = rectangleRailway(ground, 5, 5, 25, 15, issueId);
+    const line = detour(tile(8, 5), tile(22, 5), 1);
+    layFinishedStretch(ground, railway, line.slice(0, 10), issueId);
+    const placed = placeLoopStation(railway, tile(12, 1), settings, issueId);
+    expect(placed.placed).toBe(true);
+    const stationId = placed.placed ? placed.station.id : '';
+    expect(railway.closedStations[stationId]).toBeDefined();
+    expect(railway.stations[stationId]).toBeUndefined();
+    layFinishedStretch(ground, railway, line.slice(9), issueId);
+    expect(railway.stations[stationId]).toBeDefined();
+    expect(railway.closedStations[stationId]).toBeUndefined();
   });
 
   it('keeps a train standing at a platform off every junction', () => {

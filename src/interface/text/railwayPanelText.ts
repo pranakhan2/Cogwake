@@ -6,8 +6,8 @@ import type { LoopTrainHoldReason } from '../../simulation';
 export const railwayPanelText = {
   title: (islandName: string) => `${islandName} railway`,
   network: (tiles: number, circuits: number) => `${tiles} tiles · ${circuits === 1 ? '1 circuit' : `${circuits} circuits`}`,
-  beingBuilt: 'The first loop is being built.',
-  note: 'All track runs one way round. Trains go where goods and passengers wait, and take them where they are wanted.',
+  beingBuilt: 'No loop has woken yet: draw your line back round to where it began.',
+  note: 'All track runs one way round. New track wakes once it is part of a loop. Trains go where goods and passengers wait, and take them where they are wanted.',
   figures: 'How it is doing',
   trackLength: 'Track',
   tiles: (count: number) => `${count} tiles`,
@@ -116,7 +116,7 @@ export const stationText = {
 } as const;
 
 export const worksText = {
-  track: 'Laying a circuit',
+  track: 'Laying track',
   road: 'Laying a road',
   station: 'Putting up a station',
   progress: 'Progress',
@@ -125,7 +125,7 @@ export const worksText = {
   builders: (count: number) => (count === 0 ? 'The company crew works alone. Anyone without a job lends a hand.' : `${count} builder${count === 1 ? '' : 's'} lending a hand.`),
   cancel: 'Stop and refund',
   cancelTitle: 'Stop these works?',
-  cancelBody: 'Everything not yet in use is refunded in full: a circuit comes up whole, since half a circuit is no use.',
+  cancelBody: 'The whole stretch comes up and everything it cost is refunded in full, laid or not.',
   cancelConfirm: 'Stop works',
   keepGoing: 'Keep building',
   inProgress: (kindWords: string, percent: number) => `${kindWords}: ${percent}% done`,

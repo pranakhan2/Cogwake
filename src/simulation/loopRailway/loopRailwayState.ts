@@ -4,8 +4,10 @@
 // lies on a circuit: from any tile a train can reach every other. Track is
 // stored per tile with the edges trains leave it by; the edges they enter by,
 // and so the piece's shape (straight, curve, diverge, merge), follow from the
-// neighbours (see trackNetwork). Circuits still being built are kept apart
-// until they are finished. Everything is plain data keyed by string ids.
+// neighbours (see trackNetwork). The player lays track by hand, a stretch at
+// a time; track that is not yet part of a closed circuit is dormant, kept
+// apart with no direction, until it is brought round and wakes (waking.ts).
+// Everything is plain data keyed by string ids.
 
 import type { ResourceAmounts, ResourceKind } from '../../game-data';
 import type { WagonKind } from '../../game-data/railway';
@@ -16,10 +18,10 @@ import type { TileCoordinate } from '../world/worldState';
 
 export type LoopStationId = string;
 export type LoopTrainId = string;
-export type CircuitWorksId = string;
+export type TrackStretchId = string;
 
 /** Kinds of entity the loop railway issues ids for ("loopTrain-12"). */
-export type LoopRailwayEntityCategory = 'loopStation' | 'loopTrain' | 'circuitWorks';
+export type LoopRailwayEntityCategory = 'loopStation' | 'loopTrain' | 'trackStretch';
 
 /** Hands out a new, never used id: in the game, `(category) => issueEntityId(state, category)`. */
 export type IssueLoopRailwayId = (category: LoopRailwayEntityCategory) => string;
@@ -35,19 +37,29 @@ export interface LoopTrackTile {
   exitEdges: TileEdge[];
 }
 
-/** A circuit paid for and being built piece by piece; trains use none of it until it is finished. */
-export interface UnfinishedCircuit {
-  readonly id: CircuitWorksId;
-  /** The new tiles in travel order, each with the one edge trains will leave it by. */
-  readonly tiles: readonly LoopTrackTile[];
-  /** Where it leaves existing track (a diverge) and rejoins it (a merge); null for the island's first loop. */
-  readonly leavesFrom: TileCoordinate | null;
-  readonly rejoinsAt: TileCoordinate | null;
-  /** The edge of leavesFrom the circuit leaves by. */
-  readonly leavingEdge: TileEdge | null;
-  /** How many build steps are finished, in order. */
-  stepsBuilt: number;
-  readonly stepCount: number;
+/**
+ * Track laid by hand that is not yet part of a closed circuit: trains do not
+ * run on it and it has no direction. Its rails join neighbouring track,
+ * dormant or in service, across `links`: two along a line, fewer at an open
+ * end. Track in service never links back; a dormant tile beside it simply
+ * points at it.
+ */
+export interface DormantTrackTile {
+  readonly tile: TileCoordinate;
+  readonly railLevel: number;
+  readonly isBridge: boolean;
+  /** A road crosses the track here at right angles. */
+  hasLevelCrossing: boolean;
+  links: TileEdge[];
+  /** The stretch whose builders have still to lay this tile; null once it is built. */
+  stretchId: TrackStretchId | null;
+}
+
+/** A stretch the player drew, paid for and being built tile by tile in the order it was drawn. */
+export interface StretchBeingBuilt {
+  readonly id: TrackStretchId;
+  /** Its new tiles in the order the finger drew them. */
+  readonly tiles: readonly TileCoordinate[];
 }
 
 /** Where goods on a platform should go. */
@@ -203,12 +215,17 @@ export interface LoopRailway {
   readonly islandId: IslandId;
   /** Track in service, keyed by tileKey. */
   track: Record<string, LoopTrackTile>;
-  unfinishedCircuits: Record<CircuitWorksId, UnfinishedCircuit>;
+  /** Track laid (or being laid) that is not yet part of a closed circuit, keyed by tileKey. */
+  dormantTrack: Record<string, DormantTrackTile>;
+  stretchesBeingBuilt: Record<TrackStretchId, StretchBeingBuilt>;
+  /** Stations on track in service, open for trains. */
   stations: Record<LoopStationId, LoopStation>;
+  /** Stations on dormant track: they open when it wakes. */
+  closedStations: Record<LoopStationId, LoopStation>;
   trains: Record<LoopTrainId, LoopTrain>;
   /** Trains waiting to be set down, first bought first; they count towards the network's trains. */
   trainsOnTheWay: LoopTrainDelivery[];
-  /** Goes up whenever track in service changes, so indexes built from it can be kept. */
+  /** Goes up whenever track in service or dormant track changes, so indexes built from it can be kept. */
   trackRevision: number;
   /** Set once, when the island's first loop is finished. */
   firstTrainGrant: LoopFirstTrainGrant | null;
@@ -219,8 +236,10 @@ export function createEmptyLoopRailway(islandId: IslandId): LoopRailway {
   return {
     islandId,
     track: {},
-    unfinishedCircuits: {},
+    dormantTrack: {},
+    stretchesBeingBuilt: {},
     stations: {},
+    closedStations: {},
     trains: {},
     trainsOnTheWay: [],
     trackRevision: 0,

@@ -1,14 +1,13 @@
 // Islands are about to grow to some 2,500 tiles. On such an island (rolling
 // hills and a lake), a network of ten or more circuits built the way a
-// player would, with stations, a train for every 20 tiles of track (at least
+// player would (each drawn out through a random point and back onto the
+// track), with stations, a train for every 20 tiles of track (at least
 // twelve) and random supply and demand for a long run: trains never share a
 // tile, none stands stuck with work, the network stays sound, everything
 // asked for is delivered, and the tick stays cheap.
 
 import { describe, expect, it } from 'vitest';
 import type { WagonKind } from '../../src/game-data/railway';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
-import { inputOfPlan } from '../../src/simulation/loopRailway/circuitWorks';
 import type { LoopRailway, LoopStation } from '../../src/simulation/loopRailway/loopRailwayState';
 import { addGoodsToPlatform, addWaitingPassengers, legalStationTiles, placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
 import { advanceLoopRailway } from '../../src/simulation/loopRailway/loopRailwayTick';
@@ -17,7 +16,7 @@ import { circuitCount } from '../../src/simulation/loopRailway/networkMeasures';
 import { networkOf } from '../../src/simulation/loopRailway/trackNetwork';
 import { networkHoldsTrains } from '../../src/simulation/loopRailway/trainCapacity';
 import { buyLoopTrain, findLoopTrainPurchaseRefusal } from '../../src/simulation/loopRailway/trainPurchase';
-import { emptyHomeRailway, idIssuer, layFinishedCircuit, rollingIsland, seededRandom, settings, tile, tilesHeldTwice } from './loopTestGround';
+import { drawSideLoopThrough, emptyHomeRailway, idIssuer, layFirstLoop, rectangleRing, rollingIsland, seededRandom, settings, tile, tilesHeldTwice } from './loopTestGround';
 
 const sideTiles = 52;
 const ground = rollingIsland(sideTiles);
@@ -29,16 +28,12 @@ function islandNetwork(seed: number): { railway: LoopRailway; issueId: ReturnTyp
   const random = seededRandom(seed);
   const issueId = idIssuer();
   const railway = emptyHomeRailway();
-  const first = routeCircuit(ground, railway, { from: tile(4, 6), to: tile(48, 6) }, settings);
-  layFinishedCircuit(ground, railway, inputOfPlan(first.plan), issueId);
+  layFirstLoop(ground, railway, rectangleRing(4, 6, 48, 10), issueId);
   const pick = () => tile(1 + Math.floor(random() * sideTiles), 1 + Math.floor(random() * sideTiles));
   for (let attempt = 0; attempt < 60 && circuitCount(networkOf(railway)) < 12; attempt += 1) {
     const trackTiles = Object.values(railway.track);
     const from = trackTiles[Math.floor(random() * trackTiles.length)]?.tile ?? tile(4, 6);
-    const route = routeCircuit(ground, railway, { from, to: pick() }, settings);
-    if (route.plan.isBuildable) {
-      layFinishedCircuit(ground, railway, inputOfPlan(route.plan), issueId);
-    }
+    drawSideLoopThrough(ground, railway, from, pick(), issueId);
   }
   return { railway, issueId, random };
 }

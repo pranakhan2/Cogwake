@@ -1,31 +1,24 @@
 // Why track, a station or a train cannot be had, in the company's voice:
 // shown live in the drawing bar while the player drags, and as a toast when
 // a command is refused. Each names what is wrong first, then what to try.
-// All track runs in one-way circuits (docs/LOOP_RAILWAY.md): the player
-// draws one leg and the game finds the way back.
+// The player draws track by hand; it lies dormant until its line is a loop,
+// and wakes then (docs/LOOP_RAILWAY.md). The words for a line that is closed
+// but cannot wake say what to change.
 
-import type {
-  CircuitRefusal,
-  CircuitRefusalReason,
-  CircuitStopReason,
-  LoopTrainPurchaseRefusal,
-  LoopTrainRefitRefusal,
-  RouteStopReason,
-  StationPlacementRefusal,
-} from '../../simulation';
-import { routeStopText } from './routeDrawingText';
+import type { LoopTrainPurchaseRefusal, LoopTrainRefitRefusal, StationPlacementRefusal, StretchRefusal, StretchRefusalReason, WakingRefusal, WakingRefusalReason } from '../../simulation';
 
-type CircuitRefusalOf<Reason extends CircuitRefusalReason> = Extract<CircuitRefusal, { reason: Reason }>;
+type StretchRefusalOf<Reason extends StretchRefusalReason> = Extract<StretchRefusal, { reason: Reason }>;
+type WakingRefusalOf<Reason extends WakingRefusalReason> = Extract<WakingRefusal, { reason: Reason }>;
 
 /** `missing` is the shortfall already in words, such as "12 wood and 3 stone". */
-export const trackRefusalText: { readonly [Reason in CircuitRefusalReason]: (refusal: CircuitRefusalOf<Reason>, missing: string) => string } = {
+export const trackRefusalText: { readonly [Reason in StretchRefusalReason]: (refusal: StretchRefusalOf<Reason>, missing: string) => string } = {
   dragTooShort: () => 'Keep dragging: draw out where the track should go.',
   offTheIsland: () => 'That runs off the island. Trains are poor swimmers, and bridges need a far bank.',
   tooSteep: (refusal) =>
     `Too steep: the ground climbs from level ${refusal.fromLevel} to ${refusal.toLevel} in one step. Track climbs one level a tile; go round the hill.`,
   throughBuilding: () => 'A building stands in the way. Track goes round buildings, never through them.',
   tileReserved: () => 'The builders have staked that tile out for other works. Go round it.',
-  crossesTrack: () => 'Track may not cross track. Start and end new track on the line instead.',
+  crossesTrack: () => 'Track may not cross track. Join the line at its end, or on a plain straight piece.',
   crossesItself: () => 'The track runs over itself. Trains dislike knots.',
   roadCrossingNotSquare: () => 'Track crosses a road only straight over, at right angles.',
   bridgeTooLong: (refusal) =>
@@ -33,32 +26,37 @@ export const trackRefusalText: { readonly [Reason in CircuitRefusalReason]: (ref
   bridgeNotStraight: () => 'Bridges run dead straight. Cross the water square on, and turn on dry land.',
   bridgeNotLevel: () => 'The banks are at different heights. A bridge needs level banks on both sides.',
   bridgeHasNoFarBank: () => 'The bridge needs dry land to land on at the far side.',
-  cannotAfford: (_refusal, missing) => `The stores are short for the whole loop: ${missing} more needed.`,
-  notACircuit: () => 'There is no way back to the track from here. Try ending nearer the line.',
-  firstLoopAlreadyLaid: () => 'This island has its first loop. New track leaves the line and rejoins it.',
-  junctionNotAllowedHere: () => 'New track leaves and rejoins the line on a plain straight piece, clear of stations. Try further along.',
-  circuitTooShort: (refusal) => `That loop would be too small for a train: it needs ${refusal.shortestTiles} tiles, this one has ${refusal.lengthTiles}. Drag a little further.`,
-  trainsWouldNotFit: () => 'That would leave too little room for your trains.',
-  wouldBreakNetwork: () => 'That would leave track with no way round. Try another way.',
+  cannotAfford: (_refusal, missing) => `The stores are short for this stretch: ${missing} more needed.`,
+  cannotJoinHere: () => 'Unfinished track can only be carried on from its open end.',
+  notALine: () => 'Those tiles do not follow on from one another. Draw again.',
 };
 
-type CircuitOnlyStopReason = Exclude<CircuitStopReason, RouteStopReason>;
-
-/** Why the offered circuit is not quite where the finger aimed, beyond the reasons any drawn route has (routeStopText). */
-export const circuitStopText: Readonly<Record<CircuitOnlyStopReason, string>> = {
-  noWayBack: 'There is no way back to the track from here. Try ending nearer the line.',
-  circuitTooShort: 'That loop would be too small for a train. Drag a little further.',
-  startOnTrack: 'Start new track on the railway.',
-  trainsWouldNotFit: 'That would leave too little room for your trains.',
-  cannotAffordCircuit: 'Not enough in the stores for the whole loop. A smaller loop is possible.',
+/** Why a line that is closed still cannot wake: said before the finger lifts. The track is built all the same, and stays dormant. */
+export const wakingRefusalText: { readonly [Reason in WakingRefusalReason]: (refusal: WakingRefusalOf<Reason>) => string } = {
+  junctionNotAllowedHere: () => 'It cannot wake: lines join the railway on a plain straight piece, clear of stations.',
+  loopTooShort: (refusal) => `It cannot wake: a loop needs ${refusal.shortestTiles} tiles for a train, this one has ${refusal.lengthTiles}. Make it bigger.`,
+  trainsWouldNotFit: () => 'It cannot wake: your trains would have too little room.',
+  notJoinedToTheRailway: () => 'It cannot wake on its own: join it to the railway you have.',
+  wouldBreakNetwork: () => 'It cannot wake: it would leave track with no way round.',
 };
 
-export function circuitStopWords(reason: CircuitStopReason): string {
-  return reason in circuitStopText ? circuitStopText[reason as CircuitOnlyStopReason] : routeStopText[reason as RouteStopReason];
-}
+/** What a stretch being drawn will do once it is built, in a few words. */
+export const wakingOutlookText = {
+  wakesFirstLoop: 'Round and back: the loop wakes once built.',
+  wakesSideLoop: 'Back on the line: it wakes once built.',
+  staysDormant: 'Not a loop yet: bring it back round to wake it.',
+} as const;
+
+/** What a tap on dormant track says. */
+export const dormantTrackText = {
+  title: 'Unfinished line',
+  subtitle: 'Dormant: no trains run here yet',
+  notALoopYet: 'This line is not a loop yet. Bring it back round to wake it.',
+  stationOpensOnWaking: 'The station here opens once the line wakes.',
+} as const;
 
 export const stationRefusalText: Readonly<Record<StationPlacementRefusal, string>> = {
-  noTrackHere: 'Stations go on finished track. Tap a straight piece of the line.',
+  noTrackHere: 'Stations go on built track. Tap a straight piece of the line.',
   needsStraightTrack: 'Platforms need straight track: not a curve or a junction.',
   notOnBridge: 'No platforms on bridges: passengers like dry feet.',
   notOnLevelCrossing: 'Not on a level crossing: the carts would never get by.',
@@ -68,7 +66,7 @@ export const stationRefusalText: Readonly<Record<StationPlacementRefusal, string
 };
 
 export const trainPurchaseRefusalText: Readonly<Record<LoopTrainPurchaseRefusal, string>> = {
-  noTrack: 'A train needs a finished loop of track to run on.',
+  noTrack: 'A train needs a loop of track that has woken to run on.',
   tooManyWagons: 'That is more wagons than one locomotive can pull.',
   networkFull: 'Lay more track before adding trains: another could leave nobody room to move.',
 };

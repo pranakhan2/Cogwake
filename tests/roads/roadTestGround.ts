@@ -7,7 +7,7 @@ import { roadSettings, type RoadSettings } from '../../src/game-data/roads';
 import type { ResourceAmounts, ResourceKind } from '../../src/game-data';
 import { gameData } from '../../src/game-data';
 import type { Tile } from '../../src/simulation/GameState';
-import { finishCircuitStep, layCircuit } from '../../src/simulation/loopRailway/circuitWorks';
+import { finishStretchStep, layStretch } from '../../src/simulation/loopRailway/stretchWorks';
 import { createEmptyLoopRailway, type IssueLoopRailwayId, type LoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
 import type { TrackGround } from '../../src/simulation/railway/trackGround';
 import type { HeightField } from '../../src/simulation/terrain/heightField';
@@ -93,20 +93,21 @@ export interface RoadWorld {
 
 /**
  * Lays a finished first loop of track on the home island of a road world
- * (or a side loop when there is track already), through the railway's own
- * rules but with no works or payment. Fails the test if the rules refuse it.
+ * (a ring drawn round and back onto its first tile), or a side loop from
+ * track back to track when there is track already, through the railway's
+ * own rules but with no works or payment. Fails the test if the rules
+ * refuse it.
  */
 export function layLoop(world: Pick<RoadWorld, 'ground' | 'railways'>, routeTiles: readonly TileCoordinate[], issueId: IssueLoopRailwayId = idIssuer()): LoopRailway {
   const railway = world.railways[homeIslandId] ?? createEmptyLoopRailway(homeIslandId);
   world.railways[homeIslandId] = railway;
-  const kind = Object.keys(railway.track).length > 0 ? 'sideLoop' : 'firstLoop';
-  const result = layCircuit(world.ground, railway, { kind, routeTiles, returnLegTileKeys: new Set<string>() }, gameData.railway, issueId);
+  const first = routeTiles[0];
+  const lineTiles = Object.keys(railway.track).length > 0 || first === undefined ? routeTiles : [...routeTiles, first];
+  const result = layStretch(world.ground, railway, lineTiles, gameData.railway, issueId);
   if (!result.laid) {
     throw new Error(`Test track was refused: ${JSON.stringify(result.refusal)}`);
   }
-  for (let step = 0; step < result.circuit.stepCount; step += 1) {
-    finishCircuitStep(railway, result.circuit.id, gameData.railway, issueId, 0);
-  }
+  finishStretchStep(railway, result.stretch.id, result.stretch.tiles, gameData.railway, issueId, 0);
   return railway;
 }
 

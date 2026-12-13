@@ -6,8 +6,8 @@ import { buildDiagnosticReport, diagnosticReportFileName, diagnosticReportFormat
 import { summariseState } from '../../src/debug/tools/stateSummary';
 import { debugAddResources, debugCompleteCurrentMilestone, debugFinishAllWorks } from '../../src/debug/tools/developmentCheats';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
-import { executeCommand, layCircuitCommandFor, planDrawnCircuit, saveGameToJson } from '../../src/simulation';
-import { addStation, layFinishedLoop, loopAlong } from '../helpers/railwayWorld';
+import { executeCommand, saveGameToJson } from '../../src/simulation';
+import { addStation, layFinishedLoop, layLoopCommand, loopAlong } from '../helpers/railwayWorld';
 import { build, createSmallWorld } from '../helpers/smallWorld';
 import { homeDepot, testSeed } from '../helpers/testWorld';
 
@@ -100,7 +100,7 @@ describe('development cheats', () => {
     const state = createSmallWorld();
     build(state, 'depot', 5, 5, { wood: 200, stone: 200 });
     const route = loopAlong({ column: 3, row: 8 }, { column: 14, row: 8 }, 3);
-    expect(executeCommand(state, gameData, layCircuitCommandFor(planDrawnCircuit(state, gameData, route))).succeeded).toBe(true);
+    expect(executeCommand(state, gameData, layLoopCommand(state, route)).succeeded).toBe(true);
     expect(Object.keys(state.works)).toHaveLength(1);
     expect(debugFinishAllWorks(state, gameData)).toBe('Finished 1 works.');
     expect(state.works).toEqual({});

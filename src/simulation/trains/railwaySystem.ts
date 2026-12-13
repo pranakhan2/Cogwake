@@ -59,7 +59,7 @@ export function handleRailwayEvent(state: GameState, data: GameData, railway: Lo
       return;
     }
     case 'trainArrived':
-    case 'circuitCompleted':
+    case 'trackWoke':
     case 'firstTrainGranted':
     case 'trainDelivered':
     case 'trainDeparted':

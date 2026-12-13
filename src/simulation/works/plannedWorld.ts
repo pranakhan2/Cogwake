@@ -2,8 +2,8 @@
 // with each unfinished step laid, in the order the works were opened. New
 // roads and track are planned on it, so the player may draw on from a road
 // or cross one that is not finished yet (GAME_DESIGN.md section 8, "Built
-// over time"). The railway keeps its own circuits still being built (and
-// plans new ones on them), so it needs no copy. Nothing in the GameState
+// over time"). The railway keeps its own dormant track, laid or being laid
+// (and plans new track on it), so it needs no copy. Nothing in the GameState
 // changes: the planned roads are a copy.
 //
 // `worksIdByTileKey` says which works will build each unfinished tile, so a
@@ -16,7 +16,7 @@
 import type { GameData } from '../../game-data';
 import type { IslandId, WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { tileKeysBeingBuilt, type LoopRailway } from '../loopRailway';
+import { dormantTileKeys, type LoopRailway } from '../loopRailway';
 import { tileKey } from '../railway/tileSteps';
 import type { TrackGround } from '../railway/trackGround';
 import { layRoad } from '../roads/layRoad';
@@ -50,7 +50,7 @@ export function plannedWorldOf(state: GameState, data: GameData): PlannedWorld {
 function layoutKeyOf(state: GameState): string {
   const works = Object.values(state.works).map((works) => `${works.id}:${works.remainingSteps.length}`);
   const railways = Object.values(state.railways).map(
-    (railway) => `${railway.islandId}:${railway.trackRevision}:${Object.keys(railway.unfinishedCircuits).join(',')}:${Object.keys(railway.stations).join(',')}`,
+    (railway) => `${railway.islandId}:${railway.trackRevision}:${Object.keys(railway.stations).join(',')}:${Object.keys(railway.closedStations).join(',')}`,
   );
   return `${works.join(';')}|${railways.join(';')}|${state.roads.revision}`;
 }
@@ -88,14 +88,14 @@ function groundsFor(state: GameState, roads: RoadNetwork, reservedTileKeys: Read
     railways: state.railways,
     roads,
     trackGround: { map: state.map, heights: state.heights, roadAt: roadAlignmentLookup(roads), reservedTileKeys },
-    roadGround: { map: state.map, heights: state.heights, railways: state.railways, reservedTileKeys: withCircuitsBeingBuilt(state, reservedTileKeys) },
+    roadGround: { map: state.map, heights: state.heights, railways: state.railways, reservedTileKeys: withDormantTrack(state, reservedTileKeys) },
     worksIdByTileKey,
   };
 }
 
-/** Roads keep off circuits still being built: they cross track only once it is in service. */
-function withCircuitsBeingBuilt(state: GameState, reservedTileKeys: ReadonlySet<string>): Set<string> {
+/** Roads keep off dormant track: they cross track only once it is in service. */
+function withDormantTrack(state: GameState, reservedTileKeys: ReadonlySet<string>): Set<string> {
   const keys = new Set(reservedTileKeys);
-  Object.values(state.railways).forEach((railway) => tileKeysBeingBuilt(railway).forEach((key) => keys.add(key)));
+  Object.values(state.railways).forEach((railway) => dormantTileKeys(railway).forEach((key) => keys.add(key)));
   return keys;
 }

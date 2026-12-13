@@ -1,30 +1,25 @@
-// The side loop the guidance suggests for "Reach farther": out from the
+// The side loop the guidance has in mind for "Reach farther": out from the
 // home loop to within a few tiles of a stretch of shore near the railway,
 // where the harbour will stand once the side loop unlocks it, and back onto
-// the track by the way the game finds. A station out on the side loop then
-// serves the harbour by cart. It is routed exactly as a player's drag from
-// the track to that shore would be, so the goal card offers only what the
-// drawing tool would; it keeps clear round the harbour site where it can.
+// the track. A station out on the side loop then serves the harbour by
+// cart. The goal card only nudges the player to draw it (the far point and
+// where to come back are ringed); it is worked out exactly as a player's
+// drag out and back would be, so the goal card suggests only what the
+// drawing tool would build and wake, and keeps clear round the harbour site
+// where it can.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import {
-  chebyshevDistanceTiles,
-  findPlacementRefusal,
-  routeCircuitFor,
-  tileAt,
-  type CircuitPlan,
-  type GameState,
-  type LoopRailway,
-  type TileCoordinate,
-} from '../../simulation';
+import { chebyshevDistanceTiles, findPlacementRefusal, tileAt, type GameState, type LoopRailway, type StretchPlan, type TileCoordinate } from '../../simulation';
 import { tileKeyOf, tilesOfIsland } from './buildingSites';
 import { homeIslandId } from './islandFacts';
-import { sideLoopOffTheTrack } from './sideLoopsOffTheTrack';
+import { sideLoopOffTheTrack, sideLoopThrough } from './sideLoopsOffTheTrack';
 
 export interface BranchPlan {
   readonly harbourSite: TileCoordinate;
-  /** The whole side loop, from the track it leaves to the track it rejoins: the tiles to draw. */
-  readonly drawnTiles: readonly TileCoordinate[];
+  /** The side loop in mind, from the track it leaves to the track it rejoins. */
+  readonly line: StretchPlan;
+  /** The far point the player is nudged to draw out past. */
+  readonly towards: TileCoordinate;
 }
 
 /** The side loop reaches this close to the harbour site, so a station on it serves the harbour by cart. */
@@ -44,16 +39,16 @@ export function branchPlanFor(state: GameState, data: GameData, railway: LoopRai
   const shore = shoreNearestTheTrack(state, data, trackTiles, keptClearKeys).slice(0, shoreSitesTried);
   for (const keepsHarbourClear of [true, false]) {
     for (const harbourSite of shore) {
-      const plan = sideLoopTowards(state, data, trackTiles, harbourSite, keepsHarbourClear);
-      if (plan !== null) {
-        return { harbourSite, drawnTiles: plan.routeTiles };
+      const branch = sideLoopTowards(state, data, trackTiles, harbourSite, keepsHarbourClear);
+      if (branch !== null) {
+        return branch;
       }
     }
   }
   // Shore hard by the track leaves no room for a side loop towards it, but the stations' carts reach it already.
   const [nearestShore] = shore;
   const anywhere = nearestShore === undefined ? null : sideLoopOffTheTrack(state, data, trackTiles, nearestShore, (tile) => !keptClearKeys.has(tileKeyOf(tile)), () => true);
-  return nearestShore === undefined || anywhere === null ? null : { harbourSite: nearestShore, drawnTiles: anywhere.routeTiles };
+  return nearestShore === undefined || anywhere === null ? null : { harbourSite: nearestShore, line: anywhere.plan, towards: anywhere.towards };
 }
 
 /** Shore tiles where a harbour could stand once it is unlocked, nearest the track first. */
@@ -68,22 +63,23 @@ function shoreNearestTheTrack(state: GameState, data: GameData, trackTiles: read
 }
 
 /**
- * The circuit a drag from the nearest track to a free tile near the
- * harbour site gives, if it can be laid once paid for and its new track
+ * A side loop out from the track through a free tile near the harbour site
+ * and back, if it can be laid once paid for, would wake, and its new track
  * comes near enough the site (and, if asked, keeps off the tiles round it).
  */
-function sideLoopTowards(state: GameState, data: GameData, trackTiles: readonly TileCoordinate[], harbourSite: TileCoordinate, keepsHarbourClear: boolean): CircuitPlan | null {
+function sideLoopTowards(state: GameState, data: GameData, trackTiles: readonly TileCoordinate[], harbourSite: TileCoordinate, keepsHarbourClear: boolean): BranchPlan | null {
   const target = freeTileNear(state, trackTiles, harbourSite, keepsHarbourClear ? 2 : 1);
-  const [from] = [...trackTiles].sort((first, second) => chebyshevDistanceTiles(first, harbourSite) - chebyshevDistanceTiles(second, harbourSite));
-  if (target === null || from === undefined) {
+  if (target === null) {
     return null;
   }
-  const { plan } = routeCircuitFor(state, data, { from, to: target });
-  const newTiles = plan.pieces.map((piece) => piece.tile);
-  const isLayable = plan.kind === 'sideLoop' && plan.refusals.every((refusal) => refusal.reason === 'cannotAfford');
-  const reachesHarbour = newTiles.some((tile) => chebyshevDistanceTiles(tile, harbourSite) <= reachesWithinTilesOfHarbour);
-  const clearOfHarbour = !keepsHarbourClear || newTiles.every((tile) => chebyshevDistanceTiles(tile, harbourSite) > 1);
-  return isLayable && reachesHarbour && clearOfHarbour ? plan : null;
+  const isWanted = (plan: StretchPlan) => {
+    const newTiles = plan.newTiles.map((trackTile) => trackTile.tile);
+    const reachesHarbour = newTiles.some((tile) => chebyshevDistanceTiles(tile, harbourSite) <= reachesWithinTilesOfHarbour);
+    const clearOfHarbour = !keepsHarbourClear || newTiles.every((tile) => chebyshevDistanceTiles(tile, harbourSite) > 1);
+    return reachesHarbour && clearOfHarbour;
+  };
+  const line = sideLoopThrough(state, data, trackTiles, target, isWanted);
+  return line === null ? null : { harbourSite, line, towards: target };
 }
 
 /** The free land tile this many tiles from the site nearest the track, where the drag ends. */

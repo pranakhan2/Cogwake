@@ -73,7 +73,7 @@ export function itemKeySuggestedBy(action: GuidanceAction | null): string | null
   switch (action?.kind) {
     case 'build':
       return action.buildingKind;
-    case 'layCircuit':
+    case 'drawTrack':
       return 'drawTrack';
     case 'placeStation':
       return 'placeStation';

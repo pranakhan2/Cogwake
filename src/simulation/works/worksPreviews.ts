@@ -4,16 +4,16 @@
 // costs and who pays, or the first reason it cannot be, with the island's
 // storage taken into account. Track and roads are planned on the world as
 // it will be once the works under way are finished (see plannedWorld); a
-// road or circuit that joins or crosses unfinished works says which works it
-// would be queued behind. Track is planned as whole circuits
-// (docs/LOOP_RAILWAY.md).
+// road or stretch of track that crosses unfinished road works says which
+// works it would be queued behind. Track is planned a hand-drawn stretch at
+// a time (docs/LOOP_RAILWAY.md).
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import { islandStorageTotals } from '../economy/islandStorage';
 import { covers, shortfallBetween } from '../economy/resourceAmounts';
 import type { IslandId, WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { circuitBuildSteps, createEmptyLoopRailway, findLoopStationRefusal, planCircuit, type CircuitPlan, type CircuitRouteInput, type LoopRailway, type LoopStationRefusal } from '../loopRailway';
+import { createEmptyLoopRailway, findLoopStationRefusal, planStretch, stretchBuildSteps, type LoopRailway, type LoopStationRefusal, type StretchPlan } from '../loopRailway';
 import { tileKey } from '../railway/tileSteps';
 import { roadBuildSteps } from '../roads/layRoad';
 import type { RoadPlan } from '../roads/roadPlan';
@@ -25,31 +25,33 @@ import { plannedWorldOf, worksTouchedBy } from './plannedWorld';
 import { reservedTileKeysExcept } from './worksGround';
 import type { WorksStep } from './worksState';
 
-export interface CircuitWorksPreview {
-  /** The railway module's plan: the whole circuit, length, cost, climbs, bridges, time round and refusals (cost checked against island storage). */
-  readonly plan: CircuitPlan;
-  /** The steps builders would lay it in, from where it leaves the track. Empty when the plan is not buildable. */
+export interface StretchWorksPreview {
+  /** The railway module's plan: the line, length, cost, climbs, bridges, what it will do once built, and refusals (cost checked against island storage). */
+  readonly plan: StretchPlan;
+  /** The steps builders would lay it in, in the order it was drawn. Empty when the plan is not buildable. */
   readonly steps: readonly WorksStep[];
   /** Road works its new track crosses: they must be finished first, so the crossing has its road. */
   readonly waitsForWorksIds: readonly WorksId[];
 }
 
-/** The circuit as the player confirmed it (the route the router offered), planned again on the world as it is now. */
-export function previewCircuit(state: GameState, data: GameData, input: CircuitRouteInput): CircuitWorksPreview {
-  const islandId = islandOfDrag(state, input.routeTiles);
+/** The stretch as the player confirmed it (the line the router offered), planned again on the world as it is now. */
+export function previewStretch(state: GameState, data: GameData, lineTiles: readonly TileCoordinate[]): StretchWorksPreview {
+  const islandId = islandOfDrag(state, lineTiles);
   const availableResources = islandId === null ? {} : islandStorageTotals(state, data, islandId);
   const world = plannedWorldOf(state, data);
-  const plan = planCircuit(world.trackGround, railwayToPlanOn(state, islandId), input, data.railway, { availableResources });
+  const railway = railwayToPlanOn(state, islandId);
+  const plan = planStretch(world.trackGround, railway, lineTiles, data.railway, { availableResources });
   if (!plan.isBuildable) {
     return { plan, steps: [], waitsForWorksIds: [] };
   }
-  const isSideLoop = plan.kind === 'sideLoop';
-  const steps = circuitBuildSteps(plan, data.railway).map((step) => {
-    const tiles = step.pieces.map((piece) => piece.tile);
-    const branchOrBridgeTiles = step.pieces.filter((piece) => isSideLoop || piece.isBridge).length;
+  // Track off the island's first loop counts towards reaching farther, as side loops and bridges did.
+  const isBeyondFirstLoop = railway.firstTrainGrant !== null;
+  const steps = stretchBuildSteps(plan.newTiles, data.railway).map((step) => {
+    const tiles = step.tiles.map((trackTile) => trackTile.tile);
+    const branchOrBridgeTiles = step.tiles.filter((trackTile) => isBeyondFirstLoop || trackTile.isBridge).length;
     return { tiles, routeTiles: tiles, workRequiredSeconds: step.buildSeconds, cost: step.cost, branchOrBridgeTiles };
   });
-  return { plan, steps, waitsForWorksIds: worksTouchedBy(world, plan.pieces.map((piece) => piece.tile)) };
+  return { plan, steps, waitsForWorksIds: worksTouchedBy(world, plan.newTiles.map((trackTile) => trackTile.tile)) };
 }
 
 /** The island's railway, or an empty one (not kept) for an island with no track yet. */
@@ -99,7 +101,7 @@ export interface StationWorksPreview {
   readonly step: WorksStep;
 }
 
-/** A station goes on plain straight track in service, clear of junctions; it is built as works of one step. */
+/** A station goes on plain straight track, clear of junctions; it is built as works of one step (closed on dormant track). */
 export function previewStation(state: GameState, data: GameData, tile: TileCoordinate): StationWorksPreview {
   const islandId = tileAt(state.map, tile)?.islandId ?? null;
   const railway = islandId === null ? undefined : state.railways[islandId];

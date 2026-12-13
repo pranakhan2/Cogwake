@@ -5,13 +5,13 @@
 // Every command that builds something has a pure preview with the same
 // rules (see works/worksPreviews and commands/railwayPreviews), so the
 // interface can show the cost and the reason for a refusal before the player
-// commits. Track (whole circuits), roads and stations are paid for at once
+// commits. Track (a hand-drawn stretch at a time), roads and stations are paid for at once
 // and built over time as works; trains are bought and refitted at once.
 // Trains take no orders: they route themselves by supply and demand.
 
 import type { BuildingKind, ResourceAmounts, ResourceKind, WagonKind } from '../../game-data';
 import type { BuildingId, IslandId, SeaRouteId, WorksId } from '../entityIds';
-import type { CircuitKind, CircuitRefusal, LoopStationId, LoopTrainId, LoopTrainPurchaseRefusal, LoopTrainRefitRefusal } from '../loopRailway';
+import type { LoopStationId, LoopTrainId, LoopTrainPurchaseRefusal, LoopTrainRefitRefusal, StretchRefusal } from '../loopRailway';
 import type { RoadRefusal } from '../roads/roadPlan';
 import type { SeaRouteDirection } from '../shipping/seaRouteState';
 import type { StationPlacementRefusal } from '../works/worksPreviews';
@@ -31,28 +31,26 @@ export interface DemolishBuildingCommand {
 }
 
 /**
- * Lay a whole circuit as works: the route the router offered while the
- * player drew (CircuitRoute.plan), handed back unchanged. Succeeds with the
- * works' id.
+ * Lay a hand-drawn stretch of track as works: the line the router offered
+ * while the player drew (StretchPlan.lineTiles), handed back unchanged. It
+ * is dormant until its line is closed. Succeeds with the works' id.
  */
-export interface LayCircuitCommand {
-  readonly kind: 'layCircuit';
-  readonly circuitKind: CircuitKind;
-  readonly routeTiles: readonly TileCoordinate[];
-  /** The tiles of the way back the game found, so the preview can mark them. */
-  readonly returnLegTiles: readonly TileCoordinate[];
+export interface LayStretchCommand {
+  readonly kind: 'layStretch';
+  readonly lineTiles: readonly TileCoordinate[];
 }
 
 /**
- * Take up the stretch of track through the tile (from junction to junction),
- * with whatever it leaves cut off; its whole cost comes back at once.
+ * Take up the track through the tile: a dormant line whole, or a stretch
+ * in service from junction to junction, leaving whatever it cuts off
+ * dormant; its whole cost comes back at once.
  */
 export interface RemoveTrackCommand {
   readonly kind: 'removeTrack';
   readonly tile: TileCoordinate;
 }
 
-/** Put a station on plain straight track in service, clear of junctions, as works. Succeeds with the works' id. */
+/** Put a station on plain straight track, clear of junctions, as works (closed until dormant track wakes). Succeeds with the works' id. */
 export interface PlaceStationCommand {
   readonly kind: 'placeStation';
   readonly tile: TileCoordinate;
@@ -131,7 +129,7 @@ export interface SetSeaRouteManifestCommand {
 export type Command =
   | PlaceBuildingCommand
   | DemolishBuildingCommand
-  | LayCircuitCommand
+  | LayStretchCommand
   | RemoveTrackCommand
   | PlaceStationCommand
   | RemoveStationCommand
@@ -185,8 +183,8 @@ export type Refusal =
   | { readonly reason: SimpleRefusalReason }
   /** The island's storehouses lack resources. */
   | { readonly reason: 'cannotAfford'; readonly missingResources: ResourceAmounts }
-  /** The circuit breaks a track rule; the railway's reason names the tile at fault. */
-  | { readonly reason: 'trackNotBuildable'; readonly trackRefusal: CircuitRefusal }
+  /** The stretch breaks a track rule; the railway's reason names the tile at fault. */
+  | { readonly reason: 'trackNotBuildable'; readonly trackRefusal: StretchRefusal }
   | { readonly reason: 'roadNotBuildable'; readonly roadRefusal: RoadRefusal }
   | { readonly reason: 'stationNotPlaceable'; readonly stationRefusal: StationPlacementRefusal }
   | { readonly reason: 'trainNotBought'; readonly purchaseRefusal: LoopTrainPurchaseRefusal }

@@ -13,7 +13,7 @@ const drawn = [0, 1, 2, 3, 4].map((column) => ({ column, row: 0 }));
 
 describe('interface sounds for commands', () => {
   it('track laid thunks once per tile the works will build', () => {
-    expect(cueForSuccess({ kind: 'layCircuit', circuitKind: 'firstLoop', routeTiles: drawn, returnLegTiles: [] }, 'works-1', stateWithWorks)).toEqual({ sound: 'trackLaid', count: 3 });
+    expect(cueForSuccess({ kind: 'layStretch', lineTiles: drawn }, 'works-1', stateWithWorks)).toEqual({ sound: 'trackLaid', count: 3 });
   });
 
   it('falls back to the drawn length when the works are already gone', () => {

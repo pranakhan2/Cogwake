@@ -5,7 +5,7 @@ import type { TrainReading } from '../../src/audio/listening/trainReadings';
 import type { BuildingReading, CartReading, ShipReading, WorksReading, WorldSnapshot } from '../../src/audio/listening/worldSnapshot';
 
 export function emptySnapshot(tick: number): WorldSnapshot {
-  return { tick, trains: new Map(), ships: new Map(), carts: new Map(), buildings: new Map(), works: new Map(), workerIds: new Set() };
+  return { tick, trains: new Map(), ships: new Map(), carts: new Map(), buildings: new Map(), works: new Map(), workerIds: new Set(), liveTrackTiles: [], liveTrackKeys: new Set() };
 }
 
 export function withTrain(snapshot: WorldSnapshot, train: Partial<TrainReading> & { readonly id: string }): WorldSnapshot {

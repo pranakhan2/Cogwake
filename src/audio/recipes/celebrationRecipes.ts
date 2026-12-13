@@ -1,5 +1,5 @@
 // Sounds that reward the player: the flourish when a building or a stretch
-// of track is finished, the brass fanfare for a completed goal, and the run
+// of track is finished, the rising peal when a line of track wakes, the brass fanfare for a completed goal, and the run
 // of sleeper thunks as freshly drawn track (or road) is staked out.
 
 import { bellNote, brassNote, noisePuff, thump } from '../synthesis/instrumentParts';
@@ -29,6 +29,16 @@ export const worksDone: SoundRecipe = (canvas) => {
     thump(canvas, canvas.output, 110, start, 0.35, 0.14),
     bellNote(canvas, canvas.output, noteHertz.g5, start + 0.04, 0.12, 0.6),
     bellNote(canvas, canvas.output, noteHertz.c6, start + 0.16, 0.12, 0.8),
+  );
+};
+
+/** A line of track wakes into a loop: a quick rising peal of bells over a soft chuff of steam. */
+export const trackWakes: SoundRecipe = (canvas) => {
+  const start = canvas.startTime;
+  const peal = [noteHertz.c5, noteHertz.e5, noteHertz.g5, noteHertz.c6];
+  return lastOf(
+    noisePuff(canvas, canvas.output, start, { colour: 'pink', filterType: 'bandpass', frequency: 1800, quality: 0.8, attackSeconds: 0.03, decaySeconds: 0.35, peak: 0.12 }),
+    ...peal.map((hertz, index) => bellNote(canvas, canvas.output, hertz, start + index * 0.09, 0.12, 0.6 + index * 0.12)),
   );
 };
 

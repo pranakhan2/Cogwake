@@ -15,17 +15,19 @@
 // - Tap a start and then an end to plan without dragging; the route waits
 //   for `build` ("Build it"). The goal card's suggested routes wait the same
 //   way (`showPlan`).
-// - Drawing track always offers a whole circuit: on an island with no
-//   track, the first loop out from the start and back round to it; on any
-//   other, a side loop that leaves the track near the start, goes where the
-//   finger went and finds its own way back onto the track. All track runs
-//   one way, so there are no line ends to carry on from.
+// - Drawing track lays the stretch along the finger's own trail, from open
+//   ground, an open end of unfinished track or track in service. New track
+//   is dormant (no trains, no direction) until its line is a loop: closed on
+//   itself, or with both ends joined to track in service. Then it wakes and
+//   trains may run on it. The open ends of dormant lines are ringed as
+//   places to carry on from.
 // - Taking up road: drag along it; the stretch between where the finger
 //   went down and where it is lights up red. Lifting takes it up, or for a
 //   long stretch waits for `build`.
 // - The Remove tool takes up road the same way, and takes away a building,
-//   station, train or stretch of track (junction to junction, with whatever
-//   it would leave cut off) tapped twice: the first tap marks it in red and
+//   station, train or stretch of track (a dormant line whole; track in
+//   service junction to junction, leaving whatever it breaks off a loop
+//   dormant) tapped twice: the first tap marks it in red and
 //   names what comes back.
 // - Two fingers pan, pinch and turn the map as always, even mid-plan; a
 //   second finger landing during a one-finger drag cancels the drag.
@@ -33,8 +35,8 @@
 //   the right button turns and the wheel zooms. Holding the pointer within
 //   40 pixels of a screen edge while dragging scrolls the map that way.
 
-import type { CircuitStop, RemovalTarget, RouteStop, StationPlacementRefusal, TileCoordinate } from '../../../simulation';
-import type { CircuitPlan, LoopTrainId } from '../../../simulation/loopRailway';
+import type { RemovalTarget, RouteStop, StationPlacementRefusal, TileCoordinate } from '../../../simulation';
+import type { LoopTrainId, StretchPlan } from '../../../simulation/loopRailway';
 import type { RoadPlan, RoadStretch } from '../../../simulation/roads';
 import type { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
@@ -72,14 +74,14 @@ interface RoutePreviewOf<Tool extends RouteToolKind, Plan> {
   /** The route offered; null while only the start is chosen. */
   readonly plan: Plan | null;
   /** Why the route stops short of the finger (or cannot be paid for). */
-  readonly stop: (Tool extends 'drawTrack' ? CircuitStop : RouteStop) | null;
+  readonly stop: RouteStop | null;
   readonly notes: readonly RouteNote[];
   /** True when lifting the finger (or "Build it") would start works: buildable, two tiles or more, not back at its start. */
   readonly willBuild: boolean;
 }
 
-/** For track, the plan is the whole circuit, out and back. */
-export type TrackRoutePreview = RoutePreviewOf<'drawTrack', CircuitPlan>;
+/** For track, the plan is the stretch along the finger, and what its line will do once built (outlook). */
+export type TrackRoutePreview = RoutePreviewOf<'drawTrack', StretchPlan>;
 export type RoadRoutePreview = RoutePreviewOf<'drawRoad', RoadPlan>;
 
 export interface RemovalPreviewOf<Tool extends 'removeRoad', Plan> {
@@ -127,6 +129,8 @@ export interface TransportTools {
   readonly previewChanged: Signal<TransportPreview | null>;
   /** Takes up the tool (if not in use) with these tiles shown, waiting for `build`, as the game suggests them. */
   showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): void;
+  /** Takes up the track tool with these tiles ringed (where the goal card suggests drawing out to and back), until the tool is put down. */
+  suggestTrackPoints(tiles: readonly TileCoordinate[]): void;
   /** Builds or takes up what waits for it. Null when nothing waits. */
   build(): TransportCommandResult | null;
   /** Drops the plan or the tapped start; the tool stays in use. */

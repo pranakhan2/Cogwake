@@ -1,16 +1,18 @@
-// Public entry point of the loop railway rules (docs/LOOP_RAILWAY.md): every
-// track is a one-way circuit, side loops begin and end on track, and trains
-// route themselves by supply and demand. The game keeps one LoopRailway per
+// Public entry point of the loop railway rules (docs/LOOP_RAILWAY.md): the
+// player lays track by hand, a stretch at a time; it stays dormant until it
+// is brought round into a closed circuit and wakes, every circuit one-way;
+// trains route themselves by supply and demand. The game keeps one LoopRailway per
 // island (GameState.railways); src/simulation/trains connects it to carts,
 // workers and the works system.
 
 export * from './loopRailwayState';
 export * from './loopRailwayEvents';
-export * from './circuitPlan';
-export { routeCircuit } from './circuitRouting';
-export { planCircuit, costOfPieces, type CircuitPlanningOptions, type CircuitRouteInput } from './circuitPlanning';
-export { circuitBuildSteps, builtTileCount, type CircuitBuildStep } from './circuitBuildSteps';
-export { layCircuit, finishCircuitStep, completeReadyCircuits, cancelCircuit, inputOfPlan, type LayCircuitResult, type CancelledCircuits } from './circuitWorks';
+export * from './stretchPlan';
+export { routeStretch } from './stretchRouting';
+export { planStretch, costOfTrackTiles, type StretchPlanningOptions } from './stretchPlanning';
+export { layStretch, finishStretchStep, cancelStretch, stretchBuildSteps, type LayStretchResult, type StretchBuildStep, type CancelledStretch } from './stretchWorks';
+export { dormantLineThrough, dormantLinesOf, isOpenEnd, type DormantLine } from './dormantLines';
+export { wakeReadyTrack, wakingOutlookOf, wakingContextOf, type WakingOutlook, type WakingRefusal, type WakingRefusalReason } from './waking';
 export { previewTrackRemoval, removeTrackStretch, type TrackRemovalPreview, type TrackRemovalResult } from './trackRemoval';
 export * from './loopStations';
 export * from './trainPurchase';
@@ -27,6 +29,6 @@ export { networkOf, type LoopPieceShape, type TrackNetwork } from './trackNetwor
 export { loopTrainLengthTiles, loopTrainCapacity } from './loopTrainPhysics';
 export { networkHoldsTrains, trackNeededByTrains } from './trainCapacity';
 export { stationStretchTiles } from './plainStretches';
-export { everyTrackTile, isCrossableTrack, setLevelCrossing, tileKeysBeingBuilt, trackPieceFinder, trackTileKeys } from './trackLookup';
+export { dormantTileKeys, everyTrackTile, isCrossableTrack, setLevelCrossing, trackPieceFinder, trackTileKeys } from './trackLookup';
 export { passengerJourneyBetween, type PassengerJourneyChoice, type StationChoice } from './passengerJourneys';
 export { routeTablesOf, secondsBetweenStations, type RouteTables } from './routeTables';

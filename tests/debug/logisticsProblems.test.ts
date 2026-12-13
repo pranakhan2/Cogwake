@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
 import { findLogisticsProblems, type LogisticsProblemKind } from '../../src/debug/tabs/logistics/problems/logisticsProblems';
 import { advanceCartSystem } from '../../src/simulation/economy/cartSystem';
-import { executeCommand, layCircuitCommandFor, planDrawnCircuit } from '../../src/simulation';
+import { executeCommand } from '../../src/simulation';
 import type { GameState } from '../../src/simulation/GameState';
-import { addStation, addTrain, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
+import { addStation, addTrain, layFinishedLoop, layLoopCommand, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld } from '../helpers/smallWorld';
 
 function problemKinds(state: GameState): LogisticsProblemKind[] {
@@ -114,7 +114,7 @@ describe('logistics problems', () => {
     const state = createSmallWorld();
     build(state, 'depot', 5, 5, { wood: 200, stone: 200 });
     const route = loopAlong({ column: 3, row: 8 }, { column: 14, row: 8 }, 3);
-    expect(executeCommand(state, gameData, layCircuitCommandFor(planDrawnCircuit(state, gameData, route))).succeeded).toBe(true);
+    expect(executeCommand(state, gameData, layLoopCommand(state, route)).succeeded).toBe(true);
     expect(problemsOfKind(state, 'worksWithoutBuilders')).toEqual([expect.stringMatching(/^track works #\d+: no builder has joined/)]);
   });
 

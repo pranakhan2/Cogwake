@@ -62,7 +62,8 @@ export class FingerPath {
   }
 
   private remember(tile: TileCoordinate): void {
-    const passedAgain = this.steering.findIndex((point) => tilesApart(point, tile) <= 1);
+    // The newest point is always beside the finger just after it is kept; only an older one the finger comes back to is passed again.
+    const passedAgain = this.steering.findIndex((point, index) => index < this.steering.length - 1 && tilesApart(point, tile) <= 1);
     if (passedAgain >= 0) {
       this.steering = this.steering.slice(0, passedAgain);
     }

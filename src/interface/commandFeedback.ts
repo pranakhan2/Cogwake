@@ -30,7 +30,7 @@ function successMessage(context: InterfaceContext, command: Command): string | n
       return successText.built(context.session.gameData.buildings[command.buildingKind].displayName);
     case 'demolishBuilding':
       return successText.demolished;
-    case 'layCircuit':
+    case 'layStretch':
       // Drawn on the map, the drawing tool's Undo chip says so instead.
       return context.transport.activeTool === null ? successText.trackStaked : null;
     case 'removeTrack':
@@ -85,7 +85,7 @@ function followUpAfterSuccess(context: InterfaceContext, command: Command, resul
     case 'cancelWorks':
       interaction.select(null);
       return;
-    case 'layCircuit':
+    case 'layStretch':
     case 'removeTrack':
     case 'placeStation':
     case 'layRoad':

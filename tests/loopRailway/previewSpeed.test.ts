@@ -1,16 +1,15 @@
-// How fast circuit previews and ticks run on a big island: a synthetic island
+// How fast drawing previews and ticks run on a big island: a synthetic island
 // of about 2,500 land tiles with hills and a lake. The times are printed for
 // the record; the bounds asserted are loose, since test machines are shared.
 
 import { describe, expect, it } from 'vitest';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
-import { inputOfPlan } from '../../src/simulation/loopRailway/circuitWorks';
+import { routeStretch } from '../../src/simulation/loopRailway/stretchRouting';
 import { placeLoopStation, addGoodsToPlatform, addWaitingPassengers, legalStationTiles } from '../../src/simulation/loopRailway/loopStations';
 import { advanceLoopRailway } from '../../src/simulation/loopRailway/loopRailwayTick';
 import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
 import { networkOf } from '../../src/simulation/loopRailway/trackNetwork';
 import { networkHoldsTrains } from '../../src/simulation/loopRailway/trainCapacity';
-import { emptyHomeRailway, rollingIsland, idIssuer, layFinishedCircuit, rectangleRing, seededRandom, settings, tile } from './loopTestGround';
+import { drawSideLoopThrough, emptyHomeRailway, rollingIsland, idIssuer, layFirstLoop, rectangleRing, seededRandom, settings, tile } from './loopTestGround';
 
 const sideTiles = 52;
 const oneFrameMilliseconds = 16;
@@ -32,38 +31,38 @@ describe('preview speed on a 2,500-tile island', () => {
   const random = seededRandom(7);
   const pick = () => tile(1 + Math.floor(random() * sideTiles), 1 + Math.floor(random() * sideTiles));
 
-  it('previews first loops and side loops quickly', () => {
+  it('previews drags on open ground and off the track quickly', () => {
     expect(landTiles).toBeGreaterThan(2400);
     const railway = emptyHomeRailway();
     const issueId = idIssuer();
-    routeCircuit(ground, railway, { from: tile(5, 5), to: tile(20, 5) }, settings);
+    routeStretch(ground, railway, { from: tile(5, 5), to: tile(20, 5) }, settings);
+    // A drag on open ground, with the finger passing a point on the way.
     const firstLoopTimes = Array.from({ length: 30 }, () => {
       const from = pick();
+      const through = [pick()];
       const to = pick();
-      return timeOf(() => routeCircuit(ground, railway, { from, to }, settings));
+      return timeOf(() => routeStretch(ground, railway, { from, through, to }, settings));
     });
-    const first = routeCircuit(ground, railway, { from: tile(6, 8), to: tile(46, 8) }, settings);
-    layFinishedCircuit(ground, railway, inputOfPlan(first.plan), issueId);
+    layFirstLoop(ground, railway, rectangleRing(6, 8, 46, 40), issueId);
     for (let attempt = 0; attempt < 12; attempt += 1) {
       const trackTiles = Object.values(railway.track);
       const from = trackTiles[Math.floor(random() * trackTiles.length)]?.tile ?? tile(6, 8);
-      const route = routeCircuit(ground, railway, { from, to: pick() }, settings);
-      if (route.plan.isBuildable) {
-        layFinishedCircuit(ground, railway, inputOfPlan(route.plan), issueId);
-      }
+      drawSideLoopThrough(ground, railway, from, pick(), issueId);
     }
+    // A drag out from the track and back onto it.
     const sideLoopTimes = Array.from({ length: 30 }, () => {
       const trackTiles = Object.values(railway.track);
       const from = trackTiles[Math.floor(random() * trackTiles.length)]?.tile ?? tile(6, 8);
-      const to = pick();
-      return timeOf(() => routeCircuit(ground, railway, { from, to }, settings));
+      const back = trackTiles[Math.floor(random() * trackTiles.length)]?.tile ?? tile(6, 8);
+      const through = [pick()];
+      return timeOf(() => routeStretch(ground, railway, { from, through, to: back }, settings));
     });
     const firstLoops = summary(firstLoopTimes);
     const sideLoops = summary(sideLoopTimes);
     console.log(
       `land ${landTiles} tiles, network ${Object.keys(railway.track).length} tiles: ` +
-        `first loop preview median ${firstLoops.median.toFixed(2)} ms, worst ${firstLoops.worst.toFixed(2)} ms; ` +
-        `side loop preview median ${sideLoops.median.toFixed(2)} ms, worst ${sideLoops.worst.toFixed(2)} ms`,
+        `open-ground drag preview median ${firstLoops.median.toFixed(2)} ms, worst ${firstLoops.worst.toFixed(2)} ms; ` +
+        `track-to-track drag preview median ${sideLoops.median.toFixed(2)} ms, worst ${sideLoops.worst.toFixed(2)} ms`,
     );
     let capForTwoWagons = 0;
     while (networkHoldsTrains(networkOf(railway), Array.from({ length: capForTwoWagons + 1 }, () => 2), settings)) {
@@ -81,13 +80,9 @@ describe('preview speed on a 2,500-tile island', () => {
     // A loop round most of the island with two side loops: room under the cap for twelve trains.
     const railway = emptyHomeRailway();
     const issueId = idIssuer();
-    layFinishedCircuit(ground, railway, { kind: 'firstLoop', routeTiles: rectangleRing(3, 3, 50, 50), returnLegTileKeys: new Set() }, issueId);
-    for (const request of [{ from: tile(20, 3), to: tile(20, 14) }, { from: tile(50, 30), to: tile(40, 30) }]) {
-      const route = routeCircuit(ground, railway, request, settings);
-      if (route.plan.isBuildable) {
-        layFinishedCircuit(ground, railway, inputOfPlan(route.plan), issueId);
-      }
-    }
+    layFirstLoop(ground, railway, rectangleRing(3, 3, 50, 50), issueId);
+    drawSideLoopThrough(ground, railway, tile(20, 3), tile(23, 14), issueId);
+    drawSideLoopThrough(ground, railway, tile(50, 30), tile(40, 33), issueId);
     const stations = legalStationTiles(railway, settings)
       .filter((_place, index) => index % 20 === 0)
       .slice(0, 8)

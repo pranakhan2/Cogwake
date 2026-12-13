@@ -5,7 +5,7 @@
 // for the ore shipped home is in smelterSteps.
 
 import { gameData, type BuildingKind, type ResourceKind } from '../../src/game-data';
-import { chebyshevDistanceTiles, everyTrackTile, findPlacementRefusal, type CircuitPlan, type LoopRailway, type SeaRouteDirection, type TileCoordinate } from '../../src/simulation';
+import { chebyshevDistanceTiles, everyTrackTile, findPlacementRefusal, type LoopRailway, type SeaRouteDirection, type StretchPlan, type TileCoordinate } from '../../src/simulation';
 import { clearOf } from './homeIslandSteps';
 import type { PlayerNotes } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
@@ -61,7 +61,7 @@ export function laySideLoopTowardsHarbour(notes: PlayerNotes): PlayerStep {
 }
 
 /** Planned once and kept, so the station planned on it stays where the side loop runs. */
-function sideLoopToHarbour(game: PlaythroughGame, notes: PlayerNotes): CircuitPlan | null {
+function sideLoopToHarbour(game: PlaythroughGame, notes: PlayerNotes): StretchPlan | null {
   const railway = game.state.railways[game.homeIsland().id];
   const site = notes.harbourSite;
   if (notes.sideLoop !== null || railway === undefined || site === null) {
@@ -82,12 +82,12 @@ function sideLoopToHarbour(game: PlaythroughGame, notes: PlayerNotes): CircuitPl
   notes.sideLoop = chosen.plan;
   notes.rememberStation('harbourStation', stationTile);
   game.plannedStationTiles.push(stationTile);
-  notes.keepClear(chosen.plan.pieces.map((piece) => piece.tile));
+  notes.keepClear(chosen.plan.newTiles.map((piece) => piece.tile));
   return chosen.plan;
 }
 
 /** The first shore a side loop reaches, trying every shore keeping clear round the site before any without. */
-function firstSideLoop(game: PlaythroughGame, railway: LoopRailway, shores: readonly TileCoordinate[]): { readonly shore: TileCoordinate; readonly plan: CircuitPlan } | null {
+function firstSideLoop(game: PlaythroughGame, railway: LoopRailway, shores: readonly TileCoordinate[]): { readonly shore: TileCoordinate; readonly plan: StretchPlan } | null {
   for (const keepsRoundClear of [true, false]) {
     for (const shore of shores) {
       const plan = sideLoopTowards(game, railway, shore, { withinTiles: sideLoopReachTiles, dragEndsTilesAway, keepsRoundClear });

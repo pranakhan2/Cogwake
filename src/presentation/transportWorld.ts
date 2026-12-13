@@ -8,7 +8,7 @@ import type { LoopRailwaySettings } from '../game-data/loopRailway';
 import type { RoadSettings } from '../game-data/roads';
 import type { ResourceAmounts } from '../game-data';
 import type { IslandId, RemovalTarget, RouteRequest, TileCoordinate, TileMap } from '../simulation';
-import type { CircuitPlan, CircuitRoute, LoopRailway } from '../simulation/loopRailway';
+import type { LoopRailway, StretchPlan, StretchRoute } from '../simulation/loopRailway';
 import type { CartFleet, RoadNetwork, RoadPlan, RoadRoute, RoadTile } from '../simulation/roads';
 import type { HeightField } from '../simulation/terrain';
 
@@ -20,12 +20,12 @@ export interface PlannedTrackTile {
   readonly hasLevelCrossing: boolean;
 }
 
-/** A circuit the builders are laying, as planned and confirmed. */
+/** A stretch of track the builders are laying, as drawn and confirmed. */
 export interface TrackWork {
   readonly islandId: IslandId;
-  /** The circuit's route in travel order: for a side loop from the track it leaves to the track it rejoins; a first loop comes back round to its first tile. */
+  /** The stretch in the order it was drawn, joined to the track at either end (or round to its first tile). */
   readonly routeTiles: readonly TileCoordinate[];
-  /** The circuit's new tiles, with their rail levels. */
+  /** The stretch's tiles not built yet, with their rail levels. */
   readonly newTiles: readonly PlannedTrackTile[];
   /** How much of each tile's work is done, 0 to 1, keyed "column,row". Tiles not listed are not started. */
   readonly builtFractionByTileKey: Readonly<Record<string, number>>;
@@ -68,8 +68,8 @@ export type TransportCommandResult = { readonly done: true; readonly createdId: 
  * it is made; in the game, confirmed track and roads become works.
  */
 export interface TransportCommands {
-  /** Lays the whole circuit the router offered (out and back), as planned. */
-  layCircuit(plan: CircuitPlan): TransportCommandResult;
+  /** Lays the stretch along the finger, as planned. */
+  layStretch(plan: StretchPlan): TransportCommandResult;
   layRoad(drawnTiles: readonly TileCoordinate[]): TransportCommandResult;
   removeRoad(drawnTiles: readonly TileCoordinate[]): TransportCommandResult;
   placeStation(tile: TileCoordinate): TransportCommandResult;
@@ -81,16 +81,16 @@ export interface TransportCommands {
 
 /**
  * The game's route planning for the drawing tools: the router for a drag or
- * a pair of taps (for track, the whole circuit out and back), and the plan
- * of a route drawn out in full (the goal card's suggestions). Both plan on
- * the world as it will be once open works finish, so the player can draw on
- * from a circuit still being built.
+ * a pair of taps (for track, the stretch along the finger's own trail), and
+ * the plan of a route drawn out in full. Both plan on the world as it will
+ * be once open works finish, so the player can draw on from a stretch still
+ * being built.
  */
 export interface TransportPlanner {
-  routeCircuit(request: RouteRequest): CircuitRoute;
+  routeStretch(request: RouteRequest): StretchRoute;
   routeRoad(request: RouteRequest): RoadRoute;
-  /** A circuit drawn out in full, out and back, planned exactly as drawn. */
-  planCircuit(drawnTiles: readonly TileCoordinate[]): CircuitPlan;
+  /** A stretch of track drawn out in full, planned exactly as drawn. */
+  planStretch(drawnTiles: readonly TileCoordinate[]): StretchPlan;
   planRoad(drawnTiles: readonly TileCoordinate[]): RoadPlan;
 }
 

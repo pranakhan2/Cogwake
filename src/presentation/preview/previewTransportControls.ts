@@ -40,7 +40,7 @@ export function describePreview(tools: TransportTools): string {
     case 'drawTrack':
       return preview.plan === null
         ? `track from ${preview.start.column},${preview.start.row} (${preview.stage})`
-        : `track ${preview.plan.kind ?? '-'} ${preview.plan.lengthTiles} tiles round, climbs ${preview.plan.slopeCount}, bridges ${preview.plan.bridges.length} (${preview.stage}): ${preview.stop?.reason ?? (preview.willBuild ? 'builds on release' : 'builds nothing')}`;
+        : `track ${preview.plan.outlook?.kind ?? 'refused'} ${preview.plan.lengthTiles} tiles, climbs ${preview.plan.slopeCount}, bridges ${preview.plan.bridges.length} (${preview.stage}): ${preview.stop?.reason ?? (preview.willBuild ? 'builds on release' : 'builds nothing')}`;
     case 'drawRoad':
       return preview.plan === null
         ? `road from ${preview.start.column},${preview.start.row} (${preview.stage})`

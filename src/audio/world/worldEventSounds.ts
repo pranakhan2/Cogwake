@@ -23,6 +23,7 @@ export const worldEventSounds: Readonly<Record<WorldEventKind, EventSound>> = {
   cartUnloaded: { sound: 'cartThud', level: 0.55, isPlaced: true },
   buildingFinished: { sound: 'buildingDone', level: 0.85, isPlaced: true },
   worksFinished: { sound: 'worksDone', level: 0.75, isPlaced: true },
+  trackWoke: { sound: 'trackWakes', level: 0.9, isPlaced: true },
   ironPoured: { sound: 'smelterPour', level: 0.8, isPlaced: true },
   settlerArrived: { sound: 'settlerArrives', level: 1, isPlaced: false },
 };
@@ -40,7 +41,7 @@ export function playWorldEvent(player: SoundPlayer, event: WorldEvent, mixAt: (e
     return;
   }
   const mix = mixAt(event);
-  const isFlourish = event.kind === 'buildingFinished' || event.kind === 'worksFinished';
+  const isFlourish = event.kind === 'buildingFinished' || event.kind === 'worksFinished' || event.kind === 'trackWoke';
   const gain = isFlourish ? Math.max(mix.gain, quietestFinishedFlourish) : mix.gain;
   player.play(rule.sound, { gain: gain * rule.level, pan: mix.pan, details: { heavy: event.kind === 'cartUnloaded' } });
 }

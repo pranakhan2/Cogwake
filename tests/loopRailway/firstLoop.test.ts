@@ -1,134 +1,151 @@
-// The island's first track is always a closed one-way loop: from a drag that
-// comes back near its start, or from an open drag the game closes by a way
-// back of its own (docs/LOOP_RAILWAY.md, "Laying track").
+// The island's first track is drawn by hand, a stretch at a time, along the
+// finger's trail. It stays dormant (no trains, no direction) until the line
+// comes back round to where it began; then it wakes as a clockwise one-way
+// loop and the free first train arrives (docs/LOOP_RAILWAY.md, "Laying
+// track").
 
 import { describe, expect, it } from 'vitest';
-import type { CircuitPlan } from '../../src/simulation/loopRailway/circuitPlan';
-import { planCircuit } from '../../src/simulation/loopRailway/circuitPlanning';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
-import { finishCircuitStep, inputOfPlan, layCircuit } from '../../src/simulation/loopRailway/circuitWorks';
-import { circuitBuildSteps } from '../../src/simulation/loopRailway/circuitBuildSteps';
+import { dormantLineThrough } from '../../src/simulation/loopRailway/dormantLines';
 import { findNetworkProblems } from '../../src/simulation/loopRailway/networkInvariant';
+import { planStretch } from '../../src/simulation/loopRailway/stretchPlanning';
+import { routeStretch } from '../../src/simulation/loopRailway/stretchRouting';
+import { finishStretchStep, layStretch, stretchBuildSteps } from '../../src/simulation/loopRailway/stretchWorks';
 import { stepFrom, tileKey } from '../../src/simulation/railway/tileSteps';
-import { emptyHomeRailway, flatGround, groundFromRows, idIssuer, rectangleRing, settings, tile } from './loopTestGround';
+import type { TileCoordinate } from '../../src/simulation/world/worldState';
+import { emptyHomeRailway, flatGround, groundFromRows, idIssuer, layFinishedStretch, layFirstLoop, rectangleRing, settings, tile } from './loopTestGround';
 
-/** Every piece leads into the next and the last into the first, and no tile repeats. */
-function expectClosedRing(plan: CircuitPlan): void {
-  const keys = plan.pieces.map((piece) => tileKey(piece.tile));
-  expect(new Set(keys).size).toBe(keys.length);
-  plan.pieces.forEach((piece, index) => {
-    const next = plan.pieces[(index + 1) % plan.pieces.length];
-    expect(tileKey(stepFrom(piece.tile, piece.exitEdge))).toBe(tileKey(next?.tile ?? piece.tile));
-  });
-}
-
-/** Twice the signed area of the ring in map coordinates: positive when clockwise on screen (rows run down). */
-function twiceSignedArea(plan: CircuitPlan): number {
-  return plan.pieces.reduce((total, piece, index) => {
-    const next = plan.pieces[(index + 1) % plan.pieces.length]?.tile ?? piece.tile;
-    return total + piece.tile.column * next.row - next.column * piece.tile.row;
+/** Twice the signed area of the loop in service, following its exits: positive when clockwise on screen (rows run down). */
+function twiceSignedAreaOfTrack(track: Record<string, { tile: TileCoordinate; exitEdges: string[] }>): number {
+  return Object.values(track).reduce((total, trackTile) => {
+    const next = stepFrom(trackTile.tile, trackTile.exitEdges[0] as 'north');
+    return total + trackTile.tile.column * next.row - next.column * trackTile.tile.row;
   }, 0);
 }
 
-describe('the first loop from an open drag', () => {
+describe('drawing track by hand', () => {
   const ground = flatGround(30, 20);
 
-  it('follows the drag out and finds a way back by a different path, clockwise and round-ish', () => {
-    const route = routeCircuit(ground, emptyHomeRailway(), { from: tile(5, 10), to: tile(20, 10) }, settings);
+  it('lays the finger’s own trail, with no way back the finger did not draw', () => {
+    const route = routeStretch(ground, emptyHomeRailway(), { from: tile(5, 10), to: tile(20, 10), through: [tile(10, 10), tile(15, 10)] }, settings);
     expect(route.plan.isBuildable).toBe(true);
     expect(route.reachesTarget).toBe(true);
-    expect(route.plan.kind).toBe('firstLoop');
-    expectClosedRing(route.plan);
-    expect(twiceSignedArea(route.plan)).toBeGreaterThan(0);
-    const returnLeg = route.plan.pieces.filter((piece) => piece.isReturnLeg);
-    expect(returnLeg.length).toBeGreaterThan(0);
-    expect(returnLeg.every((piece) => piece.tile.row !== 10)).toBe(true);
-    const rows = route.plan.pieces.map((piece) => piece.tile.row);
-    expect(Math.max(...rows) - Math.min(...rows)).toBeGreaterThanOrEqual(settings.circuits.returnLegApartLeastTiles);
+    expect(route.plan.newTiles.map((trackTile) => trackTile.tile.row).every((row) => row === 10)).toBe(true);
+    expect(route.plan.lengthTiles).toBe(16);
+    expect(route.plan.outlook?.kind).toBe('staysDormant');
+    expect(route.plan.outlook?.kind === 'staysDormant' ? route.plan.outlook.openEnds.map(tileKey).sort() : []).toEqual(['20,10', '5,10']);
   });
 
-  it('makes even a very short drag into a loop of at least the shortest size', () => {
-    const route = routeCircuit(ground, emptyHomeRailway(), { from: tile(10, 10), to: tile(12, 10) }, settings);
-    expect(route.plan.isBuildable).toBe(true);
-    expectClosedRing(route.plan);
-    expect(route.plan.lengthTiles).toBeGreaterThanOrEqual(settings.circuits.shortestFirstLoopTiles);
+  it('follows a bend where the finger turned', () => {
+    const route = routeStretch(ground, emptyHomeRailway(), { from: tile(5, 5), to: tile(15, 14), through: [tile(10, 5), tile(15, 5), tile(15, 10)] }, settings);
+    const keys = new Set(route.plan.newTiles.map((trackTile) => tileKey(trackTile.tile)));
+    expect(keys.has('15,5') && keys.has('10,5') && keys.has('15,10')).toBe(true);
   });
 
-  it('closes an L-shaped drag', () => {
-    const route = routeCircuit(ground, emptyHomeRailway(), { from: tile(5, 5), to: tile(15, 14), through: [tile(15, 5)] }, settings);
+  it('is dormant once built: no track in service, no trains', () => {
+    const railway = emptyHomeRailway();
+    layFinishedStretch(ground, railway, Array.from({ length: 10 }, (_unused, index) => tile(5 + index, 10)), idIssuer());
+    expect(Object.keys(railway.track)).toHaveLength(0);
+    expect(Object.keys(railway.dormantTrack)).toHaveLength(10);
+    expect(Object.keys(railway.trains)).toHaveLength(0);
+    expect(dormantLineThrough(railway.dormantTrack, railway.track, tile(7, 10))?.openEnds).toEqual([tile(5, 10), tile(14, 10)]);
+  });
+
+  it('carries on from an open end of dormant track', () => {
+    const railway = emptyHomeRailway();
+    layFinishedStretch(ground, railway, Array.from({ length: 6 }, (_unused, index) => tile(5 + index, 10)), idIssuer());
+    const route = routeStretch(ground, railway, { from: tile(10, 10), to: tile(10, 16), through: [tile(10, 13)] }, settings);
+    expect(route.plan.startsOn).toEqual({ tile: tile(10, 10), isInService: false });
     expect(route.plan.isBuildable).toBe(true);
-    expectClosedRing(route.plan);
   });
 
   it('never lays track on another island', () => {
     const rows = ['~~~~~~~~~~~~', '~0000000000~', '~0000000000~', '~0000000000~', '~0000000000~', '~~~~~~~~~~~~', '~~~~~~~~~~~~', '~~~~~~~~~~~~', '~iiiiiiiiii~', '~iiiiiiiiii~', '~~~~~~~~~~~~'];
-    const ground = groundFromRows(rows);
-    const fromHome = routeCircuit(ground, emptyHomeRailway(), { from: tile(2, 2), to: tile(8, 9) }, settings);
+    const islands = groundFromRows(rows);
+    const fromHome = routeStretch(islands, emptyHomeRailway(), { from: tile(2, 2), to: tile(8, 9) }, settings);
     expect(fromHome.reachesTarget).toBe(false);
-    expect(fromHome.plan.pieces.every((piece) => piece.tile.row <= 4)).toBe(true);
-    const onOther = routeCircuit(ground, emptyHomeRailway(), { from: tile(2, 9), to: tile(8, 9) }, settings);
+    expect(fromHome.plan.newTiles.every((trackTile) => trackTile.tile.row <= 4)).toBe(true);
+    const onOther = routeStretch(islands, emptyHomeRailway(), { from: tile(2, 9), to: tile(8, 9) }, settings);
     expect(onOther.plan.isBuildable).toBe(false);
   });
-});
 
-describe('the first loop from a closing drag', () => {
-  it('follows a drag that goes round and comes back near its start, with no return leg', () => {
-    const ground = flatGround(30, 20);
-    const request = { from: tile(5, 5), to: tile(5, 6), through: [tile(15, 5), tile(15, 12), tile(5, 12)] };
-    const route = routeCircuit(ground, emptyHomeRailway(), request, settings);
+  it('is cut back to what the island can pay for, and says so', () => {
+    const route = routeStretch(flatGround(40, 20), emptyHomeRailway(), { from: tile(3, 10), to: tile(35, 10) }, settings, { availableResources: { wood: 40 } });
+    expect(route.stop?.reason).toBe('cannotAffordMore');
     expect(route.plan.isBuildable).toBe(true);
-    expectClosedRing(route.plan);
-    expect(route.plan.pieces.some((piece) => piece.isReturnLeg)).toBe(false);
-    const keys = new Set(route.plan.pieces.map((piece) => tileKey(piece.tile)));
-    expect(keys.has('15,5') && keys.has('15,12') && keys.has('5,12')).toBe(true);
-    expect(twiceSignedArea(route.plan)).toBeGreaterThan(0);
+    expect(route.plan.lengthTiles * (settings.track.trackCostPerTile.wood ?? 0)).toBeLessThanOrEqual(40);
   });
 });
 
-describe('laying the first loop', () => {
-  it('is no use to trains until the last step is built, then brings the free first train once', () => {
-    const ground = flatGround(30, 20);
+describe('the first loop wakes', () => {
+  const ground = flatGround(30, 20);
+
+  it('when one drag comes back round to where it began', () => {
+    const request = { from: tile(5, 5), to: tile(5, 6), through: [tile(10, 5), tile(15, 5), tile(15, 9), tile(15, 12), tile(10, 12), tile(5, 12), tile(5, 9)] };
+    const route = routeStretch(ground, emptyHomeRailway(), request, settings);
+    expect(route.plan.isBuildable).toBe(true);
+    expect(route.plan.outlook?.kind).toBe('wakes');
+    const keys = new Set(route.plan.newTiles.map((trackTile) => tileKey(trackTile.tile)));
+    expect(keys.has('15,5') && keys.has('15,12') && keys.has('5,12')).toBe(true);
+  });
+
+  it('only once the builders have laid it all, clockwise, and brings the free first train once', () => {
     const railway = emptyHomeRailway();
     const issueId = idIssuer();
-    const result = layCircuit(ground, railway, { kind: 'firstLoop', routeTiles: rectangleRing(3, 3, 12, 9), returnLegTileKeys: new Set() }, settings, issueId);
+    const ring = rectangleRing(3, 3, 12, 9);
+    const result = layStretch(ground, railway, [...ring, ring[0] ?? tile(3, 3)], settings, issueId);
     if (!result.laid) {
       throw new Error('refused');
     }
-    expect(result.steps.length).toBe(circuitBuildSteps(result.plan, settings).length);
-    for (let step = 1; step < result.circuit.stepCount; step += 1) {
-      expect(finishCircuitStep(railway, result.circuit.id, settings, issueId, step)).toEqual([]);
+    expect(result.plan.outlook?.kind).toBe('wakes');
+    expect(result.steps).toEqual(stretchBuildSteps(result.plan.newTiles, settings));
+    const [lastStep, ...earlierSteps] = [...result.steps].reverse();
+    for (const step of earlierSteps.reverse()) {
+      expect(finishStretchStep(railway, result.stretch.id, step.tiles.map((trackTile) => trackTile.tile), settings, issueId, 1)).toEqual([]);
       expect(Object.keys(railway.track)).toHaveLength(0);
-      expect(Object.keys(railway.trains)).toHaveLength(0);
     }
-    const events = finishCircuitStep(railway, result.circuit.id, settings, issueId, 99);
-    expect(events.map((event) => event.kind)).toEqual(['circuitCompleted', 'firstTrainGranted']);
+    const events = finishStretchStep(railway, result.stretch.id, lastStep?.tiles.map((trackTile) => trackTile.tile) ?? [], settings, issueId, 99);
+    expect(events.map((event) => event.kind)).toEqual(['trackWoke', 'firstTrainGranted']);
     expect(Object.keys(railway.track)).toHaveLength(30);
+    expect(Object.keys(railway.dormantTrack)).toHaveLength(0);
     expect(findNetworkProblems(railway)).toEqual([]);
+    expect(twiceSignedAreaOfTrack(railway.track)).toBeGreaterThan(0);
     expect(Object.keys(railway.trains)).toHaveLength(1);
     expect(railway.firstTrainGrant?.grantedAtTick).toBe(99);
-    const again = routeCircuit(ground, railway, { from: tile(15, 15), to: tile(25, 15) }, settings);
-    expect(again.plan.kind).not.toBe('firstLoop');
   });
 
-  it('refuses a loop shorter than the shortest allowed', () => {
-    const plan = planCircuit(flatGround(10, 10), emptyHomeRailway(), { kind: 'firstLoop', routeTiles: rectangleRing(2, 2, 4, 4), returnLegTileKeys: new Set() }, settings);
-    expect(plan.isBuildable).toBe(false);
-    expect(plan.refusals[0]?.reason).toBe('circuitTooShort');
+  it('when a line drawn in several stretches is brought back round to its start', () => {
+    const railway = emptyHomeRailway();
+    const issueId = idIssuer();
+    const ring = rectangleRing(3, 3, 12, 9);
+    expect(layFinishedStretch(ground, railway, ring.slice(0, 12), issueId)).toEqual([]);
+    expect(layFinishedStretch(ground, railway, ring.slice(11, 22), issueId)).toEqual([]);
+    const events = layFinishedStretch(ground, railway, [...ring.slice(21), ring[0] ?? tile(3, 3)], issueId);
+    expect(events.map((event) => event.kind)).toEqual(['trackWoke', 'firstTrainGranted']);
+    expect(Object.keys(railway.track)).toHaveLength(30);
   });
 
-  it('offers the smallest affordable circuit when the whole one cannot be paid for', () => {
-    const route = routeCircuit(flatGround(40, 20), emptyHomeRailway(), { from: tile(3, 10), to: tile(35, 10) }, settings, { availableResources: { wood: 40, stone: 20 } });
-    expect(route.reachesTarget).toBe(false);
-    expect(route.stop?.reason).toBe('cannotAffordCircuit');
-    expect(route.shortfall).not.toBeNull();
-    expect(route.affordableAlternative?.isBuildable).toBe(true);
-    expect((route.affordableAlternative?.lengthTiles ?? 99) * settings.track.trackCostPerTile.wood!).toBeLessThanOrEqual(40);
+  it('stays dormant, saying why, when the loop is too short', () => {
+    const plan = planStretch(flatGround(10, 10), emptyHomeRailway(), [...rectangleRing(2, 2, 4, 4), tile(2, 2)], settings);
+    expect(plan.isBuildable).toBe(true);
+    expect(plan.outlook).toMatchObject({ kind: 'cannotWake', refusal: { reason: 'loopTooShort' } });
+    const railway = emptyHomeRailway();
+    layFinishedStretch(flatGround(10, 10), railway, plan.lineTiles, idIssuer());
+    expect(Object.keys(railway.track)).toHaveLength(0);
+    expect(Object.keys(railway.dormantTrack)).toHaveLength(8);
+  });
+
+  it('a second ring of its own does not wake: it must join the railway', () => {
+    const railway = emptyHomeRailway();
+    const issueId = idIssuer();
+    layFirstLoop(ground, railway, rectangleRing(2, 2, 10, 8), issueId);
+    const plan = planStretch(ground, railway, [...rectangleRing(14, 2, 22, 8), tile(14, 2)], settings);
+    expect(plan.outlook).toMatchObject({ kind: 'cannotWake', refusal: { reason: 'notJoinedToTheRailway' } });
   });
 });
 
-describe('bridges, climbs and level crossings in circuits', () => {
-  // A ring round rows 2 to 7 crosses a two-wide channel, a road running down
-  // column 13 and a hill one level up.
+describe('bridges, climbs and level crossings', () => {
+  // A ring round rows 2 to 6 crosses a two-wide channel, a road running down
+  // column 14 and a hill one level up.
   const rows = [
     '~~~~~~~~~~~~~~~~~~~~',
     '~000000~~00000|0000~',
@@ -144,30 +161,28 @@ describe('bridges, climbs and level crossings in circuits', () => {
   const ground = groundFromRows(rows);
 
   it('bridges straight over water, climbs one level and crosses a road square-on', () => {
-    const plan = planCircuit(ground, emptyHomeRailway(), { kind: 'firstLoop', routeTiles: rectangleRing(2, 2, 17, 6), returnLegTileKeys: new Set() }, settings);
+    const plan = planStretch(ground, emptyHomeRailway(), [...rectangleRing(2, 2, 17, 6), tile(2, 2)], settings);
     expect(plan.refusals).toEqual([]);
     expect(plan.bridges.length).toBe(2);
-    expect(plan.pieces.filter((piece) => piece.isBridge).map((piece) => tileKey(piece.tile)).sort()).toEqual(['7,2', '7,6', '8,2', '8,6']);
-    expect(plan.pieces.filter((piece) => piece.hasLevelCrossing).map((piece) => tileKey(piece.tile)).sort()).toEqual(['14,2', '14,6']);
+    expect(plan.newTiles.filter((trackTile) => trackTile.isBridge).map((trackTile) => tileKey(trackTile.tile)).sort()).toEqual(['7,2', '7,6', '8,2', '8,6']);
+    expect(plan.newTiles.filter((trackTile) => trackTile.hasLevelCrossing).map((trackTile) => tileKey(trackTile.tile)).sort()).toEqual(['14,2', '14,6']);
     expect(plan.steepestClimbLevels).toBe(1);
   });
 
-  it('refuses a ring that runs along the road', () => {
-    const plan = planCircuit(ground, emptyHomeRailway(), { kind: 'firstLoop', routeTiles: rectangleRing(10, 2, 14, 7), returnLegTileKeys: new Set() }, settings);
-    expect(plan.isBuildable).toBe(false);
+  it('refuses a line that runs along the road', () => {
+    const plan = planStretch(ground, emptyHomeRailway(), [tile(14, 2), tile(14, 3), tile(14, 4)], settings);
     expect(plan.refusals.some((refusal) => refusal.reason === 'roadCrossingNotSquare')).toBe(true);
   });
 
   it('refuses a climb of two levels between tiles', () => {
-    const steep = groundFromRows(['~~~~~~~~~~', '~00000000~', '~00000000~', '~00000000~', '~00002000~', '~00002000~', '~00000000~', '~~~~~~~~~~']);
-    const plan = planCircuit(steep, emptyHomeRailway(), { kind: 'firstLoop', routeTiles: rectangleRing(1, 1, 5, 5), returnLegTileKeys: new Set() }, settings);
+    const steep = groundFromRows(['~~~~~~~~~~', '~00000000~', '~00002000~', '~00000000~', '~~~~~~~~~~']);
+    const plan = planStretch(steep, emptyHomeRailway(), [tile(3, 2), tile(4, 2), tile(5, 2)], settings);
     expect(plan.refusals.some((refusal) => refusal.reason === 'tooSteep')).toBe(true);
   });
 
-  it('routes a dragged first loop over the channel with a bridge', () => {
-    const route = routeCircuit(ground, emptyHomeRailway(), { from: tile(2, 3), to: tile(12, 3) }, settings);
+  it('bridges the channel where the finger crosses it', () => {
+    const route = routeStretch(ground, emptyHomeRailway(), { from: tile(2, 3), to: tile(12, 3), through: [tile(5, 3)] }, settings);
     expect(route.plan.isBuildable).toBe(true);
-    expect(route.plan.bridges.length).toBeGreaterThan(0);
-    expect(inputOfPlan(route.plan).kind).toBe('firstLoop');
+    expect(route.plan.bridges.length).toBe(1);
   });
 });

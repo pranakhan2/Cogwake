@@ -20,7 +20,7 @@ import type { TransportToolContext, TransportToolHandler } from './transportTool
 import type { StrokeToolKind, TransportCommandOutcome, TransportPreview, TransportToolKind, TransportTools, UndoableWorks } from './transportTools';
 
 /** Everything a tool context needs except the channels, which the toolbox supplies. */
-export type TransportToolSources = Omit<TransportToolContext, 'announcePreview' | 'announceOutcome' | 'announceUndoable' | 'announceTrainPicked'> & {
+export type TransportToolSources = Omit<TransportToolContext, 'announcePreview' | 'announceOutcome' | 'announceUndoable' | 'announceTrainPicked' | 'suggestedTrackPoints'> & {
   readonly tileOnScreen: TransportTools['tileOnScreen'];
 };
 
@@ -33,6 +33,7 @@ export class TransportToolbox implements TransportTools {
   private activeHandler: TransportToolHandler | null = null;
   private currentPreview: TransportPreview | null = null;
   private lastStarted: UndoableWorks | null = null;
+  private suggestedPoints: readonly TileCoordinate[] = [];
   private readonly context: TransportToolContext;
 
   constructor(private readonly sources: TransportToolSources) {
@@ -47,6 +48,7 @@ export class TransportToolbox implements TransportTools {
         this.lastStarted = works;
       },
       announceTrainPicked: (trainId) => this.trainPicked.emit(trainId),
+      suggestedTrackPoints: () => this.suggestedPoints,
     };
   }
 
@@ -72,6 +74,7 @@ export class TransportToolbox implements TransportTools {
       return;
     }
     this.activeHandler?.dispose();
+    this.suggestedPoints = [];
     this.activeTool = tool;
     this.activeHandler = tool === null ? null : this.createHandler(tool);
     this.toolChanged.emit();
@@ -80,6 +83,11 @@ export class TransportToolbox implements TransportTools {
   showPlan(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[]): void {
     this.useTool(tool);
     this.activeHandler?.showSuggested?.(drawnTiles);
+  }
+
+  suggestTrackPoints(tiles: readonly TileCoordinate[]): void {
+    this.useTool('drawTrack');
+    this.suggestedPoints = tiles;
   }
 
   build(): TransportCommandResult | null {

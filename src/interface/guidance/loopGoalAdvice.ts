@@ -12,7 +12,7 @@ import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceForFirstStuck } from './homeGoalAdvice';
 import { buildingsOfKind, homeIslandId, ironIslandId, railwayOn, stationsOn, storehousesOf } from './islandFacts';
 import { plannedBranch } from './keptClear';
-import { adviceToLayCircuit, adviceToLengthenTrain, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { adviceOnUnfinishedLines, adviceToDrawTrack, adviceToLengthenTrain, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
 import { sideLoopStation, sideLoopStationTile } from './stationSites';
 import { adviceWhenStoresAreFull } from './storesAdvice';
@@ -24,9 +24,13 @@ export function adviseOnReachFarther(state: GameState, data: GameData): Advice {
   if (works !== null) {
     return works;
   }
+  const unfinished = adviceOnUnfinishedLines(state, data, homeIslandId);
+  if (unfinished !== null) {
+    return unfinished;
+  }
   const branch = plannedBranch(state, data);
-  const laying = branch === null ? null : adviceToLayCircuit(state, data, 'layBranch', guidanceText.layBranch, branch.drawnTiles);
-  return laying ?? adviceToKeepTheLineBusy(state, data) ?? waiting('layBranch', guidanceText.drawABranch);
+  const drawing = branch === null ? null : adviceToDrawTrack(state, data, 'layBranch', guidanceText.layBranch, branch.line, branch.towards);
+  return drawing ?? adviceToKeepTheLineBusy(state, data) ?? waiting('layBranch', guidanceText.drawABranch);
 }
 
 /** A station out on the side loop, the harbour where its carts reach, and three goods wagons on the train. */

@@ -142,7 +142,7 @@ describe('the tray holding the next step', () => {
   it('follows the suggested track, road or sea route to its tray', () => {
     const state = createGameWithEverythingUnlocked();
     const trayFor = (suggestion: GuidanceAction) => categoriesHoldingTheNextStep(describeBuildCategories(situation(state, { suggestion })));
-    expect(trayFor({ kind: 'layCircuit', drawnTiles: [] })).toEqual(['rails']);
+    expect(trayFor({ kind: 'drawTrack', from: { column: 0, row: 0 }, towards: { column: 5, row: 0 }, backTo: { column: 0, row: 0 } })).toEqual(['rails']);
     expect(trayFor({ kind: 'layRoad', drawnTiles: [] })).toEqual(['roads']);
     expect(trayFor({ kind: 'chartSeaRoute', fromHarbourId: 'a', toHarbourId: 'b' })).toEqual(['sea']);
   });

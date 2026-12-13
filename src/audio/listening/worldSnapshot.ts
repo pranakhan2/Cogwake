@@ -1,6 +1,7 @@
 // A small, plain picture of what sound cares about in the world at one tick:
 // where trains, ships and carts are and what they are doing, which
-// buildings and works are being built or are working, and who lives here.
+// buildings and works are being built or are working, which track is live
+// (in service), and who lives here.
 // Two snapshots a tick apart are compared to hear what happened (see
 // detectWorldEvents and worldActivity). Taking one only reads the state.
 
@@ -45,9 +46,13 @@ export interface WorldSnapshot {
   readonly buildings: ReadonlyMap<string, BuildingReading>;
   readonly works: ReadonlyMap<string, WorksReading>;
   readonly workerIds: ReadonlySet<string>;
+  /** Every tile of track in service, on every island, and the same as "column,row" keys. */
+  readonly liveTrackTiles: readonly WorldPosition[];
+  readonly liveTrackKeys: ReadonlySet<string>;
 }
 
 export function takeWorldSnapshot(state: GameState): WorldSnapshot {
+  const liveTrackTiles = Object.values(state.railways).flatMap((railway) => Object.values(railway.track).map((trackTile) => trackTile.tile));
   return {
     tick: state.tick,
     trains: new Map(readTrains(state).map((train) => [train.id, train])),
@@ -81,5 +86,7 @@ export function takeWorldSnapshot(state: GameState): WorldSnapshot {
       }),
     ),
     workerIds: new Set(Object.keys(state.workers)),
+    liveTrackTiles,
+    liveTrackKeys: new Set(liveTrackTiles.map((tile) => `${tile.column},${tile.row}`)),
   };
 }

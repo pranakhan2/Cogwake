@@ -6,7 +6,7 @@
 
 import type { GameData } from '../../game-data';
 import { resourceKinds } from '../../game-data';
-import { layCircuitCommandFor, Simulation, type Command, type CommandResult, type GameState } from '../../simulation';
+import { layStretchCommandFor, Simulation, type Command, type CommandResult, type GameState } from '../../simulation';
 import type { WorldDriver } from '../../session/WorldDriver';
 import type { RailwayScenario } from './railwayScenario';
 
@@ -21,7 +21,7 @@ export class RailwayScenarioDriver implements WorldDriver {
 
   constructor(scenario: RailwayScenario, readonly gameData: GameData) {
     this.simulation = new Simulation(scenario.state, gameData);
-    this.worksResult = scenario.worksPlan === null ? null : this.simulation.submit(layCircuitCommandFor(scenario.worksPlan));
+    this.worksResult = scenario.worksPlan === null ? null : this.simulation.submit(layStretchCommandFor(scenario.worksPlan));
   }
 
   get state(): GameState {

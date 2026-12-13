@@ -10,7 +10,7 @@ import { demolishBuilding } from './demolishBuilding';
 import { placeBuilding } from './placeBuilding';
 import { cancelWorksCommand, layRoadCommand, removeRoadCommand } from './roadCommands';
 import { placeStationCommand, removeStationCommand } from './stationCommands';
-import { layCircuitCommand, removeTrackCommand } from './trackCommands';
+import { layStretchCommand, removeTrackCommand } from './trackCommands';
 import {
   buyTrainCommand,
   removeTrainCommand,
@@ -23,8 +23,8 @@ export function executeCommand(state: GameState, data: GameData, command: Comman
       return placeBuilding(state, data, command);
     case 'demolishBuilding':
       return demolishBuilding(state, data, command);
-    case 'layCircuit':
-      return layCircuitCommand(state, data, command);
+    case 'layStretch':
+      return layStretchCommand(state, data, command);
     case 'removeTrack':
       return removeTrackCommand(state, data, command);
     case 'placeStation':

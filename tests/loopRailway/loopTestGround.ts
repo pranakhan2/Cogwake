@@ -10,10 +10,9 @@ import type { IssueLoopRailwayId, LoopRailway } from '../../src/simulation/loopR
 import { createEmptyLoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
 import type { RoadAlignment, TrackGround } from '../../src/simulation/railway/trackGround';
 import type { RouteRequest } from '../../src/simulation/routing/routeTypes';
-import type { CircuitPlan } from '../../src/simulation/loopRailway/circuitPlan';
-import type { CircuitRouteInput } from '../../src/simulation/loopRailway/circuitPlanning';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
-import { finishCircuitStep, inputOfPlan, layCircuit } from '../../src/simulation/loopRailway/circuitWorks';
+import type { StretchPlan } from '../../src/simulation/loopRailway/stretchPlan';
+import { routeStretch } from '../../src/simulation/loopRailway/stretchRouting';
+import { finishStretchStep, layStretch } from '../../src/simulation/loopRailway/stretchWorks';
 import type { LoopRailwayEvent } from '../../src/simulation/loopRailway/loopRailwayEvents';
 import type { HeightField } from '../../src/simulation/terrain/heightField';
 import { advanceLoopRailway } from '../../src/simulation/loopRailway/loopRailwayTick';
@@ -80,33 +79,91 @@ export function tile(column: number, row: number): TileCoordinate {
   return { column, row };
 }
 
-/** Plans the route as a circuit, lays it and finishes every build step at once; fails the test if it is refused. */
-export function layFinishedCircuit(
-  ground: TrackGround,
-  railway: LoopRailway,
-  input: CircuitRouteInput,
-  issueId: IssueLoopRailwayId,
-  tick = 0,
-): LoopRailwayEvent[] {
-  const result = layCircuit(ground, railway, input, settings, issueId);
+/** Lays the line as drawn and has the builders lay every tile at once; fails the test if it is refused. */
+export function layFinishedStretch(ground: TrackGround, railway: LoopRailway, lineTiles: readonly TileCoordinate[], issueId: IssueLoopRailwayId, tick = 0): LoopRailwayEvent[] {
+  const result = layStretch(ground, railway, lineTiles, settings, issueId);
   if (!result.laid) {
-    throw new Error(`Test circuit was refused: ${JSON.stringify(result.refusal)}`);
+    throw new Error(`Test stretch was refused: ${JSON.stringify(result.refusal)}`);
   }
-  const events: LoopRailwayEvent[] = [];
-  for (let step = 0; step < result.circuit.stepCount; step += 1) {
-    events.push(...finishCircuitStep(railway, result.circuit.id, settings, issueId, tick));
-  }
-  return events;
+  return finishStretchStep(railway, result.stretch.id, result.stretch.tiles, settings, issueId, tick);
 }
 
-/** Routes the drag and lays the circuit offered, finished; fails the test if the route cannot be built. */
-export function drawFinishedCircuit(ground: TrackGround, railway: LoopRailway, request: RouteRequest, issueId: IssueLoopRailwayId): CircuitPlan {
-  const route = routeCircuit(ground, railway, request, settings);
+/** Lays a ring of tiles as one stretch that comes back round to its first tile, finished: it wakes as the first loop. */
+export function layFirstLoop(ground: TrackGround, railway: LoopRailway, ring: readonly TileCoordinate[], issueId: IssueLoopRailwayId, tick = 0): LoopRailwayEvent[] {
+  const first = ring[0] ?? { column: 0, row: 0 };
+  return layFinishedStretch(ground, railway, [...ring, first], issueId, tick);
+}
+
+/** Routes the drag and lays the stretch offered, finished; fails the test if it cannot be built. */
+export function drawFinishedStretch(ground: TrackGround, railway: LoopRailway, request: RouteRequest, issueId: IssueLoopRailwayId): StretchPlan {
+  const route = routeStretch(ground, railway, request, settings);
   if (!route.plan.isBuildable) {
     throw new Error(`Test drag could not be built: ${JSON.stringify(route.stop)} ${JSON.stringify(route.plan.refusals)}`);
   }
-  layFinishedCircuit(ground, railway, inputOfPlan(route.plan), issueId);
+  layFinishedStretch(ground, railway, route.plan.lineTiles, issueId);
   return route.plan;
+}
+
+/** How far along the track a test player brings a side loop back in, at least and at most. */
+const fewestTilesBetweenEnds = 4;
+const mostTilesBetweenEnds = 10;
+
+/**
+ * The test player draws a side loop: from `from` on the track, out through
+ * `farPoint` and back onto the track a few tiles along (they try the three
+ * places nearest the far point), and lays the first that would wake,
+ * finished. True if one was laid.
+ */
+export function drawSideLoopThrough(ground: TrackGround, railway: LoopRailway, from: TileCoordinate, farPoint: TileCoordinate, issueId: IssueLoopRailwayId): boolean {
+  const apart = (first: TileCoordinate, second: TileCoordinate) => Math.max(Math.abs(first.column - second.column), Math.abs(first.row - second.row));
+  const rejoins = Object.values(railway.track)
+    .map((trackTile) => trackTile.tile)
+    .filter((tile) => apart(tile, from) >= fewestTilesBetweenEnds && apart(tile, from) <= mostTilesBetweenEnds)
+    .sort((first, second) => apart(first, farPoint) - apart(second, farPoint))
+    .slice(0, 3);
+  for (const rejoin of rejoins) {
+    const route = routeStretch(ground, railway, { from, through: [farPoint], to: rejoin }, settings);
+    if (route.plan.isBuildable && route.plan.outlook?.kind === 'wakes') {
+      layFinishedStretch(ground, railway, route.plan.lineTiles, issueId);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The test player draws a first loop: out from `from` through the points in turn and back round to `from`. True if it was laid and woke. */
+export function drawFirstLoopThrough(ground: TrackGround, railway: LoopRailway, from: TileCoordinate, through: readonly TileCoordinate[], issueId: IssueLoopRailwayId): boolean {
+  const route = routeStretch(ground, railway, { from, through, to: from }, settings);
+  if (!route.plan.isBuildable || route.plan.outlook?.kind !== 'wakes') {
+    return false;
+  }
+  layFinishedStretch(ground, railway, route.plan.lineTiles, issueId);
+  return true;
+}
+
+/**
+ * The line of a side loop drawn by hand off straight track: from `leaves`
+ * out square to the track as far as row (or column) `outTo`, along, and back
+ * in to `rejoins`. The two ends lie on one row (track running along it) or
+ * one column.
+ */
+export function detour(leaves: TileCoordinate, rejoins: TileCoordinate, outTo: number): TileCoordinate[] {
+  const alongRow = leaves.row === rejoins.row;
+  const at = (along: number, across: number) => (alongRow ? { column: along, row: across } : { column: across, row: along });
+  const [alongFrom, alongTo, acrossFrom] = alongRow ? [leaves.column, rejoins.column, leaves.row] : [leaves.row, rejoins.row, leaves.column];
+  const outStep = Math.sign(outTo - acrossFrom);
+  const alongStep = Math.sign(alongTo - alongFrom);
+  const line: TileCoordinate[] = [];
+  for (let across = acrossFrom; across !== outTo; across += outStep) {
+    line.push(at(alongFrom, across));
+  }
+  for (let along = alongFrom; along !== alongTo; along += alongStep) {
+    line.push(at(along, outTo));
+  }
+  for (let across = outTo; across !== acrossFrom - outStep; across -= outStep) {
+    line.push(at(alongTo, across));
+  }
+  return line;
 }
 
 /** A rectangle of tiles round from its top-left corner, clockwise: for laying a first loop directly. */
@@ -166,7 +223,7 @@ export function runTicks(railway: LoopRailway, issueId: IssueLoopRailwayId, firs
 /** A plain rectangle first loop on flat ground, laid and finished (its free first train arrives). */
 export function rectangleRailway(ground: TrackGround, left: number, top: number, right: number, bottom: number, issueId: IssueLoopRailwayId): LoopRailway {
   const railway = emptyHomeRailway();
-  layFinishedCircuit(ground, railway, { kind: 'firstLoop', routeTiles: rectangleRing(left, top, right, bottom), returnLegTileKeys: new Set() }, issueId);
+  layFirstLoop(ground, railway, rectangleRing(left, top, right, bottom), issueId);
   return railway;
 }
 

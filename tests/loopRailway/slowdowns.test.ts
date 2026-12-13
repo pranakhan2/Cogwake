@@ -7,7 +7,7 @@ import type { WagonKind } from '../../src/game-data/railway';
 import { loopRailwayFigures } from '../../src/simulation/loopRailway/railwayFigures';
 import { isJunction, networkOf } from '../../src/simulation/loopRailway/trackNetwork';
 import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
-import { drawFinishedCircuit, emptyHomeRailway, flatGround, groundFromRows, idIssuer, layFinishedCircuit, rectangleRailway, rectangleRing, runTicks, settings, tile } from './loopTestGround';
+import { detour, emptyHomeRailway, flatGround, groundFromRows, idIssuer, layFinishedStretch, layFirstLoop, rectangleRailway, rectangleRing, runTicks, settings, tile } from './loopTestGround';
 
 const ground = flatGround(32, 22);
 const thresholds = settings.figures;
@@ -49,7 +49,7 @@ describe('what running trains record', () => {
     const rows = ['~~~~~~~~~~~~~~~~', '~00000001111110~', '~00000001111110~', '~00000001111110~', '~00000001111110~', '~00000001111110~', '~00000000000000~', '~~~~~~~~~~~~~~~~'];
     const issueId = idIssuer();
     const railway = emptyHomeRailway();
-    layFinishedCircuit(groundFromRows(rows), railway, { kind: 'firstLoop', routeTiles: rectangleRing(1, 1, 14, 6), returnLegTileKeys: new Set() }, issueId);
+    layFirstLoop(groundFromRows(rows), railway, rectangleRing(1, 1, 14, 6), issueId);
     runTicks(railway, issueId, 1, 900);
     const climbed = { ...railway.tally.climbSecondsByTileKeyLastMinute, ...railway.tally.climbSecondsByTileKeyThisMinute };
     const higher = (key: string) => (railway.track[key]?.railLevel ?? 0) > 0;
@@ -60,8 +60,8 @@ describe('what running trains record', () => {
   it('records seconds queueing at junctions, and only there', () => {
     const issueId = idIssuer();
     const railway = rectangleRailway(ground, 5, 5, 25, 15, issueId);
-    drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
-    drawFinishedCircuit(ground, railway, { from: tile(25, 9), to: tile(29, 9) }, issueId);
+    layFinishedStretch(ground, railway, detour(tile(12, 5), tile(18, 5), 1), issueId);
+    layFinishedStretch(ground, railway, detour(tile(25, 9), tile(25, 13), 29), issueId);
     const wagons: WagonKind[] = ['goodsWagon', 'goodsWagon'];
     for (let bought = 0; bought < 12 && buyLoopTrain(railway, wagons, settings, issueId).bought; bought += 1) {
       runTicks(railway, issueId, bought * 10, 10);

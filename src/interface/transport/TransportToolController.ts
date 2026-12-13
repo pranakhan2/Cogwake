@@ -70,6 +70,16 @@ export class TransportToolController {
     return true;
   }
 
+  /** Takes up the track tool with these tiles ringed, where the goal card suggests drawing out to and back. False where the map cannot draw. */
+  suggestTrack(tiles: readonly TileCoordinate[]): boolean {
+    if (this.tools === null) {
+      return false;
+    }
+    this.use('drawTrack');
+    this.tools.suggestTrackPoints(tiles);
+    return true;
+  }
+
   /** Builds or takes up what waits for "Build it"; the tool stays in use for the next stretch. */
   build(): void {
     this.tools?.build();

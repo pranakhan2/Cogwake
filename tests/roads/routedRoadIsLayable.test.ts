@@ -6,8 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
 import { roadSettings } from '../../src/game-data/roads';
-import { finishCircuitStep, inputOfPlan, layCircuit } from '../../src/simulation/loopRailway/circuitWorks';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
+import { finishStretchStep, layStretch } from '../../src/simulation/loopRailway/stretchWorks';
+import { routeStretch } from '../../src/simulation/loopRailway/stretchRouting';
 import { createEmptyLoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
 import { layRoad } from '../../src/simulation/roads/layRoad';
 import { routeRoad } from '../../src/simulation/roads/roadRouting';
@@ -30,13 +30,13 @@ describe('routed roads on generated worlds', () => {
       const homeRailway = (railways[islandIdFor('home')] ??= createEmptyLoopRailway(islandIdFor('home')));
       const issueId = idIssuer();
       for (const request of routeRequestsOn(land, seed + 100, trackRoutesFirst)) {
-        const route = routeCircuit(trackGround, homeRailway, request, gameData.railway);
+        const route = routeStretch(trackGround, homeRailway, request, gameData.railway);
         if (!route.plan.isBuildable) {
           continue;
         }
-        const laid = layCircuit(trackGround, homeRailway, inputOfPlan(route.plan), gameData.railway, issueId);
-        for (let step = 0; laid.laid && step < laid.circuit.stepCount; step += 1) {
-          finishCircuitStep(homeRailway, laid.circuit.id, gameData.railway, issueId, 0);
+        const laid = layStretch(trackGround, homeRailway, route.plan.lineTiles, gameData.railway, issueId);
+        if (laid.laid) {
+          finishStretchStep(homeRailway, laid.stretch.id, laid.stretch.tiles, gameData.railway, issueId, 0);
         }
       }
       const ground = { ...roadGroundOf(state), railways };

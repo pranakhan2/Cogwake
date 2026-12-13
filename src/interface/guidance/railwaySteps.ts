@@ -1,19 +1,25 @@
 // Railway and road steps the goal advice offers wherever they are needed:
-// lay a circuit of track or a road, put up a station, buy or lengthen a
-// train, and wait while the builders work. Each checks the step with the
-// rules' own preview first, so the goal card never offers what would be
-// refused, and turns a shortfall into advice about it (see payOrSaveUp).
+// draw a line of track (a nudge: where to start, a far point to draw out
+// past and where to bring it back; the player draws it) or lay a road, carry
+// on a line left short, put up a station, buy or lengthen a train, and wait
+// while the builders work. Each checks the step with the rules' own preview
+// first, so the goal card never offers what would be refused, and turns a
+// shortfall into advice about it (see payOrSaveUp).
 
 import type { GameData, WagonKind } from '../../game-data';
 import {
-  planDrawnCircuit,
+  dormantLinesOf,
   previewRoad,
+  wakingContextOf,
+  wakingOutlookOf,
   previewStation,
   previewTrainPurchase,
   previewTrainRefit,
   type GameState,
   type IslandId,
+  type LoopRailway,
   type LoopTrain,
+  type StretchPlan,
   type TileCoordinate,
   type Works,
   type WorksKind,
@@ -21,8 +27,9 @@ import {
 import { roundedUpToFiveSeconds } from '../queries/construction';
 import { worksReportOf } from '../queries/worksReport';
 import { describeAmounts, amountsAsList } from '../queries/affordability';
+import { wakingRefusalWords } from '../feedback/refusalWords';
 import { guidanceText } from '../text';
-import { payOrSaveUp, step, waiting } from './adviceBuilders';
+import { payOrSaveUp, problem, step, waiting } from './adviceBuilders';
 import type { Advice, AdviceId } from './adviceTypes';
 
 /** The first train's wagons: goods to fetch, and seats for workers riding to far workplaces. */
@@ -50,16 +57,55 @@ export function adviceWhileWorksUnderWay(
 }
 
 /**
- * Lay the circuit drawn out in full along the tiles (the island's first loop,
- * or a side loop from track back to track), or what to do about paying for
- * it; null when the rules would refuse it for any reason but cost.
+ * Draw a line like the one the guidance has in mind (the island's first
+ * loop, or a side loop from track back to track): the track tool with where
+ * to start, the far point `towards` and where to bring it back, or what to
+ * do about paying for such a line. Null when the rules would refuse that
+ * line for any reason but cost, or it would not wake once built.
  */
-export function adviceToLayCircuit(state: GameState, data: GameData, id: AdviceId, text: string, drawnTiles: readonly TileCoordinate[]): Advice | null {
-  const plan = planDrawnCircuit(state, data, drawnTiles);
-  if (plan.islandId === null || !plan.refusals.every((refusal) => refusal.reason === 'cannotAfford')) {
+export function adviceToDrawTrack(state: GameState, data: GameData, id: AdviceId, text: string, line: StretchPlan, towards: TileCoordinate): Advice | null {
+  const from = line.lineTiles[0];
+  const backTo = line.lineTiles[line.lineTiles.length - 1];
+  const wouldWake = line.outlook === null || line.outlook.kind === 'wakes';
+  if (line.islandId === null || from === undefined || backTo === undefined || !wouldWake || !line.refusals.every((refusal) => refusal.reason === 'cannotAfford')) {
     return null;
   }
-  return payOrSaveUp(state, data, step(id, text, { kind: 'layCircuit', drawnTiles }), guidanceText.aLoopOfTrack, plan.islandId, plan.cost);
+  return payOrSaveUp(state, data, step(id, text, { kind: 'drawTrack', from, towards, backTo }), guidanceText.aLineOfTrack, line.islandId, line.cost);
+}
+
+/**
+ * A line the builders have finished that is not a loop yet: carry it on
+ * from its open end, back round to where it began (the first loop) or onto
+ * the railway. A closed line that cannot wake gets the reason. Null when
+ * every line is awake or still being laid.
+ */
+export function adviceOnUnfinishedLines(state: GameState, data: GameData, islandId: IslandId): Advice | null {
+  const railway = state.railways[islandId];
+  if (railway === undefined) {
+    return null;
+  }
+  const hasLiveTrack = Object.keys(railway.track).length > 0;
+  for (const line of dormantLinesOf(railway.dormantTrack, railway.track).filter((each) => each.isBuilt)) {
+    const [openEnd, otherEnd] = line.openEnds;
+    if (openEnd === undefined) {
+      const outlook = wakingOutlookOf(wakingContextOf(railway), line, [], data.railway);
+      if (outlook.kind === 'cannotWake') {
+        return problem('lineCannotWake', guidanceText.lineCannotWake(wakingRefusalWords(outlook.refusal)), null, null);
+      }
+      continue;
+    }
+    const backTo = hasLiveTrack ? nearestTrackTile(railway.track, openEnd) : (otherEnd ?? line.tiles[0] ?? openEnd);
+    if (backTo !== null) {
+      const text = hasLiveTrack ? guidanceText.carryLineToTheTrack : guidanceText.carryLineBackRound;
+      return step('finishTheLine', text, { kind: 'drawTrack', from: openEnd, towards: backTo, backTo });
+    }
+  }
+  return null;
+}
+
+function nearestTrackTile(track: LoopRailway['track'], tile: TileCoordinate): TileCoordinate | null {
+  const distance = (other: TileCoordinate) => Math.max(Math.abs(other.column - tile.column), Math.abs(other.row - tile.row));
+  return Object.values(track).map((trackTile) => trackTile.tile).sort((first, second) => distance(first) - distance(second))[0] ?? null;
 }
 
 /**

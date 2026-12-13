@@ -4,9 +4,9 @@
 // by the refusal toasts and the drawing bar alike.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
-import type { CircuitRefusal, CircuitRefusalReason, Refusal, RoadRefusal } from '../../simulation';
+import type { Refusal, RoadRefusal, StretchRefusal, StretchRefusalReason, WakingRefusal, WakingRefusalReason } from '../../simulation';
 import { amountsAsList, describeAmounts } from '../queries/affordability';
-import { buildMenuText, refusalMessages, roadRefusalText, stationRefusalText, trackRefusalText, trainPurchaseRefusalText, trainRefitRefusalText } from '../text';
+import { buildMenuText, refusalMessages, roadRefusalText, stationRefusalText, trackRefusalText, trainPurchaseRefusalText, trainRefitRefusalText, wakingRefusalText } from '../text';
 
 export function refusalWords(refusal: Refusal, data: GameData): string {
   switch (refusal.reason) {
@@ -29,16 +29,26 @@ export function refusalWords(refusal: Refusal, data: GameData): string {
   }
 }
 
-type TrackRefusalByReason = { readonly [Reason in CircuitRefusalReason]: Extract<CircuitRefusal, { reason: Reason }> };
+type TrackRefusalByReason = { readonly [Reason in StretchRefusalReason]: Extract<StretchRefusal, { reason: Reason }> };
 
-export function trackRefusalWords(refusal: CircuitRefusal, data: GameData): string {
+export function trackRefusalWords(refusal: StretchRefusal, data: GameData): string {
   const missing = refusal.reason === 'cannotAfford' ? missingWords(refusal.missingResources, data) : '';
   return wordsForTrackRefusal(refusal.reason, refusal, missing);
 }
 
 /** Taking the reason apart from the refusal lets each reason's words see its own details. */
-function wordsForTrackRefusal<Reason extends CircuitRefusalReason>(reason: Reason, refusal: TrackRefusalByReason[Reason], missing: string): string {
+function wordsForTrackRefusal<Reason extends StretchRefusalReason>(reason: Reason, refusal: TrackRefusalByReason[Reason], missing: string): string {
   return trackRefusalText[reason](refusal, missing);
+}
+
+type WakingRefusalByReason = { readonly [Reason in WakingRefusalReason]: Extract<WakingRefusal, { reason: Reason }> };
+
+export function wakingRefusalWords(refusal: WakingRefusal): string {
+  return wordsForWakingRefusal(refusal.reason, refusal);
+}
+
+function wordsForWakingRefusal<Reason extends WakingRefusalReason>(reason: Reason, refusal: WakingRefusalByReason[Reason]): string {
+  return wakingRefusalText[reason](refusal);
 }
 
 type RoadRefusalReason = RoadRefusal['reason'];

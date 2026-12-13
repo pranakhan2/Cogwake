@@ -1,18 +1,18 @@
-// Side loops: new track always begins and ends on track. A drag released in
-// open ground is completed by a way back to the track further along; a drag
-// ending on track snaps to the nearest legal place; the direction is chosen
-// so every diverge and merge agrees with the way trains already run.
+// Side loops drawn by hand: a line drawn off the track stays dormant until
+// it is carried back to the track; then it wakes, leaving the track at one
+// end (a diverge) and rejoining it at the other (a merge), running the way
+// it was drawn where that keeps the rules. A closure that cannot wake says
+// why and stays dormant.
 
 import { describe, expect, it } from 'vitest';
-import type { CircuitPlan } from '../../src/simulation/loopRailway/circuitPlan';
-import { routeCircuit } from '../../src/simulation/loopRailway/circuitRouting';
 import { placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
 import { findNetworkProblems } from '../../src/simulation/loopRailway/networkInvariant';
-import { stepsAlongTrack } from '../../src/simulation/loopRailway/networkMeasures';
+import { planStretch } from '../../src/simulation/loopRailway/stretchPlanning';
+import { routeStretch } from '../../src/simulation/loopRailway/stretchRouting';
 import { indexOfTile, networkOf, shapeOf } from '../../src/simulation/loopRailway/trackNetwork';
 import { stepFrom, tileKey } from '../../src/simulation/railway/tileSteps';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
-import { drawFinishedCircuit, flatGround, idIssuer, rectangleRailway, settings, tile } from './loopTestGround';
+import { detour, flatGround, idIssuer, layFinishedStretch, rectangleRailway, settings, tile } from './loopTestGround';
 import type { LoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
 
 const ground = flatGround(32, 22);
@@ -23,110 +23,76 @@ function mainLoop(): { railway: LoopRailway; issueId: ReturnType<typeof idIssuer
   return { railway: rectangleRailway(ground, 5, 5, 25, 15, issueId), issueId };
 }
 
-function shapeAt(railway: LoopRailway, at: TileCoordinate | null): string | null {
+function shapeAt(railway: LoopRailway, at: TileCoordinate): string | null {
   const network = networkOf(railway);
-  const index = at === null ? null : indexOfTile(network, at);
+  const index = indexOfTile(network, at);
   return index === null ? null : shapeOf(network, index);
 }
 
-/** The side loop's pieces lead one into the next from where it leaves to where it rejoins. */
-function expectJoinedUp(plan: CircuitPlan): void {
-  const first = plan.pieces[0];
-  expect(plan.leavesFrom).not.toBeNull();
-  expect(plan.rejoinsAt).not.toBeNull();
-  expect(tileKey(first?.tile ?? tile(-1, -1))).not.toBe(tileKey(plan.leavesFrom ?? tile(-1, -1)));
-  plan.pieces.forEach((piece, index) => {
-    const next = plan.pieces[index + 1]?.tile ?? plan.rejoinsAt;
-    expect(tileKey(stepFrom(piece.tile, piece.exitEdge))).toBe(tileKey(next ?? tile(-1, -1)));
-  });
+function exitOf(railway: LoopRailway, at: TileCoordinate): string | null {
+  const exits = railway.track[tileKey(at)]?.exitEdges ?? [];
+  const last = exits[exits.length - 1];
+  return last === undefined ? null : tileKey(stepFrom(at, last));
 }
 
-/** Steps along the track, the way trains run, from where the side loop leaves to where it rejoins. */
-function stepsFromLeavingToRejoining(railway: LoopRailway, plan: CircuitPlan): number {
-  const network = networkOf(railway);
-  const from = indexOfTile(network, plan.leavesFrom ?? tile(-1, -1)) ?? 0;
-  const to = indexOfTile(network, plan.rejoinsAt ?? tile(-1, -1)) ?? 0;
-  return stepsAlongTrack(network, from, 'forwards')[to] ?? -1;
-}
-
-describe('a side loop released in open ground', () => {
-  it('is completed back to the track further along, outside the loop', () => {
+describe('a side loop drawn by hand', () => {
+  it('stays dormant while it has an open end', () => {
     const { railway, issueId } = mainLoop();
-    const trackBefore = Object.keys(railway.track).length;
-    const route = routeCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, settings);
-    expect(route.plan.isBuildable).toBe(true);
-    expect(route.plan.kind).toBe('sideLoop');
-    expectJoinedUp(route.plan);
-    expect(route.plan.pieces.some((piece) => piece.isReturnLeg)).toBe(true);
-    expect(route.plan.pieces.every((piece) => piece.tile.row < 5)).toBe(true);
-    const plan = drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
-    expect(findNetworkProblems(railway)).toEqual([]);
-    expect(Object.keys(railway.track).length).toBe(trackBefore + plan.pieces.length);
-    expect(shapeAt(railway, plan.leavesFrom)).toBe('diverge');
-    expect(shapeAt(railway, plan.rejoinsAt)).toBe('merge');
-    // Rejoining further along: the short way round from leaving to rejoining.
-    expect(stepsFromLeavingToRejoining(railway, plan)).toBeLessThan(trackBefore / 2);
-  });
-
-  it('is completed inside the loop when drawn inwards', () => {
-    const { railway, issueId } = mainLoop();
-    const plan = drawFinishedCircuit(ground, railway, { from: tile(15, 15), to: tile(15, 9) }, issueId);
-    expectJoinedUp(plan);
-    expect(plan.pieces.every((piece) => piece.tile.row > 5 && piece.tile.row < 15 && piece.tile.column > 5 && piece.tile.column < 25)).toBe(true);
-    expect(findNetworkProblems(railway)).toEqual([]);
-  });
-});
-
-describe('a side loop drawn from track to track', () => {
-  it('needs no return leg and runs the way that agrees with the track', () => {
-    const { railway, issueId } = mainLoop();
-    const route = routeCircuit(ground, railway, { from: tile(10, 5), to: tile(10, 15), through: [tile(10, 10)] }, settings);
-    expect(route.reachesTarget).toBe(true);
-    expect(route.plan.pieces.some((piece) => piece.isReturnLeg)).toBe(false);
-    const ends = [route.plan.leavesFrom, route.plan.rejoinsAt].map((end) => tileKey(end ?? tile(-1, -1))).sort();
-    expect(ends).toEqual(['10,15', '10,5']);
-    const plan = drawFinishedCircuit(ground, railway, { from: tile(10, 5), to: tile(10, 15), through: [tile(10, 10)] }, issueId);
-    expect(shapeAt(railway, plan.leavesFrom)).toBe('diverge');
-    expect(shapeAt(railway, plan.rejoinsAt)).toBe('merge');
+    const out = detour(tile(12, 5), tile(18, 5), 1).slice(0, 8);
+    expect(layFinishedStretch(ground, railway, out, issueId)).toEqual([]);
+    expect(Object.keys(railway.dormantTrack)).toHaveLength(7);
+    expect(shapeAt(railway, tile(12, 5))).toBe('straight');
     expect(findNetworkProblems(railway)).toEqual([]);
   });
 
-  it('snaps an end on a corner to the nearest straight place', () => {
+  it('wakes when carried back to the track, running the way it was drawn', () => {
+    const { railway, issueId } = mainLoop();
+    const line = detour(tile(12, 5), tile(18, 5), 1);
+    layFinishedStretch(ground, railway, line.slice(0, 8), issueId);
+    const events = layFinishedStretch(ground, railway, line.slice(7), issueId);
+    expect(events.map((event) => event.kind)).toEqual(['trackWoke']);
+    expect(Object.keys(railway.dormantTrack)).toHaveLength(0);
+    expect(findNetworkProblems(railway)).toEqual([]);
+    expect(shapeAt(railway, tile(12, 5))).toBe('diverge');
+    expect(shapeAt(railway, tile(18, 5))).toBe('merge');
+    expect(exitOf(railway, tile(12, 5))).toBe('12,4');
+  });
+
+  it('runs the other way when drawn from the other end', () => {
+    const { railway, issueId } = mainLoop();
+    const line = detour(tile(18, 5), tile(12, 5), 1);
+    layFinishedStretch(ground, railway, line, issueId);
+    expect(findNetworkProblems(railway)).toEqual([]);
+    expect(shapeAt(railway, tile(18, 5))).toBe('diverge');
+    expect(shapeAt(railway, tile(12, 5))).toBe('merge');
+  });
+
+  it('snaps the finger to a plain straight piece of track near it', () => {
     const { railway } = mainLoop();
-    const route = routeCircuit(ground, railway, { from: tile(20, 1), to: tile(25, 5) }, settings);
-    expect(route.plan.isBuildable).toBe(true);
-    const ends = [route.plan.leavesFrom, route.plan.rejoinsAt].filter((end): end is TileCoordinate => end !== null);
-    expect(ends.some((end) => tileKey(end) === '25,5')).toBe(false);
-    expect(ends.some((end) => Math.abs(end.column - 25) + Math.abs(end.row - 5) <= settings.track.routeDrawing.snapReachTiles + 1)).toBe(true);
+    const route = routeStretch(ground, railway, { from: tile(12, 4), to: tile(12, 1), through: [] }, settings);
+    expect(route.plan.startsOn).toEqual({ tile: tile(12, 5), isInService: true });
   });
 
-  it('never puts a junction on a station', () => {
+  it('says before the finger lifts when the closure cannot wake, and why', () => {
     const { railway, issueId } = mainLoop();
-    const station = placeLoopStation(railway, tile(12, 5), settings, issueId);
-    expect(station.placed).toBe(true);
-    const route = routeCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, settings);
-    expect(route.plan.isBuildable).toBe(true);
-    expect([route.plan.leavesFrom, route.plan.rejoinsAt].map((end) => tileKey(end ?? tile(-1, -1)))).not.toContain('12,5');
+    placeLoopStation(railway, tile(14, 5), settings, issueId);
+    const plan = planStretch(ground, railway, detour(tile(12, 5), tile(16, 5), 1), settings);
+    expect(plan.isBuildable).toBe(true);
+    expect(plan.outlook).toMatchObject({ kind: 'cannotWake', refusal: { reason: 'junctionNotAllowedHere' } });
+    layFinishedStretch(ground, railway, plan.lineTiles, issueId);
+    expect(Object.keys(railway.dormantTrack).length).toBeGreaterThan(0);
+    expect(findNetworkProblems(railway)).toEqual([]);
   });
 });
 
 describe('side loops joining different circuits', () => {
-  it('joins a side loop to the main loop, and every change keeps the network sound', () => {
+  it('a side loop drawn off a woken side loop wakes too, and the network stays sound', () => {
     const { railway, issueId } = mainLoop();
-    const north = drawFinishedCircuit(ground, railway, { from: tile(12, 5), to: tile(12, 1) }, issueId);
+    layFinishedStretch(ground, railway, detour(tile(10, 5), tile(20, 5), 1), issueId);
+    const events = layFinishedStretch(ground, railway, detour(tile(12, 1), tile(17, 1), 3), issueId);
+    expect(events.map((event) => event.kind)).toEqual(['trackWoke']);
     expect(findNetworkProblems(railway)).toEqual([]);
-    const northKeys = new Set(north.pieces.map((piece) => tileKey(piece.tile)));
-    const network = networkOf(railway);
-    const startOnNorth = north.pieces.find((piece) => {
-      const index = indexOfTile(network, piece.tile);
-      return index !== null && shapeOf(network, index) === 'straight' && piece.tile.row === Math.min(...north.pieces.map((other) => other.tile.row));
-    });
-    expect(startOnNorth).toBeDefined();
-    const joining = drawFinishedCircuit(ground, railway, { from: startOnNorth?.tile ?? tile(0, 0), to: tile(5, 10), through: [tile(2, 2), tile(2, 10)] }, issueId);
-    const ends = [joining.leavesFrom, joining.rejoinsAt].map((end) => tileKey(end ?? tile(-1, -1)));
-    expect(ends.filter((key) => northKeys.has(key))).toHaveLength(1);
-    expect(findNetworkProblems(railway)).toEqual([]);
-    expect(shapeAt(railway, joining.leavesFrom)).toBe('diverge');
-    expect(shapeAt(railway, joining.rejoinsAt)).toBe('merge');
+    expect(shapeAt(railway, tile(12, 1))).toBe('diverge');
+    expect(shapeAt(railway, tile(17, 1))).toBe('merge');
   });
 });

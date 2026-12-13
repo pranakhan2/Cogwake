@@ -1,32 +1,37 @@
 // Looking the railway's track up by tile, for the rest of the game: roads
 // (which cross track only square-on over plain straight track in service),
-// building placement, cart and walking routes. Track of circuits still being
-// built counts as track too, though trains do not use it yet. Level
+// building placement, cart and walking routes. Dormant track (laid or
+// still being laid) counts as track too, though trains do not use it. Level
 // crossings are recorded here, so roads change the railway only through
 // its own functions.
 
 import { sameTile, tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
-import { plannedTrackOf } from './circuitApplication';
 import { loopTrackPiecesOf, type LoopTrackPiece } from './loopTrackPieces';
-import type { LoopRailway, LoopTrackTile } from './loopRailwayState';
+import type { DormantTrackTile, LoopRailway, LoopTrackTile } from './loopRailwayState';
 
-/** Every tile of track, in service or being built. */
-export function everyTrackTile(railway: LoopRailway): LoopTrackTile[] {
-  return Object.values(plannedTrackOf(railway));
+/** Every tile of track, in service or dormant. */
+export function everyTrackTile(railway: LoopRailway): (LoopTrackTile | DormantTrackTile)[] {
+  return [...Object.values(railway.track), ...Object.values(railway.dormantTrack)];
 }
 
-/** The keys (tileKey) of every tile of track, in service or being built. */
+/** The keys (tileKey) of every tile of track, in service or dormant. */
 export function trackTileKeys(railway: LoopRailway | undefined): Set<string> {
-  return new Set(railway === undefined ? [] : Object.keys(plannedTrackOf(railway)));
+  return new Set(railway === undefined ? [] : [...Object.keys(railway.track), ...Object.keys(railway.dormantTrack)]);
 }
 
-/** Finds the piece on a tile: in service, or laid on a circuit still being built (inService false). */
+/**
+ * Finds the piece of built track on a tile: in service, or dormant
+ * (inService false). Tiles of stretches still being laid are left out: the
+ * works keep other building off them through their reserved tiles, which
+ * spare the road works a stretch is queued behind (see worksGround).
+ */
 export function trackPieceFinder(railway: LoopRailway | undefined): (tile: TileCoordinate) => LoopTrackPiece | null {
   if (railway === undefined) {
     return () => null;
   }
-  const pieceByKey = new Map(loopTrackPiecesOf(railway).map((piece) => [tileKey(piece.tile), piece]));
+  const built = loopTrackPiecesOf(railway).filter((piece) => piece.stretchId === null);
+  const pieceByKey = new Map(built.map((piece) => [tileKey(piece.tile), piece]));
   return (tile) => pieceByKey.get(tileKey(tile)) ?? null;
 }
 
@@ -48,7 +53,7 @@ export function setLevelCrossing(railway: LoopRailway, tile: TileCoordinate, has
   return true;
 }
 
-/** The keys (tileKey) of every tile of the circuits still being built: no road may cross them until they are in service. */
-export function tileKeysBeingBuilt(railway: LoopRailway): Set<string> {
-  return new Set(Object.values(railway.unfinishedCircuits).flatMap((circuit) => circuit.tiles.map((trackTile) => tileKey(trackTile.tile))));
+/** The keys (tileKey) of every tile of dormant track: no road may cross it until it is in service. */
+export function dormantTileKeys(railway: LoopRailway): Set<string> {
+  return new Set(Object.keys(railway.dormantTrack));
 }

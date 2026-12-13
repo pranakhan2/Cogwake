@@ -1,22 +1,22 @@
 // Development only. The railway parts of the railway scenario: the first
-// loop laid and finished at once, a side loop off it (one that bridges the
-// river if any can), stations spread along the loop, the trains, and one
-// more side loop planned for the builders to lay while the preview watches.
+// loop laid and finished at once, a side loop off it drawn by hand (one that
+// bridges the river if any can), a dormant spur left with its end open,
+// stations spread along the loop, the trains, and one more side loop drawn
+// for the builders to lay while the preview watches.
 
 import type { GameData } from '../../game-data';
 import type { WagonKind } from '../../game-data/railway';
 import {
-  finishCircuitStep,
-  inputOfPlan,
-  layCircuit,
+  finishStretchStep,
+  layStretch,
   legalStationTiles,
-  routeCircuit,
-  type CircuitPlan,
-  type CircuitRouteInput,
+  routeStretch,
   type GameState,
   type IslandId,
   type IssueLoopRailwayId,
   type LoopRailway,
+  type RouteRequest,
+  type StretchPlan,
   type TileCoordinate,
   type TrackGround,
 } from '../../simulation';
@@ -30,8 +30,10 @@ export const wagonsOfScenarioTrains: readonly (readonly WagonKind[])[] = [
   ['goodsWagon'],
 ];
 
-/** How far out a scenario side loop reaches from the track, tried longest first. */
+/** How far out a scenario side loop reaches from the track, tried longest first, and how far along the track it rejoins. */
 const sideLoopReachesToTry = [7, 6, 5, 4];
+const sideLoopSpanTiles = 6;
+const spurLengthTiles = 5;
 const sideSteps: readonly TileCoordinate[] = [
   { column: 0, row: -1 },
   { column: 1, row: 0 },
@@ -44,47 +46,58 @@ export interface ScenarioSideLoop {
   readonly junction: TileCoordinate | null;
   /** A bridge tile of the side loop, if it crosses water. */
   readonly bridge: TileCoordinate | null;
+  /** The open end of a dormant spur off the track, for judging unfinished track. */
+  readonly openEnd: TileCoordinate | null;
   /** Another side loop for the builders, laid as works once the Simulation runs. */
-  readonly worksPlan: CircuitPlan | null;
+  readonly worksPlan: StretchPlan | null;
 }
 
-/** Lays the circuit and finishes every build step at once; false if the rules refuse it. */
-export function layFinishedCircuit(ground: TrackGround, railway: LoopRailway, input: CircuitRouteInput, data: GameData, issueId: IssueLoopRailwayId): boolean {
-  const result = layCircuit(ground, railway, input, data.railway, issueId);
+/** Lays the line and finishes it at once (so it wakes if it closes a loop); false if the rules refuse it. */
+export function layFinishedStretch(ground: TrackGround, railway: LoopRailway, lineTiles: readonly TileCoordinate[], data: GameData, issueId: IssueLoopRailwayId): boolean {
+  const result = layStretch(ground, railway, lineTiles, data.railway, issueId);
   if (!result.laid) {
     return false;
   }
-  for (let step = 0; step < result.circuit.stepCount; step += 1) {
-    finishCircuitStep(railway, result.circuit.id, data.railway, issueId, 0);
-  }
+  finishStretchStep(railway, result.stretch.id, result.stretch.tiles, data.railway, issueId, 0);
   return true;
 }
 
 export function layScenarioSideLoop(state: GameState, data: GameData, islandId: IslandId, issueId: IssueLoopRailwayId): ScenarioSideLoop {
   const ground = { map: state.map, heights: state.heights };
   const railway = state.railways[islandId];
-  const best = railway === undefined ? null : bestSideLoop(ground, railway, data, (plan) => plan.bridges.length * 100 + plan.pieces.length);
-  if (railway === undefined || best === null || !layFinishedCircuit(ground, railway, inputOfPlan(best), data, issueId)) {
-    return { junction: null, bridge: null, worksPlan: null };
+  const best = railway === undefined ? null : bestSideLoop(ground, railway, data, (plan) => plan.bridges.length * 100 + plan.newTiles.length);
+  if (railway === undefined || best === null || !layFinishedStretch(ground, railway, best.lineTiles, data, issueId)) {
+    return { junction: null, bridge: null, openEnd: null, worksPlan: null };
   }
-  const bridgeTile = best.pieces.find((piece) => piece.isBridge)?.tile ?? null;
+  const bridgeTile = best.newTiles.find((trackTile) => trackTile.isBridge)?.tile ?? null;
+  const spur = layDormantSpur(ground, railway, data, issueId);
   // A short one, so it is built while the preview watches.
-  const worksPlan = bestSideLoop(ground, railway, data, (plan) => -plan.pieces.length);
-  return { junction: best.leavesFrom, bridge: bridgeTile, worksPlan };
+  const worksPlan = bestSideLoop(ground, railway, data, (plan) => -plan.newTiles.length);
+  return { junction: best.startsOn?.tile ?? null, bridge: bridgeTile, openEnd: spur, worksPlan };
 }
 
-/** The buildable side loop that scores best, dragged straight out from every other tile of track. */
-function bestSideLoop(ground: TrackGround, railway: LoopRailway, data: GameData, score: (plan: CircuitPlan) => number): CircuitPlan | null {
-  let best: { plan: CircuitPlan; score: number } | null = null;
+/**
+ * The buildable side loop that scores best, drawn the way a player would:
+ * straight out from a tile of track, along beside it, and straight back in
+ * a few tiles further on.
+ */
+function bestSideLoop(ground: TrackGround, railway: LoopRailway, data: GameData, score: (plan: StretchPlan) => number): StretchPlan | null {
+  let best: { plan: StretchPlan; score: number } | null = null;
   for (const [index, trackTile] of Object.values(railway.track).entries()) {
     if (index % 4 !== 0) {
       continue;
     }
-    for (const step of sideSteps) {
+    for (const outward of sideSteps) {
+      const along = { column: outward.row, row: -outward.column };
+      const rejoins = { column: trackTile.tile.column + along.column * sideLoopSpanTiles, row: trackTile.tile.row + along.row * sideLoopSpanTiles };
+      if (railway.track[`${rejoins.column},${rejoins.row}`] === undefined) {
+        continue;
+      }
       for (const reach of sideLoopReachesToTry) {
-        const to = { column: trackTile.tile.column + step.column * reach, row: trackTile.tile.row + step.row * reach };
-        const plan = routeCircuit(ground, railway, { from: trackTile.tile, to }, data.railway).plan;
-        if (plan.isBuildable && plan.kind === 'sideLoop') {
+        const out = (tile: TileCoordinate) => ({ column: tile.column + outward.column * reach, row: tile.row + outward.row * reach });
+        const request: RouteRequest = { from: trackTile.tile, through: [out(trackTile.tile), out(rejoins)], to: rejoins };
+        const plan = routeStretch(ground, railway, request, data.railway).plan;
+        if (plan.isBuildable && plan.outlook?.kind === 'wakes') {
           if (best === null || score(plan) > best.score) {
             best = { plan, score: score(plan) };
           }
@@ -94,6 +107,20 @@ function bestSideLoop(ground: TrackGround, railway: LoopRailway, data: GameData,
     }
   }
   return best?.plan ?? null;
+}
+
+/** A short stretch drawn straight out from the track and left there: dormant, with an open end. */
+function layDormantSpur(ground: TrackGround, railway: LoopRailway, data: GameData, issueId: IssueLoopRailwayId): TileCoordinate | null {
+  for (const trackTile of Object.values(railway.track)) {
+    for (const outward of sideSteps) {
+      const to = { column: trackTile.tile.column + outward.column * spurLengthTiles, row: trackTile.tile.row + outward.row * spurLengthTiles };
+      const plan = routeStretch(ground, railway, { from: trackTile.tile, to }, data.railway).plan;
+      if (plan.isBuildable && plan.outlook?.kind === 'staysDormant' && layFinishedStretch(ground, railway, plan.lineTiles, data, issueId)) {
+        return plan.lineTiles[plan.lineTiles.length - 1] ?? null;
+      }
+    }
+  }
+  return null;
 }
 
 /** Tiles where a station may stand, spread evenly along the track. */

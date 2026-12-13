@@ -1,11 +1,11 @@
 // The track a tap of the Remove tool would take up, drawn in red over the
-// rails: the stretch from junction to junction through the tapped tile, and
-// whatever it would leave cut off.
+// rails: a dormant line whole, or the stretch of track in service from
+// junction to junction through the tapped tile.
 
 import { Group, type Object3D } from 'three';
 import type { TileCoordinate } from '../../../simulation';
 import { FlatMeshBuilder } from '../../entities/FlatMeshBuilder';
-import { drawnPiecesOfRailway, tileKeyOf } from '../../entities/railway/drawnTrackPieces';
+import { drawnDormantPiecesOf, drawnPiecesOfRailway, tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import { ghostTrackMaterials } from '../../entities/railway/trackMaterials';
 import { disposeMeshes, replaceMeshes } from '../../entities/railway/TrackLayer';
 import { addTrackPiece } from '../../entities/railway/trackPieceGeometry';
@@ -29,7 +29,7 @@ export class TrackRemovalGhost {
     this.shownKey = key;
     const builders = { matte: new FlatMeshBuilder(), metal: new FlatMeshBuilder() };
     for (const railway of Object.values(world.railways)) {
-      const pieces = drawnPiecesOfRailway(railway);
+      const pieces = [...drawnPiecesOfRailway(railway), ...drawnDormantPiecesOf(railway)];
       const bridgeKeys = new Set(pieces.filter((piece) => piece.isBridge).map((piece) => tileKeyOf(piece.tile)));
       for (const piece of pieces.filter((each) => doomedKeys.has(tileKeyOf(each.tile)))) {
         addTrackPiece(builders, piece, 'complete', this.groundHeightAt, (tile) => bridgeKeys.has(tileKeyOf(tile)));

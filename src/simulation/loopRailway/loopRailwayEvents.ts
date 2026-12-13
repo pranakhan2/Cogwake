@@ -3,10 +3,12 @@
 
 import type { ResourceKind } from '../../game-data';
 import type { WorkerId } from '../entityIds';
-import type { CircuitWorksId, LoopStationId, LoopTrainId } from './loopRailwayState';
+import type { TileCoordinate } from '../world/worldState';
+import type { LoopStationId, LoopTrainId } from './loopRailwayState';
 
 export type LoopRailwayEvent =
-  | { readonly kind: 'circuitCompleted'; readonly circuitId: CircuitWorksId; readonly isFirstLoop: boolean }
+  /** Dormant track was brought round into a closed circuit and is now in service. */
+  | { readonly kind: 'trackWoke'; readonly tiles: readonly TileCoordinate[]; readonly isFirstLoop: boolean }
   | { readonly kind: 'firstTrainGranted'; readonly trainId: LoopTrainId }
   | { readonly kind: 'trainDelivered'; readonly trainId: LoopTrainId }
   | { readonly kind: 'trainArrived'; readonly trainId: LoopTrainId; readonly stationId: LoopStationId }

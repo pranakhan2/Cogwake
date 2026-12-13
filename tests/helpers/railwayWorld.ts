@@ -4,7 +4,9 @@
 
 import { gameData, type GameData, type WagonKind } from '../../src/game-data';
 import type { GameState, TileCoordinate } from '../../src/simulation/GameState';
-import { finishCircuitStep, layCircuit } from '../../src/simulation/loopRailway/circuitWorks';
+import { finishStretchStep, layStretch } from '../../src/simulation/loopRailway/stretchWorks';
+import { layStretchCommandFor, planDrawnStretch } from '../../src/simulation/works/routePreviews';
+import type { LayStretchCommand } from '../../src/simulation/commands/commandTypes';
 import type { LoopRailway, LoopStation, LoopTrain } from '../../src/simulation/loopRailway/loopRailwayState';
 import { placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
 import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
@@ -41,23 +43,37 @@ export function loopAlong(from: TileCoordinate, to: TileCoordinate, depth: numbe
 }
 
 /**
- * Lays the drawn tiles as one circuit, finished at once: the island's first
- * loop (each tile once round), or a side loop from track back to track.
- * Fails the test if the railway rules refuse it.
+ * The line a test player draws for a loop: on an island with no track in
+ * service a ring (each tile once round) is drawn round and back onto its
+ * first tile, so it wakes as the first loop; a side loop is drawn as given,
+ * from track back to track.
+ */
+export function lineToDraw(state: GameState, routeTiles: readonly TileCoordinate[]): TileCoordinate[] {
+  const first = requireValue(routeTiles[0], 'first tile');
+  const islandId = tileAt(state.map, first)?.islandId ?? null;
+  const hasTrack = islandId !== null && Object.keys(state.railways[islandId]?.track ?? {}).length > 0;
+  return hasTrack ? [...routeTiles] : [...routeTiles, first];
+}
+
+/** The command that lays the loop a test player draws along the tiles (see lineToDraw). */
+export function layLoopCommand(state: GameState, routeTiles: readonly TileCoordinate[], data: GameData = gameData): LayStretchCommand {
+  return layStretchCommandFor(planDrawnStretch(state, data, lineToDraw(state, routeTiles)));
+}
+
+/**
+ * Lays the drawn tiles as one stretch, finished at once (see lineToDraw):
+ * the island's first loop or a side loop, which wakes. Fails the test if
+ * the railway rules refuse it.
  */
 export function layFinishedLoop(state: GameState, routeTiles: readonly TileCoordinate[], data: GameData = gameData): LoopRailway {
   const islandId = requireValue(tileAt(state.map, requireValue(routeTiles[0], 'first tile'))?.islandId, 'island of the track');
   const railway = railwayOfIsland(state, islandId);
-  const hasTrack = Object.keys(railway.track).length > 0;
-  const input = { kind: hasTrack ? 'sideLoop' : 'firstLoop', routeTiles, returnLegTileKeys: new Set<string>() } as const;
   const issueId = issueRailwayIdFor(state);
-  const result = layCircuit(trackGroundOf(state), railway, input, data.railway, issueId);
+  const result = layStretch(trackGroundOf(state), railway, lineToDraw(state, routeTiles), data.railway, issueId);
   if (!result.laid) {
     throw new Error(`Test track was refused: ${JSON.stringify(result.refusal)}`);
   }
-  for (let step = 0; step < result.circuit.stepCount; step += 1) {
-    finishCircuitStep(railway, result.circuit.id, data.railway, issueId, state.tick);
-  }
+  finishStretchStep(railway, result.stretch.id, result.stretch.tiles, data.railway, issueId, state.tick);
   return railway;
 }
 

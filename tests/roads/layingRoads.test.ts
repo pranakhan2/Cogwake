@@ -10,7 +10,7 @@ import { roadAlignmentAt, roadAlignmentLookup } from '../../src/simulation/roads
 import { createEmptyRoadNetwork, hasRoad } from '../../src/simulation/roads/roadState';
 import { gameData } from '../../src/game-data';
 import { everyTrackTile } from '../../src/simulation/loopRailway';
-import { planCircuit } from '../../src/simulation/loopRailway/circuitPlanning';
+import { planStretch } from '../../src/simulation/loopRailway/stretchPlanning';
 import { createEmptyLoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
 import type { TileCoordinate } from '../../src/simulation/GameState';
 import { at, flatRows, homeIslandId, layLoop, path, rectangleLoop, road, roadWorld, settings } from './roadTestGround';
@@ -141,10 +141,10 @@ describe('roads cross track only at right angles, on plain straight track', () =
     road(world, path([5, 0], [5, 6]));
     const trackGround = { map: world.ground.map, heights: world.ground.heights, roadAt: roadAlignmentLookup(world.roads) };
     const planLoop = (routeTiles: readonly TileCoordinate[]) =>
-      planCircuit(trackGround, createEmptyLoopRailway(homeIslandId), { kind: 'firstLoop', routeTiles, returnLegTileKeys: new Set<string>() }, gameData.railway);
+      planStretch(trackGround, createEmptyLoopRailway(homeIslandId), [...routeTiles, routeTiles[0] ?? at(0, 0)], gameData.railway);
     const square = planLoop(rectangleLoop(1, 2, 10, 4));
     expect(square.isBuildable).toBe(true);
-    expect(square.pieces.filter((piece) => piece.tile.column === 5).map((piece) => piece.hasLevelCrossing)).toEqual([true, true]);
+    expect(square.newTiles.filter((trackTile) => trackTile.tile.column === 5).map((trackTile) => trackTile.hasLevelCrossing)).toEqual([true, true]);
     expect(planLoop(rectangleLoop(5, 1, 8, 5)).isBuildable).toBe(false);
   });
 });

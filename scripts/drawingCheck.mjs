@@ -26,7 +26,7 @@ export const checkedViewports = [
 const screenshotViewports = [...checkedViewports, { name: 'tablet-portrait', width: 1024, height: 1366, deviceScaleFactor: 1 }, { name: 'desktop', width: 1440, height: 900, deviceScaleFactor: 1 }];
 
 /** The cases the smoke test runs: one of each kind of drawing. */
-export const coreCaseNames = ['diagonal', 'bridge', 'track over road', 'loop', 'tap-tap', 'second finger', 'take up road', 'remove tool'];
+export const coreCaseNames = ['diagonal', 'bridge', 'track over road', 'loop', 'bring it round', 'tap-tap', 'second finger', 'take up road', 'remove tool'];
 
 /** Runs the named cases (all by default) in a fresh drawing world at one size; returns what each showed. */
 export async function checkDrawing(browser, serverUrl, viewport, { caseNames = null, saveScreenshots = false } = {}) {
@@ -60,9 +60,9 @@ export async function checkDrawing(browser, serverUrl, viewport, { caseNames = n
 
 /**
  * The screenshot of a first loop being drawn, on `?preview=fresh` where the
- * island has no track yet: an L-shaped drag out from beside the depot, the
- * finger held down while the whole loop, out and back, is previewed. A few
- * drags are tried, as the land round the depot differs from seed to seed.
+ * island has no track yet: a drag out from beside the depot and round back
+ * to where it began, the finger held down as the line closes. A few drags
+ * are tried, as the land round the depot differs from seed to seed.
  */
 async function screenshotFirstLoop(browser, serverUrl, viewport) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: viewport.deviceScaleFactor, hasTouch: true, isMobile: true });
@@ -75,19 +75,15 @@ async function screenshotFirstLoop(browser, serverUrl, viewport) {
     const drawing = await DrawingHand.on(page, viewport, true);
     const depot = await page.evaluate(() => Object.values(window.cogwakeDevelopment.session.state.buildings).find((building) => building.kind === 'depot').tile);
     const at = (across, down) => ({ column: depot.column + across, row: depot.row + down });
-    const drags = [
-      [at(2, 2), at(9, 2), at(9, 7)],
-      [at(-2, 2), at(-9, 2), at(-9, 7)],
-      [at(2, -2), at(9, -2), at(9, -7)],
-      [at(-2, -2), at(-9, -2), at(-9, -7)],
-    ];
+    const roundFrom = (across, down) => [at(2 * across, 2 * down), at(10 * across, 2 * down), at(10 * across, 8 * down), at(2 * across, 8 * down), at(2 * across, 3 * down)];
+    const drags = [roundFrom(1, 1), roundFrom(-1, 1), roundFrom(1, -1), roundFrom(-1, -1)];
     await page.evaluate(() => window.cogwakeDevelopment.closeEverything());
     await drawing.use('drawTrack');
     for (const tiles of drags) {
       let saved = false;
       await drawing.drag(tiles, async () => {
         const route = await drawing.preview();
-        if (route !== null && route.willBuild && route.planKind === 'firstLoop') {
+        if (route !== null && route.willBuild && route.planKind === 'wakesFirstLoop') {
           await drawing.screenshot('first-loop');
           saved = true;
         }

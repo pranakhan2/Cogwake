@@ -2,8 +2,9 @@
 // rails reach, which way trains run over it, the level of its rails and of
 // the track across each of those edges (so slopes can be drawn), and what
 // stands on it. Pieces come from a railway's track in service
-// (loopTrackPiecesOf), or from a route that is not laid yet: a circuit the
-// builders are working on, or the ghost of a drawn plan.
+// (loopTrackPiecesOf), its dormant track (built but not part of a loop yet,
+// so with no direction), or from a route that is not laid yet: a stretch
+// the builders are working on, or the ghost of a drawn plan.
 
 import type { TileCoordinate } from '../../../simulation';
 import { loopTrackPiecesOf, type LoopPieceShape, type LoopRailway, type LoopTrackPiece } from '../../../simulation/loopRailway';
@@ -12,8 +13,8 @@ import type { PlannedTrackTile } from '../../transportWorld';
 
 /**
  * How a piece is drawn. A diverge or merge is drawn as a junction; a
- * buffer stop or lone tile only ever shows on the ghost of a route still
- * being drawn, since all track in service runs in loops.
+ * buffer stop or lone tile is the open end of dormant track or of a route
+ * still being drawn, since all track in service runs in loops.
  */
 export type DrawnPieceShape = 'straight' | 'curve' | 'junction' | 'bufferStop' | 'lone';
 
@@ -68,6 +69,15 @@ export function drawnPiecesOfRailway(railway: LoopRailway): DrawnTrackPiece[] {
   const pieces = loopTrackPiecesOf(railway).filter((piece) => piece.inService);
   const levelByKey = new Map(pieces.map((piece) => [tileKeyOf(piece.tile), piece.railLevel]));
   return pieces.map((piece) => drawnPieceOf(piece, (tile) => levelByKey.get(tileKeyOf(tile)) ?? null));
+}
+
+/** Every piece of a railway's dormant track that is built: no direction, and a buffer stop at each open end. */
+export function drawnDormantPiecesOf(railway: LoopRailway): DrawnTrackPiece[] {
+  const pieces = loopTrackPiecesOf(railway);
+  const levelByKey = new Map(pieces.map((piece) => [tileKeyOf(piece.tile), piece.railLevel]));
+  return pieces
+    .filter((piece) => !piece.inService && piece.stretchId === null)
+    .map((piece) => ({ ...drawnPieceOf(piece, (tile) => levelByKey.get(tileKeyOf(tile)) ?? null), shape: shapeOfEdges(piece.connectedEdges), travel: null }));
 }
 
 function drawnPieceOf(piece: LoopTrackPiece, railLevelAt: (tile: TileCoordinate) => number | null): DrawnTrackPiece {

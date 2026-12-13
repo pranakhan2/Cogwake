@@ -1,10 +1,9 @@
 // Planned track, marked out the way builders would: solid timber pegs and
 // taut string along both edges (see stakeOut), over a faint chalky hint of
 // the sleepers, rails, bridges and crossings to come, built with the very
-// pieces real track is built from, arrows and all. Only the leg the player
-// drew is staked out; the way back the game found to close the circuit is
-// the chalk hint alone, so the two read apart. The router only ever offers
-// what can be built, so what you see is what the builders will lay.
+// pieces real track is built from. New track is dormant until its line is
+// a loop, so the ghost shows no direction arrows. The router only ever
+// offers what can be built, so what you see is what the builders will lay.
 
 import { Group, type Object3D } from 'three';
 import type { TileCoordinate } from '../../../simulation';
@@ -18,8 +17,7 @@ import { addStakeOut } from './stakeOut';
 
 export interface GhostRoute {
   readonly routeTiles: readonly TileCoordinate[];
-  /** A circuit's new tiles; those of the way back the game found are marked. */
-  readonly newTiles: readonly (PlannedTrackTile & { readonly isReturnLeg?: boolean })[];
+  readonly newTiles: readonly PlannedTrackTile[];
   readonly levelOutsideRoute: (tile: TileCoordinate) => number;
 }
 
@@ -39,14 +37,11 @@ export class TrackGhost {
   show(route: GhostRoute): void {
     const bridgeKeys = new Set(route.newTiles.filter((trackTile) => trackTile.isBridge).map((trackTile) => tileKeyOf(trackTile.tile)));
     const isBridgeAt = (tile: TileCoordinate) => bridgeKeys.has(tileKeyOf(tile));
-    const returnLegKeys = new Set(route.newTiles.filter((trackTile) => trackTile.isReturnLeg === true).map((trackTile) => tileKeyOf(trackTile.tile)));
     const outline = { matte: new FlatMeshBuilder(), metal: new FlatMeshBuilder() };
     const stakes = { matte: new FlatMeshBuilder(), metal: new FlatMeshBuilder() };
     drawnPiecesOfRoute(route).forEach((piece, index) => {
-      addTrackPiece(outline, piece, 'complete', this.groundHeightAt, isBridgeAt);
-      if (!returnLegKeys.has(tileKeyOf(piece.tile))) {
-        addStakeOut(stakes.matte, piece, index);
-      }
+      addTrackPiece(outline, { ...piece, travel: null }, 'complete', this.groundHeightAt, isBridgeAt);
+      addStakeOut(stakes.matte, piece, index);
     });
     const faint = ghostTrackMaterials.buildable;
     replaceMeshes(this.outline, outline, 'track ghost outline', { matte: faint, metal: faint });

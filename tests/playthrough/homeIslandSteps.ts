@@ -5,7 +5,7 @@
 
 import { gameData } from '../../src/game-data';
 import { soundLandFirst } from '../../src/interface/guidance/buildingSites';
-import { planDrawnCircuit, type TileCoordinate } from '../../src/simulation';
+import { planDrawnStretch, type TileCoordinate } from '../../src/simulation';
 import { homeDepot, type PlaceRole, type PlayerNotes, type StationRole } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
 
@@ -86,8 +86,14 @@ export function depotTile(game: PlaythroughGame): TileCoordinate {
 
 // First line
 
+/** The player draws the whole loop in one drag, ending where it began, so it wakes once built. */
+function drawnAllTheWayRound(ring: readonly TileCoordinate[]): TileCoordinate[] {
+  const first = ring[0];
+  return first === undefined ? [] : [...ring, first];
+}
+
 export function layTheLoop(notes: PlayerNotes): PlayerStep {
-  return layTrackStep('lay the loop round the island, past the depot and the distant station', (game) => planDrawnCircuit(game.state, gameData, notes.requireLoop().tiles), notes);
+  return layTrackStep('lay the loop round the island, past the depot and the distant station', (game) => planDrawnStretch(game.state, gameData, drawnAllTheWayRound(notes.requireLoop().tiles)), notes);
 }
 
 export function placePlannedStation(notes: PlayerNotes, role: StationRole): PlayerStep {

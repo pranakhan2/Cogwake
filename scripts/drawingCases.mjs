@@ -30,6 +30,16 @@ function bendsIn(routeTiles) {
 /** Drags, checks the route while the finger is still down, lifts, checks the works, then undoes them. */
 async function drawAndUndo(drawing, tiles, { whileDown, afterLifting, screenshot }) {
   const storesBefore = await drawing.stores();
+  const seen = await drawAndLift(drawing, tiles, { whileDown, screenshot });
+  const works = await drawing.works();
+  check(works.length === 1, `lifting the finger started ${works.length} works, not 1`);
+  const said = await afterLifting(seen, works[0]);
+  await drawing.undo(storesBefore);
+  return `${said}; built on release, undone with everything paid back`;
+}
+
+/** Drags and lifts, checking the route while the finger is still down; returns what was previewed. */
+async function drawAndLift(drawing, tiles, { whileDown, screenshot }) {
   let seen = null;
   await drawing.drag(tiles, async () => {
     seen = await drawing.preview();
@@ -39,11 +49,12 @@ async function drawAndUndo(drawing, tiles, { whileDown, afterLifting, screenshot
       await drawing.screenshot(screenshot);
     }
   });
-  const works = await drawing.works();
-  check(works.length === 1, `lifting the finger started ${works.length} works, not 1`);
-  const said = await afterLifting(seen, works[0]);
-  await drawing.undo(storesBefore);
-  return `${said}; built on release, undone with everything paid back`;
+  return seen;
+}
+
+/** The track keeps to the finger's trail: no way back or shortcut is added (a little slack for joins and corners). */
+function keepsToTheFinger(route, drawnTiles) {
+  return route.lengthTiles <= drawnTiles + 3;
 }
 
 export const drawingCases = [
@@ -57,16 +68,16 @@ export const drawingCases = [
         screenshot: 'mid-drag',
         whileDown: async (route) => {
           check(route.willBuild, `the diagonal would not build (stop: ${route.stop}, refusal: ${route.refusal})`);
-          check(route.planKind === 'sideLoop', `starting on the loop did not draw a side loop (kind: ${route.planKind})`);
-          check(bendsIn(route.drawnLegTiles) <= 1, `the diagonal has ${bendsIn(route.drawnLegTiles)} bends (finger at ${tileText(route.finger)}): ${route.drawnLegTiles.map(tileText).join(' ')}`);
-          check(route.notes.includes('leavesTrack') && route.notes.includes('rejoinsTrack'), `the side loop does not show where it leaves and rejoins the track (notes: ${route.notes.join(', ')})`);
-          check(route.lengthTiles > route.drawnLegTiles.length, 'the preview does not show the way back to the track');
+          check(route.planKind === 'staysDormant', `a drag from the loop out into open ground is not an unfinished line (kind: ${route.planKind})`);
+          check(bendsIn(route.routeTiles) <= 2, `the diagonal has ${bendsIn(route.routeTiles)} bends (finger at ${tileText(route.finger)}): ${route.routeTiles.map(tileText).join(' ')}`);
+          check(route.notes.includes('leavesTrack') && !route.notes.includes('rejoinsTrack'), `the line does not show only where it leaves the track (notes: ${route.notes.join(', ')})`);
+          check(keepsToTheFinger(route, 7), `the game added track the finger did not draw (${route.lengthTiles} tiles)`);
           tag = await drawing.tag();
-          check(tag !== null && /tile/.test(tag.text), 'no cost tag beside the finger during the drag');
+          check(tag !== null && /loop/i.test(tag.text), `the tag does not say the line is not a loop yet ("${tag?.text}")`);
         },
         afterLifting: async (route, works) => {
           check(works.kind === 'track' && works.tiles.length === route.lengthTiles, `the works cover ${works.tiles.length} tiles, the ghost showed ${route.lengthTiles}`);
-          return `one bend in the drawn leg, the whole side loop (${route.lengthTiles} tiles, out and back) previewed and built; tag "${tag.text}"`;
+          return `the line followed the finger (${route.lengthTiles} tiles, no way back added) and stays dormant; tag "${tag.text}"`;
         },
       });
     },
@@ -79,10 +90,10 @@ export const drawingCases = [
       const depot = tile(20, 26);
       return drawAndUndo(drawing, [tile(16, 27), depot, tile(23, 23)], {
         whileDown: async (route) => {
-          check(route.willBuild, `the side loop past the depot would not build (stop: ${route.stop}, refusal: ${route.refusal})`);
-          check(!route.routeTiles.some((each) => sameTile(each, depot)), 'the side loop runs through the depot');
+          check(route.willBuild, `the line past the depot would not build (stop: ${route.stop}, refusal: ${route.refusal})`);
+          check(!route.routeTiles.some((each) => sameTile(each, depot)), 'the line runs through the depot');
         },
-        afterLifting: async (route) => `the finger crossed the depot; the side loop went round it (${route.lengthTiles} tiles)`,
+        afterLifting: async (route) => `the finger crossed the depot; the line went round it (${route.lengthTiles} tiles)`,
       });
     },
   },
@@ -98,7 +109,7 @@ export const drawingCases = [
         },
         afterLifting: async (route, works) => {
           check(works.tiles.some((each) => each.column === 11), `the works do not cross the inlet: ${works.tiles.map(tileText).join(' ')}`);
-          return `bridged the inlet (${route.bridges} bridges, ${route.lengthTiles} tiles out and back)`;
+          return `bridged the inlet (${route.bridges} bridges, ${route.lengthTiles} tiles)`;
         },
       });
     },
@@ -143,8 +154,8 @@ export const drawingCases = [
       await drawing.use('drawTrack');
       return drawAndUndo(drawing, [tile(16, 30), tile(16, 34), tile(24, 34), drawing.at.bend], {
         whileDown: async (route) => {
-          check(route.planKind === 'sideLoop' && route.willBuild, `aiming at the corner did not make a side loop (kind: ${route.planKind}, stop: ${route.stop}, refusal: ${route.refusal})`);
-          check(!route.drawnLegTiles.some((each) => sameTile(each, drawing.at.bend)), 'the side loop joins on the corner itself');
+          check(route.planKind === 'wakesSideLoop' && route.willBuild, `aiming back at the corner did not make a side loop that wakes (kind: ${route.planKind}, stop: ${route.stop}, refusal: ${route.refusal})`);
+          check(!route.routeTiles.some((each) => sameTile(each, drawing.at.bend)), 'the side loop joins on the corner itself');
         },
         afterLifting: async (route) => `aimed at the corner, the side loop rejoined on plain straight track (${route.lengthTiles} tiles)`,
       });
@@ -158,11 +169,37 @@ export const drawingCases = [
       return drawAndUndo(drawing, [tile(15, 30), tile(15, 33), tile(20, 33), tile(20, 30)], {
         screenshot: 'loop-closing',
         whileDown: async (route) => {
-          check(route.planKind === 'sideLoop' && route.notes.includes('rejoinsTrack'), `a drag out and back onto the track does not make a side loop (kind: ${route.planKind}, stop: ${route.stop}, refusal: ${route.refusal})`);
-          check(route.lengthTiles === route.drawnLegTiles.length, `the game added a way back to a side loop drawn back onto the track (${route.lengthTiles} tiles, ${route.drawnLegTiles.length} drawn)`);
+          check(route.planKind === 'wakesSideLoop' && route.notes.includes('rejoinsTrack'), `a drag out and back onto the track does not make a side loop that wakes (kind: ${route.planKind}, stop: ${route.stop}, refusal: ${route.refusal})`);
+          check(keepsToTheFinger(route, 10) && route.lengthTiles >= 8, `the line does not follow the finger (${route.lengthTiles} tiles for a 10-tile drag): ${route.routeTiles.map(tileText).join(" ")}`);
         },
-        afterLifting: async (route) => `drawn out and back onto the track: a side loop of ${route.lengthTiles} tiles, with no way back added`,
+        afterLifting: async (route) => `drawn out and back onto the track: a side loop of ${route.lengthTiles} tiles that wakes once built`,
       });
+    },
+  },
+  {
+    letter: 'h',
+    name: 'bring it round',
+    run: async (drawing) => {
+      await drawing.use('drawTrack');
+      const storesBefore = await drawing.stores();
+      const openEnd = tile(18, 34);
+      const outward = await drawAndLift(drawing, [tile(15, 30), tile(15, 34), openEnd], {
+        whileDown: async (route) => check(route.planKind === 'staysDormant' && route.willBuild, `the first stretch is not an unfinished line (kind: ${route.planKind}, refusal: ${route.refusal})`),
+      });
+      await drawing.use('drawTrack');
+      const homeward = await drawAndLift(drawing, [openEnd, tile(20, 34), tile(20, 30)], {
+        screenshot: 'bring-it-round',
+        whileDown: async (route) => {
+          check(route.planKind === 'wakesSideLoop' && route.willBuild, `carrying the line on from its open end back to the track does not wake it (kind: ${route.planKind}, stop: ${route.stop}, refusal: ${route.refusal}, waking: ${route.wakingRefusal})`);
+          check(sameTile(route.routeTiles[0], openEnd), `the second stretch does not carry on from the open end (starts at ${tileText(route.routeTiles[0])})`);
+        },
+      });
+      const [first] = await drawing.works();
+      check((await drawing.works()).length === 2, 'the two stretches are not both under way');
+      // Undo calls off the last stretch; the first is called off from its works, as from the railway panel.
+      await drawing.page.evaluate((worksId) => window.cogwakeDevelopment.session.submit({ kind: 'cancelWorks', worksId }), first.id);
+      await drawing.undo(storesBefore);
+      return `out to an open end (${outward.lengthTiles} tiles, dormant), then on from it back to the track (${homeward.lengthTiles} tiles): the line will wake; both called off, everything paid back`;
     },
   },
   {
@@ -174,9 +211,9 @@ export const drawingCases = [
       return drawAndUndo(drawing, [tile(22, 28), drawing.at.outAtSea], {
         screenshot: 'stops-short',
         whileDown: async (route) => {
-          check(route.stop !== null && route.willBuild, `a drag out to sea was not offered a shorter side loop with a reason (stop: ${route.stop}, refusal: ${route.refusal})`);
+          check(route.stop !== null && route.willBuild, `a drag out to sea was not offered a shorter line with a reason (stop: ${route.stop}, refusal: ${route.refusal})`);
           tag = await drawing.tag();
-          check(tag?.isWarning === true, 'the tag did not turn amber for a side loop that stops short');
+          check(tag?.isWarning === true, 'the tag did not turn amber for a line that stops short');
         },
         afterLifting: async (route) => `stopped at the coast (${route.stop}), built ${route.lengthTiles} tiles; amber tag "${tag.text}"`,
       });
@@ -193,14 +230,14 @@ export const drawingCases = [
       check(chosen?.stage === 'choosingEnd', `the first tap did not choose a start (stage: ${chosen?.stage})`);
       await drawing.tap(tile(17, 34));
       const route = await drawing.preview();
-      check(route?.stage === 'waitingToBuild' && route.willBuild, `the second tap did not plan a side loop to build (stage: ${route?.stage}, refusal: ${route?.refusal})`);
+      check(route?.stage === 'waitingToBuild' && route.willBuild, `the second tap did not plan a line to build (stage: ${route?.stage}, refusal: ${route?.refusal})`);
       check((await drawing.works()).length === 0, 'the taps built without "Build it"');
       await drawing.screenshot('tap-tap');
       await drawing.page.getByTestId('drawing-build').click();
       await drawing.page.waitForTimeout(200);
       check((await drawing.works()).length === 1, '"Build it" did not start the works');
       await drawing.undo(storesBefore);
-      return `two taps planned a side loop of ${route.lengthTiles} tiles, "Build it" started it, undone`;
+      return `two taps planned a line of ${route.lengthTiles} tiles, "Build it" started it, undone`;
     },
   },
   {

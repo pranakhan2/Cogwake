@@ -29,6 +29,14 @@ describe('world events from snapshots', () => {
     expect(kindsBetween(emptySnapshot(1), withTrain(emptySnapshot(2), { id: 'train-1', stationId: 'station-1' }))).toEqual([]);
   });
 
+  it('hears a line of track wake, and not track coming up', () => {
+    const dormant = emptySnapshot(1);
+    const tiles = [{ column: 4, row: 4 }, { column: 5, row: 4 }];
+    const live = { ...emptySnapshot(2), liveTrackTiles: tiles, liveTrackKeys: new Set(['4,4', '5,4']) };
+    expect(detectWorldEvents(dormant, live, noCancellations)).toEqual([{ kind: 'trackWoke', position: { column: 4, row: 4 } }]);
+    expect(kindsBetween(live, dormant)).toEqual([]);
+  });
+
   it('hears a ship sail and dock', () => {
     const docked = withShip(emptySnapshot(1), 'route-1', { dockedAtHarbourId: 'harbour-1' });
     const sailing = withShip(emptySnapshot(2), 'route-1', { dockedAtHarbourId: null });

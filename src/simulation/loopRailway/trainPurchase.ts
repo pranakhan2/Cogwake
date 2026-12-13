@@ -11,12 +11,11 @@ import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import type { WagonKind } from '../../game-data/railway';
 import { addAmounts } from '../economy/resourceAmounts';
 import type { TileCoordinate } from '../world/worldState';
-import { plannedTrackOf } from './circuitApplication';
 import type { IssueLoopRailwayId, LoopRailway, LoopTrain, LoopTrainId } from './loopRailwayState';
 import { trimTrail } from '../railway/trainTrail';
 import { loopTrainLengthTiles } from './loopTrainPhysics';
 import { holdingOf, releaseHeld } from './trackHolding';
-import { networkOf, networkOfTrack } from './trackNetwork';
+import { networkOf } from './trackNetwork';
 import { networkHoldsTrains, wagonCountsOf } from './trainCapacity';
 import { setDownOrSend } from './trainDeliveries';
 import { freePlacesOnNetwork } from './trainPlacement';
@@ -35,9 +34,9 @@ export function loopTrainCost(wagons: readonly WagonKind[], settings: LoopRailwa
   return wagons.reduce<ResourceAmounts>((total, wagon) => addAmounts(total, settings.track.wagons[wagon].cost), settings.track.trains.locomotiveCost);
 }
 
-/** Whether trains with these wagon counts fit the network in service and as planned. */
+/** Whether trains with these wagon counts fit the network in service. */
 export function railwayHoldsTrains(railway: LoopRailway, wagonCounts: readonly number[], settings: LoopRailwaySettings): boolean {
-  return networkHoldsTrains(networkOf(railway), wagonCounts, settings) && networkHoldsTrains(networkOfTrack(plannedTrackOf(railway)), wagonCounts, settings);
+  return networkHoldsTrains(networkOf(railway), wagonCounts, settings);
 }
 
 export function findLoopTrainPurchaseRefusal(railway: LoopRailway, wagons: readonly WagonKind[], settings: LoopRailwaySettings): LoopTrainPurchaseRefusal | null {

@@ -39,9 +39,9 @@ export function railwayOf(state: GameState, islandId: IslandId): LoopRailway | n
   return state.railways[islandId] ?? null;
 }
 
-/** True once the island has track in service or being built. */
+/** True once the island has track in service, dormant or being built. */
 export function hasTrack(railway: LoopRailway | null): railway is LoopRailway {
-  return railway !== null && (Object.keys(railway.track).length > 0 || Object.keys(railway.unfinishedCircuits).length > 0);
+  return railway !== null && (Object.keys(railway.track).length > 0 || Object.keys(railway.dormantTrack).length > 0);
 }
 
 export function railwayFiguresOf(state: GameState, data: GameData, railway: LoopRailway): RailwayFigures {
@@ -65,5 +65,5 @@ export function railwayPanelTile(railway: LoopRailway): { readonly column: numbe
   const stationKeys = new Set(Object.values(railway.stations).map((station) => `${station.tile.column},${station.tile.row}`));
   const tiles = Object.values(railway.track).map((trackTile) => trackTile.tile);
   const plain = tiles.find((tile) => !stationKeys.has(`${tile.column},${tile.row}`));
-  return plain ?? tiles[0] ?? Object.values(railway.unfinishedCircuits)[0]?.tiles[0]?.tile ?? null;
+  return plain ?? tiles[0] ?? Object.values(railway.dormantTrack)[0]?.tile ?? null;
 }

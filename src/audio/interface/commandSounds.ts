@@ -20,8 +20,8 @@ export function cueForSuccess(command: Command, createdId: string | null, state:
     case 'buyTrain':
     case 'createSeaRoute':
       return { sound: 'buildPlaced', count: 1 };
-    case 'layCircuit':
-      return { sound: 'trackLaid', count: tilesOfWorks(state, createdId, command.routeTiles.length) };
+    case 'layStretch':
+      return { sound: 'trackLaid', count: tilesOfWorks(state, createdId, command.lineTiles.length) };
     case 'layRoad':
       return { sound: 'roadLaid', count: tilesOfWorks(state, createdId, command.drawnTiles.length) };
     case 'cancelWorks':

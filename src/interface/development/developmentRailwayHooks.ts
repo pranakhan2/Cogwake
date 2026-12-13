@@ -73,10 +73,15 @@ export interface DrawingPreviewSummary {
   readonly stop: string | null;
   readonly refusal: string | null;
   readonly notes: readonly string[];
+  /**
+   * For track, what its line will do once built: wakesFirstLoop,
+   * wakesSideLoop, staysDormant or cannotWake (null when it cannot be
+   * built); for the Remove tool, the kind of thing picked.
+   */
   readonly planKind: string | null;
   readonly routeTiles: readonly TileCoordinate[];
-  /** For track: the new tiles of the leg the player drew, without the way back the game found. */
-  readonly drawnLegTiles: readonly TileCoordinate[];
+  /** For track, why its closed line cannot wake. */
+  readonly wakingRefusal: string | null;
   readonly lengthTiles: number;
   readonly bridges: number;
   readonly levelCrossings: number;
@@ -143,12 +148,12 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
 }
 
 function summaryOf(preview: TransportPreview): DrawingPreviewSummary {
-  const blank = { stage: null, finger: null, willBuild: false, stop: null, refusal: null, notes: [], planKind: null, routeTiles: [], drawnLegTiles: [], lengthTiles: 0, bridges: 0, levelCrossings: 0 };
+  const blank = { stage: null, finger: null, willBuild: false, stop: null, refusal: null, notes: [], planKind: null, routeTiles: [], wakingRefusal: null, lengthTiles: 0, bridges: 0, levelCrossings: 0 };
   switch (preview.tool) {
     case 'drawTrack':
     case 'drawRoad': {
       const plan = preview.plan;
-      return {
+      const common = {
         ...blank,
         tool: preview.tool,
         stage: preview.stage,
@@ -157,12 +162,19 @@ function summaryOf(preview: TransportPreview): DrawingPreviewSummary {
         stop: preview.stop?.reason ?? null,
         refusal: plan?.refusals[0]?.reason ?? null,
         notes: preview.notes.map((note) => note.kind),
-        planKind: plan !== null && 'kind' in plan ? plan.kind : null,
-        routeTiles: plan?.routeTiles ?? [],
-        drawnLegTiles: plan !== null && 'pieces' in plan ? plan.pieces.filter((piece) => !piece.isReturnLeg).map((piece) => piece.tile) : [],
-        lengthTiles: plan === null ? 0 : 'pieces' in plan ? plan.pieces.length : plan.newTiles.length,
+        lengthTiles: plan?.newTiles.length ?? 0,
         bridges: plan?.bridges.length ?? 0,
         levelCrossings: preview.notes.filter((note) => note.kind === 'levelCrossing').length,
+      };
+      if (preview.tool === 'drawRoad') {
+        return { ...common, routeTiles: preview.plan?.routeTiles ?? [] };
+      }
+      const outlook = preview.plan?.outlook ?? null;
+      return {
+        ...common,
+        planKind: outlook === null ? null : outlook.kind === 'wakes' ? (outlook.isFirstLoop ? 'wakesFirstLoop' : 'wakesSideLoop') : outlook.kind,
+        routeTiles: preview.plan?.lineTiles ?? [],
+        wakingRefusal: outlook?.kind === 'cannotWake' ? outlook.refusal.reason : null,
       };
     }
     case 'removeRoad':

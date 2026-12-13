@@ -46,12 +46,15 @@ export const guidanceText = {
   buildFarm: 'A farm on fertile soil near the depot, I think. Crews lay rails better on a full stomach.',
   buildQuarry: 'Track eats stone, I’m afraid. A quarry by the rocks, in the depot’s cart reach, would keep it fed.',
   layFirstLoop:
-    'Time for rails. Tap to see the loop I have surveyed, round past the depot and back. Build it, or draw your own; I shan’t be offended.',
+    'Time for rails. Draw your line out from the depot, past the spot I have ringed, and bring it back to where it began. It wakes once it is a loop. Tap to take up the track tool.',
+  carryLineBackRound: 'Your line stops short. Carry it on from its end, back round to where it began, and it wakes. Tap to take up the track tool.',
+  carryLineToTheTrack: 'Your line stops short. Carry it back to the track to wake it. Tap to take up the track tool.',
+  lineCannotWake: (reason: string) => `That line is closed but cannot wake. ${reason} The Remove tool takes it up for a full refund.`,
   waitForTrack: (secondsToGo: number) => `The navvies are laying track: about ${secondsToGo} seconds to go. I am timing them.`,
   placeDepotStation: 'Rails down, and nicely straight. A station beside the depot lets its carts load the trains. Tap to put one there.',
   placeFarStation: 'Now one some way round the loop, so a train has somewhere to go. Tap to put it there.',
   laySideLoopForStation:
-    'This loop has no straight stretch far enough from the first station for another. Draw a side loop out from the track and back onto it, and the second station can go out there.',
+    'This loop has no straight stretch far enough from the first station for another. Draw a side loop out past the spot I have ringed and back onto the track, and the second station can go out there.',
   placeStationOnTrack: 'A railway wants two stations. Tap to put one on a straight piece of the loop.',
 
   // Iron horse
@@ -59,7 +62,7 @@ export const guidanceText = {
   placeStationForTrainWork:
     'The train has nothing to fetch: every producer is in the depot’s reach. A station out here, beyond it, would let a lumber camp or quarry send its goods by rail. Tap to put it there.',
   laySideLoopForTrainWork:
-    'The train has nothing to fetch: the whole line lies in the depot’s reach. A side loop out beyond it, with a station there, would let a lumber camp or quarry send its goods by rail. Tap to see it.',
+    'The train has nothing to fetch: the whole line lies in the depot’s reach. Draw a side loop out past the spot I have ringed and back onto the track; a station out there would let a lumber camp or quarry send its goods by rail.',
   buildProducerForRailway: (producerName: string) =>
     `${capitalised(withArticle(producerName))} by the far station, out of the depot’s reach, would give the train something worth fetching.`,
   moreHandsForRailway: (producerName: string) =>
@@ -75,7 +78,7 @@ export const guidanceText = {
     `The carts are rattling down the new road: ${Math.floor(brought)} of ${required} loads in. Not bad at all.`,
 
   // Reach farther
-  layBranch: 'That shore past the loop would make a fine harbour; I have taken the soundings. Tap to see a side loop out towards it and back, ready to build.',
+  layBranch: 'That shore past the loop would make a fine harbour; I have taken the soundings. Draw a side loop out from the track towards the spot I have ringed and bring it back onto the track.',
   drawABranch: 'Reach farther with a side loop: start on a straight piece of track, draw out and back onto the track. Track, in the build menu.',
   waitForBranch: (secondsToGo: number) => `The side loop is going down: about ${secondsToGo} seconds to go.`,
 
@@ -85,7 +88,7 @@ export const guidanceText = {
   lengthenTrain: 'More stations, more goods. Tap to give the train three goods wagons and its carriage.',
 
   // Wherever they are needed
-  aLoopOfTrack: 'loop of track',
+  aLineOfTrack: 'line of track',
   aStation: 'station',
   aTrain: 'train',
   aRoad: 'road',

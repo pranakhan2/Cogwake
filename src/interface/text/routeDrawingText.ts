@@ -35,7 +35,7 @@ export const dragTagText = {
 } as const;
 
 export const undoChipText = {
-  trackStarted: 'Loop staked out',
+  trackStarted: 'Track staked out',
   roadStarted: 'Road staked out',
   undo: 'Undo',
 } as const;

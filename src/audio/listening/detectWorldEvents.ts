@@ -1,7 +1,8 @@
 // What happened between two snapshots of the world, as sound hears it: a
 // train leaving or reaching a station or loading there, a ship sailing or
 // docking, a cart loaded or emptied, a building or stretch of works
-// finished, iron poured, settlers arrived. A pure comparison; the world is
+// finished, a line of track woken into a loop, iron poured, settlers
+// arrived. A pure comparison; the world is
 // never touched.
 
 import type { WorldPosition } from '../../simulation';
@@ -17,6 +18,7 @@ export type WorldEventKind =
   | 'cartUnloaded'
   | 'buildingFinished'
   | 'worksFinished'
+  | 'trackWoke'
   | 'ironPoured'
   | 'settlerArrived';
 
@@ -78,6 +80,10 @@ export function detectWorldEvents(previous: WorldSnapshot, next: WorldSnapshot, 
     if (!next.works.has(id) && !cancelledWorksIds.has(id)) {
       add('worksFinished', works.position);
     }
+  }
+  const wokenTile = next.liveTrackTiles.find((tile) => !previous.liveTrackKeys.has(`${tile.column},${tile.row}`));
+  if (wokenTile !== undefined && previous.liveTrackKeys.size < next.liveTrackKeys.size) {
+    add('trackWoke', wokenTile);
   }
   for (const id of next.workerIds) {
     if (!previous.workerIds.has(id)) {

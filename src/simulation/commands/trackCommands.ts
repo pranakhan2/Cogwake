@@ -1,32 +1,34 @@
-// The layCircuit and removeTrack commands.
+// The layStretch and removeTrack commands.
 //
-// Laying: the circuit the router offered while the player drew is planned
+// Laying: the stretch the router offered while the player drew is planned
 // again on the ground as it is now (see works/worksPreviews), paid for at
 // once from the island's storehouses and opened as works that builders lay
-// step by step; it joins the railway, whole, when the last step is done.
-// Removing: the stretch of track through a tile comes up at once, with
-// whatever it leaves cut off, and its whole cost is refunded; stations on it
-// go, circuits being built from it are cancelled (refunded in full), and
-// trains on it are set down elsewhere, or refunded with their goods if the
-// smaller network cannot hold them (see trains/trainsOffTrack).
+// tile by tile. It is dormant track from the start; its line wakes once it
+// is built and closed (docs/LOOP_RAILWAY.md).
+// Removing: a dormant line comes up whole, with the stretches still being
+// laid on it; a stretch in service comes up and whatever it leaves off
+// every circuit goes dormant, its stations closing. Everything that comes
+// up is refunded in full; trains on track that comes up or goes dormant are
+// set down elsewhere, or refunded with their goods if the smaller network
+// cannot hold them (see trains/trainsOffTrack). What is left dormant wakes
+// at once if it is a closed line on its own.
 
 import type { GameData } from '../../game-data';
 import { storeOnIsland, takeFromIslandStorage } from '../economy/islandStorage';
 import type { GameState } from '../GameState';
-import { layCircuit, removeTrackStretch } from '../loopRailway';
-import { tileKey } from '../railway/tileSteps';
+import { layStretch, removeTrackStretch, wakeReadyTrack } from '../loopRailway';
 import { issueRailwayIdFor, railwayOfIsland } from '../trains/islandRailways';
+import { handleRailwayEvent } from '../trains/railwaySystem';
 import { settleTrainTakenOff } from '../trains/trainsOffTrack';
 import { plannedWorldOf } from '../works/plannedWorld';
-import { previewCircuit } from '../works/worksPreviews';
-import { dropWorksOfCircuits, openWorks } from '../works/worksSystem';
+import { previewStretch } from '../works/worksPreviews';
+import { dropWorksOfStretches, openWorks } from '../works/worksSystem';
 import { tileAt } from '../world/tileMap';
-import { type CommandResult, type LayCircuitCommand, type RemoveTrackCommand, refused, refusedWith, succeeded } from './commandTypes';
+import { type CommandResult, type LayStretchCommand, type RemoveTrackCommand, refused, refusedWith, succeeded } from './commandTypes';
 import { settleStationRemoved } from './stationCommands';
 
-export function layCircuitCommand(state: GameState, data: GameData, command: LayCircuitCommand): CommandResult {
-  const input = { kind: command.circuitKind, routeTiles: command.routeTiles, returnLegTileKeys: new Set(command.returnLegTiles.map(tileKey)) };
-  const { plan, steps, waitsForWorksIds } = previewCircuit(state, data, input);
+export function layStretchCommand(state: GameState, data: GameData, command: LayStretchCommand): CommandResult {
+  const { plan, steps, waitsForWorksIds } = previewStretch(state, data, command.lineTiles);
   const firstRefusal = plan.refusals[0];
   if (firstRefusal !== undefined) {
     return refusedWith(
@@ -36,15 +38,15 @@ export function layCircuitCommand(state: GameState, data: GameData, command: Lay
     );
   }
   if (!plan.isBuildable || steps.length === 0 || plan.islandId === null) {
-    return refusedWith({ reason: 'trackNotBuildable', trackRefusal: { reason: 'dragTooShort', tile: command.routeTiles[0] ?? { column: 0, row: 0 } } });
+    return refusedWith({ reason: 'trackNotBuildable', trackRefusal: { reason: 'dragTooShort', tile: command.lineTiles[0] ?? { column: 0, row: 0 } } });
   }
   const railway = railwayOfIsland(state, plan.islandId);
-  const laid = layCircuit(plannedWorldOf(state, data).trackGround, railway, input, data.railway, issueRailwayIdFor(state));
+  const laid = layStretch(plannedWorldOf(state, data).trackGround, railway, plan.lineTiles, data.railway, issueRailwayIdFor(state));
   if (!laid.laid) {
     return refusedWith({ reason: 'trackNotBuildable', trackRefusal: laid.refusal });
   }
   takeFromIslandStorage(state, data, plan.islandId, plan.cost);
-  return succeeded(openWorks(state, 'track', plan.islandId, steps, waitsForWorksIds, laid.circuit.id));
+  return succeeded(openWorks(state, 'track', plan.islandId, steps, waitsForWorksIds, laid.stretch.id));
 }
 
 export function removeTrackCommand(state: GameState, data: GameData, command: RemoveTrackCommand): CommandResult {
@@ -57,10 +59,10 @@ export function removeTrackCommand(state: GameState, data: GameData, command: Re
   if (result === null) {
     return refused('noTrackHere');
   }
-  dropWorksOfCircuits(state, result.cancelledCircuitIds);
-  result.removedStations.forEach((station) => settleStationRemoved(state, data, railway, station));
+  dropWorksOfStretches(state, result.cancelledStretchIds);
+  [...result.removedStations, ...result.closedStations].forEach((station) => settleStationRemoved(state, data, railway, station));
   storeOnIsland(state, data, railway.islandId, result.totalRefund);
   result.refundedTrains.forEach((train) => settleTrainTakenOff(state, data, railway, train, {}));
+  wakeReadyTrack(railway, data.railway, issueRailwayIdFor(state), state.tick).forEach((event) => handleRailwayEvent(state, data, railway, event));
   return succeeded();
 }
-

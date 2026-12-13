@@ -4,7 +4,7 @@
 // the things it looks up about them.
 
 import { gameData } from '../../src/game-data';
-import type { Building, BuildingId, CircuitPlan, LoopStation, TileCoordinate } from '../../src/simulation';
+import type { Building, BuildingId, LoopStation, StretchPlan, TileCoordinate } from '../../src/simulation';
 import { stepIfStillNeededAfter } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
 import { done, type PlayerStep } from './scriptedPlayer';
@@ -76,7 +76,7 @@ export class PlayerNotes {
   /** Where the player means to put the home harbour, chosen before it is unlocked. */
   harbourSite: TileCoordinate | null = null;
   /** The side loop towards the harbour, planned once. */
-  sideLoop: CircuitPlan | null = null;
+  sideLoop: StretchPlan | null = null;
 
   remember(role: PlaceRole): (building: Building) => void {
     return (building) => {

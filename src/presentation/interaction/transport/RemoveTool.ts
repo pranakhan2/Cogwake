@@ -2,15 +2,15 @@
 // Dragging along a road takes up a stretch exactly as the Take up road tool
 // does (the same EraseDragTool, so the same red ghost and refund tag).
 // Tapping a building, a station, a train or track marks it in red and
-// announces it with what would come back; for track that is the stretch
-// from junction to junction through the tile, with whatever it would leave
-// cut off. A second tap on it (or "Remove it") takes it away, and a tap
+// announces it with what would come back; for track that is a dormant line
+// whole, or the stretch in service from junction to junction through the
+// tile, whatever it breaks off a loop going dormant. A second tap on it (or "Remove it") takes it away, and a tap
 // anywhere else lets it go.
 
 import type { Vector2 } from 'three';
 import type { RemovalTarget, TileCoordinate } from '../../../simulation';
 import { tileAt } from '../../../simulation';
-import { previewTrackRemoval } from '../../../simulation/loopRailway';
+import { previewTrackRemoval, type LoopRailway } from '../../../simulation/loopRailway';
 import type { TransportCommandResult } from '../../transportWorld';
 import { tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import { EraseDragTool } from './EraseDragTool';
@@ -141,7 +141,7 @@ export class RemoveTool implements TransportToolHandler {
     const islandId = tileAt(world.map, target.tile)?.islandId ?? null;
     const railway = islandId === null ? undefined : world.railways[islandId];
     const removal = railway === undefined ? null : previewTrackRemoval(railway, target.tile, world.railwaySettings);
-    this.trackGhost.show(world, removal === null ? [] : [...removal.stretch, ...removal.cutOff]);
+    this.trackGhost.show(world, removal?.stretch ?? []);
   }
 
   /** The building, train, station or track under the finger: a thing hit first, else what stands on the tile. */
@@ -164,12 +164,11 @@ export class RemoveTool implements TransportToolHandler {
       return { kind: 'building', buildingId };
     }
     const railways = Object.values(world.railways);
-    const station = railways.flatMap((railway) => Object.values(railway.stations)).find((each) => tileKeyOf(each.tile) === tileKeyOf(tile));
+    const station = railways.flatMap((railway) => [...Object.values(railway.stations), ...Object.values(railway.closedStations)]).find((each) => tileKeyOf(each.tile) === tileKeyOf(tile));
     if (station !== undefined) {
       return { kind: 'station', stationId: station.id };
     }
-    const hasTrack = railways.some((railway) => railway.track[tileKeyOf(tile)] !== undefined);
-    return hasTrack ? { kind: 'track', tile } : null;
+    return railways.some((railway) => hasTrackAt(railway, tile)) ? { kind: 'track', tile } : null;
   }
 
   /** Where a building stands, found once when it is picked. */
@@ -189,13 +188,18 @@ export class RemoveTool implements TransportToolHandler {
         return tile !== null && tileAt(world.map, tile)?.buildingId === target.buildingId ? tile : null;
       }
       case 'station':
-        return railways.map((railway) => railway.stations[target.stationId]).find((station) => station !== undefined)?.tile ?? null;
+        return railways.map((railway) => railway.stations[target.stationId] ?? railway.closedStations[target.stationId]).find((station) => station !== undefined)?.tile ?? null;
       case 'train':
         return railways.map((railway) => railway.trains[target.trainId]).find((train) => train !== undefined)?.trail.tiles[1] ?? null;
       case 'track':
-        return railways.some((railway) => railway.track[tileKeyOf(target.tile)] !== undefined) ? target.tile : null;
+        return railways.some((railway) => hasTrackAt(railway, target.tile)) ? target.tile : null;
     }
   }
+}
+
+/** Track in service, or dormant track already built (a stretch still being laid is called off with Undo, or comes up with its line). */
+function hasTrackAt(railway: LoopRailway, tile: TileCoordinate): boolean {
+  return railway.track[tileKeyOf(tile)] !== undefined || railway.dormantTrack[tileKeyOf(tile)] !== undefined;
 }
 
 function sameTarget(first: RemovalTarget, second: RemovalTarget): boolean {
