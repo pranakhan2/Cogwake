@@ -17,7 +17,7 @@ it.skipIf(process.env.PROBE_SEED === undefined)('single probe', () => {
   const record = followTheGoalCard(game, seconds);
   appendFileSync(out, record.log.filter((line) => !/plods on|Settlers are/.test(line)).join('\n') + `\nstuck ${record.longestStuckSeconds} ${record.stuckOn}\n`);
   for (const building of Object.values(game.state.buildings)) {
-    if (building.kind === 'harbour' || building.kind === 'depot') {
+    if (building.kind !== 'cottage') {
       appendFileSync(out, `${building.kind} ${building.islandId} ${building.tile.column},${building.tile.row} storage ${JSON.stringify(building.storage)} hubs ${hubsServing(game.state, gameData, building.id).map((hub) => JSON.stringify(hub).slice(0, 80)).join(' | ')}\n`);
     }
   }

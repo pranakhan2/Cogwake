@@ -4,10 +4,11 @@
 // goods).
 
 import type { GameData } from '../../game-data';
-import type { GameState } from '../../simulation';
+import { chebyshevDistanceTiles, findPlacementRefusal, legalStationTiles, type GameState, type LoopRailway, type TileCoordinate } from '../../simulation';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
+import { tilesOfIsland } from './buildingSites';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceForFirstStuck } from './homeGoalAdvice';
 import { buildingsOfKind, homeIslandId, ironIslandId, railwayOn, stationsOn, storehousesOf } from './islandFacts';
@@ -16,6 +17,7 @@ import { adviceToLayCircuit, adviceToLengthenTrain, adviceToPlaceStation, advice
 import { suggestedSites } from './siteSuggestions';
 import { sideLoopStation, sideLoopStationTile } from './stationSites';
 import { adviceWhenStoresAreFull } from './storesAdvice';
+import { isInCartReach } from './travelReach';
 import { adviceToGiveTheTrainsWork } from './trainFreight';
 
 export function adviseOnReachFarther(state: GameState, data: GameData): Advice {
@@ -47,7 +49,10 @@ export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
   const harbour = buildingsOfKind(state, homeIslandId, 'harbour')[0];
   if (harbour === undefined) {
     const branchStation = railway === null ? null : sideLoopStation(state, data, railway);
-    return buildOrSaveUp(state, data, step('buildHarbourAtHome', guidanceText.buildHarbourAtHome, harbourAction(state, data, branchStation?.id ?? null)));
+    const shore = railway === null ? null : shoreServedByTheTrack(state, data, railway);
+    const action = harbourAction(state, data, branchStation?.id ?? null) ?? shore?.harbour ?? null;
+    const station = action === null && shore !== null && shore.stationTile !== null ? adviceToPlaceStation(state, data, shore.stationTile, guidanceText.placeShoreStation) : null;
+    return station ?? buildOrSaveUp(state, data, step('buildHarbourAtHome', guidanceText.buildHarbourAtHome, action ?? harbourFacingTheIronIsland(state)));
   }
   const train = railway === null ? undefined : Object.values(railway.trains)[0];
   const longer = train === undefined ? null : adviceToLengthenTrain(state, data, homeIslandId, train);
@@ -57,18 +62,44 @@ export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
 /**
  * Where the side loop station's carts reach a harbour site, else any other
  * station's, else a storehouse's: a harbour no cart reaches would never get
- * goods to ship. Facing the iron island only if no hub reaches the shore.
+ * goods to ship. Null if no hub reaches the shore.
  */
-function harbourAction(state: GameState, data: GameData, stationId: string | null): BuildAction {
+function harbourAction(state: GameState, data: GameData, stationId: string | null): BuildAction | null {
   const hubIds = [
     ...(stationId === null ? [] : [stationId]),
     ...stationsOn(state, homeIslandId).map((station) => station.id).filter((id) => id !== stationId),
     ...storehousesOf(state, data, homeIslandId).map((storehouse) => storehouse.id),
   ];
-  const served = hubIds
-    .map((hubId): BuildAction => ({ kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'collectedBy', hubIds: [hubId] } }))
-    .find((action) => suggestedSites(state, data, action).length > 0);
-  return served ?? { kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'nearTile', tile: state.islands[ironIslandId]?.centreTile ?? { column: 0, row: 0 } } };
+  return (
+    hubIds
+      .map((hubId): BuildAction => ({ kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'collectedBy', hubIds: [hubId] } }))
+      .find((action) => suggestedSites(state, data, action).length > 0) ?? null
+  );
+}
+
+/** Facing the iron island, for want of any shore a cart reaches. */
+function harbourFacingTheIronIsland(state: GameState): BuildAction {
+  return { kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'nearTile', tile: state.islands[ironIslandId]?.centreTile ?? { column: 0, row: 0 } } };
+}
+
+/**
+ * Where no hub has a harbour site the goal card would suggest: a harbour as
+ * near as can be to a station whose carts reach the shore, or, if no
+ * station's do, the track tile nearest the shore where a station's would.
+ */
+function shoreServedByTheTrack(state: GameState, data: GameData, railway: LoopRailway): { readonly harbour: BuildAction | null; readonly stationTile: TileCoordinate | null } {
+  const shore = tilesOfIsland(state, homeIslandId).filter((tile) => {
+    const refusal = findPlacementRefusal(state, data, 'harbour', tile);
+    return refusal === null || refusal.reason === 'cannotAfford';
+  });
+  const reachesTheShore = (tile: TileCoordinate) => shore.some((site) => isInCartReach(state, data, tile, site));
+  const station = Object.values(railway.stations).find((candidate) => reachesTheShore(candidate.tile));
+  if (station !== undefined) {
+    return { harbour: { kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'nearTile', tile: station.tile } }, stationTile: null };
+  }
+  const distanceToShore = (tile: TileCoordinate) => Math.min(...shore.map((site) => chebyshevDistanceTiles(site, tile)));
+  const nearestFirst = legalStationTiles(railway, data.railway).sort((first, second) => distanceToShore(first) - distanceToShore(second));
+  return { harbour: null, stationTile: nearestFirst.find(reachesTheShore) ?? null };
 }
 
 /** While the line runs: full stores first, then any home producer that is stuck, then goods for the trains if they have none. */

@@ -8,7 +8,8 @@
 // Run with `node scripts/drawingCheck.mjs` (iPad landscape and phone; name
 // cases to run only those, as in `node scripts/drawingCheck.mjs loop`), or
 // `node scripts/drawingCheck.mjs --screenshots` to also save the drawing
-// screenshots at all four sizes into docs/screenshots/interface/; add
+// screenshots at all four sizes into docs/screenshots/interface/ (with one
+// of a first loop being drawn on a fresh island); add
 // `--viewport=phone` for one size only. The smoke
 // test runs the core cases at phone size. Fails on any console error.
 
@@ -55,6 +56,54 @@ export async function checkDrawing(browser, serverUrl, viewport, { caseNames = n
     throw new Error(`the page logged errors at ${viewport.name}: ${errors.join('; ')}`);
   }
   return results;
+}
+
+/**
+ * The screenshot of a first loop being drawn, on `?preview=fresh` where the
+ * island has no track yet: an L-shaped drag out from beside the depot, the
+ * finger held down while the whole loop, out and back, is previewed. A few
+ * drags are tried, as the land round the depot differs from seed to seed.
+ */
+async function screenshotFirstLoop(browser, serverUrl, viewport) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: viewport.deviceScaleFactor, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  try {
+    await page.goto(`${serverUrl}?preview=fresh`);
+    await waitForGame(page);
+    await page.waitForTimeout(1500);
+    await page.evaluate(() => window.cogwakeDevelopment.session.togglePause());
+    const drawing = await DrawingHand.on(page, viewport, true);
+    const depot = await page.evaluate(() => Object.values(window.cogwakeDevelopment.session.state.buildings).find((building) => building.kind === 'depot').tile);
+    const at = (across, down) => ({ column: depot.column + across, row: depot.row + down });
+    const drags = [
+      [at(2, 2), at(9, 2), at(9, 7)],
+      [at(-2, 2), at(-9, 2), at(-9, 7)],
+      [at(2, -2), at(9, -2), at(9, -7)],
+      [at(-2, -2), at(-9, -2), at(-9, -7)],
+    ];
+    await page.evaluate(() => window.cogwakeDevelopment.closeEverything());
+    await drawing.use('drawTrack');
+    for (const tiles of drags) {
+      let saved = false;
+      await drawing.drag(tiles, async () => {
+        const route = await drawing.preview();
+        if (route !== null && route.willBuild && route.planKind === 'firstLoop') {
+          await drawing.screenshot('first-loop');
+          saved = true;
+        }
+      });
+      // Nothing is kept: whatever lifting the finger started is undone.
+      if ((await drawing.works()).length > 0) {
+        await page.getByTestId('undo-button').click();
+      }
+      if (saved) {
+        return 'a first loop drawn out from beside the depot';
+      }
+    }
+    throw new Error('no drag beside the depot gave a first loop to photograph');
+  } finally {
+    await context.close();
+  }
 }
 
 /** Drawing on the map with a finger, and reading back what the game made of it. */
@@ -194,6 +243,9 @@ async function runDrawingCheck() {
     for (const viewport of viewports) {
       try {
         const results = await checkDrawing(browser, server.url, viewport, { saveScreenshots, caseNames: namedCases() });
+        if (saveScreenshots) {
+          results.push(`first loop screenshot: ${await screenshotFirstLoop(browser, server.url, viewport)}`);
+        }
         console.log(`${viewport.name} (${viewport.width}×${viewport.height}):\n  ${results.join('\n  ')}`);
       } catch (failure) {
         failed = true;

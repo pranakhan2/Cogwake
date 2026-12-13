@@ -76,6 +76,7 @@ export const guidanceText = {
   waitForBranch: (secondsToGo: number) => `The side loop is going down: about ${secondsToGo} seconds to go.`,
 
   // Harbour built
+  placeShoreStation: 'No cart reaches the shore yet. A station on the track nearest it would keep a harbour there stocked by train. Tap to put one there.',
   placeBranchStation: 'A station out on the side loop, by the harbour site, would keep the harbour stocked by train. Tap to put one there.',
   lengthenTrain: 'More stations, more goods. Tap to give the train three goods wagons and its carriage.',
 
@@ -169,6 +170,7 @@ export const guidanceText = {
   // Foothold
   loadShipOutbound: (goods: string) => `Tap to load the ship with ${goods} for the iron island. It needs all three to get going.`,
   buildCottageOverseas: 'Iron mines are open. First a cottage by the iron harbour, so the miners have a roof while the mine goes up.',
+  shipWhatIsShort: (goods: string) => `The iron island has plenty of some things and too little of others. Tap to ship only ${goods}, so the hold carries what it is short of.`,
   shipOnlyFoodOverseas: 'The iron island has the wood and stone it needs. Tap to ship only food from now on, so there is room in the hold for it.',
   buildIronMine: 'Now an iron mine on the ore, in the iron harbour’s cart reach, and the digging can start.',
   waitForOre: 'The miners are digging. First ore is moments away; I have my watch out.',

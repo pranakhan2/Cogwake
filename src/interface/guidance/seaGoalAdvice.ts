@@ -19,7 +19,7 @@ import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId } from './islandFacts';
 import { adviceToStaff, roadsThatBringIn } from './producerAdvice';
 import { adviceToLayRoad } from './railwaySteps';
-import { adviceToLoad, adviceToShipOnlyFood, ironIslandHasMaterials, voyageToIronIsland } from './seaVoyage';
+import { adviceToLoad, adviceToShipOnlyFood, adviceToShipWhatIsShort, ironIslandHasMaterials, voyageToIronIsland } from './seaVoyage';
 import { suggestedSites } from './siteSuggestions';
 
 /** What the iron island needs from home to get started: food for its workers, wood and stone to build. */
@@ -90,7 +90,7 @@ export function adviseOnFoothold(state: GameState, data: GameData, progress: Goa
     return keepMaterialsHome;
   }
   if (!materialsOverseas) {
-    const resupply = adviceToLoad(data, voyage, voyage.outward, suppliesForTheIronIsland, 'loadShipOutbound', guidanceText.loadShipOutbound);
+    const resupply = adviceToShipWhatIsShort(state, data, voyage);
     if (resupply !== null) {
       return resupply;
     }

@@ -19,6 +19,7 @@ import {
 } from '../../simulation';
 import { tileKeyOf, tilesOfIsland } from './buildingSites';
 import { homeIslandId } from './islandFacts';
+import { sideLoopOffTheTrack } from './sideLoopsOffTheTrack';
 
 export interface BranchPlan {
   readonly harbourSite: TileCoordinate;
@@ -34,7 +35,9 @@ const shoreSitesTried = 10;
 /**
  * A side loop to one of the shore sites nearest the track, keeping clear
  * round the harbour site if any allows it (its land side must stay open for
- * carts and a smelter). Null if no side loop reaches any of them.
+ * carts and a smelter); where the shore lies too close to the track for
+ * that, a side loop out from the track anywhere, the harbour then standing
+ * on the nearest shore. Null if no side loop will do.
  */
 export function branchPlanFor(state: GameState, data: GameData, railway: LoopRailway, keptClearKeys: ReadonlySet<string>): BranchPlan | null {
   const trackTiles = Object.values(railway.track).map((trackTile) => trackTile.tile);
@@ -47,7 +50,10 @@ export function branchPlanFor(state: GameState, data: GameData, railway: LoopRai
       }
     }
   }
-  return null;
+  // Shore hard by the track leaves no room for a side loop towards it, but the stations' carts reach it already.
+  const [nearestShore] = shore;
+  const anywhere = nearestShore === undefined ? null : sideLoopOffTheTrack(state, data, trackTiles, nearestShore, (tile) => !keptClearKeys.has(tileKeyOf(tile)), () => true);
+  return nearestShore === undefined || anywhere === null ? null : { harbourSite: nearestShore, drawnTiles: anywhere.routeTiles };
 }
 
 /** Shore tiles where a harbour could stand once it is unlocked, nearest the track first. */

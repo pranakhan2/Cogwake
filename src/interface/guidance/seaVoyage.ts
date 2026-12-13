@@ -28,12 +28,40 @@ export function adviceToShipOnlyFood(voyage: Voyage, text: string = guidanceText
   });
 }
 
+/**
+ * While the iron island still lacks wood or stone: ship food and only the
+ * materials it is short of, so a hold of what it has plenty of (which its
+ * harbour may have no room left for) does not keep out what it needs. Null
+ * if the ship loads just that already.
+ */
+export function adviceToShipWhatIsShort(state: GameState, data: GameData, voyage: Voyage): Advice | null {
+  const stored = islandStorageTotals(state, data, ironIslandId);
+  const needed = materialsStillNeededOverseas(state, data);
+  const short = (Object.keys(needed) as ResourceKind[]).filter((resource) => (stored[resource] ?? 0) < (needed[resource] ?? 0));
+  const wanted: ResourceKind[] = ['food', ...short];
+  const manifest = voyage.route.manifests[voyage.outward];
+  if (manifest.length === wanted.length && wanted.every((resource) => manifest.includes(resource))) {
+    return null;
+  }
+  return step('loadShipOutbound', guidanceText.shipWhatIsShort(resourceListWords(data, wanted)), {
+    kind: 'loadShip',
+    seaRouteId: voyage.route.id,
+    direction: voyage.outward,
+    resources: wanted,
+  });
+}
+
 /** The buildings the iron island raises from its own stores before it can dig: a cottage for the miners, then the mine. */
 const firstBuildingsOverseas: readonly BuildingKind[] = ['cottage', 'ironMine'];
 
 /** True when the iron island's stores hold the wood and stone for whichever of its first buildings it still lacks. */
 export function ironIslandHasMaterials(state: GameState, data: GameData): boolean {
   const stored = islandStorageTotals(state, data, ironIslandId);
+  return (Object.entries(materialsStillNeededOverseas(state, data)) as [ResourceKind, number][]).every(([resource, quantity]) => (stored[resource] ?? 0) >= quantity);
+}
+
+/** The wood and stone the iron island's first buildings still to be raised cost between them. */
+function materialsStillNeededOverseas(state: GameState, data: GameData): Partial<Record<ResourceKind, number>> {
   const stillToBuild = firstBuildingsOverseas.filter((kind) => buildingsOfKind(state, ironIslandId, kind).length === 0);
   const needed: Partial<Record<ResourceKind, number>> = {};
   for (const kind of stillToBuild) {
@@ -41,7 +69,7 @@ export function ironIslandHasMaterials(state: GameState, data: GameData): boolea
       needed[resource] = (needed[resource] ?? 0) + quantity;
     }
   }
-  return (Object.entries(needed) as [ResourceKind, number][]).every(([resource, quantity]) => (stored[resource] ?? 0) >= quantity);
+  return needed;
 }
 
 /** The sea route between the islands, and which direction sails each way. */

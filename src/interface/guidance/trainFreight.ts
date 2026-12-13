@@ -85,7 +85,7 @@ export function adviceToGiveTheTrainsWork(state: GameState, data: GameData): Adv
       return advice;
     }
   }
-  return stations.length === 0 ? null : adviceToPlaceStationForTrainWork(state, data);
+  return adviceToPlaceStationForTrainWork(state, data);
 }
 
 /** A station beyond every storehouse's reach, by a producer site no storehouse reaches: the farthest from the storehouses first. */

@@ -6,7 +6,7 @@
 // track has none.
 
 import type { GameData } from '../../game-data';
-import { tileAt, type Building, type GameState, type TileCoordinate } from '../../simulation';
+import { islandStorageTotals, planDrawnCircuit, tileAt, type Building, type GameState, type TileCoordinate } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
@@ -15,7 +15,7 @@ import { firstStepBeforeWaiting } from './constructionAdvice';
 import { adviceForFirstStuck, adviceWhileWaiting } from './homeGoalAdvice';
 import { homeLoopPlanOf } from './homeLoopPlan';
 import { adviceOnFood } from './hungerAdvice';
-import { buildingsOfKind, homeIslandId, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
+import { buildingsOfKind, hasWorkersAssigned, homeIslandId, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
 import { adviceToLayCircuit, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
 import { adviceToMakeRoomForAStation } from './roomForAStation';
@@ -39,6 +39,9 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   const trackWorks = worksUnderWay(state, homeIslandId, ['track']);
   const plan = homeLoopPlanOf(state, data);
   if ((railway === null || Object.keys(railway.track).length === 0) && trackWorks.length === 0) {
+    if (plan !== null && !leavesWoodForTheCamp(state, data, plan.tiles)) {
+      return basics.wait ?? waiting('layFirstLoop', guidanceText.drawFirstLine);
+    }
     const firstLoop = plan === null ? null : adviceToLayCircuit(state, data, 'layFirstLoop', guidanceText.layFirstLoop, plan.tiles);
     return firstLoop ?? (plan === null ? null : adviceToClearTheWay(state, data, plan.tiles, depot)) ?? waiting('layFirstLoop', guidanceText.drawFirstLine);
   }
@@ -59,6 +62,19 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
     }
   }
   return adviceToMakeRoomForAStation(state, data, railway, depot) ?? basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
+}
+
+/**
+ * The loop takes most of the wood. Until a lumber camp has hands, what is
+ * left after paying for it must still build a cottage for them, or wood
+ * would stop coming in for good.
+ */
+function leavesWoodForTheCamp(state: GameState, data: GameData, loopTiles: readonly TileCoordinate[]): boolean {
+  if (buildingsOfKind(state, homeIslandId, 'lumberCamp').some(hasWorkersAssigned)) {
+    return true;
+  }
+  const woodLeft = (islandStorageTotals(state, data, homeIslandId).wood ?? 0) - (planDrawnCircuit(state, data, loopTiles).cost.wood ?? 0);
+  return woodLeft >= (data.buildings.cottage.constructionCost.wood ?? 0);
 }
 
 /** The first building (never the depot) standing on the planned track, to knock down; null when the way is clear. */
