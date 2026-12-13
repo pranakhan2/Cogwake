@@ -77,10 +77,11 @@
     bottom: var(--edge-bottom);
   }
 
+  /* Tight enough that all five categories and Remove fit a phone's short side. */
   .build-dock {
     flex-direction: column;
-    gap: 0.3em;
-    padding: 0.75em 0.45em;
+    gap: 0.15em;
+    padding: 0.5em 0.45em;
   }
 
   .build-dock__category {
@@ -96,8 +97,8 @@
     margin-inline-start: 0;
     padding-inline-start: 0;
     border-inline-start: none;
-    margin-block-start: 0.2em;
-    padding-block-start: 0.35em;
+    margin-block-start: 0.1em;
+    padding-block-start: 0.25em;
     border-block-start: 2px solid rgba(255, 240, 200, 0.18);
   }
 

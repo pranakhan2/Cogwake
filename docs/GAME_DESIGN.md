@@ -499,6 +499,12 @@ skipped until the goal card is ported to the hand-drawn railway).
   set its orders, and on a loop the running direction.
 - Works under way can be tapped and cancelled; what is not yet built is
   refunded.
+- Remove: the build dock's last button, one tap from anywhere. Drag along
+  track or road to take a stretch up (a short one comes up as the finger
+  lifts, a long one waits for "Take it up"); tap a building, station or
+  train to mark it, then tap it again (or "Remove it") to take it away. The
+  tag beside it says exactly what comes back ("+10 wood"): the whole cost
+  and any goods held. A removal the rules forbid says why in plain words.
 - Drag from harbour to harbour to open a sea route.
 - Tap anything: an inspection panel shows what it has, needs and is waiting for.
 
