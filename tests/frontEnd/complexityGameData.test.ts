@@ -18,9 +18,9 @@ function allAmountsAreWholeAndPositive(amounts: ResourceAmounts): boolean {
 function costsOf(data: GameData): ResourceAmounts[] {
   return [
     ...data.buildingKinds.map((kind) => data.buildings[kind].constructionCost),
-    data.railway.trackCostPerTile,
-    data.railway.bridgeCostPerTile,
-    data.railway.stationCost,
+    data.railway.track.trackCostPerTile,
+    data.railway.track.bridgeCostPerTile,
+    data.railway.track.stationCost,
     data.roads.roadBridgeCostPerTile,
     data.homeDepotStartingStock,
   ];
@@ -80,9 +80,9 @@ describe('complexity levels', () => {
     };
     expect(leisurely.homeDepotStartingStock.wood).toBeGreaterThan(gameData.homeDepotStartingStock.wood ?? 0);
     expect(intricate.homeDepotStartingStock.wood).toBeLessThan(gameData.homeDepotStartingStock.wood ?? 0);
-    expect(leisurely.railway.trackCostPerTile.wood).toBeLessThan(gameData.railway.trackCostPerTile.wood ?? 0);
-    expect(intricate.railway.trackCostPerTile.wood).toBeGreaterThan(gameData.railway.trackCostPerTile.wood ?? 0);
-    expect(intricate.railway.bridgeCostPerTile.wood).toBeGreaterThan(gameData.railway.bridgeCostPerTile.wood ?? 0);
+    expect(leisurely.railway.track.trackCostPerTile.wood).toBeLessThan(gameData.railway.track.trackCostPerTile.wood ?? 0);
+    expect(intricate.railway.track.trackCostPerTile.wood).toBeGreaterThan(gameData.railway.track.trackCostPerTile.wood ?? 0);
+    expect(intricate.railway.track.bridgeCostPerTile.wood).toBeGreaterThan(gameData.railway.track.bridgeCostPerTile.wood ?? 0);
     expect(leisurely.buildings.cottage.constructionCost.wood).toBeLessThan(gameData.buildings.cottage.constructionCost.wood ?? 0);
     expect(leisurely.naturalResources.grounds[0]?.regrowthSharePerMinute).toBeGreaterThan(gameData.naturalResources.grounds[0]?.regrowthSharePerMinute ?? 0);
     expect(intricate.naturalResources.grounds[0]?.regrowthSharePerMinute).toBeLessThan(gameData.naturalResources.grounds[0]?.regrowthSharePerMinute ?? 0);

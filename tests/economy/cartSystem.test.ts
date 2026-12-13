@@ -10,7 +10,7 @@ import { advanceCartSystem } from '../../src/simulation/economy/cartSystem';
 import type { GameState, TileCoordinate } from '../../src/simulation/GameState';
 import { layRoad } from '../../src/simulation/roads/layRoad';
 import { roadGroundOf } from '../../src/simulation/works/worksGround';
-import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, layFinishedLoop, loopAlong, straightRun } from '../helpers/railwayWorld';
 import { build, createSmallWorld, runTicks, ticksIn } from '../helpers/smallWorld';
 
 /** Carts set out for a full load, so the tests leave whole loads. */
@@ -62,9 +62,9 @@ describe('cart system', () => {
   it("carts clear goods left on a station's platform into a storehouse", () => {
     const state = createSmallWorld();
     const depot = build(state, 'depot', 5, 5);
-    layFinishedTrack(state, straightRun({ column: 8, row: 1 }, { column: 8, row: 12 }));
+    layFinishedLoop(state, loopAlong({ column: 8, row: 1 }, { column: 8, row: 12 }, 3));
     const station = addStation(state, { column: 8, row: 5 });
-    station.storage = { stone: twoLoads };
+    Object.assign(station.storage, { stone: twoLoads });
     runCarts(state, 120);
     expect(depot.storage.stone).toBe(twoLoads);
     expect(station.storage.stone ?? 0).toBe(0);

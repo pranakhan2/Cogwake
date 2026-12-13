@@ -1,6 +1,6 @@
 // The logistics tab's likely problems, each set up in a small world: a
-// station nothing reaches by cart, one no train calls at, a full platform, a
-// train with nowhere to unload, a producer no cart reaches or whose output
+// station nothing reaches by cart, a railway with no goods train, a full
+// platform, a train idle with goods aboard, a break in the network rule, a producer no cart reaches or whose output
 // has nowhere to go, a hub whose carts all stand idle while goods wait,
 // works nobody builds, and goods shipped both ways on a sea route.
 
@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
 import { findLogisticsProblems, type LogisticsProblemKind } from '../../src/debug/tabs/logistics/problems/logisticsProblems';
 import { advanceCartSystem } from '../../src/simulation/economy/cartSystem';
-import { executeCommand } from '../../src/simulation';
+import { executeCommand, layCircuitCommandFor, planDrawnCircuit } from '../../src/simulation';
 import type { GameState } from '../../src/simulation/GameState';
-import { addStation, addTrain, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, addTrain, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld } from '../helpers/smallWorld';
 
 function problemKinds(state: GameState): LogisticsProblemKind[] {
@@ -23,11 +23,12 @@ function problemsOfKind(state: GameState, kind: LogisticsProblemKind): string[] 
     .map((problem) => `${problem.subject}: ${problem.problem}`);
 }
 
-/** A depot and lumber camp side by side, and a railway along row 2 with stations by both ends. */
+/** A depot and lumber camp, and a loop with its south side along row 2 and stations by both; no trains yet. */
 function servedRailway() {
   const state = createSmallWorld();
   build(state, 'depot', 5, 4);
-  const railway = layFinishedTrack(state, straightRun({ column: 3, row: 2 }, { column: 30, row: 2 }));
+  const railway = layFinishedLoop(state, loopAlong({ column: 3, row: 2 }, { column: 30, row: 2 }, -2));
+  removeAllTrains(railway);
   const near = addStation(state, { column: 6, row: 2 });
   const far = addStation(state, { column: 27, row: 2 });
   build(state, 'lumberCamp', 27, 4);
@@ -41,45 +42,38 @@ describe('logistics problems', () => {
     expect(problemKinds(state)).toEqual([]);
   });
 
-  it('flags a station that nothing reaches by cart, and one that no train calls at', () => {
+  it('flags a station that nothing reaches by cart, on a railway no goods train runs on', () => {
     const state = createSmallWorld();
     build(state, 'depot', 3, 15);
-    layFinishedTrack(state, straightRun({ column: 20, row: 2 }, { column: 35, row: 2 }));
+    removeAllTrains(layFinishedLoop(state, loopAlong({ column: 20, row: 2 }, { column: 35, row: 2 }, 3)));
     addStation(state, { column: 30, row: 2 });
     expect(problemsOfKind(state, 'stationUnreachable')).toEqual([expect.stringMatching(/^station #\d+: nothing reaches it by cart/)]);
-    expect(problemsOfKind(state, 'stationWithoutTrains')).toEqual([expect.stringMatching(/^station #\d+: no train calls here$/)]);
+    expect(problemsOfKind(state, 'stationWithoutTrains')).toEqual([expect.stringMatching(/^station #\d+: no goods train runs on this railway$/)]);
   });
 
   it('flags a platform full of a good', () => {
     const { state, railway, far } = servedRailway();
     addTrain(state, railway, ['goodsWagon'], { column: 12, row: 2 });
-    far.storage.stone = gameData.railway.stationPlatformCapacityPerResource;
+    far.storage.stone = gameData.railway.track.stationPlatformCapacityPerResource;
     expect(problemsOfKind(state, 'platformFull')).toEqual([expect.stringMatching(/^station #\d+: platform full of stone \(30 each\)/)]);
   });
 
-  it('flags a train carrying goods for a platform with no room for them', () => {
+  it('flags a train standing idle with goods aboard and no call planned to set them down', () => {
     const { state, railway, far } = servedRailway();
     const train = addTrain(state, railway, ['goodsWagon'], { column: 12, row: 2 });
-    train.cargo = [{ resource: 'wood', amount: 10, destinationStationId: far.id }];
-    far.storage.wood = gameData.railway.stationPlatformCapacityPerResource;
-    expect(problemsOfKind(state, 'trainWithNowhereToUnload')).toEqual([
-      expect.stringMatching(/^train #\d+: 10\.0 wood aboard for station #\d+, whose platform has no room for wood$/),
-    ]);
+    train.goods = [{ resource: 'wood', amount: 10, toStationId: far.id }];
+    train.plan = [];
+    expect(problemsOfKind(state, 'trainWithNowhereToUnload')).toEqual([expect.stringMatching(/^train #\d+: 10\.0 goods aboard but no call planned to set them down$/)]);
   });
 
-  it('flags a train carrying goods for a station it no longer calls at', () => {
-    const { state, railway, far } = servedRailway();
-    const train = addTrain(state, railway, ['goodsWagon'], { column: 12, row: 2 });
-    train.cargo = [{ resource: 'wood', amount: 5, destinationStationId: far.id }];
-    train.overrides.skippedStationIds.push(far.id);
-    expect(problemsOfKind(state, 'trainWithNowhereToUnload')).toEqual([expect.stringMatching(/where it no longer calls$/)]);
-  });
-
-  it('flags a train that calls at no station', () => {
-    const { state, railway, near, far } = servedRailway();
-    const train = addTrain(state, railway, ['goodsWagon'], { column: 12, row: 2 });
-    train.overrides.skippedStationIds.push(near.id, far.id);
-    expect(problemsOfKind(state, 'trainCallsNowhere')).toEqual([expect.stringMatching(/^train #\d+: calls at no station/)]);
+  it('flags a break in the network rule as a bug in the railway rules', () => {
+    const { state, railway } = servedRailway();
+    const someTile = Object.values(railway.track)[0];
+    if (someTile === undefined) {
+      throw new Error('the test railway has no track');
+    }
+    delete railway.track[`${someTile.tile.column},${someTile.tile.row}`];
+    expect(problemKinds(state)).toContain('railwayFault');
   });
 
   it('flags a producer no cart reaches, with a full load waiting and no storehouse with room to long-haul it to', () => {
@@ -119,7 +113,8 @@ describe('logistics problems', () => {
   it('flags works that no builder has joined', () => {
     const state = createSmallWorld();
     build(state, 'depot', 5, 5, { wood: 200, stone: 200 });
-    expect(executeCommand(state, gameData, { kind: 'layTrack', drawnTiles: straightRun({ column: 3, row: 2 }, { column: 14, row: 2 }) }).succeeded).toBe(true);
+    const route = loopAlong({ column: 3, row: 8 }, { column: 14, row: 8 }, 3);
+    expect(executeCommand(state, gameData, layCircuitCommandFor(planDrawnCircuit(state, gameData, route))).succeeded).toBe(true);
     expect(problemsOfKind(state, 'worksWithoutBuilders')).toEqual([expect.stringMatching(/^track works #\d+: no builder has joined/)]);
   });
 

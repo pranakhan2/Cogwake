@@ -3,16 +3,21 @@ import { gameData } from '../../src/game-data';
 import type { GameState, Worker } from '../../src/simulation/GameState';
 import { assignJobs } from '../../src/simulation/population/jobAssignmentSystem';
 import { JourneyPlanner } from '../../src/simulation/population/journeyPlanner';
-import { addStation, addTrain, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, addTrain, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld, residentsOf } from '../helpers/smallWorld';
 import { requireValue } from '../helpers/testWorld';
 
 /** How far a worker walks off-road on flat ground within the walking range. */
 const walkingRangeTiles = Math.floor(gameData.roads.walkingRangeSeconds * gameData.roads.walkingPace.offRoadTilesPerSecond);
 
-/** Track along row 8 with a station a few tiles from (5, 5) and one at `farColumn`; a passenger train if asked. */
+/**
+ * A loop with its north side along row 8, a station a few tiles from (5, 5)
+ * and one at `farColumn`; a passenger train if asked (the free first train
+ * is taken off, so it is the only one).
+ */
 function railwayWithStations(state: GameState, farColumn: number, withTrain: boolean) {
-  const railway = layFinishedTrack(state, straightRun({ column: 2, row: 8 }, { column: 38, row: 8 }));
+  const railway = layFinishedLoop(state, loopAlong({ column: 2, row: 8 }, { column: 38, row: 8 }, 3));
+  removeAllTrains(railway);
   const boardingStation = addStation(state, { column: 6, row: 8 });
   const alightingStation = addStation(state, { column: farColumn, row: 8 });
   if (withTrain) {

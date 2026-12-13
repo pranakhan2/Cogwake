@@ -14,7 +14,7 @@ export function islandTransportSection(context: DebugContext): DebugSection {
       { heading: 'Island', text: (row) => row.island },
       { heading: 'Railway', text: (row) => row.railway, wraps: true },
       { heading: 'Stations and trains', text: (row) => row.stationsAndTrains },
-      { heading: 'Lap', text: (row) => row.lap },
+      { heading: 'Wait', text: (row) => row.wait },
       { heading: 'Moved', text: (row) => row.moved, wraps: true },
       { heading: 'Roads', text: (row) => row.roads },
     ],

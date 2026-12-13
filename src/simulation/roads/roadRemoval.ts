@@ -2,7 +2,7 @@
 // rule about staying connected, and carts and walkers simply find another
 // way. Removing any tile of a bridge takes the whole bridge, which cannot
 // stand half built. A crossing removed from the track is cleared on the
-// railway through setLevelCrossing. Most of the cost comes back.
+// railway through setLevelCrossing. The whole cost comes back.
 
 import type { ResourceAmounts } from '../../game-data';
 import type { RoadSettings } from '../../game-data/roads';

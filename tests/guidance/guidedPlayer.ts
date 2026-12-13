@@ -1,8 +1,9 @@
 // A player who does nothing but what the goal card says. Once a second it
 // reads the advice and, if the advice has an action, carries it out the way
 // the interface would on a tap: a build goes on the first suggested site
-// that is accepted (the site the camera flies to), track and roads are laid
-// along the routes the advice names, stations, trains and sea routes are
+// that is accepted (the site the camera flies to), loops of track and roads
+// are laid along the routes the advice names (the circuit completed as the
+// drawing tool would), stations, trains and sea routes are
 // made as named, the ship is loaded as asked, and a building offered for
 // demolition is demolished. Advice with no action is waited out.
 //
@@ -12,6 +13,7 @@ import { gameData } from '../../src/game-data';
 import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 import type { Advice, GuidanceAction } from '../../src/interface/guidance/adviceTypes';
 import { suggestedSites } from '../../src/interface/guidance/siteSuggestions';
+import { layCircuitCommandFor, planDrawnCircuit } from '../../src/simulation/works/routePreviews';
 import type { PlaythroughGame } from '../playthrough/playthroughGame';
 
 export interface GuidedRecord {
@@ -87,8 +89,8 @@ const actionHandlers: Handlers = {
     }
     return null;
   },
-  layTrack: (game, action) => submitted(game, { kind: 'layTrack', drawnTiles: action.drawnTiles }, `staked out ${action.drawnTiles.length} tiles of track`),
-  removeTrack: (game, action) => submitted(game, { kind: 'removeTrack', drawnTiles: action.drawnTiles }, `took up ${action.drawnTiles.length} tiles of track`),
+  layCircuit: (game, action) =>
+    submitted(game, layCircuitCommandFor(planDrawnCircuit(game.state, gameData, action.drawnTiles)), `staked out a loop of ${action.drawnTiles.length} drawn tiles`),
   placeStation: (game, action) => submitted(game, { kind: 'placeStation', tile: action.tile }, `put a station at ${action.tile.column},${action.tile.row}`),
   layRoad: (game, action) => submitted(game, { kind: 'layRoad', drawnTiles: action.drawnTiles }, `staked out ${action.drawnTiles.length} tiles of road`),
   buyTrain: (game, action) =>

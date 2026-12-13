@@ -1,50 +1,44 @@
-// What a train will load at its next call, worked out on a trial copy with
-// the simulation's own cargo rules, leaving the live world untouched.
+// What a train will pick up at its next call, read from the plan the
+// railway's own dispatcher gave it.
 
 import { describe, expect, it } from 'vitest';
-import { gameData } from '../../src/game-data';
 import { nextCallOf } from '../../src/debug/tabs/logistics/plannedLoading';
-import { addStation, addTrain, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, addTrain, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { createSmallWorld } from '../helpers/smallWorld';
 
-/** The train starts west of both stations, heading east along the line, so it calls at `first` next. */
-function trainHeadingForTheFirstStation() {
+function railwayWithTwoStations() {
   const state = createSmallWorld();
-  const railway = layFinishedTrack(state, straightRun({ column: 3, row: 2 }, { column: 30, row: 2 }));
+  const railway = layFinishedLoop(state, loopAlong({ column: 3, row: 2 }, { column: 30, row: 2 }, 3));
+  removeAllTrains(railway);
   const first = addStation(state, { column: 20, row: 2 });
   const second = addStation(state, { column: 27, row: 2 });
   const train = addTrain(state, railway, ['goodsWagon'], { column: 10, row: 2 });
-  return { state, railway, first, second, train };
+  return { railway, first, second, train };
 }
 
 describe('nextCallOf', () => {
-  it('names the next station and what the train will load there, without touching the world', () => {
-    const { state, railway, first, second, train } = trainHeadingForTheFirstStation();
-    first.storage = { stone: 25 };
-    train.overrides.stationCargoOrders[first.id] = { mustLoad: ['stone'], mustNotLoad: [], leaveAboard: [] };
-    const call = nextCallOf(state, gameData, railway, train);
-    expect(call).toEqual({
+  it('names the next station of the plan and what the train will pick up there', () => {
+    const { railway, first, second, train } = railwayWithTwoStations();
+    train.plan = [
+      { stationId: first.id, pickUps: [{ kind: 'goods', resource: 'stone', amount: 5, toStationId: second.id, lotKey: 'stone>any' }], setDowns: [] },
+      { stationId: second.id, pickUps: [], setDowns: [{ kind: 'goods', resource: 'stone', amount: 5, toStationId: second.id, lotKey: 'stone>any' }] },
+    ];
+    expect(nextCallOf(railway, train)).toEqual({
       stationId: first.id,
       isStandingThere: false,
-      loads: [{ resource: 'stone', amount: gameData.railway.wagons.goodsWagon.cargoCapacityUnits, destinationStationId: second.id }],
+      loads: [{ resource: 'stone', amount: 5, destinationStationId: second.id }],
     });
-    expect(first.storage).toEqual({ stone: 25 });
-    expect(train.cargo).toEqual([]);
   });
 
-  it('unloads what is bound for the station before working out what it loads there', () => {
-    const { state, railway, first, second, train } = trainHeadingForTheFirstStation();
-    train.cargo = [{ resource: 'wood', amount: 4, destinationStationId: first.id }];
-    train.overrides.stationCargoOrders[first.id] = { mustLoad: ['wood'], mustNotLoad: [], leaveAboard: [] };
-    const call = nextCallOf(state, gameData, railway, train);
-    expect(call?.loads).toEqual([{ resource: 'wood', amount: 4, destinationStationId: second.id }]);
-    expect(first.storage).toEqual({});
-    expect(train.cargo).toEqual([{ resource: 'wood', amount: 4, destinationStationId: first.id }]);
+  it('counts passengers as passengers', () => {
+    const { railway, first, second, train } = railwayWithTwoStations();
+    train.plan = [{ stationId: first.id, pickUps: [{ kind: 'passengers', resource: null, amount: 2, toStationId: second.id, lotKey: 'passengers' }], setDowns: [] }];
+    expect(nextCallOf(railway, train)?.loads).toEqual([{ resource: 'passengers', amount: 2, destinationStationId: second.id }]);
   });
 
-  it('says a train that calls at no station has no next call', () => {
-    const { state, railway, first, second, train } = trainHeadingForTheFirstStation();
-    train.overrides.skippedStationIds.push(first.id, second.id);
-    expect(nextCallOf(state, gameData, railway, train)).toBeNull();
+  it('says a train with nothing planned has no next call', () => {
+    const { railway, train } = railwayWithTwoStations();
+    train.plan = [];
+    expect(nextCallOf(railway, train)).toBeNull();
   });
 });

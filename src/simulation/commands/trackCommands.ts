@@ -26,7 +26,7 @@ import { settleStationRemoved } from './stationCommands';
 
 export function layCircuitCommand(state: GameState, data: GameData, command: LayCircuitCommand): CommandResult {
   const input = { kind: command.circuitKind, routeTiles: command.routeTiles, returnLegTileKeys: new Set(command.returnLegTiles.map(tileKey)) };
-  const { plan, steps } = previewCircuit(state, data, input);
+  const { plan, steps, waitsForWorksIds } = previewCircuit(state, data, input);
   const firstRefusal = plan.refusals[0];
   if (firstRefusal !== undefined) {
     return refusedWith(
@@ -44,7 +44,7 @@ export function layCircuitCommand(state: GameState, data: GameData, command: Lay
     return refusedWith({ reason: 'trackNotBuildable', trackRefusal: laid.refusal });
   }
   takeFromIslandStorage(state, data, plan.islandId, plan.cost);
-  return succeeded(openWorks(state, 'track', plan.islandId, steps, [], laid.circuit.id));
+  return succeeded(openWorks(state, 'track', plan.islandId, steps, waitsForWorksIds, laid.circuit.id));
 }
 
 export function removeTrackCommand(state: GameState, data: GameData, command: RemoveTrackCommand): CommandResult {

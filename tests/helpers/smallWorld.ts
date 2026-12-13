@@ -153,6 +153,8 @@ export function runTicks(state: GameState, ticks: number, systems: readonly Simu
     for (const system of systems) {
       system(state, data);
     }
+    // As the Simulation does: the railway's dispatcher and waiting times go by the tick.
+    state.tick += 1;
   }
 }
 

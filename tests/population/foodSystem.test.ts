@@ -4,7 +4,7 @@ import type { Building } from '../../src/simulation/GameState';
 import { feedCottages } from '../../src/simulation/population/foodSystem';
 import { build, createSmallWorld, residentsOf, runTicks, ticksIn } from '../helpers/smallWorld';
 import { requireValue } from '../helpers/testWorld';
-import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, layFinishedLoop, loopAlong } from '../helpers/railwayWorld';
 
 /** How far a worker walks off-road on flat ground within the walking range. */
 const walkingRangeTiles = Math.floor(gameData.roads.walkingRangeSeconds * gameData.roads.walkingPace.offRoadTilesPerSecond);
@@ -30,9 +30,9 @@ describe('foodSystem', () => {
   it("cottages draw food from a harbour or a station's platform within reach", () => {
     const state = createSmallWorld();
     const harbour = build(state, 'harbour', 5, 5, { food: 2 });
-    layFinishedTrack(state, straightRun({ column: 9, row: 1 }, { column: 9, row: 12 }));
+    layFinishedLoop(state, loopAlong({ column: 9, row: 1 }, { column: 9, row: 12 }, 3));
     const station = addStation(state, { column: 9, row: 5 });
-    station.storage = { food: 20 };
+    Object.assign(station.storage, { food: 20 });
     build(state, 'cottage', 7, 5);
     runTicks(state, 1, [feedCottages]);
     expect(harbour.storage.food ?? 0).toBe(0);

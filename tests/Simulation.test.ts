@@ -110,7 +110,6 @@ describe('Simulation system order', () => {
       'advanceCommuting',
       'advanceConstruction',
       'advanceWorks',
-      'grantFirstTrains',
       'advanceProduction',
       'advanceNaturalResources',
       'advanceCartSystem',

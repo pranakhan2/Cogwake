@@ -19,7 +19,7 @@ export type LogisticsProblemKind =
   | 'outputWithNowhereToGo'
   | 'cartsIdleWhileGoodsWait'
   | 'trainWithNowhereToUnload'
-  | 'trainCallsNowhere'
+  | 'railwaySlowdown'
   | 'railwayFault'
   | 'worksWithoutBuilders'
   | 'shippedBothWays';

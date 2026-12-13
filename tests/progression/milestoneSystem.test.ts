@@ -5,7 +5,7 @@ import { checkMilestones } from '../../src/simulation/progression/milestoneSyste
 import { isBuildingUnlocked } from '../../src/simulation/progression/unlocks';
 import { build, createSmallWorld, homeIslandId, ironIslandId } from '../helpers/smallWorld';
 import { requireValue } from '../helpers/testWorld';
-import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, layFinishedLoop, loopAlong } from '../helpers/railwayWorld';
 
 /** A world with an iron island east of column 20, and the chain completed up to `milestoneId`. */
 function worldAtMilestone(milestoneId: MilestoneId): GameState {
@@ -72,7 +72,7 @@ describe('milestoneSystem', () => {
 
   it('First line: two finished stations on the home railway', () => {
     const state = worldAtMilestone('firstLine');
-    layFinishedTrack(state, straightRun({ column: 2, row: 8 }, { column: 14, row: 8 }));
+    layFinishedLoop(state, loopAlong({ column: 2, row: 8 }, { column: 14, row: 8 }, 3));
     addStation(state, { column: 4, row: 8 });
     check(state);
     expect(state.progression.currentMilestoneProgress).toEqual({ achieved: 1, required: 2 });
@@ -142,7 +142,7 @@ describe('milestoneSystem', () => {
   it('counted milestones count only what happens while they are current', () => {
     const state = worldAtMilestone('firstLine');
     const loopAsks = required('ironHorse');
-    layFinishedTrack(state, straightRun({ column: 2, row: 8 }, { column: 14, row: 8 }));
+    layFinishedLoop(state, loopAlong({ column: 2, row: 8 }, { column: 14, row: 8 }, 3));
     addStation(state, { column: 4, row: 8 });
     addStation(state, { column: 12, row: 8 });
     state.statistics.trainCallsAroundLoops = 100;

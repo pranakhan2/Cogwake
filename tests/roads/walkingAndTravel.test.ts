@@ -8,13 +8,22 @@ import { buildTravelGrid } from '../../src/simulation/roads/travelGrid';
 import { pathTo, quickestPath, secondsTo, tilesWithin, travelReachFrom } from '../../src/simulation/roads/travelSearch';
 import { pointAtSeconds, reversedPath, totalSeconds } from '../../src/simulation/roads/timedPath';
 import { walkingReachFrom, walkingSecondsTo, walkTo } from '../../src/simulation/roads/walking';
-import { placeStation } from '../../src/simulation/railway/stations';
-import { idIssuer, lay, settings as railSettings } from '../railway/railwayTestGround';
-import { at, flatRows, homeIslandId, path, place, road, roadWorld, settings, type RoadWorld } from './roadTestGround';
+import { gameData } from '../../src/game-data';
+import { placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
+import type { LoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
+import type { TileCoordinate } from '../../src/simulation/GameState';
+import { at, flatRows, homeIslandId, idIssuer, layLoop, path, place, rectangleLoop, road, roadWorld, settings, type RoadWorld } from './roadTestGround';
 
 const gridOf = (world: RoadWorld) =>
   buildTravelGrid({ map: world.ground.map, heights: world.ground.heights, roads: world.roads, railway: world.railways[homeIslandId] ?? null }, homeIslandId);
 const walk = settings.walkingPace;
+
+function placeStationOn(railway: LoopRailway, tile: TileCoordinate): void {
+  const result = placeLoopStation(railway, tile, gameData.railway, idIssuer());
+  if (!result.placed) {
+    throw new Error(`Test station was refused: ${result.refusal}`);
+  }
+}
 
 describe('walking takes time, and roads make it quicker', () => {
   it('walks twice as fast along a road', () => {
@@ -92,29 +101,30 @@ describe('buildings and stations are reached from the tiles beside them', () => 
   });
 
   it('reaches a station on track only from its platform sides, never along the rails', () => {
-    const world = roadWorld(['000000000', '~~~~~~~~0', '000000000']);
-    const railway = lay({ map: world.ground.map, heights: world.ground.heights }, world.railways, path([0, 0], [6, 0]));
-    placeStation(railway, at(3, 0), railSettings, idIssuer());
+    // Water fills the loop, so the station's only platform side is off the map or in the water.
+    const world = roadWorld(['000000000', '0~~~~~000', '000000000']);
+    const railway = layLoop(world, rectangleLoop(0, 0, 6, 2));
+    placeStationOn(railway, at(3, 0));
     const grid = gridOf(world);
     const reach = travelReachFrom(grid, at(3, 0), walk, 100);
     const firstSteps = [...reach.previousByIndex.entries()].filter(([, from]) => from === 3).map(([to]) => to);
     expect(firstSteps).toEqual([]);
-    const fromBelow = roadWorld(flatRows(9, 3));
-    const lowerRailway = lay({ map: fromBelow.ground.map, heights: fromBelow.ground.heights }, fromBelow.railways, path([0, 0], [6, 0]));
-    placeStation(lowerRailway, at(3, 0), railSettings, idIssuer());
-    const toStation = pathTo(travelReachFrom(gridOf(fromBelow), at(3, 2), walk, 100), at(3, 0));
+    const fromInside = roadWorld(flatRows(9, 5));
+    placeStationOn(layLoop(fromInside, rectangleLoop(0, 0, 6, 4)), at(3, 0));
+    const toStation = pathTo(travelReachFrom(gridOf(fromInside), at(3, 2), walk, 100), at(3, 0));
     expect(toStation?.tiles).toEqual([at(3, 2), at(3, 1), at(3, 0)]);
   });
 
   it('lets carts cross a railway line but never run along it, while walkers may follow the track', () => {
-    // A strip one tile wide between water: the only way along it is the track itself.
-    const world = roadWorld(['~~~~~~~~~', '000000000', '~~~~~~~~~']);
-    lay({ map: world.ground.map, heights: world.ground.heights }, world.railways, path([1, 1], [7, 1]));
+    // A strip one tile wide between water, whose middle is the top of a loop:
+    // the only way along it is the track itself.
+    const world = roadWorld(['~~~~~~~~~', '000000000', '~0~~~~~0~', '~0000000~', '~~~~~~~~~']);
+    layLoop(world, rectangleLoop(1, 1, 7, 3));
     const grid = gridOf(world);
     expect(secondsTo(travelReachFrom(grid, at(0, 1), walk, 100), at(8, 1))).not.toBeNull();
     expect(secondsTo(travelReachFrom(grid, at(0, 1), settings.carts.pace, 100), at(8, 1))).toBeNull();
-    const across = roadWorld(flatRows(3, 3));
-    lay({ map: across.ground.map, heights: across.ground.heights }, across.railways, path([0, 1], [2, 1]));
-    expect(secondsTo(travelReachFrom(gridOf(across), at(1, 0), settings.carts.pace, 100), at(1, 2))).toBeCloseTo(2 / settings.carts.pace.offRoadTilesPerSecond);
+    const across = roadWorld(flatRows(5, 5));
+    layLoop(across, rectangleLoop(0, 1, 4, 4));
+    expect(secondsTo(travelReachFrom(gridOf(across), at(2, 0), settings.carts.pace, 100), at(2, 2))).toBeCloseTo(2 / settings.carts.pace.offRoadTilesPerSecond);
   });
 });

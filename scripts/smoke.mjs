@@ -142,7 +142,7 @@ async function followTheGoalCardToItsTrack(page, steps) {
   const followed = [];
   for (let look = 0; look < 30; look += 1) {
     const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
-    if (advice.action === 'layTrack') {
+    if (advice.action === 'layCircuit') {
       break;
     }
     if (advice.action === 'build') {
@@ -155,7 +155,7 @@ async function followTheGoalCardToItsTrack(page, steps) {
     await page.waitForTimeout(500);
   }
   const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
-  assert(advice.action === 'layTrack', `the goal card never suggested track (last: "${advice.text}")`);
+  assert(advice.action === 'layCircuit', `the goal card never suggested track (last: "${advice.text}")`);
   steps.push(`followed the goal card (${followed.join(', ')}); it now says "${advice.text}"`);
 
   const worksBefore = await page.evaluate(() => window.cogwakeDevelopment.worksCount());
@@ -203,7 +203,7 @@ async function openTheBuildMenu(page, steps) {
     }
   }
   assert(buildingKinds.size === 8, `the dock's trays hold ${buildingKinds.size} buildings, not 8`);
-  assert(tools.length === 6, `the dock's trays hold ${tools.length} railway and road cards, not 6`);
+  assert(tools.length === 5, `the dock's trays hold ${tools.length} railway and road cards, not 5`);
   steps.push(`build dock: ${categories.length} categories, ${buildingKinds.size} buildings and ${tools.join(', ')}, one tray at a time`);
 
   await page.getByTestId('build-category-sea').click();

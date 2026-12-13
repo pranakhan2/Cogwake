@@ -1,6 +1,6 @@
 // Steps of the scripted player's plan on the home island after the first
 // train: a road that brings a far producer within the carts' reach, another
-// depot when the stores are full, the rest of the loop, and a longer train
+// depot when the stores are full, and a longer train
 // once the harbour wants goods too.
 
 import { gameData } from '../../src/game-data';
@@ -11,7 +11,7 @@ import { buildStep, commandStep, wheneverNeededFor } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
 import { isBeyondCartReach, isInCartReach, isOnOrNextToAny, nearestFirst, straightDistanceTiles } from './siteFinding';
-import { layTrackStep, roadToNearestHubStep, roadWouldBringIn, waitForWorksOn } from './transportSteps';
+import { roadToNearestHubStep, roadWouldBringIn, waitForWorksOn } from './transportSteps';
 
 /** How long the player watches full stores before building another depot. */
 const secondsToWatchFullStores = 60;
@@ -93,10 +93,6 @@ function storesAreFull(game: PlaythroughGame): boolean {
     const capacity = gameData.buildings.depot.storageCapacityPerResource - gameData.roads.carts.loadUnits;
     return Object.values(depot.storage).some((amount) => (amount ?? 0) > capacity);
   });
-}
-
-export function layClosingStretch(notes: PlayerNotes): PlayerStep {
-  return layTrackStep('lay the rest of the loop, closing it', () => notes.requireLoop().closingStretch, notes);
 }
 
 export function waitForTrackWorks(notes: PlayerNotes, description: string): PlayerStep {

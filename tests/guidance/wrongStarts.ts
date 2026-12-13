@@ -3,8 +3,8 @@
 // from food, every plank spent on the wrong thing. Each places buildings
 // through ordinary commands, on plausible but imperfect sites.
 
-import type { BuildingKind } from '../../src/game-data';
-import { chebyshevDistanceTiles, type TileCoordinate } from '../../src/simulation';
+import { gameData, type BuildingKind } from '../../src/game-data';
+import { chebyshevDistanceTiles, routeCircuitFor, type TileCoordinate } from '../../src/simulation';
 import type { PlaythroughGame } from '../playthrough/playthroughGame';
 import { homeDepot } from '../playthrough/playerNotes';
 
@@ -74,12 +74,14 @@ export const wrongStarts: readonly WrongStart[] = [
     },
   },
   {
-    name: 'a short spur of track drawn straight out from beside the depot',
+    name: 'a small loop of track from a short drag straight out from beside the depot',
     play: (game) => {
       const depot = homeDepot(game).tile;
       for (const [columnStep, rowStep] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
-        const drag = [2, 3, 4, 5, 6, 7].map((tiles) => ({ column: depot.column + columnStep * tiles, row: depot.row + rowStep * tiles }));
-        if (game.layTrack(drag).succeeded) {
+        const from = { column: depot.column + columnStep * 2, row: depot.row + rowStep * 2 };
+        const to = { column: depot.column + columnStep * 7, row: depot.row + rowStep * 7 };
+        const { plan } = routeCircuitFor(game.state, gameData, { from, to });
+        if (plan.isBuildable && game.layCircuit(plan).succeeded) {
           return;
         }
       }

@@ -9,7 +9,7 @@
 
 import type { WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { tileKeysBeingBuilt } from '../loopRailway';
+import { tileKey } from '../railway/tileSteps';
 import type { TrackGround } from '../railway/trackGround';
 import { roadAlignmentLookup } from '../roads/roadAlignment';
 import type { RoadGround } from '../roads/roadPlan';
@@ -18,10 +18,22 @@ export function trackGroundOf(state: GameState, laidByWorksId: WorksId | null = 
   return { map: state.map, heights: state.heights, roadAt: roadAlignmentLookup(state.roads), reservedTileKeys: reservedTileKeysExcept(state, laidByWorksId) };
 }
 
-/** Roads also keep off circuits still being built: they cross track only once it is in service. */
+/**
+ * Roads also keep off circuits still being built: they cross track only once
+ * it is in service. A road being laid leaves out the circuits queued behind
+ * it, which were planned to cross it and are built after it.
+ */
 export function roadGroundOf(state: GameState, laidByWorksId: WorksId | null = null): RoadGround {
   const reservedTileKeys = reservedTileKeysExcept(state, laidByWorksId);
-  Object.values(state.railways).forEach((railway) => tileKeysBeingBuilt(railway).forEach((key) => reservedTileKeys.add(key)));
+  const queuedBehind = laidByWorksId === null ? new Set<WorksId>() : worksQueuedBehind(state, laidByWorksId);
+  const circuitsQueuedBehind = new Set([...queuedBehind].map((worksId) => state.works[worksId]?.circuitId));
+  for (const railway of Object.values(state.railways)) {
+    for (const circuit of Object.values(railway.unfinishedCircuits)) {
+      if (!circuitsQueuedBehind.has(circuit.id)) {
+        circuit.tiles.forEach((trackTile) => reservedTileKeys.add(tileKey(trackTile.tile)));
+      }
+    }
+  }
   return { map: state.map, heights: state.heights, railways: state.railways, reservedTileKeys };
 }
 

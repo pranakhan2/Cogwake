@@ -68,7 +68,7 @@ describe('converting a version 3 save', () => {
   it('removes the station building and refunds it, the track and the train with their goods', () => {
     const { storageBefore: before, old } = oldGame();
     const converted = load(old);
-    const railway = gameData.railway;
+    const railway = gameData.railway.track;
     const trackCost = Object.fromEntries(Object.entries(railway.trackCostPerTile).map(([resource, perTile]) => [resource, (perTile ?? 0) * oldTrackTiles]));
     const refunds = [
       railway.stationCost,
@@ -97,8 +97,8 @@ describe('converting a version 3 save', () => {
   it.each([
     [0, []],
     [2, []],
-    [3, ['firstLine', 'ironHorse', 'roadInland', 'closeTheLoop', 'reachFarther', 'harbourBuilt']],
-    [4, ['firstLine', 'ironHorse', 'roadInland', 'closeTheLoop', 'reachFarther', 'harbourBuilt', 'setSail']],
+    [3, ['firstLine', 'ironHorse', 'roadInland', 'reachFarther', 'harbourBuilt']],
+    [4, ['firstLine', 'ironHorse', 'roadInland', 'reachFarther', 'harbourBuilt', 'setSail']],
   ] as const)('maps %i completed old milestones onto the new chain', (completed, expected) => {
     const { old } = oldGame();
     const withMilestones = { ...old, progression: { ...old.progression, completedMilestoneIds: oldMilestoneIds.slice(0, completed) } };

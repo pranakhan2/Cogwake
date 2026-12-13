@@ -23,8 +23,8 @@ function forestTileIndex(state: GameState): number {
 }
 
 describe('saving what the land holds', () => {
-  it('is format version 5', () => {
-    expect(currentSaveFormatVersion).toBe(5);
+  it('is format version 6', () => {
+    expect(currentSaveFormatVersion).toBe(6);
   });
 
   it('keeps every tile\'s amount through a save', () => {

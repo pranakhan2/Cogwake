@@ -27,7 +27,7 @@ export function summariseTransport(state: GameState, data: GameData): TransportS
   const everywhere = 'all';
   return {
     railwaysAndRoads: islandTransportRows(state, data).map(
-      (row) => `${row.island}: ${row.railway}; ${row.stationsAndTrains}; lap ${row.lap}; ${row.moved}; roads ${row.roads}`,
+      (row) => `${row.island}: ${row.railway}; ${row.stationsAndTrains}; ${row.wait}; ${row.moved}; roads ${row.roads}`,
     ),
     stations: stationRows(state, data, everywhere).map(
       (row) => `${row.station} (${row.island}): trains ${row.trains}; platform ${row.platform}; wanted ${row.waitingForTrains}; ${row.cartReach}; ${row.carts}`,

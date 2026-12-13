@@ -1,10 +1,16 @@
-// Hand-drawn ground for road and cart tests, built on the railway tests'
-// rows (a digit is home land at that level, '~' water, 'B' a building, 'i'
-// iron-island land), plus helpers for places and a view of the world.
+// Hand-drawn ground for road and cart tests. Each character of a row is one
+// tile: a digit is home-island land at that height level, '~' water, 'B'
+// home land with a building on it, 'i' iron-island land. Also helpers for
+// routes, loops of track, places and a view of the world.
 
 import { roadSettings, type RoadSettings } from '../../src/game-data/roads';
 import type { ResourceAmounts, ResourceKind } from '../../src/game-data';
-import type { Railway } from '../../src/simulation/railway/railwayState';
+import { gameData } from '../../src/game-data';
+import type { Tile } from '../../src/simulation/GameState';
+import { finishCircuitStep, layCircuit } from '../../src/simulation/loopRailway/circuitWorks';
+import { createEmptyLoopRailway, type IssueLoopRailwayId, type LoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
+import type { TrackGround } from '../../src/simulation/railway/trackGround';
+import type { HeightField } from '../../src/simulation/terrain/heightField';
 import { layRoad } from '../../src/simulation/roads/layRoad';
 import type { CartPlace, CartPlaceRole } from '../../src/simulation/roads/cartPlaces';
 import { CartReachCache, type CartView } from '../../src/simulation/roads/cartReach';
@@ -13,19 +19,98 @@ import type { CartFleet } from '../../src/simulation/roads/cartState';
 import type { RoadGround } from '../../src/simulation/roads/roadPlan';
 import { createEmptyRoadNetwork, type RoadNetwork } from '../../src/simulation/roads/roadState';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
-import { groundFromRows, homeIslandId } from '../railway/railwayTestGround';
-
-export { at, path, homeIslandId, ironIslandId, groundFromRows } from '../railway/railwayTestGround';
 
 export const settings: RoadSettings = roadSettings;
+
+export const homeIslandId = 'island-home';
+export const ironIslandId = 'island-iron';
+
+export function groundFromRows(rows: readonly string[]): TrackGround {
+  const heightTiles = rows.length;
+  const widthTiles = Math.max(...rows.map((row) => row.length));
+  const tiles: Tile[] = [];
+  const levels: number[] = [];
+  for (let row = 0; row < heightTiles; row += 1) {
+    for (let column = 0; column < widthTiles; column += 1) {
+      const character = rows[row]?.[column] ?? '~';
+      tiles.push(tileFor(character, column, row));
+      levels.push(/[0-9]/.test(character) ? Number(character) : 0);
+    }
+  }
+  const heights: HeightField = { widthTiles, heightTiles, levels };
+  return { map: { widthTiles, heightTiles, tiles }, heights };
+}
+
+function tileFor(character: string, column: number, row: number): Tile {
+  if (character === '~') {
+    return { terrain: 'ocean', islandId: null, buildingId: null };
+  }
+  if (character === 'i') {
+    return { terrain: 'grass', islandId: ironIslandId, buildingId: null };
+  }
+  if (character === 'B') {
+    return { terrain: 'grass', islandId: homeIslandId, buildingId: `building-${column}-${row}` };
+  }
+  return { terrain: 'grass', islandId: homeIslandId, buildingId: null };
+}
+
+export function at(column: number, row: number): TileCoordinate {
+  return { column, row };
+}
+
+/** The tiles of straight runs joining the corners in turn, each corner listed once. */
+export function path(...corners: readonly [number, number][]): TileCoordinate[] {
+  const tiles: TileCoordinate[] = [];
+  corners.forEach(([column, row], index) => {
+    const previous = corners[index - 1];
+    if (previous === undefined) {
+      tiles.push(at(column, row));
+      return;
+    }
+    const steps = Math.abs(column - previous[0]) + Math.abs(row - previous[1]);
+    for (let step = 1; step <= steps; step += 1) {
+      tiles.push(at(previous[0] + Math.sign(column - previous[0]) * step, previous[1] + Math.sign(row - previous[1]) * step));
+    }
+  });
+  return tiles;
+}
+
+/** A rectangle of track in travel order round from (left, top) to (right, bottom), each tile once. */
+export function rectangleLoop(left: number, top: number, right: number, bottom: number): TileCoordinate[] {
+  return path([left, top], [right, top], [right, bottom], [left, bottom], [left, top + 1]);
+}
+
+export function idIssuer(): IssueLoopRailwayId {
+  let next = 1;
+  return (category) => `${category}-${next++}`;
+}
 
 export interface RoadWorld {
   readonly ground: RoadGround;
   readonly roads: RoadNetwork;
-  readonly railways: Record<string, Railway>;
+  readonly railways: Record<string, LoopRailway>;
 }
 
-export function roadWorld(rows: readonly string[], railways: Record<string, Railway> = {}): RoadWorld {
+/**
+ * Lays a finished first loop of track on the home island of a road world
+ * (or a side loop when there is track already), through the railway's own
+ * rules but with no works or payment. Fails the test if the rules refuse it.
+ */
+export function layLoop(world: Pick<RoadWorld, 'ground' | 'railways'>, routeTiles: readonly TileCoordinate[], issueId: IssueLoopRailwayId = idIssuer()): LoopRailway {
+  const railway = world.railways[homeIslandId] ?? createEmptyLoopRailway(homeIslandId);
+  world.railways[homeIslandId] = railway;
+  const kind = Object.keys(railway.track).length > 0 ? 'sideLoop' : 'firstLoop';
+  const result = layCircuit(world.ground, railway, { kind, routeTiles, returnLegTileKeys: new Set<string>() }, gameData.railway, issueId);
+  if (!result.laid) {
+    throw new Error(`Test track was refused: ${JSON.stringify(result.refusal)}`);
+  }
+  for (let step = 0; step < result.circuit.stepCount; step += 1) {
+    finishCircuitStep(railway, result.circuit.id, gameData.railway, issueId, 0);
+  }
+  return railway;
+}
+
+export function roadWorld(rows: readonly string[], railways: Record<string, LoopRailway> = {}): RoadWorld {
   const { map, heights } = groundFromRows(rows);
   return { ground: { map, heights, railways }, roads: createEmptyRoadNetwork(), railways };
 }

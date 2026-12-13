@@ -4,8 +4,9 @@
 // costs and who pays, or the first reason it cannot be, with the island's
 // storage taken into account. Track and roads are planned on the world as
 // it will be once the works under way are finished (see plannedWorld); a
-// road that joins or crosses unfinished works says which works it would be
-// queued behind. Track is planned as whole circuits (docs/LOOP_RAILWAY.md).
+// road or circuit that joins or crosses unfinished works says which works it
+// would be queued behind. Track is planned as whole circuits
+// (docs/LOOP_RAILWAY.md).
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import { islandStorageTotals } from '../economy/islandStorage';
@@ -29,6 +30,8 @@ export interface CircuitWorksPreview {
   readonly plan: CircuitPlan;
   /** The steps builders would lay it in, from where it leaves the track. Empty when the plan is not buildable. */
   readonly steps: readonly WorksStep[];
+  /** Road works its new track crosses: they must be finished first, so the crossing has its road. */
+  readonly waitsForWorksIds: readonly WorksId[];
 }
 
 /** The circuit as the player confirmed it (the route the router offered), planned again on the world as it is now. */
@@ -38,7 +41,7 @@ export function previewCircuit(state: GameState, data: GameData, input: CircuitR
   const world = plannedWorldOf(state, data);
   const plan = planCircuit(world.trackGround, railwayToPlanOn(state, islandId), input, data.railway, { availableResources });
   if (!plan.isBuildable) {
-    return { plan, steps: [] };
+    return { plan, steps: [], waitsForWorksIds: [] };
   }
   const isSideLoop = plan.kind === 'sideLoop';
   const steps = circuitBuildSteps(plan, data.railway).map((step) => {
@@ -46,7 +49,7 @@ export function previewCircuit(state: GameState, data: GameData, input: CircuitR
     const branchOrBridgeTiles = step.pieces.filter((piece) => isSideLoop || piece.isBridge).length;
     return { tiles, routeTiles: tiles, workRequiredSeconds: step.buildSeconds, cost: step.cost, branchOrBridgeTiles };
   });
-  return { plan, steps };
+  return { plan, steps, waitsForWorksIds: worksTouchedBy(world, plan.pieces.map((piece) => piece.tile)) };
 }
 
 /** The island's railway, or an empty one (not kept) for an island with no track yet. */

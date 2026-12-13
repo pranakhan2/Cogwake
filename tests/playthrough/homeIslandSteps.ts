@@ -1,11 +1,11 @@
 // Steps of the scripted player's plan on the home island before the sea:
-// producers and cottages round the depot, the first stretch of the loop with
-// a station at each end, and the first train (laterHomeSteps has the rest).
+// producers and cottages round the depot, the loop of track with its two
+// stations, and the first train (laterHomeSteps has the rest).
 // Buildings never go on the tiles the player keeps clear for track.
 
 import { gameData } from '../../src/game-data';
 import { soundLandFirst } from '../../src/interface/guidance/buildingSites';
-import type { TileCoordinate } from '../../src/simulation';
+import { planDrawnCircuit, type TileCoordinate } from '../../src/simulation';
 import { homeDepot, type PlaceRole, type PlayerNotes, type StationRole } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
 
@@ -85,8 +85,8 @@ export function depotTile(game: PlaythroughGame): TileCoordinate {
 
 // First line
 
-export function layFirstStretch(notes: PlayerNotes): PlayerStep {
-  return layTrackStep('lay the first stretch of the loop, from beside the depot to a station some way round', () => notes.requireLoop().firstStretch, notes);
+export function layTheLoop(notes: PlayerNotes): PlayerStep {
+  return layTrackStep('lay the loop round the island, past the depot and the distant station', (game) => planDrawnCircuit(game.state, gameData, notes.requireLoop().tiles), notes);
 }
 
 export function placePlannedStation(notes: PlayerNotes, role: StationRole): PlayerStep {

@@ -5,7 +5,7 @@ import { findPlacementRefusal } from '../../src/simulation/commands/placementRul
 import { islandStorageTotals } from '../../src/simulation/economy/islandStorage';
 import type { GameState, TileCoordinate } from '../../src/simulation/GameState';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
-import { createEmptyRailway } from '../../src/simulation/railway/railwayState';
+import { createEmptyLoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
 import { allCoordinatesOf } from '../../src/simulation/world/tileMap';
 import {
   createGameWithEverythingUnlocked,
@@ -92,8 +92,8 @@ describe('placeBuilding', () => {
   it('does not build across track', () => {
     const state = createGameWithEverythingUnlocked();
     const tile = findFreeTileOfTerrain(state, homeIsland(state), 'grass');
-    const railway = createEmptyRailway(homeIsland(state).id);
-    railway.mainLine.tiles.push({ tile, railLevel: 0, isBridge: false, hasLevelCrossing: false });
+    const railway = createEmptyLoopRailway(homeIsland(state).id);
+    railway.track[`${tile.column},${tile.row}`] = { tile, railLevel: 0, isBridge: false, hasLevelCrossing: false, exitEdges: ['east'] };
     state.railways[railway.islandId] = railway;
     expect(refusalReasonOf(place(state, 'cottage', tile))).toBe('tileHasTrack');
   });

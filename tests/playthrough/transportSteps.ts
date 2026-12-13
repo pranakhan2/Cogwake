@@ -1,10 +1,21 @@
-// Steps of the scripted player's plan that draw transport: laying track as
-// dragged, putting a station on a planned tile, laying the road the game
+// Steps of the scripted player's plan that draw transport: laying a circuit
+// of track as planned, putting a station on a planned tile, laying the road the game
 // suggests, and waiting for the builders to finish. Each submits commands
 // only and says, in words, what it is waiting on.
 
 import { gameData } from '../../src/game-data';
-import { type CartPlace, cartViewOf, type CommandResult, roadGroundOf, suggestRoad, suggestRoadFor, type TileCoordinate } from '../../src/simulation';
+import {
+  type CartPlace,
+  cartViewOf,
+  chebyshevDistanceTiles,
+  type CircuitPlan,
+  type CommandResult,
+  legalStationTiles,
+  roadGroundOf,
+  suggestRoad,
+  suggestRoadFor,
+  type TileCoordinate,
+} from '../../src/simulation';
 import type { PlaceRole, PlayerNotes, StationRole } from './playerNotes';
 import type { PlaythroughGame } from './playthroughGame';
 import { tileKeyOf } from './siteFinding';
@@ -26,19 +37,23 @@ function worksOutcome(notes: PlayerNotes, result: CommandResult, what: string): 
 }
 
 /**
- * Lays the drag. Where a road the player laid earlier lies across it at an
- * angle, the player takes up the road on the drag and lays the track next
- * look (a road can be laid again across the track, square-on).
+ * Lays the circuit. Where a road the player laid earlier lies across it at
+ * an angle, the player takes up the road on the circuit's new tiles and
+ * lays the track next look (a road can be laid again across the track,
+ * square-on).
  */
-export function layTrackStep(description: string, drag: (game: PlaythroughGame) => readonly TileCoordinate[], notes: PlayerNotes): PlayerStep {
+export function layTrackStep(description: string, circuit: (game: PlaythroughGame) => CircuitPlan | null, notes: PlayerNotes): PlayerStep {
   return {
     description,
     attempt: (game) => {
-      const tiles = drag(game);
-      const result = game.layTrack(tiles);
+      const plan = circuit(game);
+      if (plan === null) {
+        return waitingOn('a circuit of track to lay');
+      }
+      const result = game.layCircuit(plan);
       const refusal = !result.succeeded && result.refusal.reason === 'trackNotBuildable' ? result.refusal.trackRefusal : null;
       if (refusal !== null && refusal.reason === 'roadCrossingNotSquare') {
-        const roadInTheWay = tiles.filter((tile) => game.state.roads.tilesByKey[tileKeyOf(tile)] !== undefined);
+        const roadInTheWay = plan.pieces.map((piece) => piece.tile).filter((tile) => game.state.roads.tilesByKey[tileKeyOf(tile)] !== undefined);
         roadInTheWay.forEach((tile) => game.simulation.submit({ kind: 'removeRoad', drawnTiles: [tile] }));
         return waitingOn('the road taken up where the track goes');
       }
@@ -47,14 +62,37 @@ export function layTrackStep(description: string, drag: (game: PlaythroughGame) 
   };
 }
 
+/**
+ * Puts a station on the role's planned tile, or, where the platform does not
+ * fit there, on the nearest tile of track where one does (the player
+ * remembers the move).
+ */
 export function placeStationStep(description: string, notes: PlayerNotes, role: StationRole): PlayerStep {
   return {
     description,
     attempt: (game) => {
-      const tile = notes.plannedStationTile(role);
-      return tile === null ? waitingOn(`a tile for the ${role}`) : worksOutcome(notes, game.placeStation(tile), `the ${role}`);
+      const planned = notes.plannedStationTile(role);
+      if (planned === null) {
+        return waitingOn(`a tile for the ${role}`);
+      }
+      const tile = nearestLegalStationTile(game, planned);
+      if (tile === null) {
+        return waitingOn(`track where the ${role} fits`);
+      }
+      notes.rememberStation(role, tile);
+      return worksOutcome(notes, game.placeStation(tile), `the ${role}`);
     },
   };
+}
+
+/** Station tiles farther than this from the planned one are not what the player had in mind. */
+const stationMovedAtMostTiles = 4;
+
+function nearestLegalStationTile(game: PlaythroughGame, planned: TileCoordinate): TileCoordinate | null {
+  const railway = game.state.railways[game.homeIsland().id];
+  const legal = railway === undefined ? [] : legalStationTiles(railway, gameData.railway);
+  const nearest = [...legal].sort((first, second) => chebyshevDistanceTiles(first, planned) - chebyshevDistanceTiles(second, planned))[0];
+  return nearest !== undefined && chebyshevDistanceTiles(nearest, planned) <= stationMovedAtMostTiles ? nearest : null;
 }
 
 /** Waits until every works the player has started is finished. */

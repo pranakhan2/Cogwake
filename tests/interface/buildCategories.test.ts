@@ -52,7 +52,7 @@ describe('the build dock categories', () => {
 
   it('sort buildings by what they do: producers are industry, homes and storehouses town, shore buildings sea', () => {
     const keysIn = (id: BuildCategoryId) => categories.find((category) => category.id === id)?.items.map(buildItemKey);
-    expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain', 'removeTrack']);
+    expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
     expect(keysIn('industry')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'smelter']);
     expect(keysIn('town')).toEqual(['depot', 'cottage']);
@@ -121,7 +121,7 @@ describe('the build dock items', () => {
     expect(figureOf('cottage')).toEqual(['Houses 4 settlers']);
     expect(figureOf('smelter')).toEqual(['1 wood + 2 iron ore → 1 iron', '2 workers']);
     expect(figureOf('depot')).toEqual(['Holds 200 of each good']);
-    expect(priceOf({ kind: 'transportTool', tool: 'drawTrack' }, gameData)).toEqual({ amounts: gameData.railway.trackCostPerTile, unit: 'perTile' });
+    expect(priceOf({ kind: 'transportTool', tool: 'drawTrack' }, gameData)).toEqual({ amounts: gameData.railway.track.trackCostPerTile, unit: 'perTile' });
     expect(priceOf({ kind: 'transportTool', tool: 'removeRoad' }, gameData).unit).toBe('refund');
   });
 });
@@ -142,7 +142,7 @@ describe('the tray holding the next step', () => {
   it('follows the suggested track, road or sea route to its tray', () => {
     const state = createGameWithEverythingUnlocked();
     const trayFor = (suggestion: GuidanceAction) => categoriesHoldingTheNextStep(describeBuildCategories(situation(state, { suggestion })));
-    expect(trayFor({ kind: 'layTrack', drawnTiles: [] })).toEqual(['rails']);
+    expect(trayFor({ kind: 'layCircuit', drawnTiles: [] })).toEqual(['rails']);
     expect(trayFor({ kind: 'layRoad', drawnTiles: [] })).toEqual(['roads']);
     expect(trayFor({ kind: 'chartSeaRoute', fromHarbourId: 'a', toHarbourId: 'b' })).toEqual(['sea']);
   });

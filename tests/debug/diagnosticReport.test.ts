@@ -6,8 +6,8 @@ import { buildDiagnosticReport, diagnosticReportFileName, diagnosticReportFormat
 import { summariseState } from '../../src/debug/tools/stateSummary';
 import { debugAddResources, debugCompleteCurrentMilestone, debugFinishAllWorks } from '../../src/debug/tools/developmentCheats';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
-import { executeCommand, saveGameToJson } from '../../src/simulation';
-import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { executeCommand, layCircuitCommandFor, planDrawnCircuit, saveGameToJson } from '../../src/simulation';
+import { addStation, layFinishedLoop, loopAlong } from '../helpers/railwayWorld';
 import { build, createSmallWorld } from '../helpers/smallWorld';
 import { homeDepot, testSeed } from '../helpers/testWorld';
 
@@ -66,16 +66,15 @@ describe('summariseState', () => {
   it('sums up the railways, roads, stations, carts, works and likely problems', () => {
     const state = createSmallWorld();
     build(state, 'depot', 5, 5);
-    layFinishedTrack(state, straightRun({ column: 20, row: 2 }, { column: 35, row: 2 }));
+    layFinishedLoop(state, loopAlong({ column: 20, row: 2 }, { column: 35, row: 2 }, 3));
     addStation(state, { column: 30, row: 2 });
     const transport = summariseState(state, gameData).transport;
-    expect(transport.railwaysAndRoads[0]).toMatch(/^Home island: open line, 16 tiles .*roads 0 tiles/);
+    expect(transport.railwaysAndRoads[0]).toMatch(/^Home island: 36 tiles in 1 circuit, .*roads 0 tiles/);
     expect(transport.stations).toHaveLength(1);
-    expect(transport.trains).toEqual([]);
+    // The first loop brings the company's free train.
+    expect(transport.trains).toEqual([expect.stringMatching(/^train #\d+ \(Home island\): 1 goodsWagon, 1 passengerCarriage/)]);
     expect(transport.works).toEqual([]);
-    expect(transport.likelyProblems).toEqual(
-      expect.arrayContaining([expect.stringMatching(/^station #\d+: nothing reaches it by cart/), expect.stringMatching(/^station #\d+: no train calls here$/)]),
-    );
+    expect(transport.likelyProblems).toEqual(expect.arrayContaining([expect.stringMatching(/^station #\d+: nothing reaches it by cart/)]));
   });
 });
 
@@ -91,21 +90,21 @@ describe('development cheats', () => {
 
   it("add goods to a station's platform no further than it holds", () => {
     const state = createSmallWorld();
-    layFinishedTrack(state, straightRun({ column: 3, row: 2 }, { column: 20, row: 2 }));
+    layFinishedLoop(state, loopAlong({ column: 3, row: 2 }, { column: 20, row: 2 }, 3));
     const station = addStation(state, { column: 10, row: 2 });
     expect(debugAddResources(state, gameData, station.id, 'wood', 100)).toMatch(/^Added 30 wood to station #\d+ \(capacity reached\)\.$/);
-    expect(station.storage.wood).toBe(gameData.railway.stationPlatformCapacityPerResource);
+    expect(station.storage.wood).toBe(gameData.railway.track.stationPlatformCapacityPerResource);
   });
 
   it('finish every works at once through the works rules, so the track is laid', () => {
     const state = createSmallWorld();
     build(state, 'depot', 5, 5, { wood: 200, stone: 200 });
-    const route = straightRun({ column: 3, row: 2 }, { column: 14, row: 2 });
-    expect(executeCommand(state, gameData, { kind: 'layTrack', drawnTiles: route }).succeeded).toBe(true);
+    const route = loopAlong({ column: 3, row: 8 }, { column: 14, row: 8 }, 3);
+    expect(executeCommand(state, gameData, layCircuitCommandFor(planDrawnCircuit(state, gameData, route))).succeeded).toBe(true);
     expect(Object.keys(state.works)).toHaveLength(1);
     expect(debugFinishAllWorks(state, gameData)).toBe('Finished 1 works.');
     expect(state.works).toEqual({});
-    expect(state.railways[Object.keys(state.railways)[0] ?? '']?.mainLine.tiles).toHaveLength(route.length);
+    expect(Object.keys(state.railways[Object.keys(state.railways)[0] ?? '']?.track ?? {})).toHaveLength(route.length);
   });
 
   it('complete the current milestone as the milestone system would', () => {

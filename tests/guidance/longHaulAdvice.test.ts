@@ -11,7 +11,7 @@ import { explainFullStore } from '../../src/interface/inspection/problemExplanat
 import { longHaulerOf } from '../../src/interface/queries/cartService';
 import { cartHitches } from '../../src/interface/queries/transportHitches';
 import { cartViewOf, type Building, type GameState } from '../../src/simulation';
-import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld } from '../helpers/smallWorld';
 
 const cartRangeTiles = Math.floor(gameData.roads.carts.rangeSeconds * gameData.roads.carts.pace.offRoadTilesPerSecond);
@@ -21,7 +21,7 @@ function quarryBeyondRange(): { state: GameState; depot: Building; quarry: Build
   const state = createSmallWorld();
   const depot = build(state, 'depot', 5, 5, { wood: 110, food: 178 });
   const quarryColumn = 5 + 2 * cartRangeTiles;
-  layFinishedTrack(state, straightRun({ column: quarryColumn - 6, row: 7 }, { column: quarryColumn + 6, row: 7 }));
+  removeAllTrains(layFinishedLoop(state, loopAlong({ column: quarryColumn - 6, row: 7 }, { column: quarryColumn + 6, row: 7 }, 3)));
   addStation(state, { column: quarryColumn, row: 7 });
   const quarry = build(state, 'quarry', quarryColumn, 5, { stone: gameData.buildings.quarry.storageCapacityPerResource });
   quarry.assignedWorkerIds.push('worker-quarryman');

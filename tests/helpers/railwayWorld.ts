@@ -1,14 +1,16 @@
 // Railways put straight into a test GameState, finished at once, through the
-// railway module's own rules (no payment, no works): straight track, stations
+// loop railway's own rules (no payment, no works): a loop of track, stations
 // on it and trains. Also a helper that finishes every works under way.
 
 import { gameData, type GameData, type WagonKind } from '../../src/game-data';
-import type { GameState, Railway, RailwayStation, TileCoordinate, Train } from '../../src/simulation/GameState';
-import { layTrack } from '../../src/simulation/railway/layTrack';
-import { placeStation } from '../../src/simulation/railway/stations';
-import { buyTrain } from '../../src/simulation/railway/trainPurchase';
+import type { GameState, TileCoordinate } from '../../src/simulation/GameState';
+import { finishCircuitStep, layCircuit } from '../../src/simulation/loopRailway/circuitWorks';
+import type { LoopRailway, LoopStation, LoopTrain } from '../../src/simulation/loopRailway/loopRailwayState';
+import { placeLoopStation } from '../../src/simulation/loopRailway/loopStations';
+import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
+import { issueRailwayIdFor, railwayOfIsland } from '../../src/simulation/trains/islandRailways';
 import { trackGroundOf } from '../../src/simulation/works/worksGround';
-import { advanceWorks, issueRailwayIdFor } from '../../src/simulation/works/worksSystem';
+import { advanceWorks } from '../../src/simulation/works/worksSystem';
 import { tileAt } from '../../src/simulation/world/tileMap';
 import { requireValue } from './testWorld';
 
@@ -20,27 +22,63 @@ export function straightRun(from: TileCoordinate, to: TileCoordinate): TileCoord
   return Array.from({ length: length + 1 }, (_unused, index) => ({ column: from.column + index * stepColumn, row: from.row + index * stepRow }));
 }
 
-/** Lays the drawn route as finished track; fails the test if the railway rules refuse it. */
-export function layFinishedTrack(state: GameState, route: readonly TileCoordinate[], data: GameData = gameData): Railway {
-  const result = layTrack(trackGroundOf(state), state.railways, route, data.railway, issueRailwayIdFor(state));
+/**
+ * A rectangle of track in travel order: along the straight run from `from`
+ * to `to`, then across `depth` tiles square to it (towards higher rows or
+ * columns when positive, lower when negative), back alongside the run, and
+ * across again to the start.
+ */
+export function loopAlong(from: TileCoordinate, to: TileCoordinate, depth: number): TileCoordinate[] {
+  const alongRow = from.row === to.row;
+  const across = (tile: TileCoordinate, by: number) => (alongRow ? { column: tile.column, row: tile.row + by } : { column: tile.column + by, row: tile.row });
+  const farFrom = across(from, depth);
+  const farTo = across(to, depth);
+  const out = straightRun(from, to);
+  const down = straightRun(to, farTo).slice(1);
+  const back = straightRun(farTo, farFrom).slice(1);
+  const up = straightRun(farFrom, from).slice(1, -1);
+  return [...out, ...down, ...back, ...up];
+}
+
+/**
+ * Lays the drawn tiles as one circuit, finished at once: the island's first
+ * loop (each tile once round), or a side loop from track back to track.
+ * Fails the test if the railway rules refuse it.
+ */
+export function layFinishedLoop(state: GameState, routeTiles: readonly TileCoordinate[], data: GameData = gameData): LoopRailway {
+  const islandId = requireValue(tileAt(state.map, requireValue(routeTiles[0], 'first tile'))?.islandId, 'island of the track');
+  const railway = railwayOfIsland(state, islandId);
+  const hasTrack = Object.keys(railway.track).length > 0;
+  const input = { kind: hasTrack ? 'sideLoop' : 'firstLoop', routeTiles, returnLegTileKeys: new Set<string>() } as const;
+  const issueId = issueRailwayIdFor(state);
+  const result = layCircuit(trackGroundOf(state), railway, input, data.railway, issueId);
   if (!result.laid) {
     throw new Error(`Test track was refused: ${JSON.stringify(result.refusal)}`);
   }
-  return result.railway;
+  for (let step = 0; step < result.circuit.stepCount; step += 1) {
+    finishCircuitStep(railway, result.circuit.id, data.railway, issueId, state.tick);
+  }
+  return railway;
 }
 
-export function addStation(state: GameState, tile: TileCoordinate, data: GameData = gameData): RailwayStation {
+/** Takes every train off the railway (the free first train included), for tests of a railway no train runs on. */
+export function removeAllTrains(railway: LoopRailway): void {
+  railway.trains = {};
+  railway.trainsOnTheWay = [];
+}
+
+export function addStation(state: GameState, tile: TileCoordinate, data: GameData = gameData): LoopStation {
   const islandId = requireValue(tileAt(state.map, tile)?.islandId, 'island of the station');
   const railway = requireValue(state.railways[islandId], 'railway');
-  const result = placeStation(railway, tile, data.railway, issueRailwayIdFor(state));
+  const result = placeLoopStation(railway, tile, data.railway, issueRailwayIdFor(state));
   if (!result.placed) {
     throw new Error(`Test station was refused: ${result.refusal}`);
   }
   return result.station;
 }
 
-export function addTrain(state: GameState, railway: Railway, wagons: readonly WagonKind[], nearTile: TileCoordinate | null = null, data: GameData = gameData): Train {
-  const result = buyTrain(railway, wagons, data.railway, issueRailwayIdFor(state), nearTile);
+export function addTrain(state: GameState, railway: LoopRailway, wagons: readonly WagonKind[], nearTile: TileCoordinate | null = null, data: GameData = gameData): LoopTrain {
+  const result = buyLoopTrain(railway, wagons, data.railway, issueRailwayIdFor(state), nearTile);
   if (!result.bought) {
     throw new Error(`Test train was refused: ${result.refusal}`);
   }

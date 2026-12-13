@@ -180,7 +180,7 @@ async function continueTheGame(page, serverUrl, started, steps) {
   await waitForGame(page);
   const resumed = await page.evaluate(() => ({
     seed: window.cogwakeDevelopment.session.state.seed,
-    trackWood: window.cogwakeDevelopment.session.gameData.railway.trackCostPerTile.wood,
+    trackWood: window.cogwakeDevelopment.session.gameData.railway.track.trackCostPerTile.wood,
   }));
   assert(resumed.seed === started.seed && resumed.trackWood === 1, `Continue did not resume the Leisurely game: ${JSON.stringify(resumed)}`);
   steps.push(`Continue resumed island ${resumed.seed} at Leisurely (track costs ${resumed.trackWood} wood a tile)`);

@@ -9,7 +9,7 @@ import { cartViewOf, createNewGame, findPlacementRefusal, type GameState, type T
 import { advanceCartSystem } from '../../src/simulation/economy/cartSystem';
 import { secondsTo } from '../../src/simulation/roads/travelSearch';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
-import { addStation, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld, runUntil, ticksIn } from '../helpers/smallWorld';
 import { homeDepot } from '../helpers/testWorld';
 
@@ -78,7 +78,7 @@ describe('goods are never stranded', () => {
     const state = createSmallWorld();
     const depot = build(state, 'depot', 5, 5, { wood: 110, food: 178 });
     const quarryColumn = 5 + 2 * cartRangeTiles;
-    layFinishedTrack(state, straightRun({ column: quarryColumn - 6, row: 7 }, { column: quarryColumn + 6, row: 7 }));
+    removeAllTrains(layFinishedLoop(state, loopAlong({ column: quarryColumn - 6, row: 7 }, { column: quarryColumn + 6, row: 7 }, 3)));
     addStation(state, { column: quarryColumn, row: 7 });
     const quarry = build(state, 'quarry', quarryColumn, 5, { stone: gameData.buildings.quarry.storageCapacityPerResource });
     runUntil(state, () => (depot.storage.stone ?? 0) > 0, [advanceCartSystem], ticksIn(longHaulAllowanceSeconds));

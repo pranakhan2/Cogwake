@@ -171,7 +171,7 @@ describe('a new game', () => {
     expect(state.tick).toBe(0);
     expect(state.seed).toBe(17);
     expect(state.workers).toEqual({});
-    expect(Object.values(state.railways).every((railway) => railway.mainLine.tiles.length === 0)).toBe(true);
+    expect(Object.values(state.railways).every((railway) => Object.keys(railway.track).length === 0)).toBe(true);
     expect(Object.keys(state.roads.tilesByKey)).toHaveLength(0);
     expect(state.works).toEqual({});
     expect(state.seaRoutes).toEqual({});

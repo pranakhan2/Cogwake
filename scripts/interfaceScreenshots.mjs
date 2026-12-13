@@ -311,7 +311,7 @@ async function takeScreenshots() {
 
 /** Taps the goal card and builds on its suggested sites until it suggests track or a road, then taps that too. */
 async function followTheGoalCardToARoute(page) {
-  const isRoute = (action) => action === 'layTrack' || action === 'layRoad';
+  const isRoute = (action) => action === 'layCircuit' || action === 'layRoad';
   for (let look = 0; look < 30; look += 1) {
     const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
     if (isRoute(advice.action)) {

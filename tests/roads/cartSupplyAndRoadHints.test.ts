@@ -9,8 +9,7 @@ import { jobOfferFor } from '../../src/simulation/roads/cartJobs';
 import { createEmptyCartFleet } from '../../src/simulation/roads/cartState';
 import { planRoad } from '../../src/simulation/roads/roadPlanning';
 import { suggestRoad } from '../../src/simulation/roads/roadSuggestion';
-import { lay } from '../railway/railwayTestGround';
-import { at, flatRows, path, place, roadWorld, settings, viewOf } from './roadTestGround';
+import { at, flatRows, layLoop, place, rectangleLoop, roadWorld, settings, viewOf } from './roadTestGround';
 
 describe('carts supply the good a place is shortest of first', () => {
   it('sends wood to a harbour that has stone but no wood, though stone sorts first', () => {
@@ -33,7 +32,7 @@ describe('a suggested road', () => {
 
   it('crosses a railway line square-on where that is the way to the storehouse, and planRoad accepts it', () => {
     const world = roadWorld(flatRows(9, 30));
-    lay({ map: world.ground.map, heights: world.ground.heights }, world.railways, path([0, 10], [8, 10]));
+    layLoop(world, rectangleLoop(1, 10, 7, 13));
     const depot = place(world, 'depot', 'storehouse', at(4, 2));
     const far = place(world, 'quarry', 'workplace', at(4, 18), { offers: ['stone'] });
     const suggestion = suggestRoad(viewOf(world, [depot, far]), world.ground, far, settings);

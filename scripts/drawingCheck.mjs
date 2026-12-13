@@ -1,9 +1,9 @@
-// Drawing check: opens `?preview=drawing` (an open main line with a bend, a
-// finished road, full stores) in the real game and draws on it with real
-// touches, the way a player would, then checks the track and roads in the
-// game state. Each case that starts works ends by pressing Undo, which must
-// call the works off and pay everything back, so the next case starts from
-// the same world. Taking up track and road comes last.
+// Drawing check: opens `?preview=drawing` (a first loop of track, a finished
+// road, full stores) in the real game and draws on it with real touches, the
+// way a player would, then checks the track and roads in the game state.
+// Each case that starts works ends by pressing Undo, which must call the
+// works off and pay everything back, so the next case starts from the same
+// world. Taking up road, and the Remove tool, come last.
 //
 // Run with `node scripts/drawingCheck.mjs` (iPad landscape and phone; name
 // cases to run only those, as in `node scripts/drawingCheck.mjs loop`), or
@@ -25,7 +25,7 @@ export const checkedViewports = [
 const screenshotViewports = [...checkedViewports, { name: 'tablet-portrait', width: 1024, height: 1366, deviceScaleFactor: 1 }, { name: 'desktop', width: 1440, height: 900, deviceScaleFactor: 1 }];
 
 /** The cases the smoke test runs: one of each kind of drawing. */
-export const coreCaseNames = ['diagonal', 'bridge', 'track over road', 'loop', 'tap-tap', 'second finger', 'take up', 'remove tool'];
+export const coreCaseNames = ['diagonal', 'bridge', 'track over road', 'loop', 'tap-tap', 'second finger', 'take up road', 'remove tool'];
 
 /** Runs the named cases (all by default) in a fresh drawing world at one size; returns what each showed. */
 export async function checkDrawing(browser, serverUrl, viewport, { caseNames = null, saveScreenshots = false } = {}) {

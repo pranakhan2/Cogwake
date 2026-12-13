@@ -1,23 +1,18 @@
 // Rows for the logistics tab's railway sections: one per island with its
-// railway and roads (layout, length, stations, trains, lap time, goods moved,
-// road tiles), and one per station (which trains call, what is on the
-// platform, what it wants waiting for trains, and what its carts reach).
+// railway and roads (length, circuits, stations, trains, average wait, goods
+// moved, road tiles), and one per station (trains standing or bound there,
+// what is on the platform and in the yard, what it wants, and what its carts
+// reach).
 
 import type { GameData } from '../../../game-data';
-import type { CartPlace, CartView, GameState, Railway, RailwayStation } from '../../../simulation';
+import { goodsAtStation, loopRailwayFigures, type CartPlace, type CartView, type GameState, type LoopRailway, type LoopStation } from '../../../simulation';
 import { formatAmount } from '../../movements/formatMovement';
 import {
   cartViewOf,
   hasStorehouseAccess,
   hubsInReach,
-  isStationOnBranch,
-  lapSeconds,
   placesServedBy,
-  railwayThroughput,
   roadTilesOnIsland,
-  timingForTrain,
-  trackSummary,
-  trainCallsAt,
 } from '../../state/simulationQueries';
 import { islandNameOf, islandsOf, shortId } from '../../state/stateAccess';
 import { cartsOf, isCartIdle, placeLabel, stationLabel, stationsOf } from '../../state/transportAccess';
@@ -30,7 +25,7 @@ export interface IslandTransportRow {
   readonly island: string;
   readonly railway: string;
   readonly stationsAndTrains: string;
-  readonly lap: string;
+  readonly wait: string;
   readonly moved: string;
   readonly roads: string;
 }
@@ -42,40 +37,37 @@ export function islandTransportRows(state: GameState, data: GameData): IslandTra
     return {
       islandId: island.id,
       island: island.name,
-      railway: railway === undefined ? 'no track' : layoutText(railway, data),
+      railway: railway === undefined ? 'no track' : layoutText(railway, data, state.tick),
       stationsAndTrains: railway === undefined ? '—' : `${countOf(Object.keys(railway.stations).length, 'station')}, ${countOf(Object.keys(railway.trains).length, 'train')}`,
-      lap: railway === undefined ? '—' : lapText(railway, data),
-      moved: railway === undefined ? '—' : movedText(railway, data),
+      wait: railway === undefined ? '—' : waitText(railway, data, state.tick),
+      moved: railway === undefined ? '—' : movedText(railway, data, state.tick),
       roads: `${countOf(roadTiles.length, 'tile')} (${roadTiles.filter((road) => road.isBridge).length} on bridges)`,
     };
   });
 }
 
-/** "loop, 42 tiles (main line 36, 1 branch), 1 bridge". */
-function layoutText(railway: Railway, data: GameData): string {
-  const summary = trackSummary(railway, data.railway);
-  const shape = summary.isLoop ? 'loop' : 'open line';
-  return `${shape}, ${countOf(summary.trackLengthTiles, 'tile')} (main line ${summary.mainLineTiles}, ${countOf(summary.branchCount, 'branch', 'branches')}), ${countOf(summary.bridges.length, 'bridge')}`;
+/** "42 tiles in 2 circuits, 1 bridge". */
+function layoutText(railway: LoopRailway, data: GameData, tick: number): string {
+  const figures = loopRailwayFigures(railway, data.railway, tick);
+  const bridges = Object.values(railway.track).filter((trackTile) => trackTile.isBridge).length;
+  return `${countOf(figures.trackLengthTiles, 'tile')} in ${countOf(figures.circuitCount, 'circuit')}, ${countOf(bridges, 'bridge tile')}`;
 }
 
-/** The lap of the first train, stops included: how long a good waits at most for the next call. */
-function lapText(railway: Railway, data: GameData): string {
-  const [firstTrain] = Object.values(railway.trains);
-  if (firstTrain === undefined) {
-    return 'no trains';
-  }
-  const seconds = lapSeconds(railway, timingForTrain(firstTrain, data.railway), data.railway);
-  return seconds === null ? 'no train can run' : `${seconds.toFixed(0)} s (${shortId(firstTrain.id)})`;
+/** How long goods and passengers waited for a train, on average. */
+function waitText(railway: LoopRailway, data: GameData, tick: number): string {
+  const seconds = loopRailwayFigures(railway, data.railway, tick).averageWaitSeconds;
+  return seconds === null ? 'nothing picked up yet' : `${seconds.toFixed(0)} s average wait`;
 }
 
-function movedText(railway: Railway, data: GameData): string {
-  const throughput = railwayThroughput(railway, data.railway);
-  return `${formatAmount(Math.round(throughput.cargoUnitsPerMinute))} goods/min, ${formatAmount(Math.round(throughput.passengersPerMinute))} passengers/min, ${(100 * throughput.idleCargoCapacityShare).toFixed(0)}% wagon space empty`;
+function movedText(railway: LoopRailway, data: GameData, tick: number): string {
+  const figures = loopRailwayFigures(railway, data.railway, tick);
+  const empty = figures.emptyGoodsSpaceShare === null ? '' : `, ${(100 * figures.emptyGoodsSpaceShare).toFixed(0)}% wagon space empty`;
+  return `${formatAmount(Math.round(figures.goodsPerMinute))} goods/min, ${formatAmount(Math.round(figures.passengersPerMinute))} passengers/min${empty}`;
 }
 
 export interface StationRow {
   readonly stationId: string;
-  readonly tile: RailwayStation['tile'];
+  readonly tile: LoopStation['tile'];
   readonly station: string;
   readonly island: string;
   readonly trains: string;
@@ -92,16 +84,16 @@ export function stationRows(state: GameState, data: GameData, islandFilter: stri
     .map(({ railway, station }) => stationRow(state, data, view, railway, station));
 }
 
-function stationRow(state: GameState, data: GameData, view: CartView, railway: Railway, station: RailwayStation): StationRow {
-  const calling = Object.values(railway.trains).filter((train) => trainCallsAt(railway, train, station.id));
+function stationRow(state: GameState, data: GameData, view: CartView, railway: LoopRailway, station: LoopStation): StationRow {
+  const calling = Object.values(railway.trains).filter((train) => train.plan.some((call) => call.stationId === station.id));
   const place = view.placeById.get(station.id);
   return {
     stationId: station.id,
     tile: station.tile,
-    station: `${stationLabel(station.id)}${isStationOnBranch(railway, station.id) ? ' (branch)' : ''}`,
+    station: stationLabel(station.id),
     island: islandNameOf(state, railway.islandId),
-    trains: calling.length === 0 ? 'none call here' : calling.map((train) => shortId(train.id)).join(' '),
-    platform: storageText(station.storage, data.railway.stationPlatformCapacityPerResource),
+    trains: calling.length === 0 ? 'none bound here' : calling.map((train) => shortId(train.id)).join(' '),
+    platform: storageText(goodsAtStation(station), data.railway.track.stationPlatformCapacityPerResource),
     waitingForTrains: place === undefined || Object.keys(place.wants).length === 0 ? 'nothing' : amountsText(place.wants),
     cartReach: place === undefined ? '—' : cartReachText(state, view, place),
     carts: cartCountText(state, station.id),

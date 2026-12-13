@@ -2,7 +2,7 @@
 // the numbers that frame and tick times grow with.
 
 import type { GameState } from '../../simulation';
-import { allTrackTiles } from '../../simulation';
+import { everyTrackTile } from '../../simulation';
 import { buildingsOf, constructionOf, seaRoutesOf, workersOf } from '../state/stateAccess';
 import { cartsOf, railwaysOf, stationsOf, trainsOf, worksOf } from '../state/transportAccess';
 
@@ -28,7 +28,7 @@ export function countEntities(state: GameState): EntityCounts {
     constructionSites: buildings.filter((building) => constructionOf(building) !== null).length,
     workers: workersOf(state).length,
     railways: railways.length,
-    trackTiles: railways.reduce((total, railway) => total + allTrackTiles(railway).length, 0),
+    trackTiles: railways.reduce((total, railway) => total + everyTrackTile(railway).length, 0),
     stations: stationsOf(state).length,
     trains: trainsOf(state).length,
     roadTiles: Object.keys(state.roads?.tilesByKey ?? {}).length,

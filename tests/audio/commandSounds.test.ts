@@ -13,7 +13,7 @@ const drawn = [0, 1, 2, 3, 4].map((column) => ({ column, row: 0 }));
 
 describe('interface sounds for commands', () => {
   it('track laid thunks once per tile the works will build', () => {
-    expect(cueForSuccess({ kind: 'layTrack', drawnTiles: drawn }, 'works-1', stateWithWorks)).toEqual({ sound: 'trackLaid', count: 3 });
+    expect(cueForSuccess({ kind: 'layCircuit', circuitKind: 'firstLoop', routeTiles: drawn, returnLegTiles: [] }, 'works-1', stateWithWorks)).toEqual({ sound: 'trackLaid', count: 3 });
   });
 
   it('falls back to the drawn length when the works are already gone', () => {
@@ -23,7 +23,7 @@ describe('interface sounds for commands', () => {
   it('placing sets down, taking away whooshes back, panel settings stay quiet', () => {
     expect(cueForSuccess({ kind: 'placeBuilding', buildingKind: 'cottage', tile: { column: 1, row: 1 } }, 'building-1', stateWithWorks)?.sound).toBe('buildPlaced');
     expect(cueForSuccess({ kind: 'cancelWorks', worksId: 'works-1' }, null, stateWithWorks)?.sound).toBe('undo');
-    expect(cueForSuccess({ kind: 'setLoopDirection', islandId: 'island-1', circulation: 'clockwise' }, null, stateWithWorks)).toBeNull();
+    expect(cueForSuccess({ kind: 'setTrainWagons', trainId: 'loopTrain-1', wagons: ['goodsWagon'] }, null, stateWithWorks)).toBeNull();
   });
 
   it('not enough goods knocks on an empty crate; any other refusal is two soft notes', () => {

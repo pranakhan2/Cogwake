@@ -3,16 +3,17 @@
 // (docs/GAME_DESIGN.md section 8, "Roads, carts and walking")
 
 import { describe, expect, it } from 'vitest';
-import { planTrack } from '../../src/simulation/railway/trackPlanning';
-import { railwaySettings } from '../../src/game-data/railway';
 import { planRoad } from '../../src/simulation/roads/roadPlanning';
 import { layRoad, roadBuildSteps } from '../../src/simulation/roads/layRoad';
 import { removeRoad } from '../../src/simulation/roads/roadRemoval';
 import { roadAlignmentAt, roadAlignmentLookup } from '../../src/simulation/roads/roadAlignment';
 import { createEmptyRoadNetwork, hasRoad } from '../../src/simulation/roads/roadState';
-import { allTrackTiles } from '../../src/simulation/railway/railwayLayout';
-import { lay } from '../railway/railwayTestGround';
-import { at, flatRows, path, road, roadWorld, settings } from './roadTestGround';
+import { gameData } from '../../src/game-data';
+import { everyTrackTile } from '../../src/simulation/loopRailway';
+import { planCircuit } from '../../src/simulation/loopRailway/circuitPlanning';
+import { createEmptyLoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
+import type { TileCoordinate } from '../../src/simulation/GameState';
+import { at, flatRows, homeIslandId, layLoop, path, rectangleLoop, road, roadWorld, settings } from './roadTestGround';
 
 describe('drawing a road', () => {
   it('reports length and cost, and charges only for new tiles', () => {
@@ -111,8 +112,8 @@ describe('roads cross water on small bridges', () => {
 
 describe('roads cross track only at right angles, on plain straight track', () => {
   function worldWithTrack() {
-    const world = roadWorld(flatRows(12, 7));
-    lay({ map: world.ground.map, heights: world.ground.heights }, world.railways, path([1, 3], [10, 3]));
+    const world = roadWorld(flatRows(12, 12));
+    layLoop(world, rectangleLoop(1, 3, 10, 9));
     return world;
   }
 
@@ -120,18 +121,17 @@ describe('roads cross track only at right angles, on plain straight track', () =
     const world = worldWithTrack();
     const result = layRoad(world.ground, world.roads, path([5, 1], [5, 5]), settings);
     expect(result.laid).toBe(true);
-    const railway = world.railways['island-home'];
-    const crossing = railway === undefined ? undefined : allTrackTiles(railway).find((track) => track.tile.column === 5);
-    expect(crossing?.hasLevelCrossing).toBe(true);
+    const crossing = () => everyTrackTile(world.railways[homeIslandId] ?? createEmptyLoopRailway(homeIslandId)).find((track) => track.tile.column === 5 && track.tile.row === 3);
+    expect(crossing()?.hasLevelCrossing).toBe(true);
     removeRoad(world.roads, world.railways, [at(5, 3)], settings);
-    expect(crossing?.hasLevelCrossing).toBe(false);
+    expect(crossing()?.hasLevelCrossing).toBe(false);
   });
 
-  it('refuses a crossing at an angle, ending on the track, at the end of the line, or beside another crossing', () => {
+  it('refuses a crossing at an angle, ending on the track, at a corner, or beside another crossing', () => {
     const world = worldWithTrack();
     expect(planRoad(world.ground, world.roads, [at(4, 2), at(4, 3), at(5, 3), at(5, 4)], settings).refusals[0]).toEqual({ reason: 'trackCrossingNotSquare', tile: at(4, 3) });
     expect(planRoad(world.ground, world.roads, path([4, 1], [4, 3]), settings).refusals).toEqual([{ reason: 'trackCrossingNotSquare', tile: at(4, 3) }]);
-    expect(planRoad(world.ground, world.roads, path([1, 1], [1, 5]), settings).refusals).toEqual([{ reason: 'trackCrossingNotOnPlainTrack', tile: at(1, 3) }]);
+    expect(planRoad(world.ground, world.roads, [at(1, 1), at(1, 2), at(1, 3), at(0, 3)], settings).refusals).toEqual([{ reason: 'trackCrossingNotOnPlainTrack', tile: at(1, 3) }]);
     road(world, path([5, 1], [5, 5]));
     expect(planRoad(world.ground, world.roads, path([6, 1], [6, 5]), settings).refusals).toEqual([{ reason: 'trackCrossingNextToCrossing', tile: at(6, 3) }]);
   });
@@ -140,10 +140,12 @@ describe('roads cross track only at right angles, on plain straight track', () =
     const world = roadWorld(flatRows(12, 7));
     road(world, path([5, 0], [5, 6]));
     const trackGround = { map: world.ground.map, heights: world.ground.heights, roadAt: roadAlignmentLookup(world.roads) };
-    const square = planTrack(trackGround, {}, path([1, 3], [10, 3]), railwaySettings);
+    const planLoop = (routeTiles: readonly TileCoordinate[]) =>
+      planCircuit(trackGround, createEmptyLoopRailway(homeIslandId), { kind: 'firstLoop', routeTiles, returnLegTileKeys: new Set<string>() }, gameData.railway);
+    const square = planLoop(rectangleLoop(1, 2, 10, 4));
     expect(square.isBuildable).toBe(true);
-    expect(square.newTiles.find((tile) => tile.tile.column === 5)?.hasLevelCrossing).toBe(true);
-    expect(planTrack(trackGround, {}, path([5, 2], [5, 4]), railwaySettings).isBuildable).toBe(false);
+    expect(square.pieces.filter((piece) => piece.tile.column === 5).map((piece) => piece.hasLevelCrossing)).toEqual([true, true]);
+    expect(planLoop(rectangleLoop(5, 1, 8, 5)).isBuildable).toBe(false);
   });
 });
 

@@ -132,7 +132,7 @@ async function followTheCart(page, cartId, saveFrames) {
 function installPageHelpers() {
   window.obstacleTilesOf = (state) => [
     ...Object.values(state.buildings).map((building) => building.tile),
-    ...Object.values(state.railways).flatMap((railway) => [railway.mainLine, ...Object.values(railway.branches)].flatMap((line) => line.tiles.map((trackTile) => trackTile.tile))),
+    ...Object.values(state.railways).flatMap((railway) => Object.values(railway.track).map((trackTile) => trackTile.tile)),
   ];
   window.captureCartFrame = (cartId, size, withImage) =>
     new Promise((resolve) => {

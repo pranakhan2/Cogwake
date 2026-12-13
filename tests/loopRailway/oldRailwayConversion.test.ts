@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { convertOldRailway } from '../../src/simulation/loopRailway/oldRailwayConversion';
 import { findNetworkProblems } from '../../src/simulation/loopRailway/networkInvariant';
 import { networkOf, indexOfTile, shapeOf } from '../../src/simulation/loopRailway/trackNetwork';
-import { createEmptyRailway, type Railway, type Train, type TrackTile } from '../../src/simulation/railway/railwayState';
+import { createEmptyRailway, type Railway, type Train, type TrackTile } from '../../src/simulation/loopRailway/oldRailwayState';
 import { stepFrom, tileKey } from '../../src/simulation/railway/tileSteps';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
 import { flatGround, groundFromRows, homeIslandId, rectangleRing, settings, tile } from './loopTestGround';

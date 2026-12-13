@@ -6,7 +6,7 @@ import { advanceCommuting } from '../../src/simulation/population/commutingSyste
 import { assignJobs } from '../../src/simulation/population/jobAssignmentSystem';
 import { removeTrainCommand } from '../../src/simulation/commands/trainCommands';
 import { advanceRailways } from '../../src/simulation/trains/railwaySystem';
-import { addStation, addTrain, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, addTrain, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld, employ, residentsOf, runTicks, runUntil, ticksIn } from '../helpers/smallWorld';
 import { requireValue } from '../helpers/testWorld';
 
@@ -49,13 +49,15 @@ function walkingCommute(distanceTiles = 4) {
 
 /**
  * A cottage whose resident must walk to a station, ride, and walk on to a far
- * lumber camp: straight track along row 7 with a station two tiles from the
- * cottage and one beside the camp, and one passenger train.
+ * lumber camp: a loop with its north side along row 7, a station two tiles
+ * from the cottage and one beside the camp, and one passenger train (in
+ * place of the free first train, so it is the only one).
  */
 function trainCommute() {
   const state = createSmallWorld();
   const cottage = build(state, 'cottage', 5, 5);
-  const railway = layFinishedTrack(state, straightRun({ column: 2, row: 7 }, { column: 34, row: 7 }));
+  const railway = layFinishedLoop(state, loopAlong({ column: 2, row: 7 }, { column: 34, row: 7 }, 3));
+  removeAllTrains(railway);
   const boardingStation = addStation(state, { column: 6, row: 7 });
   const alightingStation = addStation(state, { column: 26, row: 7 });
   const train = addTrain(state, railway, ['passengerCarriage'], { column: 10, row: 7 });
@@ -151,7 +153,8 @@ describe('commutingSystem', () => {
     runUntil(state, () => worker.activity.kind === 'atWork', trainCommutingSystems);
     runUntil(state, () => worker.activity.kind === 'ridingTrain', trainCommutingSystems);
     expect(journeyPurposeOf(worker.activity)).toBe('toHome');
-    expect(worker.position).toEqual(alightingStation.tile);
+    // Aboard, the worker moves with the train, which stands at the station they boarded at.
+    expect(Math.hypot(worker.position.column - alightingStation.tile.column, worker.position.row - alightingStation.tile.row)).toBeLessThan(1);
     runUntil(state, () => worker.activity.kind === 'atHome', trainCommutingSystems);
     expect(worker.position).toEqual(cottage.tile);
   });

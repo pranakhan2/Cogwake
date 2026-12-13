@@ -3,20 +3,20 @@
 // under way. Like stateAccess, every read tolerates a record that is missing
 // (a state from before the system existed), so a table never throws.
 
-import type { Cart, GameState, Railway, RailwayStation, Train, Works } from '../../simulation';
+import type { Cart, GameState, LoopRailway, LoopStation, LoopTrain, Works } from '../../simulation';
 import { buildingLabelById, buildingWithId, shortId } from './stateAccess';
 
 export interface StationOnRailway {
-  readonly railway: Railway;
-  readonly station: RailwayStation;
+  readonly railway: LoopRailway;
+  readonly station: LoopStation;
 }
 
 export interface TrainOnRailway {
-  readonly railway: Railway;
-  readonly train: Train;
+  readonly railway: LoopRailway;
+  readonly train: LoopTrain;
 }
 
-export function railwaysOf(state: GameState): Railway[] {
+export function railwaysOf(state: GameState): LoopRailway[] {
   return Object.values(state.railways ?? {});
 }
 

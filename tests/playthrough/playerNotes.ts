@@ -4,7 +4,7 @@
 // the things it looks up about them.
 
 import { gameData } from '../../src/game-data';
-import type { Building, BuildingId, RailwayStation, TileCoordinate } from '../../src/simulation';
+import type { Building, BuildingId, CircuitPlan, LoopStation, TileCoordinate } from '../../src/simulation';
 import { stepIfStillNeededAfter } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
 import { done, type PlayerStep } from './scriptedPlayer';
@@ -41,19 +41,15 @@ export type StationRole = 'depotStation' | 'distantStation' | 'harbourStation';
 
 /**
  * The loop the player means to build round the home island, surveyed at the
- * start (see railwayPlanning), and the stretch of it laid first.
+ * start (see railwayPlanning), and where its first two stations go.
  */
 export interface LoopPlan {
   /** The loop's tiles in order, each once; the tile after the last is the first. */
   readonly tiles: readonly TileCoordinate[];
   readonly tileKeys: ReadonlySet<string>;
-  /** Positions in `tiles` of the two stations of the first stretch. */
+  /** Positions in `tiles` of the station beside the depot and the one some way round. */
   readonly depotStationIndex: number;
   readonly distantStationIndex: number;
-  /** The first stretch, from just before one station to just past the other, in loop order. */
-  readonly firstStretch: readonly TileCoordinate[];
-  /** The rest of the loop, from the end of the first stretch round to its start: the drag that closes the loop. */
-  readonly closingStretch: readonly TileCoordinate[];
   /**
    * The producers the distant station is chosen for: a lumber camp or a
    * quarry, or only a quarry when no quarry site lies in the depot's reach
@@ -69,7 +65,7 @@ export class PlayerNotes {
   private readonly buildingIds = new Map<PlaceRole, BuildingId>();
   private readonly stationTiles = new Map<StationRole, TileCoordinate>();
   loop: LoopPlan | null = null;
-  /** Tiles the player keeps clear for track it means to lay (the loop, then a branch), as tile keys. */
+  /** Tiles the player keeps clear for track it means to lay (the loop, then a side loop), as tile keys. */
   readonly keptClear = new Set<string>();
   private readonly keptClearList: TileCoordinate[] = [];
   /** Tiles beside planned stations: no buildings, but roads may come up to the platform. */
@@ -79,8 +75,8 @@ export class PlayerNotes {
   seaRouteId: string | null = null;
   /** Where the player means to put the home harbour, chosen before it is unlocked. */
   harbourSite: TileCoordinate | null = null;
-  /** The branch drag towards the harbour, drawn once. */
-  branchDrag: readonly TileCoordinate[] | null = null;
+  /** The side loop towards the harbour, planned once. */
+  sideLoop: CircuitPlan | null = null;
 
   remember(role: PlaceRole): (building: Building) => void {
     return (building) => {
@@ -114,7 +110,7 @@ export class PlayerNotes {
   }
 
   /** The station the player put on this role's tile, once it is finished. */
-  station(game: PlaythroughGame, role: StationRole): RailwayStation | null {
+  station(game: PlaythroughGame, role: StationRole): LoopStation | null {
     const tile = this.stationTiles.get(role);
     const railway = game.state.railways[game.homeIsland().id];
     if (tile === undefined || railway === undefined) {

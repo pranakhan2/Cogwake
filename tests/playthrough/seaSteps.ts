@@ -1,30 +1,26 @@
-// Steps of the scripted player's plan from the branch to the end of the
-// slice: a branch towards the shore where the home harbour will stand, the
+// Steps of the scripted player's plan from the side loop to the end of the
+// slice: a side loop towards the shore where the home harbour will stand, the
 // harbour and a station beside it, a harbour on the iron island, the sea
 // route and its manifests, and a foothold on the iron island. The smelter
 // for the ore shipped home is in smelterSteps.
 
 import { gameData, type BuildingKind, type ResourceKind } from '../../src/game-data';
-import { chebyshevDistanceTiles, findPlacementRefusal, type SeaRouteDirection, type TileCoordinate } from '../../src/simulation';
+import { chebyshevDistanceTiles, everyTrackTile, findPlacementRefusal, type CircuitPlan, type SeaRouteDirection, type TileCoordinate } from '../../src/simulation';
 import { clearOf } from './homeIslandSteps';
 import type { PlayerNotes } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
-import { branchDragTowards, routedBranchTowards } from './branchPlanning';
+import { sideLoopTowards, stationTileOnSideLoop } from './sideLoopPlanning';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
 import { isInCartReach, isOnOrNextToAny, isShortWalk, nearestFirst, tileKeyOf } from './siteFinding';
 import { layTrackStep } from './transportSteps';
 
-/** The branch ends this close to the harbour site, so the station there serves it by cart. */
-const branchEndsWithinTilesOfHarbour = 3;
-const longestBranchTiles = 24;
+/** The side loop comes this close to the harbour site, so the station on it serves the harbour by cart. */
+const sideLoopReach = { withinTiles: 3, dragEndsTilesAway: 2 };
 /** Ore farther than this from a harbour site is not worth measuring cart times to. */
 const oreSearchTiles = 8;
-/** A train runs up a branch only if the whole train fits on it: room for a locomotive and a few wagons. */
-const shortestBranchTiles = 6;
-
-/** Other shore sites the player tries a tidy branch to before settling for an untidy one. */
-const shoreSitesTriedForABranch = 10;
+/** Other shore sites the player tries a side loop to after the chosen one. */
+const shoreSitesTriedForASideLoop = 10;
 
 /** Before the harbour is unlocked the player can already see the shore where it would go. */
 const dataWithHarbourOpen = { ...gameData, initiallyUnlockedBuildings: [...gameData.initiallyUnlockedBuildings, 'harbour' as BuildingKind] };
@@ -48,43 +44,43 @@ export function chooseHarbourSite(notes: PlayerNotes): PlayerStep {
 
 /** Shore tiles where a harbour could stand, nearest the main line first. */
 function shoreNearestTheLine(game: PlaythroughGame, notes: PlayerNotes): TileCoordinate[] {
-  const mainTiles = (game.state.railways[game.homeIsland().id]?.mainLine.tiles ?? []).map((trackTile) => trackTile.tile);
+  const railway = game.state.railways[game.homeIsland().id];
+  const trackTiles = railway === undefined ? [] : everyTrackTile(railway).map((trackTile) => trackTile.tile);
   const shore = game.tilesOfIsland(game.homeIsland()).filter((tile) => {
     const refusal = findPlacementRefusal(game.state, dataWithHarbourOpen, 'harbour', tile);
     return (refusal === null || refusal.reason === 'cannotAfford') && !notes.isKeptClear(tile);
   });
-  const distanceToLine = (tile: TileCoordinate) => Math.min(...mainTiles.map((trackTile) => chebyshevDistanceTiles(trackTile, tile)));
+  const distanceToLine = (tile: TileCoordinate) => Math.min(...trackTiles.map((trackTile) => chebyshevDistanceTiles(trackTile, tile)));
   return [...shore].sort((first, second) => distanceToLine(first) - distanceToLine(second));
 }
 
-export function layBranchTowardsHarbour(notes: PlayerNotes): PlayerStep {
-  return layTrackStep('lay a branch from the loop towards the harbour site', (game) => branchDrag(game, notes), notes);
+export function laySideLoopTowardsHarbour(notes: PlayerNotes): PlayerStep {
+  return layTrackStep('lay a side loop from the loop towards the harbour site', (game) => sideLoopToHarbour(game, notes), notes);
 }
 
-/** Drawn once and kept, so the station planned at its end stays where the branch ends. */
-function branchDrag(game: PlaythroughGame, notes: PlayerNotes): readonly TileCoordinate[] {
+/** Planned once and kept, so the station planned on it stays where the side loop runs. */
+function sideLoopToHarbour(game: PlaythroughGame, notes: PlayerNotes): CircuitPlan | null {
   const railway = game.state.railways[game.homeIsland().id];
   const site = notes.harbourSite;
-  if (notes.branchDrag !== null || railway === undefined || site === null) {
-    return notes.branchDrag ?? [];
+  if (notes.sideLoop !== null || railway === undefined || site === null) {
+    return notes.sideLoop;
   }
-  // A branch kept apart from the other track, to the chosen shore or another nearby; failing that, the branch the game routes to the chosen shore.
-  const lengths = { withinTiles: branchEndsWithinTilesOfHarbour, shortestTiles: shortestBranchTiles, longestTiles: longestBranchTiles };
-  const shores = [site, ...shoreNearestTheLine(game, notes).slice(0, shoreSitesTriedForABranch)];
-  const kept = shores
-    .map((shore) => ({ shore, drag: branchDragTowards(game, railway, shore, lengths, new Set([tileKeyOf(shore)])) }))
-    .find((candidate) => candidate.drag !== null) ?? { shore: site, drag: routedBranchTowards(game, railway, site, lengths) };
-  const drag = kept.drag;
-  const end = drag?.[drag.length - 1];
-  if (drag === null || end === undefined) {
-    return [];
+  // To the chosen shore, or failing that another nearby.
+  const shores = [site, ...shoreNearestTheLine(game, notes).slice(0, shoreSitesTriedForASideLoop)];
+  const chosen = shores.map((shore) => ({ shore, plan: sideLoopTowards(game, railway, shore, sideLoopReach) })).find((candidate) => candidate.plan !== null);
+  if (chosen === undefined || chosen.plan === null) {
+    return null;
   }
-  notes.harbourSite = kept.shore;
-  notes.branchDrag = drag;
-  notes.rememberStation('harbourStation', end);
-  game.plannedStationTiles.push(end);
-  notes.keepClear(drag);
-  return drag;
+  const stationTile = stationTileOnSideLoop(chosen.plan, chosen.shore);
+  if (stationTile === null) {
+    return null;
+  }
+  notes.harbourSite = chosen.shore;
+  notes.sideLoop = chosen.plan;
+  notes.rememberStation('harbourStation', stationTile);
+  game.plannedStationTiles.push(stationTile);
+  notes.keepClear(chosen.plan.pieces.map((piece) => piece.tile));
+  return chosen.plan;
 }
 
 // Harbour built
@@ -93,13 +89,13 @@ export function buildHomeHarbour(notes: PlayerNotes): PlayerStep {
   return buildStep('build the home harbour on the chosen shore', {
     kind: 'harbour',
     island: (game) => game.homeIsland(),
-    // Only where the station at the branch end can send its carts: a harbour hemmed in by track gets nothing.
-    // Best by the branch's station; failing that, where any other station's carts reach.
+    // Only where the station on the side loop can send its carts: a harbour hemmed in by track gets nothing.
+    // Best by the side loop's station; failing that, where any other station's carts reach.
     sitesBestFirst: (game, sites) => {
-      const branchStation = notes.plannedStationTile('harbourStation');
+      const sideLoopStation = notes.plannedStationTile('harbourStation');
       const otherStations = Object.values(game.state.railways[game.homeIsland().id]?.stations ?? {}).map((station) => station.tile);
       const clear = clearOf(notes, sites);
-      for (const stationTiles of [branchStation === null ? [] : [branchStation], otherStations]) {
+      for (const stationTiles of [sideLoopStation === null ? [] : [sideLoopStation], otherStations]) {
         const served = clear.filter((site) => stationTiles.some((stationTile) => isInCartReach(game, stationTile, site)));
         if (served.length > 0) {
           return notes.harbourSite === null ? served : nearestFirst(served, notes.harbourSite);

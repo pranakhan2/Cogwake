@@ -8,8 +8,7 @@ import { layRoad } from '../../src/simulation/roads/layRoad';
 import { routeRoad } from '../../src/simulation/roads/roadRouting';
 import { roadStretchBetween } from '../../src/simulation/roads/roadStretch';
 import { hasRoad } from '../../src/simulation/roads/roadState';
-import { lay } from '../railway/railwayTestGround';
-import { at, flatRows, path, place, road, roadWorld, settings, type RoadWorld } from './roadTestGround';
+import { at, flatRows, layLoop, path, place, rectangleLoop, road, roadWorld, settings, type RoadWorld } from './roadTestGround';
 
 function expectLayable(world: RoadWorld, routeTiles: readonly { column: number; row: number }[]): void {
   const roads = structuredClone(world.roads);
@@ -36,8 +35,8 @@ describe('routing a drawn road', () => {
   });
 
   it('crosses track square-on as a level crossing', () => {
-    const world = roadWorld(flatRows(12, 7));
-    lay({ map: world.ground.map, heights: world.ground.heights }, world.railways, path([1, 3], [10, 3]));
+    const world = roadWorld(flatRows(12, 12));
+    layLoop(world, rectangleLoop(1, 3, 10, 9));
     const route = routeRoad(world.ground, world.roads, { from: at(4, 0), to: at(6, 6) }, settings);
     expect(route.reachesTarget).toBe(true);
     expect(route.plan.levelCrossings).toHaveLength(1);

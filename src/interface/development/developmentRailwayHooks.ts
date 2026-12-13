@@ -75,6 +75,8 @@ export interface DrawingPreviewSummary {
   readonly notes: readonly string[];
   readonly planKind: string | null;
   readonly routeTiles: readonly TileCoordinate[];
+  /** For track: the new tiles of the leg the player drew, without the way back the game found. */
+  readonly drawnLegTiles: readonly TileCoordinate[];
   readonly lengthTiles: number;
   readonly bridges: number;
   readonly levelCrossings: number;
@@ -141,7 +143,7 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
 }
 
 function summaryOf(preview: TransportPreview): DrawingPreviewSummary {
-  const blank = { stage: null, finger: null, willBuild: false, stop: null, refusal: null, notes: [], planKind: null, routeTiles: [], lengthTiles: 0, bridges: 0, levelCrossings: 0 };
+  const blank = { stage: null, finger: null, willBuild: false, stop: null, refusal: null, notes: [], planKind: null, routeTiles: [], drawnLegTiles: [], lengthTiles: 0, bridges: 0, levelCrossings: 0 };
   switch (preview.tool) {
     case 'drawTrack':
     case 'drawRoad': {
@@ -157,6 +159,7 @@ function summaryOf(preview: TransportPreview): DrawingPreviewSummary {
         notes: preview.notes.map((note) => note.kind),
         planKind: plan !== null && 'kind' in plan ? plan.kind : null,
         routeTiles: plan?.routeTiles ?? [],
+        drawnLegTiles: plan !== null && 'pieces' in plan ? plan.pieces.filter((piece) => !piece.isReturnLeg).map((piece) => piece.tile) : [],
         lengthTiles: plan === null ? 0 : 'pieces' in plan ? plan.pieces.length : plan.newTiles.length,
         bridges: plan?.bridges.length ?? 0,
         levelCrossings: preview.notes.filter((note) => note.kind === 'levelCrossing').length,

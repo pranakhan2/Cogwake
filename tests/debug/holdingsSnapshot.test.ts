@@ -7,19 +7,20 @@ import { gameData } from '../../src/game-data';
 import { takeHoldingsSnapshot } from '../../src/debug/movements/holdingsSnapshot';
 import { MovementRecorder, movementLogCapacity } from '../../src/debug/movements/MovementRecorder';
 import type { Movement } from '../../src/debug/movements/movementTypes';
-import { Simulation } from '../../src/simulation';
+import { addGoodsToPlatform, goodsAtStation, Simulation } from '../../src/simulation';
 import { advanceCartSystem } from '../../src/simulation/economy/cartSystem';
 import type { GameState } from '../../src/simulation/GameState';
 import { advanceRailways } from '../../src/simulation/trains/railwaySystem';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
-import { addStation, addTrain, layFinishedTrack, straightRun } from '../helpers/railwayWorld';
+import { addStation, addTrain, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld, homeIslandId, runTicks } from '../helpers/smallWorld';
 import { homeDepot, requireValue, testSeed } from '../helpers/testWorld';
 
-/** A small world with a straight railway along row 2, two stations and one goods train. */
+/** A small world with a loop whose north side runs along row 2, two stations and one goods train. */
 function railwayWorld() {
   const state = createSmallWorld();
-  const railway = layFinishedTrack(state, straightRun({ column: 3, row: 2 }, { column: 30, row: 2 }));
+  const railway = layFinishedLoop(state, loopAlong({ column: 3, row: 2 }, { column: 30, row: 2 }, 3));
+  removeAllTrains(railway);
   const first = addStation(state, { column: 6, row: 2 });
   const second = addStation(state, { column: 24, row: 2 });
   const train = addTrain(state, railway, ['goodsWagon', 'goodsWagon'], { column: 10, row: 2 });
@@ -34,7 +35,6 @@ function described(movement: Movement): string {
 function runObserved(state: GameState, recorder: MovementRecorder, ticks: number, systems: Parameters<typeof runTicks>[2]): void {
   for (let tick = 0; tick < ticks; tick += 1) {
     runTicks(state, 1, systems);
-    state.tick += 1;
     recorder.observe();
   }
 }
@@ -53,10 +53,10 @@ describe('takeHoldingsSnapshot', () => {
 
   it('keeps one holder per train destination, so each load shows where it is going', () => {
     const { state, first, second, train } = railwayWorld();
-    train.cargo = [
-      { resource: 'stone', amount: 4, destinationStationId: first.id },
-      { resource: 'wood', amount: 2, destinationStationId: second.id },
-      { resource: 'stone', amount: 1, destinationStationId: second.id },
+    train.goods = [
+      { resource: 'stone', amount: 4, toStationId: first.id },
+      { resource: 'wood', amount: 2, toStationId: second.id },
+      { resource: 'stone', amount: 1, toStationId: second.id },
     ];
     const holders = takeHoldingsSnapshot(state, gameData).holders;
     expect(holders.get(`${train.id}>${first.id}`)?.amounts).toEqual({ stone: 4 });
@@ -66,9 +66,10 @@ describe('takeHoldingsSnapshot', () => {
     expect(forSecond?.label).toMatch(/^train #\d+ for station #\d+$/);
   });
 
-  it("holds each station's platform goods under the station's own name", () => {
-    const { state, first } = railwayWorld();
-    first.storage = { food: 7 };
+  it("holds each station's yard and platform goods under the station's own name", () => {
+    const { state, first, second } = railwayWorld();
+    Object.assign(first.storage, { food: 5 });
+    addGoodsToPlatform(first, 'food', 2, { kind: 'station', stationId: second.id }, state.tick, gameData.railway);
     const platform = takeHoldingsSnapshot(state, gameData).holders.get(first.id);
     expect(platform).toMatchObject({ role: 'station', amounts: { food: 7 }, tile: first.tile, buildingId: null });
     expect(platform?.label).toMatch(/^station #\d+$/);
@@ -140,14 +141,14 @@ describe('MovementRecorder', () => {
 
   it('follows goods a train loads from one platform and unloads onto another', () => {
     const { state, first, second, train } = railwayWorld();
-    first.storage = { stone: 10 };
-    train.overrides.stationCargoOrders[first.id] = { mustLoad: ['stone'], mustNotLoad: [], leaveAboard: [] };
+    addGoodsToPlatform(first, 'stone', 10, { kind: 'station', stationId: second.id }, state.tick, gameData.railway);
     const recorder = new MovementRecorder(() => state, gameData);
     runObserved(state, recorder, 1200, [advanceRailways]);
     const log = recorder.entries.map(described);
-    const trainCar = `train ${train.id.replace('train-', '#')} for station ${second.id.replace('railwayStation-', '#')}`;
-    expect(log).toContain(`loaded 10 stone station ${first.id.replace('railwayStation-', '#')} > ${trainCar}`);
-    expect(log).toContain(`unloaded 10 stone ${trainCar} > station ${second.id.replace('railwayStation-', '#')}`);
-    expect(requireValue(state.railways[homeIslandId], 'railway').stations[second.id]?.storage.stone).toBe(10);
+    const numbered = (id: string) => id.replace(/^\w+-/, '#');
+    const trainCar = `train ${numbered(train.id)} for station ${numbered(second.id)}`;
+    expect(log).toContain(`loaded 10 stone station ${numbered(first.id)} > ${trainCar}`);
+    expect(log).toContain(`unloaded 10 stone ${trainCar} > station ${numbered(second.id)}`);
+    expect(goodsAtStation(requireValue(state.railways[homeIslandId]?.stations[second.id], 'second station')).stone).toBe(10);
   });
 });

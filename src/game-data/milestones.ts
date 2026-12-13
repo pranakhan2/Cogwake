@@ -41,11 +41,11 @@ export type MilestoneCondition =
   | { readonly kind: 'trainDeliveries'; readonly deliveries: number }
   /** Carts bring in at least `amount` goods from producers that only a road puts in their reach, counted. */
   | { readonly kind: 'goodsBroughtInByRoad'; readonly amount: number }
-  /** Trains on a railway whose main line is a closed loop set down `deliveries` goods plus passengers, counted. */
+  /** Trains set down `deliveries` goods plus passengers, counted. */
   | { readonly kind: 'deliveriesAroundLoop'; readonly deliveries: number }
-  /** Trains on a railway whose main line is a closed loop pull in at its stations `calls` times, counted. */
+  /** Trains pull in at stations `calls` times, counted. */
   | { readonly kind: 'trainCallsAroundLoop'; readonly calls: number }
-  /** At least `tiles` tiles of branch or bridge track are finished, counted. */
+  /** At least `tiles` tiles of side-loop or bridge track are finished, counted. */
   | { readonly kind: 'branchOrBridgeTrack'; readonly tiles: number }
   /** A finished building of `building` kind stands on `island`. */
   | { readonly kind: 'finishedBuildingOnIsland'; readonly building: BuildingKind; readonly island: IslandRole }

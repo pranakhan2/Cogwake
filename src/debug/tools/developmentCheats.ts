@@ -29,7 +29,7 @@ export function debugAddResources(state: GameState, data: GameData, holderId: st
   if (storage === null || !(amount > 0)) {
     return 'Nothing added: no such storehouse or station, or no amount.';
   }
-  const capacity = storehouse === null ? data.railway.stationPlatformCapacityPerResource : storageCapacityOf(data, storehouse);
+  const capacity = storehouse === null ? data.railway.track.stationPlatformCapacityPerResource : storageCapacityOf(data, storehouse);
   const held = storage[resource] ?? 0;
   const added = Math.min(amount, Math.max(0, capacity - held));
   storage[resource] = held + added;

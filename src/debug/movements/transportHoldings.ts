@@ -1,11 +1,11 @@
 // The holders of goods that are not buildings, for the holdings snapshot:
-// station platforms, trains (one holder per destination station, and an
+// stations (yard and platform together), trains (one holder per destination station, and an
 // empty one for the train itself, whose purchase and refits explain their price),
 // carts, ships, and works (which hold nothing, but whose appearing explains
 // a payment, and whose disappearing a refund).
 
 import type { ResourceAmounts } from '../../game-data';
-import type { Cart, GameState, Train } from '../../simulation';
+import { goodsAtStation, type Cart, type GameState, type LoopTrain } from '../../simulation';
 import { worksSiteTile } from '../state/simulationQueries';
 import { buildingWithId, seaRoutesOf, shortId } from '../state/stateAccess';
 import { cartLabel, cartsOf, stationLabel, stationsOf, trainLabel, trainsOf, worksLabel, worksOf } from '../state/transportAccess';
@@ -24,14 +24,14 @@ export function stationHoldings(state: GameState): HolderSnapshot[] {
     islandId: railway.islandId,
     buildingId: null,
     tile: station.tile,
-    amounts: { ...station.storage },
+    amounts: goodsAtStation(station),
     partnerKeys: [],
     ...notBought,
   }));
 }
 
 /**
- * One holder per destination station, keyed "train-3>railwayStation-9", so
+ * One holder per destination station, keyed "loopTrain-3>loopStation-9", so
  * each load shows where it is going; and the train itself, holding nothing.
  */
 export function trainHoldings(state: GameState): HolderSnapshot[] {
@@ -56,12 +56,14 @@ export function trainHoldings(state: GameState): HolderSnapshot[] {
   });
 }
 
-function cargoByDestination(train: Train): Map<string, ResourceAmounts> {
+/** Goods aboard by the station they are for; goods whose station was removed are keyed 'nextCall'. */
+function cargoByDestination(train: LoopTrain): Map<string, ResourceAmounts> {
   const amountsByDestination = new Map<string, ResourceAmounts>();
-  for (const load of train.cargo) {
-    const amounts = amountsByDestination.get(load.destinationStationId) ?? {};
+  for (const load of train.goods) {
+    const destinationId = load.toStationId ?? 'nextCall';
+    const amounts = amountsByDestination.get(destinationId) ?? {};
     amounts[load.resource] = (amounts[load.resource] ?? 0) + load.amount;
-    amountsByDestination.set(load.destinationStationId, amounts);
+    amountsByDestination.set(destinationId, amounts);
   }
   return amountsByDestination;
 }

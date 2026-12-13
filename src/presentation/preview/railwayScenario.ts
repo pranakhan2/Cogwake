@@ -63,12 +63,14 @@ export function createRailwayScenario(seed: number, data: GameData): RailwayScen
 
   const issueId: IssueLoopRailwayId = (category) => `${category}-${state.nextEntityNumber++}`;
   const ground = (): TrackGround => ({ map: state.map, heights: state.heights });
-  const loop = findLoopNearSites(ground(), home, [
+  const closedLoop = findLoopNearSites(ground(), home, [
     { name: 'depot', tiles: [depot.tile] },
     terrainSite(state, home, 'forest'),
     terrainSite(state, home, 'rock'),
     terrainSite(state, home, 'fertileSoil'),
   ], data.railway);
+  // The survey closes the loop on its first tile; a first loop lists each tile once.
+  const loop = closedLoop?.slice(0, -1) ?? null;
   const railway = createEmptyLoopRailway(home);
   state.railways[home] = railway;
   const firstLoop = { kind: 'firstLoop', routeTiles: loop ?? [], returnLegTileKeys: new Set<string>() } as const;

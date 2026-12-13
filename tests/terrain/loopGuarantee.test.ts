@@ -2,15 +2,17 @@
 // generated world, a loop of track of a reasonable length can be built on the
 // home island passing near the depot, forest, rock and fertile soil, and on
 // the iron island passing near the ore, rock, forest and a harbour site facing
-// home. Each loop found is checked by planTrack itself, so it obeys every
+// home. Each loop found is checked by planCircuit itself, so it obeys every
 // track rule: climbs, bridges, free land and length.
 
 import { describe, expect, it } from 'vitest';
+import { loopRailwaySettings } from '../../src/game-data/loopRailway';
 import { railwaySettings } from '../../src/game-data/railway';
 import type { TerrainKind } from '../../src/game-data';
+import { createEmptyLoopRailway } from '../../src/simulation/loopRailway/loopRailwayState';
+import { planCircuit } from '../../src/simulation/loopRailway/circuitPlanning';
 import { findLoopNearSites, type SurveySite } from '../../src/simulation/railway/loopSurvey';
 import type { TrackGround } from '../../src/simulation/railway/trackGround';
-import { planTrack } from '../../src/simulation/railway/trackPlanning';
 import { harbourSitesFacing } from '../../src/simulation/world/harbourSites';
 import { allCoordinatesOf, tileAt } from '../../src/simulation/world/tileMap';
 import type { TileMap } from '../../src/simulation/world/worldState';
@@ -31,7 +33,8 @@ function expectBuildableLoop(ground: TrackGround, islandId: string, sites: reado
   const lengthTiles = route.length - 1;
   expect(lengthTiles).toBeGreaterThanOrEqual(railwaySettings.loopGuarantee.shortestLoopTiles);
   expect(lengthTiles).toBeLessThanOrEqual(railwaySettings.loopGuarantee.longestLoopTiles);
-  const plan = planTrack(ground, {}, route, railwaySettings);
+  // The survey closes the loop on its first tile; a first loop lists each tile once.
+  const plan = planCircuit(ground, createEmptyLoopRailway(islandId), { kind: 'firstLoop', routeTiles: route.slice(0, -1), returnLegTileKeys: new Set<string>() }, loopRailwaySettings);
   expect(plan.refusals).toEqual([]);
   expect(plan).toMatchObject({ isBuildable: true, kind: 'firstLoop', islandId });
   for (const site of sites) {

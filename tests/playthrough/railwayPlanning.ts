@@ -1,10 +1,9 @@
 // How the scripted player plans its railway. At the start it surveys a loop
 // round the home island that passes near the depot and each kind of terrain
 // (the same survey world generation guarantees, findLoopNearSites), and keeps
-// those tiles clear. It lays the loop in two stretches: first from a station
-// beside the depot to a station some way round, near a forest or rock the
-// depot's carts do not reach; later the rest, which closes the loop.
-// Branches are planned in branchPlanning.
+// those tiles clear. It lays the whole loop at once (all track loops), with a
+// station beside the depot and one some way round, near a forest or rock the
+// depot's carts do not reach. Side loops are planned in sideLoopPlanning.
 
 import { gameData } from '../../src/game-data';
 import {
@@ -19,11 +18,11 @@ import { type DistantProducerKind, homeDepot, type LoopPlan } from './playerNote
 import type { PlaythroughGame } from './playthroughGame';
 import { isBeyondCartReach, isInCartReach, tileKeyOf } from './siteFinding';
 
-/** The first stretch is long enough to need a train, short enough to afford early. */
-const shortestFirstStretchTiles = 12;
-const longestFirstStretchTiles = 30;
-/** On a small loop, the first stretch reaches at least this much short of halfway round. */
-const shortLoopStretchAllowanceTiles = 4;
+/** The stations stand far enough apart round the loop to need a train, near enough that the first runs are quick. */
+const fewestTilesBetweenStations = 12;
+const mostTilesBetweenStations = 30;
+/** On a small loop, the stations stand at least this much short of halfway round from each other. */
+const shortLoopAllowanceTiles = 4;
 /** The distant station stands this close to a forest or rock tile its producer can use. */
 const distantStationNearTerrainTiles = 4;
 
@@ -52,23 +51,7 @@ export function surveyHomeLoop(game: PlaythroughGame): LoopPlan | null {
   if (distantStationIndex === null) {
     return null;
   }
-  const forwardSteps = (distantStationIndex - depotStationIndex + tiles.length) % tiles.length;
-  const step = forwardSteps <= tiles.length / 2 ? 1 : -1;
-  const ordered = step === 1 ? tiles : [...tiles].reverse();
-  const startIndex = step === 1 ? depotStationIndex : tiles.length - 1 - depotStationIndex;
-  const stretchLength = Math.min(forwardSteps, tiles.length - forwardSteps);
-  const rotated = [...ordered.slice(startIndex - 1), ...ordered.slice(0, startIndex - 1)];
-  const firstStretch = rotated.slice(0, stretchLength + 3);
-  const closingStretch = [...rotated.slice(stretchLength + 2), requireTile(rotated, 0)];
-  return {
-    tiles,
-    tileKeys: new Set(tiles.map(tileKeyOf)),
-    depotStationIndex,
-    distantStationIndex,
-    firstStretch,
-    closingStretch,
-    distantProducerKinds,
-  };
+  return { tiles, tileKeys: new Set(tiles.map(tileKeyOf)), depotStationIndex, distantStationIndex, distantProducerKinds };
 }
 
 /** Straight through on land, with straight neighbours too, so the track stays straight under a platform. */
@@ -100,18 +83,18 @@ function chooseDistantStation(
   const producerSites = producerKinds
     .flatMap((kind) => game.sitesFor(kind, game.homeIsland()))
     .filter((site) => !loopKeys.has(tileKeyOf(site)) && isBeyondCartReach(game, depot, site));
-  // On a small loop the first stretch may be shorter, so the closing stretch is not all of the loop.
-  const shortestStretch = Math.min(shortestFirstStretchTiles, Math.floor(tiles.length / 2) - shortLoopStretchAllowanceTiles);
+  // On a small loop the stations may stand closer.
+  const fewestBetween = Math.min(fewestTilesBetweenStations, Math.floor(tiles.length / 2) - shortLoopAllowanceTiles);
   const alongFromDepot = (index: number) => Math.min((index - depotIndex + tiles.length) % tiles.length, (depotIndex - index + tiles.length) % tiles.length);
   const candidates = tiles
     .map((_tile, index) => index)
-    .filter((index) => stationable[index] && alongFromDepot(index) >= shortestStretch && alongFromDepot(index) <= tiles.length / 2 - 2)
+    .filter((index) => stationable[index] && alongFromDepot(index) >= fewestBetween && alongFromDepot(index) <= tiles.length / 2 - 2)
     .sort((first, second) => alongFromDepot(first) - alongFromDepot(second));
   const servesAProducer = (index: number) => {
     const tile = requireTile(tiles, index);
     return producerSites.some((site) => chebyshevDistanceTiles(site, tile) <= distantStationNearTerrainTiles * 2 && isInCartReach(game, tile, site));
   };
-  return candidates.find((index) => alongFromDepot(index) <= longestFirstStretchTiles && servesAProducer(index)) ?? candidates.find(servesAProducer) ?? null;
+  return candidates.find((index) => alongFromDepot(index) <= mostTilesBetweenStations && servesAProducer(index)) ?? candidates.find(servesAProducer) ?? null;
 }
 
 function nearestIndex(tiles: readonly TileCoordinate[], stationable: readonly boolean[], target: TileCoordinate, isAcceptable: (index: number) => boolean): number | null {
