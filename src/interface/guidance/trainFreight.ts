@@ -6,14 +6,17 @@
 // counts train deliveries.
 
 import type { GameData } from '../../game-data';
-import type { Building, GameState, TileCoordinate } from '../../simulation';
+import { legalStationTiles, type Building, type GameState, type TileCoordinate } from '../../simulation';
 import { collectingHubs, storehousesServing } from '../queries/cartService';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { homeLoopPlanOf } from './homeLoopPlan';
-import { homeIslandId, stationsOn, storehousesOf, trainCountOn } from './islandFacts';
+import { acceptableSites } from './buildingSites';
+import { homeIslandId, railwayOn, stationsOn, storehousesOf, trainCountOn } from './islandFacts';
+import { adviceToPlaceStation } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
+import { isBeyondCartReach, isInCartReach } from './travelReach';
 
 /** Home producers collected only by stations whose goods go on by train: nothing else takes their goods away. */
 export function trainOnlyProducers(state: GameState, data: GameData): Building[] {
@@ -56,8 +59,10 @@ function adviceToBuildForTheTrain(state: GameState, data: GameData, stationId: s
 /**
  * With nothing out of the storehouses' reach for the trains to fetch: a
  * producer where only one station's carts reach, trying the stations
- * farthest from the storehouses first. Null while some producer already
- * sends its goods by train, or no station has such a site.
+ * farthest from the storehouses first; where no station has such a site
+ * (roads or buildings have taken them), another station on the loop where
+ * one would. Null while some producer already sends its goods by train, or
+ * nowhere on the line has such a site.
  */
 export function adviceToGiveTheTrainsWork(state: GameState, data: GameData): Advice | null {
   if (trainOnlyProducers(state, data).length > 0) {
@@ -73,5 +78,23 @@ export function adviceToGiveTheTrainsWork(state: GameState, data: GameData): Adv
       return advice;
     }
   }
-  return null;
+  return stations.length === 0 ? null : adviceToPlaceStationForTrainWork(state, data);
+}
+
+/** Producer sites a station on each legal tile would reach and no storehouse would: the farthest from the storehouses first. */
+function adviceToPlaceStationForTrainWork(state: GameState, data: GameData): Advice | null {
+  const railway = railwayOn(state, homeIslandId);
+  if (railway === null) {
+    return null;
+  }
+  const storehouseTiles = storehousesOf(state, data, homeIslandId).map((storehouse) => storehouse.tile);
+  const kinds = homeLoopPlanOf(state, data)?.distantProducerKinds ?? ['lumberCamp', 'quarry'];
+  const trainOnlySites = kinds
+    .flatMap((kind) => acceptableSites(state, data, kind, homeIslandId))
+    .filter((site) => storehouseTiles.every((storehouse) => isBeyondCartReach(state, data, storehouse, site)));
+  const servesATrainOnlySite = (tile: TileCoordinate) => trainOnlySites.some((site) => isInCartReach(state, data, tile, site));
+  const nearestStorehouse = (tile: TileCoordinate) => Math.min(...storehouseTiles.map((storehouse) => Math.hypot(storehouse.column - tile.column, storehouse.row - tile.row)));
+  const tiles = legalStationTiles(railway, data.railway).sort((first, second) => nearestStorehouse(second) - nearestStorehouse(first));
+  const tile = tiles.find(servesATrainOnlySite);
+  return tile === undefined ? null : adviceToPlaceStation(state, data, tile, guidanceText.placeStationForTrainWork);
 }

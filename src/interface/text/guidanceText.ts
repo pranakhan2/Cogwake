@@ -52,6 +52,8 @@ export const guidanceText = {
 
   // Iron horse
   buyTrain: (cost: string) => `A railway without a train is a very long bench. Tap to buy one with a goods wagon and a carriage (${cost}).`,
+  placeStationForTrainWork:
+    'The train has nothing to fetch: every producer is in the depot’s reach. A station out here, beyond it, would let a lumber camp or quarry send its goods by rail. Tap to put it there.',
   buildProducerForRailway: (producerName: string) =>
     `${capitalised(withArticle(producerName))} by the far station, out of the depot’s reach, would give the train something worth fetching.`,
   moreHandsForRailway: (producerName: string) =>
