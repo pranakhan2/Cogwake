@@ -1,6 +1,6 @@
 // Debug drawings over the map: where every moving cart is going, workers'
-// journeys as lines, building ids as labels, and stalled producers
-// ringed in red. Drawn on a transparent canvas laid between the 3D world and
+// journeys as lines, building ids as labels, stalled producers ringed in
+// red, and breaks in the railway rule crossed in magenta. Drawn on a transparent canvas laid between the 3D world and
 // the interface, by projecting world points through the world view's own
 // camera (WorldView.screenPositionOf), so nothing in the 3D presentation
 // changes. Redrawn every frame while any overlay is on; costs nothing when
@@ -9,16 +9,17 @@
 import type { WorldView } from '../../presentation';
 import type { GameSession } from '../../session';
 import { element } from '../window/dom';
-import { drawCartTrips, drawJourneys, drawStalledProducers, type OverlayPainter } from './overlayPainters';
+import { drawCartTrips, drawJourneys, drawNetworkProblems, drawStalledProducers, type OverlayPainter } from './overlayPainters';
 import { BuildingLabels } from './BuildingLabels';
 
-export type OverlayName = 'cartTrips' | 'journeys' | 'labels' | 'stalled';
-export const overlayNames: readonly OverlayName[] = ['cartTrips', 'journeys', 'labels', 'stalled'];
+export type OverlayName = 'cartTrips' | 'journeys' | 'labels' | 'stalled' | 'networkProblems';
+export const overlayNames: readonly OverlayName[] = ['cartTrips', 'journeys', 'labels', 'stalled', 'networkProblems'];
 
 const painters: Record<Exclude<OverlayName, 'labels'>, (painter: OverlayPainter) => void> = {
   cartTrips: drawCartTrips,
   journeys: drawJourneys,
   stalled: drawStalledProducers,
+  networkProblems: drawNetworkProblems,
 };
 
 export class MapOverlays {

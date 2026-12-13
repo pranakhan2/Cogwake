@@ -10,6 +10,7 @@ const overlayDescriptions: Record<OverlayName, string> = {
   journeys: 'Worker journeys (green to work, violet home)',
   labels: 'Building ids',
   stalled: 'Stalled producers (red ring and reason)',
+  networkProblems: 'Breaks in the railway rule (magenta cross and kind)',
 };
 
 export function overlaysSection(context: DebugContext): DebugSection {

@@ -141,14 +141,15 @@ beat a short steep one.
 1. **The player says where; the game finds the way.** The player drags from
    where the track should start to where it should go, steering with the
    finger; the game works out a legal route between them.
-2. **One railway per island, growing into a loop.** A short first stretch is
-   extended, branched and finally closed into a circuit that any number of
-   trains share.
+2. **All track loops.** An island's first track is a whole loop, and every
+   later piece is a side loop that leaves the track and comes back to it, so
+   trains can always get round. Any number of trains share the network.
 3. **The land matters.** Height, water and existing buildings shape every
    route, and the game shows what a route will cost and how fast it will run
    before the player commits.
-4. **No signals, no deadlocks.** Trains look after themselves; the player
-   plans track, stations and trains.
+4. **No signals, no deadlocks, no orders.** Trains route themselves by
+   supply and demand; the player plans track, stations and trains, never
+   directions, orders or timetables.
 5. **Goods and people move visibly.** Nothing is collected by an invisible
    radius: carts and workers travel along roads and open ground.
 
@@ -174,9 +175,11 @@ beat a short steep one.
   its **steepest climb**, any **bridges**, and, if it stops short, the one
   thing that stops it there.
 - Confirming pays the whole cost from the island's storage and lays the
-  track as **works** (see "Built over time").
-- Track may be extended from any end, branched from a straight piece, and
-  removed stretch by stretch for its whole cost back.
+  track as **works** (see "Built over time"). Trains use none of a new
+  circuit until all of it is built; it then joins the network at once.
+- Track comes up a stretch at a time with the Remove tool (the plain track
+  between two junctions, or a whole loop without any), for its whole cost
+  back; whatever that would leave with no way round comes up too.
 - **Gradient:** neighbouring track tiles may differ by at most one height
   level (a *slope*).
 - **Bridges:** track over water is a bridge: straight, level, at most four
@@ -196,18 +199,25 @@ beat a short steep one.
   promised to other works, bridges water within the span, takes the gentle
   way up a hill, crosses roads square-on as level crossings, and meets other
   track only where it can join it.
-- **Snapping to the railway.** A start or end on or beside the railway joins
-  it where it can: extending a line end or branch end, closing the loop
-  between the two ends, or branching from the nearest plain straight piece
-  (a junction cannot go on a curve, station, bridge or crossing, so aiming
-  at one branches from the nearest piece that can take it). A drag from open
-  land towards the railway is laid from the railway outwards. A station at a
-  line end is approached straight.
-- **Never a bare refusal.** If the route cannot go all the way, the preview
-  offers the longest buildable part towards the target and says in one
-  phrase why it stops: water too wide, too steep, blocked, track in the way,
-  cannot join here, loop too short, cannot afford more, or another island.
-  The part offered is always one the island can pay for. The reason is the
+- **The whole circuit, out and back.** While the finger moves the preview
+  shows the whole circuit: the leg the player drew and, in a lighter style,
+  the way back the game found, with small arrows the way trains will run.
+  On an island with no track the drag becomes the first loop (following the
+  drag if it comes back near its start, otherwise out along it and back by
+  a round-ish way); trains on a first loop always run clockwise on the map.
+  Elsewhere a drag starts on the track and becomes a **side loop**: a drag
+  released in open ground is completed back to the track a little further
+  along, and a drag ending on the track rejoins it there.
+- **Snapping to the railway.** The start and end snap onto the nearest
+  place a junction may go: plain straight track, square to the side, clear
+  of curves, stations, bridges, crossings and other junctions, so aiming at
+  a corner joins at the nearest straight piece.
+- **Never a bare refusal.** If the circuit cannot go all the way, the
+  preview offers the nearest buildable circuit towards the target and says
+  in one plain phrase why it stops: water too wide, too steep, blocked,
+  no way back to the track, loop too small for a train, too little room
+  for the trains, cannot afford the whole loop (with a smaller one offered),
+  or another island. The reason is the
   real obstacle (the wide water, the steep step, the track in the way),
   shown where it lies, not merely the first thing on a straight line.
 - **Roads** are routed the same way: round buildings, over existing road
@@ -215,64 +225,53 @@ beat a short steep one.
   straight piece at right angles, not beside another crossing), over narrow
   water (and over existing road bridges), within one level a tile. A road drawn to a building or station ends
   at its door, the open tile beside it nearest the start.
-- **Drag to erase.** Marking a start and end on existing track (or road)
-  selects the stretch between them along the rails (or road), with its
-  refund; the removal rules still decide what may come up.
-- **The first loop in one stroke.** On an island with no track yet, a drag
-  that goes round and comes back to where it began lays the first loop.
+- **Remove.** One tool takes away anything built: dragging along a road
+  marks the stretch between the ends; tapping a building, station, train or
+  track marks it in red with everything that would come back (for track,
+  the stretch and whatever it would cut off), and a second tap takes it.
+  Everything is refunded in full.
 - Track runs in four directions only; diagonal track is not in this round.
 
 ### One railway per island
-- The first track on an island may be laid anywhere. After that, new track
-  must connect to the island's existing railway: an island has exactly one
-  connected railway. Drawn track snaps to the railway, so the player never
-  has to aim at a joining tile.
-- **Main line.** While it has two ends it is an *open line*; when the player
-  joins it back onto itself it becomes a **loop** (at least eight tiles).
-  Closing the loop is a milestone moment.
-- **Branches** are dead-end spurs leaving the main line at a junction, to
-  reach awkward places (a mine up a valley, a harbour). A branch may not
-  rejoin the railway.
-- **Stations** are platforms placed on a straight piece of track: not on a
-  curve, junction, bridge or level crossing; a buffer stop counts as
-  straight, so a branch may end at a station. There is one station concept:
-  the old station building is gone. A station holds goods on its platform
-  (up to 30 of each), keeps three carts, and is where workers board. A train
-  stops at every station it passes unless told to skip it.
+- Each island has one railway network, made only of one-way circuits: from
+  any tile a train can reach every other, so there are no dead ends and no
+  train ever turns round.
+- **The first loop** is at least twelve tiles, so it holds a train with room
+  to move. Every later piece of track is a side loop from the track back to
+  it; a side loop may join two circuits.
+- **Stations** are platforms on plain straight track, on a stretch between
+  junctions of at least seven tiles (what the longest train touches standing
+  at the platform), so a train calling there never stands across a
+  junction. While placing a station the legal tiles are highlighted. A
+  station holds goods on its platform, keeps three carts, and is where
+  workers board.
 
 ### Trains
 - **The first train comes with the loop.** On every island, the moment its
   first loop of track is finished, the company sends a train free of charge
   (a locomotive with a goods wagon and a passenger carriage), set down on the
-  loop ready to run. It comes once per island and is remembered in the save;
-  an island already running a train of its own when its loop closes counts
-  as served. So no player is ever asked for stone or wood to get a first
-  train. (When track becomes "always a one-way loop from the first drag",
-  this reads: the first loop you draw comes with a train.)
+  loop ready to run. It comes once per island and is remembered in the save.
+  So no player is ever asked for stone or wood to get a first train.
 - Further trains are bought (a locomotive) and the player chooses each
   train's wagons (goods wagons of 10 units, passenger carriages of 8 seats,
-  at most six). More wagons carry more and climb more slowly. Any number of
-  trains may run.
-- **On an open line** trains run as a convoy: all travel the same way,
-  keeping their distance, and the whole convoy turns round when it has
-  gathered at the end. Simple and safe, but slow — a reason to close the
-  loop.
-- **On a loop** every train runs round the same way (the player chooses
-  which), keeping its distance from the train ahead.
-- **Branches** hold one train at a time. A train reaching a junction runs up
-  the branch to its end and back if the branch is free, has a station the
-  train calls at, and is long enough to hold the train; otherwise it carries
-  on along the main line.
+  at most six). More wagons carry more and climb more slowly. A network
+  takes as many trains as it can hold without ever jamming; a train bought
+  when there is no gap to set it down is on its way and joins at the first
+  gap.
+- **Trains route themselves.** Goods wait on platforms, each lot bound for a
+  named station or for any station that wants it; workers wait for a named
+  station; each station knows what its buildings want. A free train is
+  given a round of calls: first setting down what it carries, then the most
+  urgent loads, picking up only where it adds little time. Trains stop only
+  where they have business; with nothing to do they keep circulating.
+- **Commuters** walk to the station nearest their cottage, ride, and walk on
+  from the station nearest their work.
 - **Hills:** a train's speed on each tile depends on the slope and its
   weight: slower uphill, a little slower on bridges, full speed on the flat
-  and downhill. Previews and the railway panel show the lap time.
-- **Cargo is automatic, with overrides.** Producer output goes towards
-  stations with a storehouse in cart reach; consumer supplies go to the
-  stations whose consumers are short of them, loaded a round of five of each
-  good at a time so one plentiful good never fills every wagon. The player
-  may override per train: stations to skip, whether it serves branches, and
-  per station what it must load, must not load, or must leave aboard.
-- Trains carry passengers and freight together.
+  and downhill. Trains start and stop gently.
+- There are no directions to set, no orders and no timetables. The railway
+  panel shows goods and passengers moved a minute, the average wait, how
+  full the goods wagons run and where trains are slowed down.
 
 ### Roads, carts and walking
 - **Roads** are cheap paths (one stone a tile) drawn the same way as track.
@@ -349,7 +348,7 @@ track or road, by the island's company crew and jobless builders. Each
 finished piece is part of the world at once; trains and carts use only
 finished pieces. Cancelling works refunds in full whatever is not built yet.
 The player need not wait for the crews: new track or road may be drawn on
-from works under way, branch from them or cross them. It is queued behind
+from works under way, leave from them or cross them. It is queued behind
 those works, built once they are finished, and cancelled with them.
 
 ### Ships
@@ -368,32 +367,32 @@ that join two islands.
 
 ## 9. Progression (vertical slice milestone chain)
 
-The chain teaches the railway one idea at a time: draw a first stretch with
-two stations, close it into a loop (which brings the free first train), lay
-a road, reach farther, then go overseas. No goal asks the player to buy a
-train before the loop exists.
+The chain teaches the railway one idea at a time: draw a first loop with
+two stations (the loop brings the free first train), let the train work, lay
+a road, reach farther with a side loop, then go overseas. No goal asks the
+player to buy a train.
 
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 36 station calls by trains on the loop | — (celebrated) |
+| 2 | *The iron horse* (`ironHorse`) | the free first train arrives; 36 station calls by trains | — (celebrated) |
 | 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
-| 4 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
+| 4 | *Reach farther* (`reachFarther`) | 3 tiles of side-loop or bridge track | Harbour |
 | 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
 | 6 | *Set sail* (`setSail`) | 55 goods landed on the iron island | Iron mine |
 | 7 | *A foothold* (`foothold`) | an iron mine on the iron island completes a batch | Smelter |
 | 8 | *The first pour* (`firstPour`) | 35 iron stored on one island | — (celebrated; teases airships) |
 
-*Close the loop* was a goal of its own until the free first train folded it
-into *The iron horse*; its id stays only so older saves still read.
+*Close the loop* was a goal of its own while track could run as an open
+line; now that all track loops it is gone, and older saves drop it from
+their records.
 
 Depot, cottage, lumber camp, quarry and farm are available from the start
 (the quarry because stations and buildings need stone; track costs wood
 only, so the loop that brings the free train never waits on stone).
 Track, stations, trains and roads are never locked. Counted goals (loads, goods) count only
 what happens while that goal is on screen, so none completes the moment the
-previous one does; *The iron horse* counts station calls made round the
-closed loop, not loads: a train always calls, while loads depend on land
+previous one does; *The iron horse* counts station calls, not loads: a train always calls, while loads depend on land
 round the line that a player's roads and depots may already serve.
 
 **Pace: relaxing for a casual player.** The slice should feel unhurried,
@@ -492,17 +491,18 @@ skipped until the goal card is ported to the hand-drawn railway).
   on the ground).
 - Track and roads: choose "Track" or "Road" and drag across the ground; the
   preview shows length, cost, steepest climb, bridges and anything in the
-  way. Release, then confirm or cancel. Dragging from an end extends the
-  railway; dragging from a straight piece starts a branch.
-- Stations: choose "Station" and tap a straight piece of track.
-- Trains: tap the railway to open its panel: buy a train, choose its wagons,
-  set its orders, and on a loop the running direction.
+  way, with the whole circuit out and back. Lifting the finger builds it;
+  Undo calls it off. On an island with track, a drag starts on the track
+  and makes a side loop back to it.
+- Stations: choose "Station" and tap a highlighted tile of track.
+- Trains: choose "Train" or tap the railway to open its panel: buy a train
+  and choose its wagons. Trains need no orders.
 - Works under way can be tapped and cancelled; what is not yet built is
   refunded.
 - Remove: the build dock's last button, one tap from anywhere. Drag along
-  track or road to take a stretch up (a short one comes up as the finger
-  lifts, a long one waits for "Take it up"); tap a building, station or
-  train to mark it, then tap it again (or "Remove it") to take it away. The
+  road to take a stretch up (a short one comes up as the finger lifts, a
+  long one waits for "Take it up"); tap a building, station, train or track
+  to mark it, then tap it again (or "Remove it") to take it away. The
   tag beside it says exactly what comes back ("+10 wood"): the whole cost
   and any goods held. A removal the rules forbid says why in plain words.
 - Drag from harbour to harbour to open a sea route.
@@ -576,7 +576,7 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   smelter (see section 9). A producer out of the depot's reach is never a
   dead end: a road, a station or a second depot fixes it.
 - **Counted goals start from zero.** *The iron horse*, *A road inland*,
-  *Close the loop* and *Set sail* count what happens after the goal came up,
+  *Reach farther* and *Set sail* count what happens after the goal came up,
   not before.
 - **A good start is guaranteed.** The home depot's carts always reach a
   site for a lumber camp and one for a farm over the real land, so the first

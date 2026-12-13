@@ -28,12 +28,18 @@ src/
     economy/       Storage, production, construction sites, the cart system.
     population/    Workers, housing, settlers, food, job assignment, building
                    crews, commuting and journey planning.
-    railway/       One hand-drawn railway per island: track plans and
-                   previews, laying and removing track, stations, the loop
-                   and branches, train purchase and refits, train movement
-                   (convoys, loops, branches, hills) and car placements.
-    trains/        The railway system each tick: moving trains, cargo
-                   loading rounds, passengers.
+    loopRailway/   One railway per island, all one-way circuits (see
+                   docs/LOOP_RAILWAY.md): circuit routing and plans, laying
+                   and taking up track, stations and their platform lots,
+                   train purchase and refits, the dispatcher that routes
+                   trains by supply and demand, movement, safety, figures,
+                   and converting old saves' railways.
+    railway/       Track rules shared with the loop railway: the ground,
+                   tile steps, curves, bridges, the route grid, the loop
+                   survey world generation guarantees, train physics.
+    trains/        The loop railway each tick: goods onto and off
+                   platforms, commuters boarding and alighting, which
+                   stations a train serves.
     roads/         Roads, the travel grid (walking and cart times), cart
                    reach, who serves whom, cart jobs and movement.
     travel/        Station demand and the transport places workers and
@@ -49,8 +55,9 @@ src/
     naturalResources/  The land's stock: harvesting each batch from the
                    tiles in a producer's reach, regrowth, harvest pace and
                    the outlook the inspector shows.
-    saving/        GameState <-> JSON (format 5), and conversion of
-                   version 3 and 4 saves.
+    saving/        GameState <-> JSON (format 6), and conversion of
+                   version 3, 4 and 5 saves (version 5 railways are laid
+                   out again as circuits).
   session/         One running game: the simulation driver, speed and pause,
                    autosave, and the player's current interaction mode.
                    Shared by presentation and interface; knows neither.
@@ -83,7 +90,7 @@ player input ──> interface / presentation ──> Command ──> Simulation
 ```
 
 - The presentation layer changes the world **only** by submitting commands
-  (`placeBuilding`, `layTrack`, `placeStation`, `buyTrain`, `layRoad`,
+  (`placeBuilding`, `layCircuit`, `placeStation`, `buyTrain`, `layRoad`,
   `cancelWorks`, `createSeaRoute`, `demolishBuilding`, ...). A command either succeeds or returns a typed reason for
   refusal that the interface can show to the player.
 - `Simulation.advance(elapsedSeconds)` runs whole fixed ticks (10 per second)

@@ -3,7 +3,7 @@
 // the ground (tile column, row → world x, z; see the 3D convention).
 
 import type { GameData } from '../../game-data';
-import type { GameState, TileCoordinate } from '../../simulation';
+import { findNetworkProblems, type GameState, type LoopRailway, type NetworkProblem, type TileCoordinate } from '../../simulation';
 import { isStalledProducer } from '../tabs/buildings/buildingRows';
 import { worksSiteTile } from '../state/simulationQueries';
 import { buildingWithId, buildingsOf, workersOf } from '../state/stateAccess';
@@ -25,6 +25,7 @@ const colours = {
   journeyToWork: 'rgba(90, 230, 120, 0.9)',
   journeyHome: 'rgba(200, 140, 255, 0.9)',
   stalled: 'rgba(255, 70, 70, 0.95)',
+  networkProblem: 'rgba(255, 40, 200, 0.95)',
 } as const;
 
 /** The rest of every moving cart's trip, dashed: orange with goods aboard, blue empty. */
@@ -118,4 +119,48 @@ export function drawStalledProducers(painter: OverlayPainter): void {
     drawing.stroke();
     drawing.fillText(building.production?.stall ?? '', centre.left + radius + 4, centre.top + 4);
   }
+}
+
+/**
+ * Breaks in the railway's one rule (findNetworkProblems: an exit off the
+ * track, a piece that is not legal, track some train could not get round
+ * from, a station off plain straight track): a magenta cross and the kind on
+ * each tile. Any of them is a bug.
+ */
+export function drawNetworkProblems(painter: OverlayPainter): void {
+  const { drawing } = painter;
+  drawing.lineWidth = 3;
+  drawing.strokeStyle = colours.networkProblem;
+  drawing.fillStyle = colours.networkProblem;
+  drawing.font = '600 12px ui-monospace, monospace';
+  for (const railway of Object.values(painter.state.railways)) {
+    for (const problem of problemsOf(railway)) {
+      const centre = painter.project(problem.tile.column, problem.tile.row, 0.2);
+      if (centre === null) {
+        continue;
+      }
+      const arm = 8;
+      drawing.beginPath();
+      drawing.moveTo(centre.left - arm, centre.top - arm);
+      drawing.lineTo(centre.left + arm, centre.top + arm);
+      drawing.moveTo(centre.left + arm, centre.top - arm);
+      drawing.lineTo(centre.left - arm, centre.top + arm);
+      drawing.stroke();
+      drawing.fillText(problem.kind, centre.left + arm + 4, centre.top + 4);
+    }
+  }
+}
+
+/** The check walks the whole network, so it runs again only when the track or the stations change, not every frame. */
+const problemsByRailway = new WeakMap<LoopRailway, { readonly key: string; readonly problems: readonly NetworkProblem[] }>();
+
+function problemsOf(railway: LoopRailway): readonly NetworkProblem[] {
+  const key = `${railway.trackRevision}|${Object.keys(railway.stations).join(',')}`;
+  const cached = problemsByRailway.get(railway);
+  if (cached !== undefined && cached.key === key) {
+    return cached.problems;
+  }
+  const problems = findNetworkProblems(railway);
+  problemsByRailway.set(railway, { key, problems });
+  return problems;
 }

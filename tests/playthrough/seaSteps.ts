@@ -5,18 +5,20 @@
 // for the ore shipped home is in smelterSteps.
 
 import { gameData, type BuildingKind, type ResourceKind } from '../../src/game-data';
-import { chebyshevDistanceTiles, everyTrackTile, findPlacementRefusal, type CircuitPlan, type SeaRouteDirection, type TileCoordinate } from '../../src/simulation';
+import { chebyshevDistanceTiles, everyTrackTile, findPlacementRefusal, type CircuitPlan, type LoopRailway, type SeaRouteDirection, type TileCoordinate } from '../../src/simulation';
 import { clearOf } from './homeIslandSteps';
 import type { PlayerNotes } from './playerNotes';
 import { buildStep, commandStep } from './playerSteps';
 import type { PlaythroughGame } from './playthroughGame';
-import { sideLoopTowards, stationTileOnSideLoop } from './sideLoopPlanning';
+import { sideLoopTowards, stationTileNear } from './sideLoopPlanning';
 import { done, type PlayerStep, waitingOn } from './scriptedPlayer';
 import { isInCartReach, isOnOrNextToAny, isShortWalk, nearestFirst, tileKeyOf } from './siteFinding';
 import { layTrackStep } from './transportSteps';
 
 /** The side loop comes this close to the harbour site, so the station on it serves the harbour by cart. */
-const sideLoopReach = { withinTiles: 3, dragEndsTilesAway: 2 };
+const sideLoopReachTiles = 3;
+/** The drag ends this many tiles from the harbour site, nearer first. */
+const dragEndsTilesAway = [2, 3];
 /** Ore farther than this from a harbour site is not worth measuring cart times to. */
 const oreSearchTiles = 8;
 /** Other shore sites the player tries a side loop to after the chosen one. */
@@ -67,11 +69,12 @@ function sideLoopToHarbour(game: PlaythroughGame, notes: PlayerNotes): CircuitPl
   }
   // To the chosen shore, or failing that another nearby.
   const shores = [site, ...shoreNearestTheLine(game, notes).slice(0, shoreSitesTriedForASideLoop)];
-  const chosen = shores.map((shore) => ({ shore, plan: sideLoopTowards(game, railway, shore, sideLoopReach) })).find((candidate) => candidate.plan !== null);
-  if (chosen === undefined || chosen.plan === null) {
+  // Keeping clear round the harbour site where any shore allows it (its land side stays open for carts and a smelter).
+  const chosen = firstSideLoop(game, railway, shores);
+  if (chosen === null) {
     return null;
   }
-  const stationTile = stationTileOnSideLoop(chosen.plan, chosen.shore);
+  const stationTile = stationTileNear(chosen.plan, chosen.shore);
   if (stationTile === null) {
     return null;
   }
@@ -81,6 +84,19 @@ function sideLoopToHarbour(game: PlaythroughGame, notes: PlayerNotes): CircuitPl
   game.plannedStationTiles.push(stationTile);
   notes.keepClear(chosen.plan.pieces.map((piece) => piece.tile));
   return chosen.plan;
+}
+
+/** The first shore a side loop reaches, trying every shore keeping clear round the site before any without. */
+function firstSideLoop(game: PlaythroughGame, railway: LoopRailway, shores: readonly TileCoordinate[]): { readonly shore: TileCoordinate; readonly plan: CircuitPlan } | null {
+  for (const keepsRoundClear of [true, false]) {
+    for (const shore of shores) {
+      const plan = sideLoopTowards(game, railway, shore, { withinTiles: sideLoopReachTiles, dragEndsTilesAway, keepsRoundClear });
+      if (plan !== null) {
+        return { shore, plan };
+      }
+    }
+  }
+  return null;
 }
 
 // Harbour built

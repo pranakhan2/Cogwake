@@ -1,14 +1,15 @@
 // One tile of track, everything on it: the permanent way, a bridge over
-// water, a buffer stop, a point lever or a level crossing, or the
-// surveyor's pegs if the builders have not started. Shared by laid track,
+// water, a buffer stop, a point lever or a level crossing, an arrow the way
+// trains run, or the surveyor's pegs if the builders have not started. Shared by laid track,
 // track being built and the ghost of a drawn plan, so all three look alike.
 
 import type { TileCoordinate } from '../../../simulation';
+import type { TileEdge } from '../../../simulation/railway';
 import { addBridge } from './bridgeGeometry';
 import type { DrawnTrackPiece } from './drawnTrackPieces';
 import { railRunsOf } from './railRuns';
 import { addTrackBed, type TrackBuilders, type TrackBuildStage } from './trackBedGeometry';
-import { addBufferStop, addLevelCrossing, addPointLever, addSurveyPegs } from './trackFittings';
+import { addBufferStop, addDirectionArrow, addLevelCrossing, addPointLever, addSurveyPegs } from './trackFittings';
 
 export function addTrackPiece(
   builders: TrackBuilders,
@@ -42,4 +43,19 @@ export function addTrackPiece(
   if (piece.hasLevelCrossing) {
     addLevelCrossing(builders, mainRun);
   }
+  const exitEdge = arrowExitOf(piece);
+  if (exitEdge !== null) {
+    addDirectionArrow(builders, mainRun, exitEdge);
+  }
+}
+
+/** Arrows go on every few tiles of plain straight track, often enough to read the way round without cluttering it. */
+const arrowEveryTiles = 3;
+
+/** The edge an arrow on this piece points to, or null where none is painted. */
+function arrowExitOf(piece: DrawnTrackPiece): TileEdge | null {
+  const isPlainStraight = piece.shape === 'straight' && !piece.isStation && !piece.isBridge && !piece.hasLevelCrossing;
+  const [exitEdge] = piece.travel?.exitEdges ?? [];
+  const isSpaced = (piece.tile.column + piece.tile.row) % arrowEveryTiles === 0;
+  return isPlainStraight && isSpaced && exitEdge !== undefined && piece.travel?.exitEdges.length === 1 ? exitEdge : null;
 }

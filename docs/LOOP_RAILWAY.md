@@ -1,9 +1,10 @@
 # Loop railway
 
-A standalone simulation module (`src/simulation/loopRailway/`, settings in
-`src/game-data/loopRailway.ts`, tests in `tests/loopRailway/`) for the next
-railway rules. It is not wired into the game yet. When it is, it replaces
-`src/simulation/railway/`.
+The game's railway (`src/simulation/loopRailway/`, settings in
+`src/game-data/loopRailway.ts`, tests in `tests/loopRailway/`). It replaced
+the old two-way, hand-drawn railway; `src/simulation/railway/` keeps only
+the track rules both share (ground, tile steps, curves, bridges, the route
+grid, the loop survey, train physics).
 
 ## Rules as built
 
@@ -160,6 +161,37 @@ railway rules. It is not wired into the game yet. When it is, it replaces
   aboard trains come off at their next call, because old trains did not
   record where passengers were going.
 
+## In the game
+
+- **State.** `GameState.railways` holds one `LoopRailway` per island
+  (created with the island's first circuit; `trains/islandRailways`).
+- **Commands.** `layCircuit` (circuit kind, the drawn route and the way back
+  the game found; paid in full, built as works through the construction
+  system, queued behind works it crosses), `removeTrack` (a stretch, refunded
+  in full), `placeStation` / `removeStation`, `buyTrain` / `setTrainWagons` /
+  `removeTrain`. The interface plans with `routeCircuitFor` (a drag from and
+  to) and `planDrawnCircuit` (a route drawn out in full, as the goal card
+  suggests), and submits `layCircuitCommandFor(plan)`.
+- **Tick.** `advanceRailways` (`trains/railwaySystem`) runs
+  `advanceLoopRailway` for each island; the free first train is granted the
+  moment a first loop's last step is built. Producers' goods go onto
+  platforms with `addGoodsToPlatform`, stations' wants are set with
+  `setStationWants`, and commuters wait with `addWaitingPassengers` after
+  `passengerJourney` has chosen the stations nearest their cottage and their
+  work.
+- **Old saves.** A version 5 save (the two-way railway) is converted on
+  load (`saving/fromVersionFive`): each island's railway by
+  `convertOldRailway`, everything taken up refunded in full into the
+  island's storehouses with the goods it held; track and station works
+  under way are cancelled and refunded; workers waiting for a train stand
+  idle; the old *Close the loop* goal drops off the records.
+- **Interface.** The drawing tool previews the whole circuit with arrows and
+  the stop reason in plain words; placing a station highlights
+  `legalStationTiles`; the Remove tool takes up a stretch of track (with
+  what it would cut off), a station or a train; the debug window's map
+  overlay "Breaks in the railway rule" crosses every `findNetworkProblems`
+  tile, and the logistics tab lists them.
+
 ## Public functions (`src/simulation/loopRailway/index.ts`)
 
 | Function | In | Out |
@@ -182,7 +214,7 @@ railway rules. It is not wired into the game yet. When it is, it replaces
 | `convertOldRailway` | ground, old `Railway`, settings, tick | new railway; removed track, branches, stations and trains; added track; goods and workers to hand back; refund |
 | `findNetworkProblems` | railway | problems; empty when the rule holds |
 
-## What replaces what
+## What replaced what
 
 | Old (`simulation/railway`) | New |
 | --- | --- |
@@ -207,7 +239,7 @@ Drawing differences:
 - Cars always have the locomotive in front, because trains never turn round.
 - Cars carry a pitch.
 
-## What the interface must show
+## What the interface shows
 
 - **Whole-circuit preview while dragging.** Show the drawn part and the
   automatic return leg (`isReturnLeg`) in a different style, with the cost

@@ -85,8 +85,12 @@ export function placeStationStep(description: string, notes: PlayerNotes, role: 
   };
 }
 
-/** Station tiles farther than this from the planned one are not what the player had in mind. */
-const stationMovedAtMostTiles = 4;
+/**
+ * Station tiles farther than this from the planned one are not what the
+ * player had in mind. A platform needs seven tiles of plain track clear of
+ * junctions, so beside a short side loop the nearest may be a few tiles off.
+ */
+const stationMovedAtMostTiles = 6;
 
 function nearestLegalStationTile(game: PlaythroughGame, planned: TileCoordinate): TileCoordinate | null {
   const railway = game.state.railways[game.homeIsland().id];

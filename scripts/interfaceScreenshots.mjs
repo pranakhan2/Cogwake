@@ -111,14 +111,8 @@ const scenes = [
   { name: 'inspect-station', world: 'established', act: (dev) => dev.inspectStation('first') },
   { name: 'inspect-far-station', world: 'established', act: (dev) => dev.inspectStation('last') },
   { name: 'inspect-train', world: 'established', act: (dev) => dev.inspectTrain() },
-  {
-    name: 'inspect-train-orders',
-    world: 'established',
-    act: (dev) => {
-      dev.inspectTrain();
-      setTimeout(() => document.querySelector('.train-orders')?.setAttribute('open', ''), 100);
-    },
-  },
+  // Placing a station: the tiles of track a station may go on are highlighted.
+  { name: 'placing-station', world: 'established', act: (dev) => dev.useTransportTool('placeStation') },
   { name: 'inspect-harbour', world: 'established', act: (dev) => dev.inspectBuilding('harbour') },
   { name: 'inspect-remote-cottage', world: 'established', act: (dev) => dev.inspectBuilding('cottage', 'home', 'newest') },
   { name: 'inspect-unreachable-farm', world: 'established', act: (dev) => dev.inspectBuilding('farm', 'home', 'newest') },

@@ -1,13 +1,15 @@
 // The small things that make track read at a glance: a buffer stop at the
 // end of a line, a point lever beside a junction, the timber deck and
-// crossing signs of a level crossing, and the surveyor's pegs and flags that
-// mark out track the builders have not started yet.
+// crossing signs of a level crossing, an arrow showing which way trains run,
+// and the surveyor's pegs and flags that mark out track the builders have
+// not started yet.
 
 import { Vector3 } from 'three';
+import type { TileEdge } from '../../../simulation/railway';
 import { edgeStep, type DrawnTrackPiece } from './drawnTrackPieces';
 import { junctionEdges, pointAlongRun, sidewaysOf, type RailPoint, type RailRun } from './railRuns';
 import type { TrackBuilders } from './trackBedGeometry';
-import { ballastTopAboveFormation, railGauge, railTopAboveFormation, sleeperLength, trackColours } from './trackDimensions';
+import { ballastTopAboveFormation, railGauge, railTopAboveFormation, sleeperLength, sleeperTopAboveFormation, trackColours } from './trackDimensions';
 
 function offsetPoint(point: RailPoint, across: number, along: number, height: number): Vector3 {
   const sideways = sidewaysOf(point);
@@ -112,6 +114,35 @@ function addCrossingSign(builders: TrackBuilders, foot: Vector3, alongTrack: Vec
   builders.matte.addBeam(crossCentre.clone().sub(across).sub(up), crossCentre.clone().add(across).add(up), 0.018, trackColours.cream);
   builders.matte.addBeam(crossCentre.clone().sub(across).add(up), crossCentre.clone().add(across).sub(up), 0.018, trackColours.signalRed);
   builders.metal.addBox(top.clone().add(new Vector3(0, 0.012, 0)), alongTrack, 0.03, 0.03, 0.024, trackColours.brass);
+}
+
+/**
+ * A small cream arrow painted on the sleepers between the rails, pointing
+ * the way trains leave the tile: every circuit runs one way round, and the
+ * arrows show which.
+ */
+export function addDirectionArrow(builders: TrackBuilders, run: RailRun, exitEdge: TileEdge): void {
+  const middle = pointAlongRun(run, 0.5);
+  const step = edgeStep(exitEdge);
+  const forward = new Vector3(step.column, 0, step.row);
+  const across = new Vector3(-forward.z, 0, forward.x);
+  const centre = new Vector3(middle.x, middle.height + sleeperTopAboveFormation + 0.004, middle.z);
+  const at = (along: number, sideways: number) => centre.clone().addScaledVector(forward, along).addScaledVector(across, sideways);
+  const halfWidth = railGauge * 0.36;
+  const tip = at(0.12, 0);
+  const notch = at(-0.03, 0);
+  addFaceUp(builders, tip, at(-0.09, -halfWidth), notch);
+  addFaceUp(builders, tip, notch, at(-0.09, halfWidth));
+}
+
+/** A flat triangle facing the sky, whichever order its corners come in. */
+function addFaceUp(builders: TrackBuilders, first: Vector3, second: Vector3, third: Vector3): void {
+  const upwardness = (second.z - first.z) * (third.x - first.x) - (second.x - first.x) * (third.z - first.z);
+  if (upwardness >= 0) {
+    builders.matte.addTriangle(first, second, third, trackColours.cream);
+  } else {
+    builders.matte.addTriangle(first, third, second, trackColours.cream);
+  }
 }
 
 /** Timber pegs with bright flags either side of where track is to go, for work not yet begun. */

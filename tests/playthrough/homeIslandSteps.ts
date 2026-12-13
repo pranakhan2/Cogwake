@@ -37,14 +37,15 @@ export function surveyTheLoop(notes: PlayerNotes): PlayerStep {
 
 /**
  * A quarry in the depot's cart reach if the land has a site there; where it
- * has none the survey chose a distant station for a quarry instead, and this
- * step is passed over.
+ * has none (the survey saw none, or the loop now takes the land) the step is
+ * passed over and the distant station gets the quarry instead.
  */
 export function buildQuarryInDepotReachIfAny(notes: PlayerNotes): PlayerStep {
   const build = buildInDepotReach(notes, 'quarry', 'quarry');
+  const hasASite = (game: PlaythroughGame) => clearOf(notes, game.sitesFor('quarry', game.homeIsland())).some((site) => isInCartReach(game, homeDepot(game), site));
   return {
     description: build.description,
-    attempt: (game) => (notes.loop !== null && !notes.loop.distantProducerKinds.includes('lumberCamp') ? done : build.attempt(game)),
+    attempt: (game) => (notes.loop?.distantProducerKinds.includes('lumberCamp') === false || !hasASite(game) ? done : build.attempt(game)),
   };
 }
 
@@ -95,17 +96,20 @@ export function placePlannedStation(notes: PlayerNotes, role: StationRole): Play
 
 // Iron horse
 
-/** Beyond the depot's reach but in the distant station's, so the train has goods to carry. */
+/**
+ * Beyond the depot's reach but in the distant station's, so the train has
+ * goods to carry: a quarry while the island has none, otherwise whichever
+ * of the kinds the survey allowed has more sites there.
+ */
 export function buildDistantProducer(notes: PlayerNotes): PlayerStep {
   const kindFor = (game: PlaythroughGame) => {
-    const station = notes.station(game, 'distantStation');
-    if (station === null) {
-      return 'lumberCamp' as const;
+    const hasAQuarry = game.buildingsOf('quarry', game.homeIsland()).length > 0;
+    const kinds: readonly ('lumberCamp' | 'quarry')[] = hasAQuarry ? (notes.loop?.distantProducerKinds ?? ['lumberCamp']) : ['quarry', 'lumberCamp'];
+    const siteCount = (kind: 'lumberCamp' | 'quarry') => (kinds.includes(kind) ? distantSites(game, notes, kind).length : -1);
+    if (!hasAQuarry && siteCount('quarry') > 0) {
+      return 'quarry' as const;
     }
-    const kinds = notes.loop?.distantProducerKinds ?? ['lumberCamp'];
-    const nearSites = (kind: 'lumberCamp' | 'quarry') =>
-      kinds.includes(kind) ? game.sitesFor(kind, game.homeIsland()).filter((site) => isInCartReach(game, station.tile, site)).length : -1;
-    return nearSites('lumberCamp') >= nearSites('quarry') ? ('lumberCamp' as const) : ('quarry' as const);
+    return siteCount('lumberCamp') >= siteCount('quarry') ? ('lumberCamp' as const) : ('quarry' as const);
   };
   const steps = {
     lumberCamp: distantProducerOfKind(notes, 'lumberCamp'),
@@ -121,19 +125,20 @@ function distantProducerOfKind(notes: PlayerNotes, kind: 'lumberCamp' | 'quarry'
   return buildStep(`build a ${kind} beside the distant station`, {
     kind,
     island: (game) => game.homeIsland(),
-    sitesBestFirst: (game, sites) => {
-      const station = notes.station(game, 'distantStation');
-      const depot = homeDepot(game);
-      if (station === null) {
-        return [];
-      }
-      return nearestFirst(
-        clearOf(notes, sites).filter((site) => isInCartReach(game, station.tile, site) && isBeyondCartReach(game, depot, site)),
-        station.tile,
-      );
-    },
+    sitesBestFirst: (game) => distantSites(game, notes, kind),
     remember: notes.remember('distantProducer'),
   });
+}
+
+/** Sites for the kind in the distant station's cart reach and beyond the depot's, nearest the station first. */
+function distantSites(game: PlaythroughGame, notes: PlayerNotes, kind: 'lumberCamp' | 'quarry'): TileCoordinate[] {
+  const station = notes.station(game, 'distantStation');
+  if (station === null) {
+    return [];
+  }
+  const depot = homeDepot(game);
+  const sites = clearOf(notes, game.sitesFor(kind, game.homeIsland()));
+  return nearestFirst(sites.filter((site) => isInCartReach(game, station.tile, site) && isBeyondCartReach(game, depot, site)), station.tile);
 }
 
 export function buyTheFirstTrain(notes: PlayerNotes): PlayerStep {
