@@ -135,14 +135,15 @@ async function checkTheWelcomeShowsOnce(page, baseUrl, steps) {
 
 /**
  * Taps the goal card and builds where it suggests until it suggests track.
- * That tap must leave the route pending in the track tool, not lay it: the
- * player presses Build it.
+ * That tap takes up the track tool and rings where to start and how far to
+ * go, but lays nothing: the player draws the line by hand, out past the far
+ * point and back round to where it began, and the loop wakes once built.
  */
 async function followTheGoalCardToItsTrack(page, steps) {
   const followed = [];
   for (let look = 0; look < 30; look += 1) {
     const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
-    if (advice.action === 'layCircuit') {
+    if (advice.action === 'drawTrack') {
       break;
     }
     if (advice.action === 'build') {
@@ -155,23 +156,67 @@ async function followTheGoalCardToItsTrack(page, steps) {
     await page.waitForTimeout(500);
   }
   const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
-  assert(advice.action === 'layCircuit', `the goal card never suggested track (last: "${advice.text}")`);
+  assert(advice.action === 'drawTrack' && advice.drawTrack !== null, `the goal card never suggested track (last: "${advice.text}")`);
   steps.push(`followed the goal card (${followed.join(', ')}); it now says "${advice.text}"`);
 
   const worksBefore = await page.evaluate(() => window.cogwakeDevelopment.worksCount());
   await page.getByTestId('goal-advice').click();
   await page.getByTestId('drawing-bar').waitFor({ state: 'visible' });
-  const preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
-  assert(preview?.tool === 'drawTrack' && preview.stage === 'waitingToBuild', 'tapping the track advice did not leave the route waiting for "Build it"');
-  assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) === worksBefore, 'tapping the track advice laid track without asking');
-  const tag = (await page.getByTestId('drag-tag').textContent()).trim();
-  steps.push(`tapped: the route waits on the map with its cost tag ("${tag}"), nothing laid yet`);
-  await page.getByTestId('drawing-build').click();
-  await page.waitForTimeout(300);
-  assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) > worksBefore, 'Build it did not start the suggested track');
+  assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) === worksBefore, 'tapping the track advice laid track by itself');
+  steps.push('tapped: the track tool is up with the far point ringed, nothing laid');
+
+  // Paused while drawing, so the preview read with the finger down is the one lifting builds.
+  await page.evaluate(() => window.cogwakeDevelopment.session.togglePause());
+  const { from, towards, backTo } = advice.drawTrack;
+  const line = await page.evaluate((request) => window.cogwakeDevelopment.lineOfDrag(request), { from, through: [towards], to: backTo });
+  let preview = null;
+  const drawn = await dragAlongFramedTiles(page, everyFewTiles(line), async () => {
+    preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
+  });
+  assert(drawn, 'the suggested loop does not fit on the screen to draw');
+  assert(preview?.planKind === 'wakesFirstLoop' && preview.willBuild, `drawing out and back round did not close the first loop (kind: ${preview?.planKind}, stop: ${preview?.stop}, refusal: ${preview?.refusal})`);
+  assert((await page.evaluate(() => window.cogwakeDevelopment.worksCount())) > worksBefore, 'lifting the finger did not start the loop');
+  steps.push(`drew the loop by hand (${line.length} tiles, out past the far point and back to the start): the tag said it wakes once built`);
+  await page.evaluate(() => window.cogwakeDevelopment.session.togglePause());
   await page.getByTestId('drawing-done').click();
   await waitForTheTrackToBeBuilt(page, steps);
+  assert((await page.evaluate(() => window.cogwakeDevelopment.homeTrackTileCount())) > 0, 'the loop was built but did not wake');
 }
+
+/** A finger drawing a long line passes every other tile or so; the router joins them up. */
+function everyFewTiles(tiles) {
+  const kept = tiles.filter((_tile, index) => index % 2 === 0);
+  const last = tiles[tiles.length - 1];
+  return kept[kept.length - 1] === last ? kept : [...kept, last];
+}
+
+/** Zooms out until every tile is on screen and clear of its edges, then drags through them. */
+async function dragAlongFramedTiles(page, tiles, beforeLifting) {
+  const columns = tiles.map((tile) => tile.column);
+  const rows = tiles.map((tile) => tile.row);
+  const middle = { column: Math.round((Math.min(...columns) + Math.max(...columns)) / 2), row: Math.round((Math.min(...rows) + Math.max(...rows)) / 2) };
+  for (const zoomTiles of [20, 26, 34, 44, 56]) {
+    await page.evaluate(([tile, zoom]) => window.cogwakeDevelopment.lookAtTile(tile, zoom), [middle, zoomTiles]);
+    await page.waitForTimeout(2000);
+    const points = await page.evaluate((wanted) => wanted.map((tile) => window.cogwakeDevelopment.tileOnScreen(tile)), tiles);
+    const fits = await page.evaluate((all) => all.every((point) => point !== null && Math.min(point.left, point.top, window.innerWidth - point.left, window.innerHeight - point.top) > 50), points);
+    if (fits) {
+      const [first, ...rest] = points;
+      await page.mouse.move(first.left, first.top);
+      await page.mouse.down();
+      for (const point of rest) {
+        await page.mouse.move(point.left, point.top, { steps: 4 });
+      }
+      await page.waitForTimeout(300);
+      await beforeLifting();
+      await page.mouse.up();
+      await page.waitForTimeout(200);
+      return true;
+    }
+  }
+  return false;
+}
+
 
 /**
  * Opens each of the build dock's categories in turn: one tray at a time,

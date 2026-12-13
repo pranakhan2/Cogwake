@@ -8,7 +8,7 @@ grid, the loop survey, train physics).
 
 ## Rules as built
 
-- **All track is one-way circuits.** Each island has one network. It is a
+- **All live track is one-way circuits.** Each island has one network. It is a
   directed graph of tiles. Every piece is a straight, a curve, a diverge (one
   way in, two out) or a merge (two in, one out). From any tile a train can
   reach every other tile: there are no dead ends. `findNetworkProblems`
@@ -29,41 +29,51 @@ grid, the loop survey, train physics).
   together, would leave a station less than 7 tiles (the router picks other
   ends; a plan that would is refused with `junctionNotAllowedHere`). A plain
   loop with no junctions holds stations anywhere.
-- **The first loop.** On an empty island a drag always becomes a closed loop.
-  - If the drag comes back near its start, the loop follows the drag.
-  - Otherwise the drag is followed out, and the game finds a different way
-    back that keeps the loop round-ish: about a third as wide as it is long,
-    and at least 12 tiles. A very short drag makes a square.
-  - Trains on a first loop always run clockwise on the map, on every island.
-    The game decides this, whichever way the player drags; nothing else
-    affects it. `routeTiles` and `pieces` of a plan are in travel order, and
-    each piece carries `entryEdge` and `exitEdge`, so arrows can be drawn
-    from them in the preview and from `loopTrackPiecesOf` once built.
-- **Side loops.** All other new track leaves the track at a new diverge and
-  rejoins it at a new merge.
-  - A drag released in open ground is completed back to the track, rejoining
-    further along. The rejoin point is penalised by distance along the track.
-  - A drag ending on track snaps to the nearest legal junction place.
-  - A side loop may join two different circuits.
-  - The direction is chosen so that the side loop runs the short way round
-    from where it leaves to where it rejoins. This keeps every diverge and
-    merge consistent with the way trains already run.
-- **Taking up track.** Track comes up a whole stretch at a time: the plain
-  pieces between two junctions, or the whole loop if there are no junctions.
-  Picking a junction picks the stretch on its side.
-  - Whatever would be cut off from the biggest remaining circuit comes up
-    too. This is often everything (see the tests).
+- **Track is drawn by hand.** A drag lays track along the finger's own
+  trail, a stretch at a time (`routeStretch`). The route search only joins
+  the points the finger passed, bridges small gaps, crosses roads square-on
+  and keeps slopes gentle; each leg keeps off the legs before, so a line
+  never crosses itself. The game never adds a way back or a shortcut.
+  - A drag starts from open ground, from an open end of unfinished track
+    (built or still being built), or from live track (a legal junction place
+    near the finger).
+  - It ends on an open end, on live track (the nearest legal junction place;
+    never within 3 tiles of where it began), on its own first tile when the
+    finger comes back round to it, or else in open ground under the finger.
+  - When the island cannot pay for it all, the stretch is cut back to what
+    it can pay for, and says so.
+- **Dormant track.** Track that is not part of a closed line is built (paid
+  for, built step by step) but dormant (`railway.dormantTrack`): no trains,
+  no direction, stations on it closed (`railway.closedStations`). Each
+  dormant tile records its links (at most two) and, while it is still to be
+  laid, the stretch it belongs to (`railway.stretchesBeingBuilt`).
+- **Waking.** The moment a dormant line is built and closed it wakes
+  (`wakeReadyTrack`, event `trackWoke`):
+  - a line that closes on itself on an island with no live track is the
+    first loop: trains run clockwise on the map, on every island;
+  - a line with both ends joined to live track is a side loop: it runs from
+    one end to the other, whichever way keeps `findNetworkProblems` empty,
+    the way it was drawn when both do;
+  - a closed line that would break a rule (junction too near a station,
+    too short, trains would not fit, not joined to the railway, would break
+    the network) stays dormant, and the plan's `outlook` says why before the
+    finger lifts.
+  Its stations open as it wakes. A line joins dormant track only at an open
+  end.
+- **Taking up track.** Live track comes up a whole stretch at a time: the
+  plain pieces between two junctions, or the whole loop if there are no
+  junctions. Picking a junction picks the stretch on its side. Dormant track
+  comes up a line at a time.
+  - Whatever would be left of a broken loop goes dormant rather than coming
+    up; a remainder that is a closed line by itself wakes again at once.
   - The track refund is the whole cost, bridges included.
-  - Stations on it are removed and refunded in full.
-  - Circuits being built from it are cancelled and refunded in full.
-  - Trains on it are set down on the nearest clear track. With no clear
-    place just then they are sent on their way (below). They are taken off
-    and refunded only where the smaller network could no longer hold them
-    under the cap.
-- **Unfinished circuits** are paid for, then built step by step (as old
-  `trackBuildSteps`). Trains use none of a circuit until its last step is
-  finished. It then joins the network all at once.
-- **First train.** When an island's first loop is completed, the company sends
+  - Stations on the stretch are removed and refunded in full; stations on
+    track that goes dormant close, their goods handed back to the island.
+  - Stretches being built from it are cancelled and refunded in full.
+  - Trains on track that comes up or goes dormant are set down on the
+    remaining live track where there is room, or else go back to store,
+    refunded in full.
+- **First train.** When an island's first loop wakes, the company sends
   a free train (goods wagon plus passenger carriage). This happens once per
   island and is never repeated.
 - **Buying trains never waits on a gap.** A train bought when the cap allows
@@ -131,7 +141,7 @@ grid, the loop survey, train physics).
     also counted for room to brake from cruising speed (6 tiles), so a
     network at the cap still flows; without that margin trains packed to
     one per 6 tiles never jammed in the tests but crawled from queue to
-    queue. Purchases, refits and circuits that would break the cap are
+    queue. Purchases, refits and lines that would break the cap are
     refused (`networkFull`, `trainsWouldNotFit`). Clearance runs that could go
     round for ever (junctions too close all the way round) allow no trains.
   - What the argument does not cover: a train can in principle be held up
@@ -164,17 +174,17 @@ grid, the loop survey, train physics).
 ## In the game
 
 - **State.** `GameState.railways` holds one `LoopRailway` per island
-  (created with the island's first circuit; `trains/islandRailways`).
-- **Commands.** `layCircuit` (circuit kind, the drawn route and the way back
-  the game found; paid in full, built as works through the construction
-  system, queued behind works it crosses), `removeTrack` (a stretch, refunded
-  in full), `placeStation` / `removeStation`, `buyTrain` / `setTrainWagons` /
-  `removeTrain`. The interface plans with `routeCircuitFor` (a drag from and
-  to) and `planDrawnCircuit` (a route drawn out in full, as the goal card
-  suggests), and submits `layCircuitCommandFor(plan)`.
+  (created with the island's first stretch; `trains/islandRailways`).
+- **Commands.** `layStretch` (the line's tiles as drawn, joins included;
+  paid in full, built as works through the construction system; a road it
+  crosses that is still being built is waited for), `removeTrack` (a stretch,
+  refunded in full; whatever is closed after it wakes), `placeStation` /
+  `removeStation`, `buyTrain` / `setTrainWagons` / `removeTrain`. The
+  interface plans with `routeStretchFor` (a drag) and `planDrawnStretch` (a
+  line drawn out in full), and submits `layStretchCommandFor(plan)`.
 - **Tick.** `advanceRailways` (`trains/railwaySystem`) runs
   `advanceLoopRailway` for each island; the free first train is granted the
-  moment a first loop's last step is built. Producers' goods go onto
+  moment a first loop wakes. Producers' goods go onto
   platforms with `addGoodsToPlatform`, stations' wants are set with
   `setStationWants`, and commuters wait with `addWaitingPassengers` after
   `passengerJourney` has chosen the stations nearest their cottage and their
@@ -184,9 +194,19 @@ grid, the loop survey, train physics).
   `convertOldRailway`, everything taken up refunded in full into the
   island's storehouses with the goods it held; track and station works
   under way are cancelled and refunded; workers waiting for a train stand
-  idle; the old *Close the loop* goal drops off the records.
-- **Interface.** The drawing tool previews the whole circuit with arrows and
-  the stop reason in plain words; placing a station highlights
+  idle; the old *Close the loop* goal drops off the records. A closed main
+  line wakes as the first loop, running the way trains ran; an open main
+  line and dead-end branches stay dormant for the player to bring round.
+  A version 6 save (the game completed each circuit) converts by
+  `saving/fromVersionSix`: a circuit still being built becomes a stretch
+  being built, its tiles dormant, and wakes as before when finished.
+- **Interface.** The drawing tool shows the line the finger draws, with no
+  arrows, and says on the tag whether it wakes once built or why not;
+  dormant track is drawn dull and unlit with a marker post at each open end,
+  and a tap on it explains that the line is not a loop yet. A line waking
+  glows briefly with a peal of bells. The goal card nudges: where to start,
+  a far point to go out past, and where to bring the line back. Placing a
+  station highlights
   `legalStationTiles`; the Remove tool takes up a stretch of track (with
   what it would cut off), a station or a train; the debug window's map
   overlay "Breaks in the railway rule" crosses every `findNetworkProblems`
@@ -196,34 +216,34 @@ grid, the loop survey, train physics).
 
 | Function | In | Out |
 | --- | --- | --- |
-| `routeCircuit` | ground, railway, `{from, to, through}`, settings, `{availableResources}` | `CircuitRoute`: `plan` (pieces with `entryEdge`/`exitEdge`, `isReturnLeg`, `leavesFrom`, `rejoinsAt`, cost, climbs, bridges, `secondsRound`, refusals), `reachesTarget`, one `stop`, `shortfall`, `affordableAlternative` |
-| `planCircuit` | ground, railway, `CircuitRouteInput` | `CircuitPlan` |
-| `inputOfPlan` / `layCircuit` | plan or input | the plan again, then `UnfinishedCircuit` + build steps, or a refusal |
-| `circuitBuildSteps`, `finishCircuitStep`, `completeReadyCircuits`, `cancelCircuit` | | steps, events, refund |
-| `previewTrackRemoval` / `removeTrackStretch` | railway, tile | stretch, `cutOff`, stations, trains to move, cancelled circuits, refund; the result adds moved and refunded trains and the total refund |
+| `routeStretch` | ground, railway, `{from, through, to}`, settings, `{availableResources}` | `StretchRoute`: `plan` (`lineTiles`, `newTiles`, `startsOn`/`endsOn`, cost, climbs, bridges, refusals, `outlook`: `wakes`, `staysDormant` or `cannotWake` with the reason), `stop`, `reachesTarget` |
+| `planStretch` | ground, railway, line tiles, settings | `StretchPlan` |
+| `layStretch`, `stretchBuildSteps`, `finishStretchStep`, `cancelStretch` | | the stretch being built and its steps, events, refund |
+| `wakeReadyTrack`, `wakingOutlookOf`, `dormantLinesOf` | railway | lines woken (events), what a line would do, the dormant lines with their open ends |
+| `previewTrackRemoval` / `removeTrackStretch` | railway, tile | stretch, what goes dormant, stations removed and closed, trains to move, cancelled stretches, refund; the result adds moved and refunded trains and the total refund |
 | `placeLoopStation`, `findLoopStationRefusal`, `removeLoopStation`, `addGoodsToPlatform`, `takeGoodsFromPlatform`, `addWaitingPassengers`, `setStationWants` | railway, tile, settings | |
 | `legalStationTiles` | railway, settings | every tile a station may go on now |
 | `stationStretchTiles` | settings | plain tiles a station needs about it (7) |
 | `buyLoopTrain`, `refitLoopTrain`, `removeLoopTrain`, `loopTrainCost`, `findLoopTrainPurchaseRefusal` | railway, wagons | train, cost and `onTheWay`, or a refusal; trains on the way are in `railway.trainsOnTheWay` |
 | `advanceLoopRailway` | railway, settings, tick, issueId | `LoopRailwayEvent[]` |
 | `passengerJourney` | railway, tile A, tile B | stations to board and alight at, walking distances, expected wait, ride seconds; or a refusal |
-| `loopRailwayFigures` | railway, settings, tick | track length, circuits, stations, trains, goods/min, passengers/min, average wait, empty share of goods space, busiest stretch, slowdowns, per-train activity |
+| `loopRailwayFigures` | railway, settings, tick | track length, loops, stations, trains, goods/min, passengers/min, average wait, empty share of goods space, busiest stretch, slowdowns, per-train activity |
 | `trainActivityOf` | train | errand (`deliveringGoods`, `takingPassengers`, `fetchingGoods`, `fetchingPassengers`, `circulating`, `resting`), motion, next stations, loads |
-| `loopTrackPiecesOf` | railway | pieces with shape, entry and exit edges, `inService`, and laid pieces of unfinished circuits |
+| `loopTrackPiecesOf` | railway | pieces with shape, entry and exit edges, `inService`; dormant pieces with no direction and, while still to lay, their `stretchId` |
 | `loopTrainCarPlacements` | railway, train, settings, tilesBack | per-car position, heading, height level, `pitchRadians`, `isLocomotive` |
-| `convertOldRailway` | ground, old `Railway`, settings, tick | new railway; removed track, branches, stations and trains; added track; goods and workers to hand back; refund |
+| `convertOldRailway` | old `Railway`, settings | new railway; removed stations and trains; goods and workers to hand back; refund |
 | `findNetworkProblems` | railway | problems; empty when the rule holds |
 
 ## What replaced what
 
 | Old (`simulation/railway`) | New |
 | --- | --- |
-| `routeTrack` / `planTrack` | `routeCircuit` / `planCircuit` |
-| `layTrack`, `trackBuildSteps` | `layCircuit`, `circuitBuildSteps`, `finishCircuitStep` |
+| `routeTrack` / `planTrack` | `routeStretch` / `planStretch` |
+| `layTrack`, `trackBuildSteps` | `layStretch`, `stretchBuildSteps`, `finishStretchStep` |
 | `trackRemoval`, `trackStretchBetween` | `previewTrackRemoval`, `removeTrackStretch` |
 | `stations` | `loopStations` (platform lots with destinations) |
 | `trainPurchase`, `trainRefit` | `buyLoopTrain`, `refitLoopTrain`, `removeLoopTrain` |
-| `grantFirstTrains` | `grantFirstTrainIfDue` (called by circuit completion and the tick) |
+| `grantFirstTrains` | `grantFirstTrainIfDue` (called when a first loop wakes and by the tick) |
 | `advanceRailway`, `loopCirculation`, train overrides and cargo orders | `advanceLoopRailway` with the dispatcher; there are no orders |
 | `stationTravel`, `railwayQueries` | `passengerJourney` |
 | `railwayPanel`, `railwayCapacity` | `loopRailwayFigures`, `trainActivityOf` |
@@ -234,34 +254,25 @@ Drawing differences:
 
 - Pieces are one-way and carry entry and exit edges.
 - Junctions are `diverge` or `merge` instead of `junction`.
-- There are no buffer stops or lone pieces.
-- Pieces being built are listed with `inService: false`.
+- Live track has no buffer stops or lone pieces; dormant track ends in a
+  buffer stop at each open end.
+- Dormant pieces, built or still being built, are listed with
+  `inService: false`.
 - Cars always have the locomotive in front, because trains never turn round.
 - Cars carry a pitch.
 
 ## What the interface shows
 
-- **Whole-circuit preview while dragging.** Show the drawn part and the
-  automatic return leg (`isReturnLeg`) in a different style, with the cost
-  and the time round (`secondsRound`).
-- **Travel arrows** on every piece and preview piece (`entryEdge` to
-  `exitEdge`), with the diverge and merge marked.
-- **Stop reasons**, one at a time (`route.stop`), with suggested wording:
-  - `noWayBack`: "There's no way back to the track from here. Try ending
-    nearer the line."
-  - `circuitTooShort`: "That loop would be too small for a train. Drag a
-    little further."
-  - `startOnTrack`: "Start new track on the railway."
-  - `trainsWouldNotFit`: "That would leave too little room for your trains."
-  - `cannotAffordCircuit`: "Not enough wood for the whole loop (short by
-    …). A smaller loop is possible." Offer `affordableAlternative`.
-  - Inherited reasons (`tooSteep`, `throughBuilding`, `bridgeTooLong`,
-    `roadCrossingNotSquare`, `offTheIsland`, and so on) keep their old
-    wording.
-- **Removal preview.** Highlight the stretch and the `cutOff` tiles ("These
-  would be left with no way back, so they come up too"). Also show the
-  stations, trains and circuits being built that are affected, and the
-  refund.
+- **The line being drawn.** The ghost follows the finger, with no arrows;
+  the tag gives the cost and what the line will do (`outlook`): "Round and
+  back: the loop wakes once built", "Back on the line: it wakes once
+  built", "Not a loop yet: bring it back round to wake it", or why a closed
+  line cannot wake.
+- **Stop reasons**, one at a time (`route.stop`), and the tile rules
+  (`tooSteep`, `throughBuilding`, `bridgeTooLong`, `roadCrossingNotSquare`,
+  `offTheIsland`, `cannotJoinHere`, and so on) in plain words.
+- **Removal preview.** Highlight the stretch and what would go dormant, the
+  stations and trains affected, and the refund.
 - **Train purchases:**
   - `networkFull`: "Lay more track before adding trains."
   - `onTheWay: true`: "Your train is on its way and will join the line at
@@ -303,7 +314,7 @@ left out: a ground object carries no version, so a cache could go stale.
 The stop-explaining search already runs only when the leg stops short.
 
 Ticks: 12 trains on 236 tiles average about 0.09 ms. On the large-island
-runs (`largeIsland.test.ts`: 12 circuits, 10 stations, a train per 20 tiles
+runs (`largeIsland.test.ts`: 12 loops, 10 stations, a train per 20 tiles
 of track, 20 minutes of demand then until everything is delivered), 24
 trains on 462 tiles average 0.19 ms a tick (worst 2–4 ms) and 33 trains on
 657 tiles average 0.28 ms (worst 3–5 ms).

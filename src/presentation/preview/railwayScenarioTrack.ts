@@ -7,6 +7,7 @@
 import type { GameData } from '../../game-data';
 import type { WagonKind } from '../../game-data/railway';
 import {
+  chebyshevDistanceTiles,
   finishStretchStep,
   layStretch,
   legalStationTiles,
@@ -34,6 +35,8 @@ export const wagonsOfScenarioTrains: readonly (readonly WagonKind[])[] = [
 const sideLoopReachesToTry = [7, 6, 5, 4];
 const sideLoopSpanTiles = 6;
 const spurLengthTiles = 5;
+/** How far the spur keeps from every building, in tiles. */
+const spurClearanceTiles = 9;
 const sideSteps: readonly TileCoordinate[] = [
   { column: 0, row: -1 },
   { column: 1, row: 0 },
@@ -70,7 +73,7 @@ export function layScenarioSideLoop(state: GameState, data: GameData, islandId: 
     return { junction: null, bridge: null, openEnd: null, worksPlan: null };
   }
   const bridgeTile = best.newTiles.find((trackTile) => trackTile.isBridge)?.tile ?? null;
-  const spur = layDormantSpur(ground, railway, data, issueId);
+  const spur = layDormantSpur(ground, railway, data, issueId, Object.values(state.buildings).map((building) => building.tile));
   // A short one, so it is built while the preview watches.
   const worksPlan = bestSideLoop(ground, railway, data, (plan) => -plan.newTiles.length);
   return { junction: best.startsOn?.tile ?? null, bridge: bridgeTile, openEnd: spur, worksPlan };
@@ -110,12 +113,15 @@ function bestSideLoop(ground: TrackGround, railway: LoopRailway, data: GameData,
 }
 
 /** A short stretch drawn straight out from the track and left there: dormant, with an open end. */
-function layDormantSpur(ground: TrackGround, railway: LoopRailway, data: GameData, issueId: IssueLoopRailwayId): TileCoordinate | null {
+function layDormantSpur(ground: TrackGround, railway: LoopRailway, data: GameData, issueId: IssueLoopRailwayId, buildingTiles: readonly TileCoordinate[]): TileCoordinate | null {
   for (const trackTile of Object.values(railway.track)) {
     for (const outward of sideSteps) {
       const to = { column: trackTile.tile.column + outward.column * spurLengthTiles, row: trackTile.tile.row + outward.row * spurLengthTiles };
       const plan = routeStretch(ground, railway, { from: trackTile.tile, to }, data.railway).plan;
-      if (plan.isBuildable && plan.outlook?.kind === 'staysDormant' && layFinishedStretch(ground, railway, plan.lineTiles, data, issueId)) {
+      // Straight out and away from the buildings: track there would stand in the way of the roads the scenario lays to them.
+      const isStraightOut = plan.newTiles.length <= spurLengthTiles;
+      const isClearOfBuildings = plan.newTiles.every((planned) => buildingTiles.every((building) => chebyshevDistanceTiles(planned.tile, building) > spurClearanceTiles));
+      if (plan.isBuildable && isStraightOut && isClearOfBuildings && plan.outlook?.kind === 'staysDormant' && layFinishedStretch(ground, railway, plan.lineTiles, data, issueId)) {
         return plan.lineTiles[plan.lineTiles.length - 1] ?? null;
       }
     }

@@ -11,10 +11,14 @@ import { Color, DoubleSide, MeshStandardMaterial } from 'three';
 export const trackMatteMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: DoubleSide });
 export const trackMetalMaterial = new MeshStandardMaterial({ vertexColors: true, roughness: 0.4, metalness: 0.6, side: DoubleSide });
 
-/** Dormant track: the same colours greyed and matt, as if waiting to be switched on. */
+/**
+ * Dormant track: the same pieces washed out pale and matt, as if waiting to
+ * be switched on. The ashen glow lifts the dark sleepers and rails, so an
+ * unfinished line reads apart from live track at a glance.
+ */
 export const dormantTrackMaterials = {
-  matte: new MeshStandardMaterial({ vertexColors: true, color: new Color('#a7a199'), roughness: 1, metalness: 0, side: DoubleSide }),
-  metal: new MeshStandardMaterial({ vertexColors: true, color: new Color('#8f8b85'), roughness: 0.95, metalness: 0.05, side: DoubleSide }),
+  matte: new MeshStandardMaterial({ vertexColors: true, color: new Color('#d6d0c6'), emissive: new Color('#5c574f'), roughness: 1, metalness: 0, side: DoubleSide }),
+  metal: new MeshStandardMaterial({ vertexColors: true, color: new Color('#c2bdb5'), emissive: new Color('#4c4842'), roughness: 0.95, metalness: 0.05, side: DoubleSide }),
 } as const;
 
 /** The brief warm glow over a line that has just woken; its opacity is faded out by the track layer. */

@@ -39,7 +39,8 @@ export interface DevelopmentHandle extends DevelopmentRailwayHandle {
   /** Moves the camera to the newest building of that kind. */
   lookAtBuilding(buildingKind: BuildingKind): void;
   /** What the goal card says now, and the kind of its action. */
-  goalAdvice(): { readonly id: string; readonly text: string; readonly tone: string; readonly action: string | null };
+  /** The goal card's advice; for track, where it suggests starting, the far point it rings and where to bring the line back. */
+  goalAdvice(): { readonly id: string; readonly text: string; readonly tone: string; readonly action: string | null; readonly drawTrack: { readonly from: TileCoordinate; readonly towards: TileCoordinate; readonly backTo: TileCoordinate } | null };
   /**
    * While placing a building the goal card suggested, does what a tap on the
    * suggested site (where the camera flew to) would: builds there and inspects it.
@@ -120,7 +121,8 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
     cartAnimations: () => worldView?.cartAnimations() ?? [],
     goalAdvice: () => {
       const advice = gameInterface.context.guide.advice;
-      return { id: advice.id, text: advice.text, tone: advice.tone, action: advice.action?.kind ?? null };
+      const drawTrack = advice.action?.kind === 'drawTrack' ? { from: advice.action.from, towards: advice.action.towards, backTo: advice.action.backTo } : null;
+      return { id: advice.id, text: advice.text, tone: advice.tone, action: advice.action?.kind ?? null, drawTrack };
     },
     tapSuggestedSite: () => {
       const action = gameInterface.context.guide.advice.action;

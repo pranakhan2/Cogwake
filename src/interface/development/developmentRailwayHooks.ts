@@ -10,12 +10,14 @@ import {
   islandIdFor,
   islandStorageTotals,
   loopTrackPiecesOf,
+  routeStretchFor,
   stepFrom,
   suggestRoadFor,
   tileAt,
   worksSiteTile,
   type GameState,
   type LoopRailway,
+  type RouteRequest,
   type TileCoordinate,
   type TileEdge,
 } from '../../simulation';
@@ -39,11 +41,12 @@ export interface DevelopmentRailwayHandle {
   /**
    * A drag on the home island: 'buildable' is the start of the loop the goal
    * card suggests while the island has no track, and once it has, a few
-   * tiles straight out from the side of a plain straight piece (the game
-   * finds the way back); 'pastTheDepot' runs from the track straight over
-   * the depot.
+   * tiles straight out from the side of a plain straight piece (a line left
+   * unfinished); 'pastTheDepot' runs from the track straight over the depot.
    */
   stretchToDraw(kind: 'buildable' | 'pastTheDepot'): TileCoordinate[];
+  /** The line of track a drag through these points would lay, for a script to drag along as a player follows the ghost. */
+  lineOfDrag(request: RouteRequest): readonly TileCoordinate[];
   /** Glides the camera to centre on the tile, close enough to draw a short stretch (or this many tiles away). */
   lookAtTile(tile: TileCoordinate, zoomTiles?: number): void;
   /** Where a tile's centre appears, in CSS pixels from the page's top left; null without a 3D view. */
@@ -130,6 +133,7 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
     },
     useTransportTool: (tool) => transport.use(tool),
     stretchToDraw: (kind) => (kind === 'buildable' ? buildableStretch(session) : stretchPastTheDepot(session.state)),
+    lineOfDrag: (request) => routeStretchFor(session.state, session.gameData, request, false).plan.lineTiles,
     lookAtTile: (tile, zoomTiles = closeUpZoomTiles) => worldView?.focusOnTile(tile, zoomTiles),
     tileOnScreen: (tile) => {
       if (worldView === null) {

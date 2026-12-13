@@ -52,9 +52,3 @@ function findJunctionPlaces(network: TrackNetwork, stationKeys: ReadonlySet<stri
 function sideEdgesOf(edge: TileEdge): TileEdge[] {
   return edge === 'north' || edge === 'south' ? ['east', 'west'] : ['north', 'south'];
 }
-
-/** The places a side loop leaving from `leaving` may rejoin at without, between its two ends, crowding a station. */
-export function rejoinPlacesFor(network: TrackNetwork, places: readonly JunctionPlace[], leaving: number, stations: readonly LoopStation[], settings: LoopRailwaySettings): JunctionPlace[] {
-  const stationIndices = stations.map((station) => network.indexByKey.get(tileKey(station.tile))).filter((index) => index !== undefined);
-  return places.filter((place) => newJunctionsLeaveStationsRoom(network, [leaving, place.networkIndex], stationIndices, settings));
-}

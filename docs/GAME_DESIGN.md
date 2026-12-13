@@ -149,12 +149,14 @@ player, not the game, decides where the railway goes, and the land pushes
 back: hills slow trains, water needs bridges, and a longer flat route may
 beat a short steep one.
 
-1. **The player says where; the game finds the way.** The player drags from
-   where the track should start to where it should go, steering with the
-   finger; the game works out a legal route between them.
-2. **All track loops.** An island's first track is a whole loop, and every
-   later piece is a side loop that leaves the track and comes back to it, so
-   trains can always get round. Any number of trains share the network.
+1. **The player draws the line.** Track is laid along the finger's own
+   trail, a stretch at a time; the game only keeps it legal (round
+   buildings, over small gaps, gently up hills) and decides when a line is
+   live.
+2. **All live track loops.** Track wakes only once it is a loop: a line
+   brought back round to where it began, or carried back onto the railway.
+   Until then it is built but dormant, so trains can always get round. Any
+   number of trains share the network.
 3. **The land matters.** Height, water and existing buildings shape every
    route, and the game shows what a route will cost and how fast it will run
    before the player commits.
@@ -183,17 +185,31 @@ beat a short steep one.
   home).
 
 ### Laying track
-- The player drags from where the track should start to where it should go
-  (see "Drawing track and roads"); the game routes the track between them.
-  While dragging, a preview shows the route, its **length**, its **cost**,
+- The player drags the line where it should run (see "Drawing track and
+  roads"); the track follows the finger. While dragging, a preview shows
+  the line, its **length**, its **cost**,
   its **steepest climb**, any **bridges**, and, if it stops short, the one
   thing that stops it there.
 - Confirming pays the whole cost from the island's storage and lays the
-  track as **works** (see "Built over time"). Trains use none of a new
-  circuit until all of it is built; it then joins the network at once.
+  track as **works** (see "Built over time").
+- **Dormant track.** Track that is not yet part of a loop is built but
+  dormant: dull, unlit rails with a marker post at each open end, no trains,
+  no direction arrows, and any station on it closed. A tap explains: "This
+  line is not a loop yet. Bring it back round to wake it."
+- **Waking.** The moment a built line closes on itself (the island's first
+  loop) or has both ends joined to live track (a side loop), it wakes: the
+  game gives it its direction (a first loop runs clockwise on the map; a
+  side loop runs from where it leaves to where it rejoins, the way it was
+  drawn where the rules allow), arrows appear, its stations open, and it
+  glows a moment to a peal of bells. A closed line that would break a rule
+  (a junction too near a station, too short for a train, too little room for
+  the trains) stays dormant, and the tag says why before the finger lifts.
+  The free first train comes when the first loop wakes.
 - Track comes up a stretch at a time with the Remove tool (the plain track
-  between two junctions, or a whole loop without any), for its whole cost
-  back; whatever that would leave with no way round comes up too.
+  between two junctions, a whole loop without any, or a dormant line), for
+  its whole cost back. What is left of a loop it breaks goes dormant, its
+  trains back to store with their cost refunded where no live track has
+  room for them.
 - **Gradient:** neighbouring track tiles may differ by at most one height
   level (a *slope*).
 - **Bridges:** track over water is a bridge: straight, level, at most four
@@ -204,36 +220,28 @@ beat a short steep one.
   through buildings.
 
 ### Drawing track and roads
-- **From, to, and roughly which way.** A drag gives a start, an end and the
-  tiles the finger passed. The game finds the cheapest legal route: build
-  cost, plus a little for every climb, bend and bridge tile, less for
-  staying near the finger's path. Routes run in long straights with few,
-  deliberate bends, never a staircase.
-- **The route keeps the rules itself.** It goes round buildings and tiles
-  promised to other works, bridges water within the span, takes the gentle
-  way up a hill, crosses roads square-on as level crossings, and meets other
-  track only where it can join it.
-- **The whole circuit, out and back.** While the finger moves the preview
-  shows the whole circuit: the leg the player drew and, in a lighter style,
-  the way back the game found, with small arrows the way trains will run.
-  On an island with no track the drag becomes the first loop (following the
-  drag if it comes back near its start, otherwise out along it and back by
-  a round-ish way); trains on a first loop always run clockwise on the map.
-  Elsewhere a drag starts on the track and becomes a **side loop**: a drag
-  released in open ground is completed back to the track a little further
-  along, and a drag ending on the track rejoins it there.
-- **Snapping to the railway.** The start and end snap onto the nearest
-  place a junction may go: plain straight track, square to the side, clear
-  of curves, stations, bridges, crossings and other junctions, so aiming at
-  a corner joins at the nearest straight piece.
-- **Never a bare refusal.** If the circuit cannot go all the way, the
-  preview offers the nearest buildable circuit towards the target and says
-  in one plain phrase why it stops: water too wide, too steep, blocked,
-  no way back to the track, loop too small for a train, too little room
-  for the trains, cannot afford the whole loop (with a smaller one offered),
-  or another island. The reason is the
-  real obstacle (the wide water, the steep step, the track in the way),
-  shown where it lies, not merely the first thing on a straight line.
+- **Along the finger.** A drag lays track along the finger's trail, tile by
+  tile. The game joins the tiles the finger passes, bridges water within
+  the span, takes the gentle way up a hill, goes round buildings and tiles
+  promised to other works, and crosses roads square-on as level crossings.
+  It never adds a way back or a shortcut the finger did not take, and a
+  line never crosses itself.
+- **Where a line may start and end.** On open ground, on the open end of an
+  unfinished line, or on live track. On live track the ends snap to the
+  nearest place a junction may go: plain straight track, square to the
+  side, clear of curves, stations, bridges, crossings and other junctions,
+  so aiming at a corner joins at the nearest straight piece. A finger
+  brought back round to where the line began closes it.
+- **The tag says what the line will do.** Wake once built ("Round and back:
+  the loop wakes once built", "Back on the line: it wakes once built"),
+  stay unfinished ("Not a loop yet: bring it back round to wake it"), or,
+  for a closed line that cannot wake, why not.
+- **Never a bare refusal.** If the line cannot go all the way, the preview
+  offers the part that can be built and says in one plain phrase why it
+  stops: water too wide, too steep, blocked, cannot afford more, or another
+  island. The reason is the real obstacle (the wide water, the steep step,
+  the track in the way), shown where it lies, not merely the first thing on
+  a straight line.
 - **Roads** are routed the same way: round buildings, over existing road
   for free, across track as level crossings where one may go (a plain
   straight piece at right angles, not beside another crossing), over narrow
@@ -242,17 +250,18 @@ beat a short steep one.
 - **Remove.** One tool takes away anything built: dragging along a road
   marks the stretch between the ends; tapping a building, station, train or
   track marks it in red with everything that would come back (for track,
-  the stretch and whatever it would cut off), and a second tap takes it.
+  the stretch, and what would go dormant), and a second tap takes it.
   Everything is refunded in full.
 - Track runs in four directions only; diagonal track is not in this round.
 
 ### One railway per island
-- Each island has one railway network, made only of one-way circuits: from
+- Each island has one railway network; its live track is made only of
+  one-way loops: from
   any tile a train can reach every other, so there are no dead ends and no
   train ever turns round.
 - **The first loop** is at least twelve tiles, so it holds a train with room
-  to move. Every later piece of track is a side loop from the track back to
-  it; a side loop may join two circuits.
+  to move. Every later line wakes as a side loop from the track back to it;
+  a side loop may join two loops.
 - **Stations** are platforms on plain straight track, on a stretch between
   junctions of at least seven tiles (what the longest train touches standing
   at the platform), so a train calling there never stands across a
@@ -529,10 +538,10 @@ loop out there if the track has no such place.
 - Build menu: pick a building, tap a valid tile (valid tiles are highlighted
   on the ground).
 - Track and roads: choose "Track" or "Road" and drag across the ground; the
-  preview shows length, cost, steepest climb, bridges and anything in the
-  way, with the whole circuit out and back. Lifting the finger builds it;
-  Undo calls it off. On an island with track, a drag starts on the track
-  and makes a side loop back to it.
+  track follows the finger, and the preview shows length, cost, steepest
+  climb, bridges, anything in the way, and whether the line will wake.
+  Lifting the finger builds it; Undo calls it off. A line is carried on
+  from its open end by a drag from there.
 - Stations: choose "Station" and tap a highlighted tile of track.
 - Trains: choose "Train" or tap the railway to open its panel: buy a train
   and choose its wagons. Trains need no orders.

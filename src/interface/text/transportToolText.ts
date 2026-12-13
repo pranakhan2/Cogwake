@@ -18,9 +18,9 @@ export interface TransportToolWords {
 export const transportToolWords: Readonly<Record<OfferedTransportTool, TransportToolWords>> = {
   drawTrack: {
     name: 'Track',
-    purpose: 'Drag out a loop; the way back is found for you.',
+    purpose: 'Draw a line by hand and bring it back round.',
     inUse: 'Drawing track',
-    howTo: 'Drag out where the track should go. New track leaves the line and comes back to it.',
+    howTo: 'Drag the line where the track should run. It wakes once it comes back round into a loop.',
   },
   placeStation: {
     name: 'Station',
