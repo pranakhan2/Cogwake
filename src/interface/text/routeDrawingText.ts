@@ -29,10 +29,10 @@ export const routeNoteText = {
 
 export const dragTagText = {
   tiles: (count: number) => (count === 1 ? '1 tile' : `${count} tiles`),
-  refund: 'back',
   tooShort: 'Keep going: two tiles at least.',
   nothingToRemove: 'Nothing there to take up.',
   liftToTakeUp: 'Lift to take it up.',
+  tapAgainToRemove: 'Tap it again to remove it.',
 } as const;
 
 export const undoChipText = {

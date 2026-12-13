@@ -114,7 +114,7 @@ function missingFor({ state, data, islandId }: BuildSituation, item: BuildItem):
   return amountsAsList(shortfall, data);
 }
 
-/** What a tool costs to use once: one tile of track or road, a station, the cheapest train; taking up is free. */
+/** What a tool costs to use once: one tile of track or road, a station, the cheapest train; taking up and removing are free. */
 export function toolCost(tool: OfferedTransportTool, data: GameData): ResourceAmounts {
   switch (tool) {
     case 'drawTrack':
@@ -127,6 +127,7 @@ export function toolCost(tool: OfferedTransportTool, data: GameData): ResourceAm
       return data.roads.roadCostPerTile;
     case 'removeTrack':
     case 'removeRoad':
+    case 'remove':
       return {};
   }
 }

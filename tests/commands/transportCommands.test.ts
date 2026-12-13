@@ -106,15 +106,12 @@ describe('laying and removing track', () => {
     expect(refusalOf(submit(state, { kind: 'layTrack', drawnTiles: lineTiles }))).toBe('cannotAfford');
   });
 
-  it('gives back the refund share of the track taken up', () => {
+  it('gives back everything the track taken up cost', () => {
     const state = railwayReady();
     const before = stock(state);
     const stretch = straightRun({ column: 27, row }, { column: 30, row });
     expect(submit(state, { kind: 'removeTrack', drawnTiles: stretch }).succeeded).toBe(true);
-    const refund = Object.fromEntries(
-      Object.entries(trackCostOf(stretch.length)).map(([resource, amount]) => [resource, Math.floor(amount * gameData.railway.trackRefundFraction + 1e-9)]),
-    );
-    expect(stock(state)).toEqual(addAmounts(before, refund));
+    expect(stock(state)).toEqual(addAmounts(before, trackCostOf(stretch.length)));
   });
 });
 

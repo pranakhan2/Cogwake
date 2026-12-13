@@ -1,12 +1,13 @@
 // The small tag that floats above the finger (never under it) while a route
 // is drawn or a stretch is marked for taking up: tiles and cost in resource
-// chips (or what comes back), and in a few words what the route snaps onto.
+// chips (or what comes back, "+12 wood"), and in a few words what the route
+// snaps onto. The Remove tool's tapped building, station or train gets the same tag.
 // It turns amber, with the reason, when the route stops short of the finger
 // or was cut back to what the island can pay for. Lifting the finger builds,
 // so this is how the player reads the price before committing.
 
 import type { TileCoordinate } from '../../simulation';
-import { costChips, costChipsKey } from '../dom/costChips';
+import { costChips, costChipsKey, refundChips } from '../dom/costChips';
 import { element, replaceChildrenIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { planFiguresOf, type PlanFigures } from '../queries/drawingPlan';
@@ -67,13 +68,12 @@ export class DragTag {
       children.push(element('span', 'drag-tag__tiles', dragTagText.tiles(figures.lengthTiles)));
     }
     children.push(...costChips(figures.cost, gameData));
-    if (costChipsKey(figures.refund) !== costChipsKey({})) {
-      children.push(element('span', 'drag-tag__refund', dragTagText.refund), ...costChips(figures.refund, gameData));
-    }
+    children.push(...refundChips(figures.refund, gameData));
     return children;
   }
 }
 
 function hasSomethingToSay(figures: PlanFigures): boolean {
-  return (figures.lengthTiles ?? 0) > 0 || figures.warning !== null || costChipsKey(figures.cost) !== costChipsKey({});
+  const nothing = costChipsKey({});
+  return (figures.lengthTiles ?? 0) > 0 || figures.warning !== null || costChipsKey(figures.cost) !== nothing || costChipsKey(figures.refund) !== nothing;
 }

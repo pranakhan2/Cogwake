@@ -4,7 +4,7 @@
 // paid for at once and opened as works that builders lay step by step from
 // the end nearest the existing roads; bridges are built whole within a
 // step. Removing road takes up finished road at once (a bridge goes whole)
-// and refunds part of its cost into the storehouses of its island.
+// and refunds its whole cost into the storehouses of its island.
 // Cancelling works of any kind refunds every step not yet built in full.
 
 import type { GameData } from '../../game-data';

@@ -39,19 +39,23 @@ export function takeFromIslandStorage(
   }
 }
 
-/** Stores into the island's storehouses, oldest first, and returns what did not fit anywhere. */
-export function storeOnIsland(
-  state: GameState,
-  data: GameData,
-  islandId: IslandId,
-  amounts: ResourceAmounts,
-): ResourceAmounts {
+/**
+ * Stores into the island's storehouses, oldest first. Refunds and rescued
+ * goods must never vanish, so whatever does not fit anywhere is piled into
+ * the oldest storehouse above its limit; it simply takes no deliveries of
+ * that good until the pile is spent below the limit again.
+ */
+export function storeOnIsland(state: GameState, data: GameData, islandId: IslandId, amounts: ResourceAmounts): void {
+  const storehouses = storehousesOnIsland(state, data, islandId);
   let leftOver = amounts;
-  for (const storehouse of storehousesOnIsland(state, data, islandId)) {
+  for (const storehouse of storehouses) {
     if (isNothing(leftOver)) {
-      break;
+      return;
     }
     leftOver = storeInBuilding(storehouse, leftOver, data);
   }
-  return leftOver;
+  const oldest = storehouses[0];
+  if (oldest !== undefined) {
+    oldest.storage = addAmounts(oldest.storage, leftOver);
+  }
 }

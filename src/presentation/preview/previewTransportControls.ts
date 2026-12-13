@@ -51,6 +51,8 @@ export function describePreview(tools: TransportTools): string {
       return `remove ${preview.plan.tilesToRemove.length} road tiles`;
     case 'placeStation':
       return `station at ${preview.tile.column},${preview.tile.row}: ${preview.refusal ?? 'allowed'}`;
+    case 'remove':
+      return `remove the ${preview.target.kind} at ${preview.finger.column},${preview.finger.row}`;
   }
 }
 

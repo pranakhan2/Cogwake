@@ -59,10 +59,10 @@ describe('drawing a road', () => {
 });
 
 describe('removing road', () => {
-  it('takes any road tiles away, splitting a road freely, with three quarters of the cost back', () => {
+  it('takes any road tiles away, splitting a road freely, with the whole cost back', () => {
     const world = roadWorld(flatRows(12, 3));
     road(world, path([0, 1], [9, 1]));
-    expect(removeRoad(world.roads, world.railways, path([3, 1], [6, 1]), settings)).toMatchObject({ removed: true, refund: { stone: 3 } });
+    expect(removeRoad(world.roads, world.railways, path([3, 1], [6, 1]), settings)).toMatchObject({ removed: true, refund: { stone: 4 } });
     expect(hasRoad(world.roads, at(2, 1)) && hasRoad(world.roads, at(7, 1))).toBe(true);
     expect(removeRoad(world.roads, world.railways, [at(4, 1)], settings)).toEqual({ removed: false, refusal: 'noRoadHere' });
   });
@@ -99,11 +99,11 @@ describe('roads cross water on small bridges', () => {
     ]);
   });
 
-  it('removing any part of a bridge takes the whole bridge, with most of the cost back', () => {
+  it('removing any part of a bridge takes the whole bridge, with its whole cost back', () => {
     const world = roadWorld(['00~~00']);
     road(world, path([0, 0], [5, 0]));
     const result = removeRoad(world.roads, world.railways, [at(2, 0)], settings);
-    expect(result).toMatchObject({ removed: true, refund: { wood: 6, stone: 3 } });
+    expect(result).toMatchObject({ removed: true, refund: { wood: 8, stone: 4 } });
     expect(hasRoad(world.roads, at(3, 0))).toBe(false);
     expect(hasRoad(world.roads, at(1, 0))).toBe(true);
   });

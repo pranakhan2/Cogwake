@@ -87,7 +87,7 @@ export const guidanceText = {
   aRoad: 'road',
   moreWagons: 'longer train',
   buildingInTheWay: (buildingName: string) => `${buildingName} stands right where the line wants to run. Knock it down and every plank it cost comes back.`,
-  takeUpShortLine: 'This bit of line is too short for two stations to sit apart. Tap to see it marked for taking up (most of it comes back), then lay a longer one.',
+  takeUpShortLine: 'This bit of line is too short for two stations to sit apart. Tap to see it marked for taking up (all of it comes back), then lay a longer one.',
   drawFirstLine: 'Rails next. Draw a first stretch of track, from beside the depot some way round the island: Track, in the build menu.',
   roadForGoods: (producerName: string, goods: string) =>
     `${producerName}’s ${goods} sits waiting: no cart comes for it. Tap to see a road on the map; build it and the carts will trundle over.`,

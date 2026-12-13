@@ -11,7 +11,6 @@
 import type { ResourceAmounts, ResourceKind } from '../../game-data';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import type { WorkerId } from '../entityIds';
-import { scaledDown } from '../railway/trainPurchase';
 import { copyTile, tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import type { GoodsDestination, IssueLoopRailwayId, LoopRailway, LoopStation, LoopStationId, PlatformGoods, WaitingPassengers } from './loopRailwayState';
@@ -98,7 +97,7 @@ export function removeLoopStation(railway: LoopRailway, stationId: LoopStationId
       train.activity = { kind: 'running' };
     }
   }
-  return { station, refund: scaledDown(settings.track.stationCost, settings.track.stationRefundFraction) };
+  return { station, refund: { ...settings.track.stationCost } };
 }
 
 /** The key that tells platform lots apart: the good and where it goes. */

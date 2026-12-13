@@ -4,11 +4,11 @@
 // first. An island
 // always keeps at least one storehouse, so the player can never be left
 // unable to pay for anything. Demolition refunds the full construction cost
-// and the building's stored goods into the island's remaining storehouses;
-// whatever does not fit is lost. Demolishing a construction site refunds
-// its cost the same way and lets its builders go.
+// and the building's stored goods into the island's remaining storehouses,
+// piling above their limit rather than losing anything. Demolishing a
+// construction site refunds its full cost the same way and lets its builders go.
 
-import type { GameData } from '../../game-data';
+import type { GameData, ResourceAmounts } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { isComplete } from '../economy/constructionSites';
 import { storehousesOnIsland, storeOnIsland } from '../economy/islandStorage';
@@ -36,7 +36,8 @@ export function demolishBuilding(state: GameState, data: GameData, command: Demo
   return succeeded();
 }
 
-function findDemolitionRefusal(state: GameState, data: GameData, building: Building): Refusal | null {
+/** Why this building may not come down; null when it may. */
+export function findDemolitionRefusal(state: GameState, data: GameData, building: Building): Refusal | null {
   if (seaRoutesUsingHarbour(state, building.id).length > 0) {
     return { reason: 'harbourServesSeaRoute' };
   }
@@ -55,7 +56,11 @@ function removeFromMap(state: GameState, building: Building): void {
   delete state.buildings[building.id];
 }
 
+/** What demolishing gives back: the whole construction cost and every good held inside. */
+export function demolitionRefund(data: GameData, building: Building): ResourceAmounts {
+  return addAmounts(data.buildings[building.kind].constructionCost, building.storage);
+}
+
 function refundToIsland(state: GameState, data: GameData, building: Building): void {
-  const refund = addAmounts(data.buildings[building.kind].constructionCost, building.storage);
-  storeOnIsland(state, data, building.islandId, refund);
+  storeOnIsland(state, data, building.islandId, demolitionRefund(data, building));
 }

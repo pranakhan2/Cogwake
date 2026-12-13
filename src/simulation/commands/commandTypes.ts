@@ -27,7 +27,7 @@ export interface PlaceBuildingCommand {
   readonly tile: TileCoordinate;
 }
 
-/** Remove a building. Its construction cost and stored goods go back into the island's other storehouses, as far as they fit. */
+/** Remove a building. Its whole construction cost and stored goods go back into the island's other storehouses. */
 export interface DemolishBuildingCommand {
   readonly kind: 'demolishBuilding';
   readonly buildingId: BuildingId;
@@ -39,7 +39,7 @@ export interface LayTrackCommand {
   readonly drawnTiles: readonly TileCoordinate[];
 }
 
-/** Remove the stretch of finished track dragged over; most of its cost comes back at once. */
+/** Remove the stretch of finished track dragged over; its whole cost comes back at once. */
 export interface RemoveTrackCommand {
   readonly kind: 'removeTrack';
   readonly drawnTiles: readonly TileCoordinate[];
@@ -51,7 +51,7 @@ export interface PlaceStationCommand {
   readonly tile: TileCoordinate;
 }
 
-/** Remove a station: its cost and the goods on its platform go back into island storage, as far as they fit. */
+/** Remove a station: its whole cost and the goods on its platform go back into island storage. */
 export interface RemoveStationCommand {
   readonly kind: 'removeStation';
   readonly stationId: RailwayStationId;
@@ -98,7 +98,7 @@ export interface LayRoadCommand {
   readonly drawnTiles: readonly TileCoordinate[];
 }
 
-/** Remove the road dragged over (a bridge goes whole); most of its cost comes back at once. */
+/** Remove the road dragged over (a bridge goes whole); its whole cost comes back at once. */
 export interface RemoveRoadCommand {
   readonly kind: 'removeRoad';
   readonly drawnTiles: readonly TileCoordinate[];

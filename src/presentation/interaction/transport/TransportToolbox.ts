@@ -10,6 +10,7 @@ import { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
 import { EraseDragTool } from './EraseDragTool';
 import { roadEraseRules, trackEraseRules } from './eraseRules';
+import { RemoveTool } from './RemoveTool';
 import { roadRouteRules } from './roadRouteRules';
 import { RouteDragTool } from './RouteDragTool';
 import { StationPickTool } from './StationPickTool';
@@ -122,6 +123,8 @@ export class TransportToolbox implements TransportTools {
         return new StationPickTool(this.context);
       case 'pickTrain':
         return new TrainPickTool(this.context);
+      case 'remove':
+        return new RemoveTool(this.context);
     }
   }
 }

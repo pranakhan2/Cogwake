@@ -168,9 +168,9 @@
   color: inherit;
 }
 
-.drag-tag__refund {
-  font-weight: 600;
-  opacity: 0.8;
+/* What comes back reads in the calm green of the tag's words: nothing is lost. */
+.drag-tag .cost-chip.is-refund {
+  color: #9ff0e2;
 }
 
 .drag-tag__words {

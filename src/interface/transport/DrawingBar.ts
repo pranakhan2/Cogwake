@@ -3,13 +3,16 @@
 // until the player has built something once) and offers Done. Cost and
 // warnings float beside the finger instead (DragTag), because lifting the
 // finger builds. Only a plan that waits (tapped start and end, the goal
-// card's suggestion, a long stretch to take up) brings "Build it" and Clear.
+// card's suggestion, a long stretch to take up, a building, station or train
+// tapped with the Remove tool) brings "Build it" (or "Take it up", "Remove it")
+// and Clear.
 
 import { button, element, replaceChildrenIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph, type GlyphName } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import { planFiguresOf, type PlanFigures } from '../queries/drawingPlan';
+import { nameOfRemovalTarget } from '../queries/removalTargets';
 import { drawingBarText, transportToolWords } from '../text';
 import { drawingHelpLine, rememberHelpSeen } from './drawingHelp';
 import type { DrawingToolKind, TransportToolController } from './TransportToolController';
@@ -20,6 +23,7 @@ const toolGlyphs: Readonly<Record<DrawingToolKind, GlyphName>> = {
   drawRoad: 'road',
   removeTrack: 'eraser',
   removeRoad: 'eraser',
+  remove: 'eraser',
 };
 
 export class DrawingBar implements LivePart {
@@ -64,12 +68,20 @@ export class DrawingBar implements LivePart {
     replaceChildrenIfChanged(this.icon, tool, () => [glyph(toolGlyphs[tool])]);
     setTextIfChanged(this.title, transportToolWords[tool].inUse);
     setTextIfChanged(this.message, this.nextStepLine(tool, figures));
-    const isRemoval = tool === 'removeTrack' || tool === 'removeRoad';
     const isChoosingEnd = preview !== null && 'stage' in preview && preview.stage === 'choosingEnd';
     setVisible(this.buildButton, figures?.isWaiting === true);
-    setTextIfChanged(this.buildButton, isRemoval ? drawingBarText.takeUp : drawingBarText.build);
+    setTextIfChanged(this.buildButton, this.buildButtonWords());
     this.buildButton.disabled = figures === null || !figures.willBuild;
     setVisible(this.clearButton, figures?.isWaiting === true || isChoosingEnd);
+  }
+
+  /** "Remove it" for a tapped thing, "Take it up" for a stretch, else "Build it". */
+  private buildButtonWords(): string {
+    const previewTool = this.tools.preview?.tool;
+    if (previewTool === 'remove') {
+      return drawingBarText.removeIt;
+    }
+    return previewTool === 'removeTrack' || previewTool === 'removeRoad' ? drawingBarText.takeUp : drawingBarText.build;
   }
 
   /** What to do next: pick an end, build what waits, or (until something is built) how drawing and panning work. */
@@ -78,8 +90,11 @@ export class DrawingBar implements LivePart {
     if (preview !== null && 'stage' in preview && preview.stage === 'choosingEnd') {
       return drawingBarText.chooseEnd;
     }
+    if (preview?.tool === 'remove') {
+      return drawingBarText.waitingPicked(nameOfRemovalTarget(this.context.session.state, this.context.session.gameData, preview.target));
+    }
     if (figures?.isWaiting === true) {
-      return tool === 'removeTrack' || tool === 'removeRoad' ? drawingBarText.waitingRemoval(figures.lengthTiles ?? 0) : drawingBarText.waitingToBuild;
+      return preview?.tool === 'removeTrack' || preview?.tool === 'removeRoad' ? drawingBarText.waitingRemoval(figures.lengthTiles ?? 0) : drawingBarText.waitingToBuild;
     }
     const help = drawingHelpLine(tool);
     return help === '' ? transportToolWords[tool].howTo : help;

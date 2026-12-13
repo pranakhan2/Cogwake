@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { gameData, type MilestoneId } from '../../src/game-data';
-import { chebyshevDistanceTiles, type GameState, islandStorageTotals, scaledDown, type TileCoordinate } from '../../src/simulation';
+import { chebyshevDistanceTiles, type GameState, islandStorageTotals, type TileCoordinate } from '../../src/simulation';
 import { addAmounts } from '../../src/simulation/economy/resourceAmounts';
 import { loadGameFromJson } from '../../src/simulation/saving/saveGame';
 import { build, residentsOf } from '../helpers/smallWorld';
@@ -73,9 +73,9 @@ describe('converting a version 3 save', () => {
     const refunds = [
       railway.stationCost,
       stationStorage,
-      scaledDown(trackCost, railway.trackRefundFraction),
+      trackCost,
       trainCargo,
-      scaledDown(railway.trains.locomotiveCost, railway.trainRefundFraction),
+      railway.trains.locomotiveCost,
     ].reduce((total, amounts) => addAmounts(total, amounts), {});
     expect(islandStorageTotals(converted, gameData, homeIsland(converted).id)).toEqual(addAmounts(before, refunds));
     expect(converted.buildings['building-old-station']).toBeUndefined();

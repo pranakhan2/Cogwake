@@ -5,7 +5,7 @@
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import type { RoadRoutePreview, RouteNoteKind, TrackRoutePreview, TransportPreview } from '../../presentation';
-import { previewStation, type GameState } from '../../simulation';
+import { previewRemoval, previewStation, type GameState } from '../../simulation';
 import { refusalWords, roadRefusalWords, trackRefusalWords } from '../feedback/refusalWords';
 import { dragTagText, routeNoteText, routeStopText, stationRefusalText, trackRemovalRefusalText } from '../text';
 
@@ -68,6 +68,19 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
         willBuild: preview.plan.tilesToRemove.length > 0,
         isWaiting: preview.isWaiting,
       };
+    case 'remove': {
+      const removal = previewRemoval(state, data, preview.target);
+      const refusal = removal?.refusal ?? null;
+      return {
+        lengthTiles: null,
+        cost: nothing,
+        refund: removal?.refund ?? nothing,
+        snapWords: dragTagText.tapAgainToRemove,
+        warning: refusal === null ? null : refusalWords(refusal, data),
+        willBuild: removal !== null && refusal === null,
+        isWaiting: true,
+      };
+    }
     case 'placeStation': {
       const stationPreview = previewStation(state, data, preview.tile);
       const shortfall = Object.keys(stationPreview.missingResources).length > 0 ? refusalWords({ reason: 'cannotAfford', missingResources: stationPreview.missingResources }, data) : null;

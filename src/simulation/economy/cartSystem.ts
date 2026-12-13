@@ -11,7 +11,7 @@
 // - goods fetched from a producer that only a road puts within the carts'
 //   reach count towards "goods brought in by road";
 // - goods aboard a cart whose home was demolished go into the island's
-//   storehouses (what does not fit is lost, as with demolition).
+//   storehouses (piled above their limit if need be, as with demolition).
 
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';

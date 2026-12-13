@@ -176,7 +176,7 @@ beat a short steep one.
 - Confirming pays the whole cost from the island's storage and lays the
   track as **works** (see "Built over time").
 - Track may be extended from any end, branched from a straight piece, and
-  removed stretch by stretch for three quarters of its cost.
+  removed stretch by stretch for its whole cost back.
 - **Gradient:** neighbouring track tiles may differ by at most one height
   level (a *slope*).
 - **Bridges:** track over water is a bridge: straight, level, at most four
@@ -558,11 +558,13 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   rule is deterministic.
 - **Workers stay on their home island.** Ships carry goods, not people.
 - **Demolition** refunds the full cost plus the building's stored goods into
-  the island's other storehouses (what does not fit is lost). An island
+  the island's other storehouses; what does not fit piles above the oldest
+  storehouse's limit, so a refund is never lost. An island
   always keeps one storehouse. A harbour on a route must have the route
   removed first. Removing a station refunds it in full and puts its
-  platform goods into island storage; removing track or roads refunds three
-  quarters of their cost.
+  platform goods into island storage; removing track, roads or a train
+  refunds their whole cost. Every removal is also one tap away in the build
+  dock's Remove tool (section 11).
 - **Unlocks:** depot, cottage, lumber camp, quarry and farm at the start,
   with track, stations, trains and roads; then harbour, iron mine and
   smelter (see section 9). A producer out of the depot's reach is never a
@@ -600,7 +602,7 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
 - **Saves.** Saves are format version 5. A version 4 save gains the land's
   stock with every tile full. A version 3 save (station
   buildings and free track) is converted: the land gains heights and
-  waterways for its seed, old track is refunded at three quarters of what it
+  waterways for its seed, old track is refunded at what it
   costs now, old stations and trains in full with their goods, workers on
   the move stand idle, and the milestone maps onto the new chain (a player
   who had reached the sea keeps the harbour goal and after; anyone earlier

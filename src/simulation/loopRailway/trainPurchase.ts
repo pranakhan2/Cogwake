@@ -10,7 +10,6 @@ import type { ResourceAmounts } from '../../game-data';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import type { WagonKind } from '../../game-data/railway';
 import { addAmounts } from '../economy/resourceAmounts';
-import { scaledDown } from '../railway/trainPurchase';
 import type { TileCoordinate } from '../world/worldState';
 import { plannedTrackOf } from './circuitApplication';
 import type { IssueLoopRailwayId, LoopRailway, LoopTrain, LoopTrainId } from './loopRailwayState';
@@ -83,7 +82,7 @@ export function removeLoopTrain(railway: LoopRailway, trainId: LoopTrainId, sett
   }
   delete railway.trains[trainId];
   railway.trainsOnTheWay = railway.trainsOnTheWay.filter((delivery) => delivery.train.id !== trainId);
-  return { train, refund: scaledDown(loopTrainCost(train.wagons, settings), settings.track.trainRefundFraction) };
+  return { train, refund: loopTrainCost(train.wagons, settings) };
 }
 
 export type LoopTrainRefitRefusal =
@@ -150,7 +149,7 @@ function trainIndexInCounts(railway: LoopRailway, trainId: LoopTrainId): number 
 
 function refitCostsOf(current: readonly WagonKind[], wanted: readonly WagonKind[], settings: LoopRailwaySettings): { extraCost: ResourceAmounts; refund: ResourceAmounts } {
   const priceOf = (kinds: readonly WagonKind[]) => kinds.reduce<ResourceAmounts>((total, wagon) => addAmounts(total, settings.track.wagons[wagon].cost), {});
-  return { extraCost: priceOf(wagonsBeyond(wanted, current)), refund: scaledDown(priceOf(wagonsBeyond(current, wanted)), settings.track.trainRefundFraction) };
+  return { extraCost: priceOf(wagonsBeyond(wanted, current)), refund: priceOf(wagonsBeyond(current, wanted)) };
 }
 
 /** The wagons of `wanted` not matched by one of the same kind in `existing`. */

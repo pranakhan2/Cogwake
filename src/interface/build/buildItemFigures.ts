@@ -43,7 +43,7 @@ export function priceOf(item: BuildItem, data: GameData): ItemPrice {
   }
   const amounts = toolCost(item.tool, data);
   if (Object.keys(amounts).length === 0) {
-    // Only taking up track or road costs nothing, and most of what was paid comes back.
+    // Only taking up track or road costs nothing, and all of what was paid comes back.
     return { amounts, unit: 'refund' };
   }
   const isDrawn = item.tool === 'drawTrack' || item.tool === 'drawRoad';

@@ -7,7 +7,7 @@
 import type { RailwaySettings } from '../game-data/railway';
 import type { RoadSettings } from '../game-data/roads';
 import type { ResourceAmounts } from '../game-data';
-import type { IslandId, RouteRequest, TileCoordinate, TileMap } from '../simulation';
+import type { IslandId, RemovalTarget, RouteRequest, TileCoordinate, TileMap } from '../simulation';
 import type { Railway, TrackPlan, TrackRoute, TrackTile } from '../simulation/railway';
 import type { CartFleet, RoadNetwork, RoadPlan, RoadRoute, RoadTile } from '../simulation/roads';
 import type { HeightField } from '../simulation/terrain';
@@ -67,6 +67,8 @@ export interface TransportCommands {
   placeStation(tile: TileCoordinate): TransportCommandResult;
   /** Calls off works under way, paying back what is not yet built (the Undo after a drag). */
   cancelWorks(worksId: string): TransportCommandResult;
+  /** Takes away a building, station or train the Remove tool picked, giving back all it cost. */
+  remove(target: RemovalTarget): TransportCommandResult;
 }
 
 /**

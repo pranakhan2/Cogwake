@@ -9,7 +9,7 @@ import { addAmounts } from '../economy/resourceAmounts';
 import { mainLineHolds } from './railwayCapacity';
 import type { Railway, Train, TrainId } from './railwayState';
 import { freePlacesOnMainLine, occupancyOf } from './trainPlacement';
-import { scaledDown, type TrainPurchaseRefusal } from './trainPurchase';
+import type { TrainPurchaseRefusal } from './trainPurchase';
 
 export type TrainRefitRefusal = TrainPurchaseRefusal | 'noSuchTrain';
 
@@ -42,7 +42,7 @@ export function refitCostsOf(current: readonly WagonKind[], wanted: readonly Wag
   const priceOf = (wagons: readonly WagonKind[]) => wagons.reduce<ResourceAmounts>((total, wagon) => addAmounts(total, settings.wagons[wagon].cost), {});
   return {
     extraCost: priceOf(wagonsBeyond(wanted, current)),
-    refund: scaledDown(priceOf(wagonsBeyond(current, wanted)), settings.trainRefundFraction),
+    refund: priceOf(wagonsBeyond(current, wanted)),
   };
 }
 

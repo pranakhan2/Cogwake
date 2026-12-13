@@ -58,7 +58,8 @@ export interface Building {
   readonly tile: TileCoordinate;
   readonly islandId: IslandId;
   /**
-   * Goods held here, at most the kind's `storageCapacityPerResource` of each.
+   * Goods held here, normally at most the kind's `storageCapacityPerResource`
+   * of each; only a refund that fits nowhere else can pile a storehouse above it.
    * Depot and harbour: the island store. Producer: inputs waiting and output
    * not yet collected by cart. Cottage: the pantry. (A station's platform is
    * its RailwayStation's storage.)

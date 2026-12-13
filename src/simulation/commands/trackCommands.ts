@@ -5,7 +5,7 @@
 // paid for at once from the island's storehouses and opened as works that
 // builders lay step by step from the end nearest the existing railway. Track
 // drawn on from unfinished works is queued behind them (see works/plannedWorld).
-// Removing: finished track comes up at once and part of its cost is
+// Removing: finished track comes up at once and its whole cost is
 // refunded; trains on it are set down elsewhere, and any for which no room
 // is left are taken off and refunded with their goods (see trains/trainsOffTrack).
 

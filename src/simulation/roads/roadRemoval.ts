@@ -10,7 +10,6 @@ import type { IslandId } from '../entityIds';
 import { setLevelCrossing } from '../railway/levelCrossings';
 import type { Railway } from '../railway/railwayState';
 import { allTileEdges, stepFrom, tileKey } from '../railway/tileSteps';
-import { positiveEntriesOf } from '../economy/resourceAmounts';
 import type { TileCoordinate } from '../world/worldState';
 import { roadCostOf } from './roadPlanning';
 import { roadAt, type RoadNetwork, type RoadTile } from './roadState';
@@ -71,11 +70,7 @@ function wholeBridgeOf(roads: RoadNetwork, start: RoadTile): RoadTile[] {
   return [...found.values()];
 }
 
-/** What removing these road tiles gives back: a share of what they cost, in whole units. */
+/** What removing these road tiles gives back: everything they cost. */
 export function roadRemovalRefund(tiles: readonly RoadTile[], settings: RoadSettings): ResourceAmounts {
-  const refund: ResourceAmounts = {};
-  for (const [resource, quantity] of positiveEntriesOf(roadCostOf(tiles, settings))) {
-    refund[resource] = Math.floor(quantity * settings.roadRefundFraction);
-  }
-  return refund;
+  return roadCostOf(tiles, settings);
 }

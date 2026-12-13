@@ -1,4 +1,4 @@
-// Removing track stretch by stretch, with most of its cost refunded
+// Removing track stretch by stretch, with its whole cost refunded
 // (docs/GAME_DESIGN.md section 8, "Laying track"). The player drags along the
 // track to remove. The railway must stay one connected piece, so a stretch
 // may be:
@@ -18,7 +18,6 @@ import { describeLayout, type RailwayLayout, type TrackPlace } from './railwayLa
 import type { Railway, TrackTile } from './railwayState';
 import { keepTrainsOnTrack, type TrackChangeOutcome } from './trackChangeRecovery';
 import { costOf } from './trackPlanning';
-import { scaledDown } from './trainPurchase';
 import { tileKey } from './tileSteps';
 
 export type TrackRemovalRefusal =
@@ -58,7 +57,7 @@ export function planTrackRemoval(railway: Railway, draggedTiles: readonly TileCo
   const selection: Selection = { line, indices: places.map((entry) => entry.place?.index ?? 0).sort((first, second) => first - second) };
   const removed = removedTrackTiles(railway, selection);
   const refusal = findRemovalRefusal(railway, layout, selection, removed, settings);
-  const refund = scaledDown(costOf(removed, settings), settings.trackRefundFraction);
+  const refund = costOf(removed, settings);
   return { tilesToRemove: removed.map((trackTile) => trackTile.tile), refund, refusal };
 }
 

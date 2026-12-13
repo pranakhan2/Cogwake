@@ -18,6 +18,9 @@
 // - Taking up track or road: drag along it; the stretch between where the
 //   finger went down and where it is lights up red. Lifting takes it up, or
 //   for a long stretch waits for `build`.
+// - The Remove tool takes up track and road the same way, and takes away a
+//   building, station or train tapped twice (the first tap marks it and
+//   names what comes back).
 // - Two fingers pan, pinch and turn the map as always, even mid-plan; a
 //   second finger landing during a one-finger drag cancels the drag.
 // - With a mouse, the middle button (or the right button with Shift) pans,
@@ -25,13 +28,13 @@
 //   40 pixels of a screen edge while dragging scrolls the map that way.
 
 import type { TileCoordinate } from '../../../simulation';
-import type { RouteStop } from '../../../simulation';
+import type { RemovalTarget, RouteStop } from '../../../simulation';
 import type { StationRefusal, TrackPlan, TrackRemovalPlan, TrainId } from '../../../simulation/railway';
 import type { RoadPlan, RoadStretch } from '../../../simulation/roads';
 import type { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
 
-export type TransportToolKind = 'drawTrack' | 'drawRoad' | 'placeStation' | 'pickTrain' | 'removeTrack' | 'removeRoad';
+export type TransportToolKind = 'drawTrack' | 'drawRoad' | 'placeStation' | 'pickTrain' | 'removeTrack' | 'removeRoad' | 'remove';
 
 /** The tools that draw a route. */
 export type RouteToolKind = 'drawTrack' | 'drawRoad';
@@ -81,11 +84,20 @@ export interface RemovalPreviewOf<Tool extends 'removeTrack' | 'removeRoad', Pla
   readonly plan: Plan;
 }
 
+/** A building, station or train the Remove tool marked with a tap; a second tap (or `build`) takes it away. */
+export interface PickedRemovalPreview {
+  readonly tool: 'remove';
+  readonly target: RemovalTarget;
+  /** Where it stands, where the tag floats. */
+  readonly finger: TileCoordinate;
+}
+
 export type TransportPreview =
   | TrackRoutePreview
   | RoadRoutePreview
   | RemovalPreviewOf<'removeTrack', TrackRemovalPlan>
   | RemovalPreviewOf<'removeRoad', RoadStretch>
+  | PickedRemovalPreview
   | { readonly tool: 'placeStation'; readonly tile: TileCoordinate; readonly refusal: StationRefusal | 'tileReserved' | null };
 
 export interface TransportCommandOutcome {

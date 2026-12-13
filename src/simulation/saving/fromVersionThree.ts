@@ -4,9 +4,9 @@
 //
 // - The land gains heights and waterways for the save's seed, if that
 //   spoils no building (see landConversion); otherwise the save is too old.
-// - Old track comes up and is refunded as if the player removed it: the
-//   share trackRefundFraction of what that much track costs now. (Old track
-//   was free, so this is a gift towards drawing it again.)
+// - Old track comes up and is refunded as if the player removed it: what
+//   that much track costs now. (Old track was free, so this is a gift
+//   towards drawing it again.)
 // - Each old station building is refunded in full (a station costs what the
 //   old building did), with the goods it held; the island's storehouses take
 //   what fits. Each old train is refunded as a locomotive, with its cargo.
@@ -24,7 +24,6 @@ import { addAmounts } from '../economy/resourceAmounts';
 import type { BuildingId, IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import type { Worker } from '../population/workerState';
-import { scaledDown } from '../railway/trainPurchase';
 import { createEmptyCartFleet } from '../roads/cartState';
 import { createEmptyRoadNetwork } from '../roads/roadState';
 import { copyOfStatistics, emptyStatistics } from '../statistics';
@@ -123,7 +122,7 @@ function refundTrack(state: GameState, data: GameData, trackSegments: unknown): 
     for (const [resource, perTile] of Object.entries(data.railway.trackCostPerTile) as [keyof ResourceAmounts, number | undefined][]) {
       cost[resource] = (perTile ?? 0) * tiles;
     }
-    storeOnIsland(state, data, islandId, scaledDown(cost, data.railway.trackRefundFraction));
+    storeOnIsland(state, data, islandId, cost);
   }
 }
 
@@ -141,7 +140,7 @@ function refundTrains(state: GameState, data: GameData, trainLines: unknown, old
       (total, load) => (typeof load.resource === 'string' && typeof load.amount === 'number' ? addAmounts(total, { [load.resource]: load.amount }) : total),
       {},
     );
-    storeOnIsland(state, data, islandId, addAmounts(cargo, scaledDown(data.railway.trains.locomotiveCost, data.railway.trainRefundFraction)));
+    storeOnIsland(state, data, islandId, addAmounts(cargo, data.railway.trains.locomotiveCost));
   }
 }
 

@@ -28,6 +28,8 @@ const toolDrawings: Readonly<Record<OfferedTransportTool, string>> = {
   removeTrack: `<path ${line} d="M11 3.5 9.4 16M21 3.5l1.6 12.5M10 9h11.5"/><path ${line} d="M6 28.5 24.5 10c1.6-1.6 4-1 4.5.8"/><path ${line} d="M4 22.5l5.5 5.5"/>`,
   drawRoad: `<path ${line} d="M11 3.5 5.5 28.5M21 3.5l5.5 25"/><path ${line} d="M16 5v3.5M16 13v3.5M16 21v4"/>`,
   removeRoad: `<path ${line} d="M11 3.5 8.2 16M21 3.5l2.8 12.5M16 5v3"/><path ${line} d="M6 28.5 24.5 10c1.6-1.6 4-1 4.5.8"/><path ${line} d="M4 22.5l5.5 5.5"/>`,
+  // Two arrows chasing each other round: what is taken away comes back.
+  remove: `<path ${line} d="M26.5 13.5A11 11 0 0 0 7 9.5M5.5 18.5A11 11 0 0 0 25 22.5"/><path ${line} d="M6 3.5v6.5h6.5M26 28.5V22h-6.5"/>`,
 };
 
 /** The sea route: a compass rose, for charting a course. */

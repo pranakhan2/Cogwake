@@ -87,14 +87,5 @@ export function removeTrain(
     return null;
   }
   delete railway.trains[trainId];
-  return { train, refund: scaledDown(trainCost(train.wagons, settings), settings.trainRefundFraction) };
-}
-
-/** A share of an amount, rounded down to whole units. */
-export function scaledDown(amounts: ResourceAmounts, fraction: number): ResourceAmounts {
-  const scaled: ResourceAmounts = {};
-  for (const [resource, amount] of Object.entries(amounts) as [keyof ResourceAmounts, number | undefined][]) {
-    scaled[resource] = Math.floor((amount ?? 0) * fraction + 1e-9);
-  }
-  return scaled;
+  return { train, refund: trainCost(train.wagons, settings) };
 }

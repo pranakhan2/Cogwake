@@ -10,7 +10,6 @@
 import type { ResourceAmounts } from '../../game-data';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { addAmounts } from '../economy/resourceAmounts';
-import { scaledDown } from '../railway/trainPurchase';
 import { tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import { circuitsCancelledWith, circuitsEndingOn, circuitsRefund } from './circuitWorks';
@@ -63,8 +62,8 @@ export function previewTrackRemoval(railway: LoopRailway, tile: TileCoordinate, 
     .map((train) => train.id)
     .sort();
   const cancelledCircuitIds = circuitsCancelledWith(railway, circuitsEndingOn(railway, goingKeys));
-  const trackRefund = scaledDown(costOfPieces(goingTiles, settings), settings.track.trackRefundFraction);
-  const stationRefund = stationIds.reduce<ResourceAmounts>((total) => addAmounts(total, scaledDown(settings.track.stationCost, settings.track.stationRefundFraction)), {});
+  const trackRefund = costOfPieces(goingTiles, settings);
+  const stationRefund = stationIds.reduce<ResourceAmounts>((total) => addAmounts(total, settings.track.stationCost), {});
   return {
     stretch: removal.stretch,
     cutOff: removal.cutOff,
@@ -122,7 +121,7 @@ function resettleTrains(railway: LoopRailway, trainIds: readonly LoopTrainId[], 
   for (const train of lifted) {
     if (!railwayHoldsTrains(railway, [...wagonCounts, train.wagons.length], settings)) {
       refundedTrains.push(train);
-      trainRefund = addAmounts(trainRefund, scaledDown(loopTrainCost(train.wagons, settings), settings.track.trainRefundFraction));
+      trainRefund = addAmounts(trainRefund, loopTrainCost(train.wagons, settings));
       continue;
     }
     wagonCounts.push(train.wagons.length);

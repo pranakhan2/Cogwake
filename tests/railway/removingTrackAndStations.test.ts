@@ -1,5 +1,5 @@
 // Rules from docs/GAME_DESIGN.md section 8: removing track stretch by stretch
-// with most of its cost refunded, stations on straight track, and track
+// with its whole cost refunded, stations on straight track, and track
 // "built over time" piece by piece from the end nearest existing work.
 
 import { describe, expect, it } from 'vitest';
@@ -13,14 +13,14 @@ import { findRailwayProblems } from '../../src/simulation/railway/railwayIntegri
 import { at, flatGround, groundFromRows, idIssuer, lay, path, rectangleLoop, settings } from './railwayTestGround';
 
 /** Track cost from the settings, so the tests follow the balance: plain tiles and bridge tiles. */
-function trackCost(plainTiles: number, bridgeTiles = 0, share = 1): Record<string, number> {
+function trackCost(plainTiles: number, bridgeTiles = 0): Record<string, number> {
   const cost: Record<string, number> = {};
   for (const [amounts, tiles] of [[settings.trackCostPerTile, plainTiles], [settings.bridgeCostPerTile, bridgeTiles]] as const) {
     for (const [resource, amount] of Object.entries(amounts)) {
-      cost[resource] = (cost[resource] ?? 0) + (amount ?? 0) * tiles * share;
+      cost[resource] = (cost[resource] ?? 0) + (amount ?? 0) * tiles;
     }
   }
-  return Object.fromEntries(Object.entries(cost).map(([resource, amount]) => [resource, Math.floor(amount)]).filter(([, amount]) => amount !== 0));
+  return Object.fromEntries(Object.entries(cost).map(([resource, amount]) => [resource, amount]).filter(([, amount]) => amount !== 0));
 }
 
 describe('confirming lays the track', () => {
@@ -67,13 +67,13 @@ describe('built over time: piece by piece from the end nearest existing work', (
   });
 });
 
-describe('track may be removed stretch by stretch with most of its cost refunded', () => {
-  it('removes a stretch from the end of an open line and refunds three quarters of its cost', () => {
+describe('track may be removed stretch by stretch with its whole cost refunded', () => {
+  it('removes a stretch from the end of an open line and refunds its whole cost', () => {
     const ground = flatGround(12, 4);
     const railways: Record<string, Railway> = {};
     const railway = lay(ground, railways, path([1, 1], [10, 1]));
     const result = removeTrack(railway, path([7, 1], [10, 1]), settings);
-    expect(result).toMatchObject({ removed: true, refund: trackCost(4, 0, settings.trackRefundFraction) });
+    expect(result).toMatchObject({ removed: true, refund: trackCost(4, 0) });
     expect(railway.mainLine.tiles).toHaveLength(6);
   });
 

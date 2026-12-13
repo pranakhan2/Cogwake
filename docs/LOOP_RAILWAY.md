@@ -52,7 +52,7 @@ railway rules. It is not wired into the game yet. When it is, it replaces
   Picking a junction picks the stretch on its side.
   - Whatever would be cut off from the biggest remaining circuit comes up
     too. This is often everything (see the tests).
-  - The track refund is 75%, bridges included.
+  - The track refund is the whole cost, bridges included.
   - Stations on it are removed and refunded in full.
   - Circuits being built from it are cancelled and refunded in full.
   - Trains on it are set down on the nearest clear track. With no clear

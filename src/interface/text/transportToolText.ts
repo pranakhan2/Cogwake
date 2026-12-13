@@ -3,7 +3,7 @@
 // station or takes up track or road.
 
 /** The transport cards the build dock offers: the map's drawing tools, and buying a train. */
-export type OfferedTransportTool = 'drawTrack' | 'placeStation' | 'drawRoad' | 'buyTrain' | 'removeTrack' | 'removeRoad';
+export type OfferedTransportTool = 'drawTrack' | 'placeStation' | 'drawRoad' | 'buyTrain' | 'removeTrack' | 'removeRoad' | 'remove';
 
 export interface TransportToolWords {
   readonly name: string;
@@ -52,12 +52,18 @@ export const transportToolWords: Readonly<Record<OfferedTransportTool, Transport
     inUse: 'Taking up road',
     howTo: 'Drag along the road to take up.',
   },
+  remove: {
+    name: 'Remove',
+    purpose: 'Take away anything built. All of its cost comes back.',
+    inUse: 'Removing',
+    howTo: 'Tap a building, station or train, or drag along track or road.',
+  },
 };
 
 export const toolCardText = {
   perTile: 'a tile',
   from: 'from',
-  refund: 'Most of the cost comes back',
+  refund: 'All of the cost comes back',
   needsTrack: 'Lay some track first',
   needsWorldView: 'Needs the 3D map',
 } as const;
@@ -70,6 +76,14 @@ export const drawingBarText = {
   chooseEnd: 'Now tap where it should go.',
   waitingToBuild: 'Build it, or drag a route of your own.',
   waitingRemoval: (tiles: number) => `Take up all ${tiles} tiles?`,
+  removeIt: 'Remove it',
+  waitingPicked: (name: string) => `Remove ${name}? All it cost comes back.`,
+  removalNames: {
+    namedBuilding: (buildingName: string) => `the ${buildingName.toLowerCase()}`,
+    building: 'this building',
+    station: 'this station',
+    train: 'this train',
+  },
   firstUseHint: 'Drag from a ringed end and lift to build, or tap a start and then an end.',
   panByTouch: 'Two fingers pan and turn the map.',
   panByMouse: 'Middle button (or Shift with the right button) pans; hold near an edge to scroll.',

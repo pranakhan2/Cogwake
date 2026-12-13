@@ -55,13 +55,22 @@ describe('demolishBuilding', () => {
     expect(homeDepot(state).storage).toEqual({ wood: 1 + (gameData.buildings.farm.constructionCost.wood ?? 0), food: 4 });
   });
 
-  it('loses refunded goods that do not fit in the island storage', () => {
+  it('never loses a refund: what does not fit piles above the full store', () => {
     const state = createGameWithEverythingUnlocked();
     const cottage = build(state, 'cottage', grassTile(state));
     const capacity = gameData.buildings.depot.storageCapacityPerResource;
     setStorage(homeDepot(state), { wood: capacity });
     demolish(state, cottage.id);
-    expect(homeDepot(state).storage.wood).toBe(capacity);
+    expect(homeDepot(state).storage.wood).toBe(capacity + (gameData.buildings.cottage.constructionCost.wood ?? 0));
+  });
+
+  it('gives back the whole cost of a building still under construction', () => {
+    const state = createGameWithEverythingUnlocked();
+    setStorage(homeDepot(state), { wood: 100, stone: 100 });
+    const before = { ...homeDepot(state).storage };
+    const site = placeSite(state, 'cottage', grassTile(state));
+    demolish(state, site.id);
+    expect(homeDepot(state).storage).toEqual(before);
   });
 
   it('refuses an unknown building', () => {

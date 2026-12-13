@@ -10,7 +10,6 @@ import type { TileCoordinate } from '../world/worldState';
 import { describeLayout } from './railwayLayout';
 import type { IssueRailwayId, Railway, RailwayStation, RailwayStationId } from './railwayState';
 import { isStraightRun, trackPieceAt } from './trackPieces';
-import { scaledDown } from './trainPurchase';
 import { copyTile } from './tileSteps';
 
 export type StationRefusal =
@@ -64,5 +63,5 @@ export function removeStation(railway: Railway, stationId: RailwayStationId, set
     train.overrides.skippedStationIds = train.overrides.skippedStationIds.filter((id) => id !== stationId);
     delete train.overrides.stationCargoOrders[stationId];
   }
-  return scaledDown(settings.stationCost, settings.stationRefundFraction);
+  return { ...settings.stationCost };
 }

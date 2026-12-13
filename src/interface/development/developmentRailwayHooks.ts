@@ -155,6 +155,9 @@ function summaryOf(preview: TransportPreview): DrawingPreviewSummary {
       return { ...blank, tool: preview.tool, stage: preview.isWaiting ? 'waiting' : 'marking', finger: preview.finger, willBuild: true, routeTiles: preview.plan.tilesToRemove.map((road) => road.tile), lengthTiles: preview.plan.tilesToRemove.length };
     case 'placeStation':
       return { ...blank, tool: preview.tool, routeTiles: [preview.tile], refusal: preview.refusal };
+    case 'remove':
+      // The kind of thing picked (building, station or train) stands in for a plan kind.
+      return { ...blank, tool: preview.tool, stage: 'waiting', finger: preview.finger, planKind: preview.target.kind, routeTiles: [preview.finger] };
   }
 }
 

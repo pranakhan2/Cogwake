@@ -79,11 +79,6 @@ export interface RailwaySettings {
    * another waits.
    */
   readonly loadingRoundUnits: number;
-  /** Share of track cost given back when a stretch is removed ("most of its cost"). */
-  readonly trackRefundFraction: number;
-  /** Stations and trains, like buildings, give back their whole cost. */
-  readonly stationRefundFraction: number;
-  readonly trainRefundFraction: number;
   /** Neighbouring track tiles may differ by at most this many levels; a step of one is a slope. */
   readonly largestClimbBetweenTrackTilesLevels: number;
   /** Most water tiles one straight, level bridge may span. */
@@ -110,9 +105,6 @@ export const railwaySettings: RailwaySettings = {
   stationCost: { wood: 10, stone: 5 },
   stationPlatformCapacityPerResource: 30,
   loadingRoundUnits: 5,
-  trackRefundFraction: 0.75,
-  stationRefundFraction: 1,
-  trainRefundFraction: 1,
   largestClimbBetweenTrackTilesLevels: 1,
   longestBridgeSpanTiles: 4,
   shortestLoopTiles: 8,

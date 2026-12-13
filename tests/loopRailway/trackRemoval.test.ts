@@ -24,7 +24,7 @@ function loopWithNorthSideLoop() {
 }
 
 describe('taking up the only loop', () => {
-  it('takes up all of it, refunds three quarters of the track and the train, and leaves nothing', () => {
+  it('takes up all of it, refunds the whole cost of the track, station and train, and leaves nothing', () => {
     const issueId = idIssuer();
     const railway = rectangleRailway(ground, 5, 5, 25, 15, issueId);
     const station = placeLoopStation(railway, tile(10, 5), settings, issueId);
@@ -32,7 +32,7 @@ describe('taking up the only loop', () => {
     expect(preview?.stretch).toHaveLength(60);
     expect(preview?.removesEverything).toBe(true);
     expect(preview?.stationIds).toEqual([station.placed ? station.station.id : '']);
-    expect(preview?.refund).toEqual({ wood: 60 * 2 * 0.75 + 10, stone: 5 });
+    expect(preview?.refund).toEqual({ wood: 60 * 2 + 10, stone: 5 });
     const result = removeTrackStretch(railway, tile(10, 15), settings);
     expect(Object.keys(railway.track)).toHaveLength(0);
     expect(Object.keys(railway.stations)).toHaveLength(0);
@@ -107,7 +107,7 @@ describe('taking up stretches of a network with a side loop', () => {
     expect(works.laid).toBe(true);
     const preview = previewTrackRemoval(railway, from, settings);
     expect(preview?.cancelledCircuitIds).toHaveLength(1);
-    expect(preview?.refund.wood).toBe(Math.floor(north.pieces.length * 2 * 0.75) + route.plan.pieces.length * 2);
+    expect(preview?.refund.wood).toBe(north.pieces.length * 2 + route.plan.pieces.length * 2);
     removeTrackStretch(railway, from, settings);
     expect(Object.keys(railway.unfinishedCircuits)).toHaveLength(0);
   });

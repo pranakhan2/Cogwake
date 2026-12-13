@@ -38,8 +38,6 @@ export interface CartSettings {
 export interface RoadSettings {
   readonly roadCostPerTile: ResourceAmounts;
   readonly roadBridgeCostPerTile: ResourceAmounts;
-  /** Share of a road's cost given back when it is removed (rounded down per resource). */
-  readonly roadRefundFraction: number;
   /** Neighbouring road tiles may differ by at most this many height levels. */
   readonly steepestRoadClimbLevels: number;
   /** The most water tiles one road bridge may span. */
@@ -62,7 +60,6 @@ export interface RoadSettings {
 export const roadSettings: RoadSettings = {
   roadCostPerTile: { stone: 1 },
   roadBridgeCostPerTile: { wood: 4, stone: 2 },
-  roadRefundFraction: 0.75,
   steepestRoadClimbLevels: 1,
   longestRoadBridgeSpanTiles: 2,
   longestDragWiggleTiles: 4,
