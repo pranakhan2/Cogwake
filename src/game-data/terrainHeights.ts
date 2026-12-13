@@ -63,24 +63,24 @@ export const terrainHeightSettings: TerrainHeightSettings = {
     {
       role: 'home',
       hills: {
-        hillCount: 2,
+        hillCount: 5,
         crestRiseLevels: 2.6,
-        gentleSideReachTiles: 7,
+        gentleSideReachTiles: 8,
         steepSideReachTiles: 2,
         crestMinimumTilesFromWater: 4,
       },
-      waterway: { kind: 'river', widthTiles: 1, clearanceFromCentreTiles: 7, inletLengthTiles: 0 },
+      waterway: { kind: 'river', widthTiles: 1, clearanceFromCentreTiles: 9, inletLengthTiles: 0 },
     },
     {
       role: 'iron',
       hills: {
-        hillCount: 1,
+        hillCount: 2,
         crestRiseLevels: 2.4,
         gentleSideReachTiles: 5,
         steepSideReachTiles: 2,
         crestMinimumTilesFromWater: 3,
       },
-      waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 2, inletLengthTiles: 5 },
+      waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 9 },
     },
   ],
 };

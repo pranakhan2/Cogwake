@@ -1,8 +1,10 @@
 // Shape and contents of the generated vertical-slice world. Generation code
 // lives in src/simulation/world; these are its tunable numbers.
 
+import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
 import type { TerrainKind } from './terrain';
+import { terrainHeightSettings, type TerrainHeightSettings } from './terrainHeights';
 
 export interface TerrainPatchSettings {
   readonly terrain: TerrainKind;
@@ -35,6 +37,12 @@ export interface IslandGenerationSettings {
   readonly clearRadiusAroundCentreTiles: number;
   /** Harbour sites (shore tiles touching ocean) on the coast facing the other island. */
   readonly minimumHarbourSitesFacingOtherIsland: number;
+  /**
+   * Generation keeps only land where some harbour site facing the other
+   * island has hand carts that reach a site for each of these buildings,
+   * so the harbour can serve them before the island has any railway.
+   */
+  readonly buildingsWithinHarbourCartReach: readonly BuildingKind[];
 }
 
 export interface WorldGenerationSettings {
@@ -48,54 +56,78 @@ export interface WorldGenerationSettings {
    * nothing can reach.
    */
   readonly smallestLandPieceTiles: number;
+  /** The home depot's carts must reach a site for each of these buildings, the first ones a player puts up. */
+  readonly firstSitesInDepotCartReach: readonly BuildingKind[];
+  /** And reach them with this many seconds of their range to spare. */
+  readonly firstSitesMarginSeconds: number;
   /** Generation retries with a derived seed when a guarantee is not met. */
   readonly maximumGenerationAttempts: number;
   readonly islands: readonly IslandGenerationSettings[];
+  /** The hills, river and inlet raised on these islands (see terrainHeights). */
+  readonly terrainHeights: TerrainHeightSettings;
 }
 
 /**
- * Forest and fertile soil start this close to the home depot, well inside
- * its carts' reach, so the first wood and food come in before there is any
- * railway. Generation also checks that the depot's carts really reach a
- * site for a lumber camp and a farm over the finished land.
+ * Forest and fertile soil start this close to the home depot (just outside
+ * the clear ring round it), well inside its carts' reach, so the first wood
+ * and food come in before there is any railway. Generation also checks that
+ * the depot's carts really reach a site for a lumber camp and a farm over
+ * the finished land.
  */
-const nearHomeDepotTiles = 4;
+const nearHomeDepotTiles = 3;
+/**
+ * The home island's first rock patch starts within this many tiles of the
+ * depot, so the depot's carts can serve a quarry and a comfortable first
+ * loop near the landing passes wood, stone and soil. The rest of the
+ * island's rock lies farther out.
+ */
+const firstRockNearHomeDepotTiles = 5;
 
+/**
+ * The islands are large (about 52 tiles across at home): each terrain comes
+ * in many patches spread over the island, so the far ones are worth a
+ * branch line rather than a cart trip.
+ */
 export const worldGenerationSettings: WorldGenerationSettings = {
-  mapWidthTiles: 64,
-  mapHeightTiles: 48,
-  minimumOceanGapTiles: 4,
-  smallestLandPieceTiles: 40,
+  mapWidthTiles: 128,
+  mapHeightTiles: 96,
+  minimumOceanGapTiles: 6,
+  smallestLandPieceTiles: 60,
+  firstSitesInDepotCartReach: ['lumberCamp', 'farm', 'quarry'],
+  firstSitesMarginSeconds: 4,
   maximumGenerationAttempts: 60,
+  terrainHeights: terrainHeightSettings,
   islands: [
     {
       role: 'home',
       centreFractionOfMapWidth: 0.3,
       centreFractionOfMapHeight: 0.5,
-      centreJitterTiles: 2,
-      averageRadiusTiles: 13,
+      centreJitterTiles: 3,
+      averageRadiusTiles: 26,
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
+      buildingsWithinHarbourCartReach: ['smelter'],
       terrainPatches: [
-        { terrain: 'forest', minimumTiles: 45, patchCount: 4, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
-        { terrain: 'rock', minimumTiles: 25, patchCount: 3, firstPatchWithinTilesOfCentre: null },
-        { terrain: 'fertileSoil', minimumTiles: 30, patchCount: 3, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
+        { terrain: 'forest', minimumTiles: 170, patchCount: 11, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
+        { terrain: 'rock', minimumTiles: 90, patchCount: 8, firstPatchWithinTilesOfCentre: firstRockNearHomeDepotTiles },
+        { terrain: 'fertileSoil', minimumTiles: 110, patchCount: 8, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
       ],
     },
     {
       role: 'iron',
-      centreFractionOfMapWidth: 0.76,
+      centreFractionOfMapWidth: 0.77,
       centreFractionOfMapHeight: 0.5,
-      centreJitterTiles: 2,
-      averageRadiusTiles: 8,
+      centreJitterTiles: 3,
+      averageRadiusTiles: 16,
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
+      buildingsWithinHarbourCartReach: ['ironMine'],
       terrainPatches: [
-        { terrain: 'ironOreDeposit', minimumTiles: 14, patchCount: 3, firstPatchWithinTilesOfCentre: null },
-        { terrain: 'rock', minimumTiles: 10, patchCount: 2, firstPatchWithinTilesOfCentre: null },
-        { terrain: 'forest', minimumTiles: 5, patchCount: 1, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'ironOreDeposit', minimumTiles: 52, patchCount: 6, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'rock', minimumTiles: 38, patchCount: 4, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'forest', minimumTiles: 20, patchCount: 3, firstPatchWithinTilesOfCentre: null },
       ],
     },
   ],

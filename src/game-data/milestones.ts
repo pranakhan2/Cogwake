@@ -80,10 +80,11 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'ironHorse',
-    // The free train the first loop brings runs a good many rounds, not just arrives:
-    // about eighteen laps of a two-station loop. Station calls, not loads, so the goal never
-    // waits on goods the land round the line may not offer.
-    condition: { kind: 'trainCallsAroundLoop', calls: 36 },
+    // Close the loop, and the free train it brings runs some rounds, not just arrives: about
+    // eight laps of a two-station loop. Station calls, not loads, so the goal never waits on
+    // goods the land round the line may not offer. Kept small because a first loop on the large
+    // islands can be long, and each lap then takes longer. Counted after the loop is closed.
+    condition: { kind: 'trainCallsAroundLoop', calls: 16 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

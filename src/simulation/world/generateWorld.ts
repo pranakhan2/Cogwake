@@ -12,7 +12,6 @@
 
 import type { GameData, IslandGenerationSettings, IslandRole, WorldGenerationSettings } from '../../game-data';
 import type { IslandId } from '../entityIds';
-import { terrainHeightSettings } from '../../game-data/terrainHeights';
 import { generateHeightField, settingsForIsland } from '../terrain/generateHeightField';
 import type { HeightField } from '../terrain/heightField';
 import { carveWaterways, type Waterway } from '../terrain/waterways';
@@ -57,7 +56,7 @@ export function keptAttempt(seed: number, data: GameData): KeptAttempt {
     const painted = paintAttempt(seed, attempt, data);
     const landSeed = seedForAttempt(seed, attempt);
     const world = painted === null ? null : finishLand(painted, landSeed, data);
-    if (painted !== null && world !== null && everyIslandHasItsWaterway(world)) {
+    if (painted !== null && world !== null && everyIslandHasItsWaterway(world, data)) {
       return { painted, landSeed, world };
     }
   }
@@ -87,9 +86,10 @@ export function paintAttempt(seed: number, attempt: number, data: GameData): Pai
  * Saves from before waterways are converted with the same steps.
  */
 export function finishLand(painted: PaintedWorld, landSeed: number, data: GameData): GeneratedWorld | null {
-  const carved = carveWaterways(painted.map, painted.islands, landSeed);
+  const heightSettings = data.worldGeneration.terrainHeights;
+  const carved = carveWaterways(painted.map, painted.islands, landSeed, heightSettings);
   const map = withoutLandScraps(carved.map, Object.keys(painted.islands), data.worldGeneration.smallestLandPieceTiles);
-  const heights = generateHeightField(map, painted.islands, landSeed);
+  const heights = generateHeightField(map, painted.islands, landSeed, heightSettings);
   const homeIslandId = islandIdFor('home');
   const homeIsland = painted.islands[homeIslandId];
   const homeDepotTile = homeIsland === undefined ? null : nearestTileWhereDepotFits(map, homeIsland, data);
@@ -106,9 +106,9 @@ export function finishLand(painted: PaintedWorld, landSeed: number, data: GameDa
  * one piece and a dropped scrap); otherwise it is generated again. Converted
  * saves keep the land they had, so finishLand does not ask this.
  */
-function everyIslandHasItsWaterway(world: GeneratedWorld): boolean {
+function everyIslandHasItsWaterway(world: GeneratedWorld, data: GameData): boolean {
   return Object.values(world.islands).every((island) => {
-    const waterway = settingsForIsland(terrainHeightSettings, island)?.waterway;
+    const waterway = settingsForIsland(data.worldGeneration.terrainHeights, island)?.waterway;
     if (waterway === undefined) {
       return true;
     }

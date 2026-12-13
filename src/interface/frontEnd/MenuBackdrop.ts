@@ -12,8 +12,8 @@ import { createNewGame, Simulation, type GameState } from '../../simulation';
 const backdropSeed = 1234;
 /** A full turn round the island takes about three minutes: movement you notice only when you look for it. */
 const turnRadiansPerSecond = (Math.PI * 2) / 180;
-/** Far enough out to show the whole home island and its coast. */
-const viewingDistanceTiles = 24;
+/** Far enough out to show most of the (large) home island as the view turns. */
+const viewingDistanceTiles = 44;
 
 export class MenuBackdrop {
   private worldView: WorldView | null = null;

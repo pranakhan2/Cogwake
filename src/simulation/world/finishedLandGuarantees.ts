@@ -6,21 +6,24 @@
 // - Each island keeps its minimum of every terrain and its harbour sites
 //   facing the other island, even after the river took its share.
 // - A good start: the home depot's carts reach, over the real land, a site
-//   for a lumber camp and a site for a farm, so the first wood and food come
-//   in before there is any railway or road.
+//   for each of the first buildings (a lumber camp, a farm and a quarry), so
+//   the first wood, food and stone come in before there is any railway or
+//   road.
+// - Each island's harbour sites facing the other island include one whose
+//   carts reach a site for each building its settings name (the iron mine
+//   on the iron island, the smelter at home), so the large islands can
+//   still be won (see cartReachGuarantees).
 // - The loop guarantee: on every island a loop of track can be built, under
 //   every track rule, that passes near the places a railway there must
 //   serve (see loopSitesFor). The scripted player plans its railway with it.
 
-import type { BuildingKind, GameData, IslandGenerationSettings } from '../../game-data';
+import type { GameData, IslandGenerationSettings } from '../../game-data';
 import type { IslandId } from '../entityIds';
 import { findLoopNearSites, type SurveySite } from '../railway/loopSurvey';
-import { createEmptyRoadNetwork } from '../roads/roadState';
-import { buildTravelGrid, indexOfTile, stepSeconds } from '../roads/travelGrid';
-import { secondsTo, travelReachFrom } from '../roads/travelSearch';
 import type { HeightField } from '../terrain/heightField';
+import { depotCartsReachSiteFor, harbourCartsReachNeededSites } from './cartReachGuarantees';
 import { harbourSitesFacing } from './harbourSites';
-import { allCoordinatesOf, allNeighboursOf, edgeNeighboursOf, tileAt } from './tileMap';
+import { allCoordinatesOf, tileAt } from './tileMap';
 import type { Island, TileCoordinate, TileMap } from './worldState';
 
 export interface FinishedLand {
@@ -41,8 +44,8 @@ export function meetsFinishedLandGuarantees(land: FinishedLand, data: GameData):
   return (
     Object.values(land.islands).every((island) => keepsMinimumTerrain(map, island, islandSettings)) &&
     Object.values(land.islands).every((island) => keepsHarbourSites(map, island, land.islands, islandSettings)) &&
-    depotCartsReachSiteFor(marked, data, 'lumberCamp') &&
-    depotCartsReachSiteFor(marked, data, 'farm') &&
+    data.worldGeneration.firstSitesInDepotCartReach.every((kind) => depotCartsReachSiteFor(marked, data, kind)) &&
+    Object.values(land.islands).every((island) => harbourCartsReachNeededSites(marked, data, island)) &&
     Object.values(land.islands).every(
       (island) => findLoopNearSites({ map, heights: land.heights }, island.id, loopSitesFor(marked, island.id, data), data.railway) !== null,
     )
@@ -112,35 +115,5 @@ function keepsHarbourSites(
     );
 }
 
-/** Some tile where the building could stand is reached by the depot's carts, entering it across an edge as carts do. */
-function depotCartsReachSiteFor(land: FinishedLand, data: GameData, kind: BuildingKind): boolean {
-  const grid = buildTravelGrid({ map: land.map, heights: land.heights, roads: createEmptyRoadNetwork(), railway: null }, land.homeIslandId);
-  const { pace, rangeSeconds } = data.roads.carts;
-  const reach = travelReachFrom(grid, land.homeDepotTile, pace, rangeSeconds);
-  return allCoordinatesOf(land.map).some((site) => {
-    const siteIndex = indexOfTile(grid, site);
-    if (siteIndex === null || grid.cells[siteIndex] !== 'ground' || !couldStandOn(land.map, data, kind, site)) {
-      return false;
-    }
-    return edgeNeighboursOf(land.map, site).some((neighbour) => {
-      const neighbourIndex = indexOfTile(grid, neighbour);
-      const toNeighbour = secondsTo(reach, neighbour);
-      const lastStep = neighbourIndex === null ? null : stepSeconds(grid, pace, neighbourIndex, siteIndex);
-      return toNeighbour !== null && lastStep !== null && toNeighbour + lastStep <= rangeSeconds;
-    });
-  });
-}
-
-/** The terrain rules of placing a building, without anything placed yet. */
-export function couldStandOn(map: TileMap, data: GameData, kind: BuildingKind, site: TileCoordinate): boolean {
-  const definition = data.buildings[kind];
-  const tile = tileAt(map, site);
-  if (tile === null || tile.islandId === null || tile.buildingId !== null) {
-    return false;
-  }
-  if (!data.terrain[tile.terrain].isBuildable || !definition.allowedTerrain.includes(tile.terrain)) {
-    return false;
-  }
-  const required = definition.mustBeOnOrNextTo;
-  return required === null || [site, ...allNeighboursOf(map, site)].some((nearby) => tileAt(map, nearby)?.terrain === required);
-}
+/** The terrain rules of placing a building, without anything placed yet (kept here for existing importers). */
+export { couldStandOn } from './cartReachGuarantees';
