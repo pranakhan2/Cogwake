@@ -245,12 +245,24 @@ async function drawTrackByDragging(page, steps) {
 async function drawPastTheDepot(page, steps) {
   const stretch = await page.evaluate(() => window.cogwakeDevelopment.stretchToDraw('pastTheDepot'));
   const depot = stretch[1];
+  const isDepot = (tile) => tile.column === depot.column && tile.row === depot.row;
   // Earlier works may finish meanwhile (the game runs at 3×), so new works are told apart by id, not counted.
   const worksBefore = new Set((await page.evaluate(() => window.cogwakeDevelopment.worksUnderWay())).map((works) => works.id));
-  assert(await dragAlongTiles(page, stretch), 'part of the stretch through the depot is behind the camera');
+  let preview = null;
+  const readPreview = async () => {
+    preview = await page.evaluate(() => window.cogwakeDevelopment.transportPreview());
+  };
+  assert(await dragAlongTiles(page, stretch, readPreview), 'part of the stretch through the depot is behind the camera');
+  assert(preview !== null && preview.routeTiles.length > 0, `a drag from ${JSON.stringify(stretch[0])} straight through the depot showed no route`);
+  assert(!preview.routeTiles.some(isDepot), 'the route shown runs through the depot');
   const newWorks = (await page.evaluate(() => window.cogwakeDevelopment.worksUnderWay())).filter((works) => !worksBefore.has(works.id));
-  assert(newWorks.length > 0, `a drag from ${JSON.stringify(stretch[0])} straight through the depot built nothing`);
-  assert(!newWorks.some((each) => each.tiles.some((tile) => tile.column === depot.column && tile.row === depot.row)), 'the track was laid through the depot');
+  if (newWorks.length === 0) {
+    // After the first loop the stores may well be short of wood: then lifting builds nothing, as it should.
+    assert(preview.refusal === 'cannotAfford', `a drag from ${JSON.stringify(stretch[0])} straight through the depot built nothing (refused: ${preview.refusal ?? preview.stop})`);
+    steps.push('a drag straight through the depot showed a route round it (the stores could not pay for it yet, so nothing was built)');
+    return;
+  }
+  assert(!newWorks.some((each) => each.tiles.some(isDepot)), 'the track was laid through the depot');
   steps.push('a drag straight through the depot built a route round it');
 }
 
@@ -335,7 +347,14 @@ async function checkDialogFocus(page) {
 /** A tap on the goal card's advice either acts (a mode, a tool, a command) or shows where to look; it must never fail. */
 async function tapTheGoalCard(page, steps) {
   const advice = await page.evaluate(() => window.cogwakeDevelopment.goalAdvice());
-  await page.getByTestId('goal-advice').click();
+  const button = page.getByTestId('goal-advice');
+  if (!(await button.isEnabled())) {
+    // Advice that only waits (saving up, crews at work) has nothing to tap.
+    assert(advice.action === null, `the goal card offers "${advice.text}" (${advice.action}) but cannot be tapped`);
+    steps.push(`goal card says "${advice.text}": waiting, so there is nothing to tap`);
+    return;
+  }
+  await button.click();
   await page.waitForTimeout(300);
   const mode = await page.evaluate(() => window.cogwakeDevelopment.session.interaction.mode.kind);
   steps.push(`goal card says "${advice.text}" (${advice.action ?? 'no action'}); tapped, the map is now ${mode}`);

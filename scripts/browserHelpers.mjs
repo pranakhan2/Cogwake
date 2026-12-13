@@ -48,7 +48,7 @@ export async function waitForGame(page) {
  * Centres the camera on the stretch, then drags the left button through each
  * tile's centre, as a player draws track or road. False if a tile is behind the camera.
  */
-export async function dragAlongTiles(page, tiles) {
+export async function dragAlongTiles(page, tiles, beforeLifting = async () => {}) {
   const middle = tiles[Math.floor(tiles.length / 2)];
   await page.evaluate((tile) => window.cogwakeDevelopment.lookAtTile(tile), middle);
   await page.waitForTimeout(1800);
@@ -62,6 +62,7 @@ export async function dragAlongTiles(page, tiles) {
   for (const point of rest) {
     await page.mouse.move(point.left, point.top, { steps: 4 });
   }
+  await beforeLifting();
   await page.mouse.up();
   await page.waitForTimeout(200);
   return true;
