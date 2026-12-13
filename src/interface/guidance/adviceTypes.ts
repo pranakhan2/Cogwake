@@ -71,6 +71,7 @@ export type AdviceId =
   | 'buildProducerForRoad'
   | 'layRoad'
   | 'layBranch'
+  | 'laySideLoopForStation'
   | 'lengthenTrain'
   | 'goodsNotCollected'
   | 'goodsComeByLongHaul'

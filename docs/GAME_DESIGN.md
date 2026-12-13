@@ -389,8 +389,7 @@ player to buy a train.
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | the free first train arrives; 36 station calls by trains | — (celebrated) |
-| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 16 station calls by trains on the loop | — (celebrated) |
+| 2 | *The iron horse* (`ironHorse`) | the free first train arrives; 20 goods or riders set down by trains | — (celebrated) |
 | 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
 | 4 | *Reach farther* (`reachFarther`) | 3 tiles of side-loop or bridge track | Harbour |
 | 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
@@ -407,8 +406,12 @@ Depot, cottage, lumber camp, quarry and farm are available from the start
 only, so the loop that brings the free train never waits on stone).
 Track, stations, trains and roads are never locked. Counted goals (loads, goods) count only
 what happens while that goal is on screen, so none completes the moment the
-previous one does; *The iron horse* counts station calls, not loads: a train always calls, while loads depend on land
-round the line that a player's roads and depots may already serve.
+previous one does. *The iron horse* counts what trains set down, goods and
+workers riding to their work alike: trains run only when something is
+wanted somewhere, so the goal is what a working train does of its own
+accord. Where every producer is already in the depot's reach, the goal card
+leads the player to a station beyond it and a lumber camp or quarry by that
+station, which gives the train its first loads.
 
 **Pace: relaxing for a casual player.** The slice should feel unhurried,
 never grindy: there is always something maturing to watch (a building
@@ -426,7 +429,7 @@ about 23); its timelines, with what each goal waited on, are printed with
 | Goal | Brisk tuning (20–30 min target) | Now |
 |---|---|---|
 | A first line | 0:15 | 0:20 |
-| The iron horse (closing the loop and the station calls) | 4:01 + 4:18 | 15:24 |
+| The iron horse (closing the loop and the train's first work) | 4:01 + 4:18 | 15:24 |
 | A road inland | 1:54 | 5:24 |
 | Reach farther | 0:06 | 0:09 |
 | A harbour | 1:39 | 1:38 |
@@ -437,12 +440,11 @@ about 23); its timelines, with what each goal waited on, are printed with
 | **Total** | **26:30** (19–33) | **43:18** (33–54) |
 
 These figures were measured on the small islands. On the large islands
-(section 4) the scripted player so far completes 7 of the 12 seeds, in
-37–90 minutes (home island 17–66, median about 33) with 36 station calls
-for *The iron horse*; the longer first loop (more track to pay for in wood,
-longer laps for the station calls) is most of the difference. With 16 calls
-a rough check of three seeds puts the home island at 25–36 minutes. Fuller
-retuning waits for the loop railway.
+(section 4), with the two-way railway and *The iron horse* counting station
+calls, the scripted player completed 7 of the 12 seeds in 37–90 minutes
+(home island 17–66, median about 33); the longer first loop (more track to
+pay for in wood, longer laps) was most of the difference. The figures for
+the loop railway and the goal as it now stands are still to be measured.
 
 The slower pace comes from larger counted goals, somewhat slower
 production and building, settlers arriving at a calmer rate and slower
@@ -486,8 +488,18 @@ The build menu shows locked buildings with a padlock and the goal that opens
 them, and marks the building the advice suggests as "Next step". A producer
 that no cart reaches says how to fix it (a road, a station, a storehouse),
 with a button that does. A scripted player who only obeys the goal card is
-to finish the slice from several deliberately wrong starts (tests/guidance,
-skipped until the goal card is ported to the hand-drawn railway).
+to finish the slice from several deliberately wrong starts (tests/guidance).
+
+For the railway the goal card has a first loop in mind: a short one out
+from the depot to the nearest edge of the forest and rock beyond the
+depot's carts, with one station by the depot and one out there, so the free
+train has goods to fetch from the start (a longer loop only where no short
+one will do). Where the player drew their own, it works with what is there:
+a side loop to make room when the track has no straight stretch for a
+second station far enough from the first, and, when every producer is
+already in a storehouse's reach so the train has nothing to carry, a
+station out beyond the storehouses' carts with a lumber camp or quarry
+beside it.
 
 ## 10. Art direction
 

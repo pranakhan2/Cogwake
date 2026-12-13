@@ -10,7 +10,17 @@
 import type { GameData, ResourceAmounts } from '../../game-data';
 import { islandStorageTotals } from '../economy/islandStorage';
 import type { GameState } from '../GameState';
-import { planCircuit, routeCircuit, type CircuitPlan, type CircuitRoute } from '../loopRailway';
+import {
+  finishCircuitStep,
+  inputOfPlan,
+  layCircuit,
+  legalStationTiles,
+  planCircuit,
+  routeCircuit,
+  type CircuitPlan,
+  type CircuitRoute,
+  type IssueLoopRailwayId,
+} from '../loopRailway';
 import type { TileCoordinate } from '../world/worldState';
 import { routeRoad, type RoadRoute } from '../roads/roadRouting';
 import type { LayCircuitCommand } from '../commands/commandTypes';
@@ -46,6 +56,28 @@ export function layCircuitCommandFor(plan: CircuitPlan): LayCircuitCommand {
     routeTiles: plan.routeTiles,
     returnLegTiles: plan.pieces.filter((piece) => piece.isReturnLeg).map((piece) => piece.tile),
   };
+}
+
+/**
+ * The tiles a station could go on once the circuit is laid and finished,
+ * worked out on a copy of the railway: the goal card checks a side loop
+ * would make room for a station before suggesting it.
+ */
+export function stationTilesOnceLaid(state: GameState, data: GameData, plan: CircuitPlan): TileCoordinate[] {
+  if (plan.islandId === null) {
+    return [];
+  }
+  const railway = structuredClone(railwayToPlanOn(state, plan.islandId));
+  let issued = 0;
+  const issueId: IssueLoopRailwayId = (category) => `${category}-preview-${(issued += 1)}`;
+  const laid = layCircuit(plannedWorldOf(state, data).trackGround, railway, inputOfPlan(plan), data.railway, issueId);
+  if (!laid.laid) {
+    return [];
+  }
+  for (let step = 0; step < laid.circuit.stepCount; step += 1) {
+    finishCircuitStep(railway, laid.circuit.id, data.railway, issueId, state.tick);
+  }
+  return legalStationTiles(railway, data.railway);
 }
 
 export function routeRoadFor(state: GameState, data: GameData, request: RouteRequest): RoadRoute {

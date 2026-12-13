@@ -85,8 +85,6 @@ function scaledCondition(condition: MilestoneCondition, factor: number): Milesto
     case 'trainDeliveries':
     case 'deliveriesAroundLoop':
       return { ...condition, deliveries: scaledAmount(condition.deliveries, factor) };
-    case 'trainCallsAroundLoop':
-      return { ...condition, calls: scaledAmount(condition.calls, factor) };
     case 'goodsBroughtInByRoad':
     case 'goodsLandedOnIsland':
     case 'resourceStoredOnOneIsland':

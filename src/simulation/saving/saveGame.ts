@@ -80,7 +80,7 @@ export function loadGameFromJson(json: string, data: GameData): LoadResult {
 }
 
 /**
- * A statistic added since the save was written (trainCallsAroundLoops, say)
+ * A statistic added since the save was written (branchAndBridgeTrackTilesBuilt, say)
  * starts at nought, both in the totals and where the current goal began.
  */
 function withEveryStatistic(state: GameState): GameState {

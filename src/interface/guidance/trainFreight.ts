@@ -38,9 +38,16 @@ export function isLinkedToStoresByTrain(state: GameState, data: GameData, statio
   return trainCountOn(state, homeIslandId) > 0 && sendsGoodsByTrain(state, data, stationId);
 }
 
-/** Another station on the line has storehouse carts, so the trains carry this station's goods there. */
+/**
+ * No storehouse's carts reach this station, and another station on the line
+ * has storehouse carts, so the trains carry this station's goods there. (A
+ * station with a storehouse in reach sends its goods there by cart instead.)
+ */
 function sendsGoodsByTrain(state: GameState, data: GameData, stationId: string): boolean {
-  return stationsOn(state, homeIslandId).some((other) => other.id !== stationId && storehousesServing(state, data, other.id).length > 0);
+  return (
+    storehousesServing(state, data, stationId).length === 0 &&
+    stationsOn(state, homeIslandId).some((other) => other.id !== stationId && storehousesServing(state, data, other.id).length > 0)
+  );
 }
 
 /** A lumber camp or quarry in the station's cart reach and beyond the other hubs': goods only a train can carry. */
@@ -81,7 +88,7 @@ export function adviceToGiveTheTrainsWork(state: GameState, data: GameData): Adv
   return stations.length === 0 ? null : adviceToPlaceStationForTrainWork(state, data);
 }
 
-/** Producer sites a station on each legal tile would reach and no storehouse would: the farthest from the storehouses first. */
+/** A station beyond every storehouse's reach, by a producer site no storehouse reaches: the farthest from the storehouses first. */
 function adviceToPlaceStationForTrainWork(state: GameState, data: GameData): Advice | null {
   const railway = railwayOn(state, homeIslandId);
   if (railway === null) {
@@ -92,7 +99,8 @@ function adviceToPlaceStationForTrainWork(state: GameState, data: GameData): Adv
   const trainOnlySites = kinds
     .flatMap((kind) => acceptableSites(state, data, kind, homeIslandId))
     .filter((site) => storehouseTiles.every((storehouse) => isBeyondCartReach(state, data, storehouse, site)));
-  const servesATrainOnlySite = (tile: TileCoordinate) => trainOnlySites.some((site) => isInCartReach(state, data, tile, site));
+  const servesATrainOnlySite = (tile: TileCoordinate) =>
+    storehouseTiles.every((storehouse) => isBeyondCartReach(state, data, storehouse, tile)) && trainOnlySites.some((site) => isInCartReach(state, data, tile, site));
   const nearestStorehouse = (tile: TileCoordinate) => Math.min(...storehouseTiles.map((storehouse) => Math.hypot(storehouse.column - tile.column, storehouse.row - tile.row)));
   const tiles = legalStationTiles(railway, data.railway).sort((first, second) => nearestStorehouse(second) - nearestStorehouse(first));
   const tile = tiles.find(servesATrainOnlySite);

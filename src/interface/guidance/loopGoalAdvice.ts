@@ -30,6 +30,11 @@ export function adviseOnReachFarther(state: GameState, data: GameData): Advice {
 
 /** A station out on the side loop, the harbour where its carts reach, and three goods wagons on the train. */
 export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
+  // The side loop's station decides where the harbour goes: wait for the side loop to be finished.
+  const sideLoopWorks = adviceWhileWorksUnderWay(state, data, worksUnderWay(state, homeIslandId, ['track']), 'waitForBranch', guidanceText.waitForBranch);
+  if (sideLoopWorks !== null) {
+    return sideLoopWorks;
+  }
   const railway = railwayOn(state, homeIslandId);
   const stationTile = railway === null ? null : sideLoopStationTile(state, data, railway);
   if (stationTile !== null) {

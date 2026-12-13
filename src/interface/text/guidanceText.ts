@@ -48,6 +48,8 @@ export const guidanceText = {
   waitForTrack: (secondsToGo: number) => `The navvies are laying track: about ${secondsToGo} seconds to go. I am timing them.`,
   placeDepotStation: 'Rails down, and nicely straight. A station beside the depot lets its carts load the trains. Tap to put one there.',
   placeFarStation: 'Now one some way round the loop, so a train has somewhere to go. Tap to put it there.',
+  laySideLoopForStation:
+    'This loop has no straight stretch far enough from the first station for another. Draw a side loop out from the track and back onto it, and the second station can go out there.',
   placeStationOnTrack: 'A railway wants two stations. Tap to put one on a straight piece of the loop.',
 
   // Iron horse
@@ -58,8 +60,8 @@ export const guidanceText = {
     `${capitalised(withArticle(producerName))} by the far station, out of the depot’s reach, would give the train something worth fetching.`,
   moreHandsForRailway: (producerName: string) =>
     `${producerName} is short-handed, so the train waits for loads. A cottage a short walk from it would sort that out.`,
-  waitForTrainLoads: (calls: number, required: number) =>
-    `${Math.floor(calls)} of ${required} station calls so far, by my count. Do sit back and watch it go round.`,
+  waitForTrainLoads: (delivered: number, required: number) =>
+    `${Math.floor(delivered)} of ${required} goods and riders set down by train so far, by my count. Do sit back and watch it go round.`,
 
   // Road inland
   buildProducerForRoad: (producerName: string) =>

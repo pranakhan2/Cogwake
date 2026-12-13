@@ -1,7 +1,7 @@
 // Advice for the second and third goals, played round the home depot (the
-// first, First line, is in firstLineAdvice): Iron horse (close the loop, which
-// brings the free first train, and goods out at the far station for it to
-// fetch) and Road inland (a road that
+// first, First line, is in firstLineAdvice): Iron horse (the free first
+// train, and goods out beyond the depot's reach for it to fetch, since trains
+// run only for what is wanted) and Road inland (a road that
 // brings a producer into the carts' reach). Each looks at the island and
 // returns the one thing most worth doing next: fix what is stuck first,
 // then the next step, and otherwise say what the player is waiting for. A
@@ -23,7 +23,6 @@ import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceOnFood } from './hungerAdvice';
 import { hasWorkedOutItsLand, hasWorkersAssigned, homeIslandId, isCollected, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
 import { adviceToBuyTrain, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
-// The two files call each other: The iron horse begins by closing the loop.
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp, adviceWhenStoresAreFull } from './storesAdvice';

@@ -2,7 +2,8 @@
 // with two stations on it. First the producers and cottages that keep the
 // builders supplied, then the planned home loop (clearing anything standing
 // on it), a quarry for the stone track eats, and the two stations once the
-// track is down.
+// track is down, with a side loop to make room for the second where the
+// track has none.
 
 import type { GameData } from '../../game-data';
 import { tileAt, type Building, type GameState, type TileCoordinate } from '../../simulation';
@@ -17,6 +18,7 @@ import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, homeIslandId, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
 import { adviceToLayCircuit, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
+import { adviceToMakeRoomForAStation } from './roomForAStation';
 import { firstLineStationTiles } from './stationSites';
 
 /**
@@ -56,7 +58,7 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
       return station;
     }
   }
-  return basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
+  return adviceToMakeRoomForAStation(state, data, railway, depot) ?? basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
 }
 
 /** The first building (never the depot) standing on the planned track, to knock down; null when the way is clear. */

@@ -12,5 +12,5 @@ export const stalledGoalText = {
   stationUnreachable: (stationName: string) =>
     `The goal has stood still a while, and I think I see why. Trains call at ${stationName}, but no cart reaches it, so goods neither get on nor off. A producer or storehouse within cart reach, or a road, would mend it.`,
   stationWithoutTrains: (stationName: string) =>
-    `The goal has stood still a while, and I think I see why. No train calls at ${stationName}, so whatever waits on its platform stays put. Do check the train's stops.`,
+    `The goal has stood still a while, and I think I see why. No train calls at ${stationName}, so whatever waits on its platform stays put. Trains go where goods or riders are wanted: is anything at the other stations short of it, and is there a train on the line?`,
 };

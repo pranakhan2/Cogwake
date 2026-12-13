@@ -44,7 +44,7 @@ export {
   type StationPlacementRefusal,
 } from './works/worksPreviews';
 /** The whole circuit the game works out for drawn track, and the route for a drawn road, on the live game. */
-export { layCircuitCommandFor, planDrawnCircuit, routeCircuitFor, routeRoadFor } from './works/routePreviews';
+export { layCircuitCommandFor, planDrawnCircuit, routeCircuitFor, routeRoadFor, stationTilesOnceLaid } from './works/routePreviews';
 export { worksProgress, worksWorkRate, isWaitingForWorks } from './works/worksSystem';
 /** The tile builders walk to for the step under way (null if the works have no land tile left). */
 export { worksSiteTile } from './works/worksSite';

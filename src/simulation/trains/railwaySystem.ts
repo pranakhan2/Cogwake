@@ -7,7 +7,7 @@
 //   for carts to take on (see platformExchange for what goes back out);
 // - passengers boarding start riding and those set down carry on with
 //   their journey (see trainPassengers);
-// - the running totals milestones count are kept.
+// - the running totals milestones count (goods and riders set down) are kept.
 //
 // Trains run only on finished circuits: works add each circuit to the
 // railway when its last step is built.
@@ -40,9 +40,6 @@ export function advanceRailways(state: GameState, data: GameData): void {
 export function handleRailwayEvent(state: GameState, data: GameData, railway: LoopRailway, event: LoopRailwayEvent): void {
   const statistics = state.statistics;
   switch (event.kind) {
-    case 'trainArrived':
-      statistics.trainCallsAroundLoops += 1;
-      return;
     case 'goodsDelivered': {
       const station = railway.stations[event.stationId];
       if (station !== undefined) {
@@ -61,6 +58,7 @@ export function handleRailwayEvent(state: GameState, data: GameData, railway: Lo
       statistics.trainDeliveriesAroundLoops += arrived;
       return;
     }
+    case 'trainArrived':
     case 'circuitCompleted':
     case 'firstTrainGranted':
     case 'trainDelivered':

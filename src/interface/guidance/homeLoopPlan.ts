@@ -31,6 +31,8 @@ const fewestTilesBetweenStations = 12;
 const mostTilesBetweenStations = 30;
 /** On a small loop, the stations stand at least this much short of halfway round from each other. */
 const shortLoopAllowanceTiles = 4;
+/** How deep into each terrain patch, from its edge nearest the depot, the short loop may go. */
+const nearestEdgeDepthTiles = 3;
 /** The distant station stands this close to a forest or rock tile its producer can use. */
 const distantStationNearTerrainTiles = 4;
 
@@ -53,10 +55,38 @@ function surveyHomeLoop(state: GameState, data: GameData): HomeLoopPlan | null {
   }
   const islandTiles = tilesOfIsland(state, homeIslandId);
   const patchTerrains = data.worldGeneration.islands.find((settings) => settings.role === 'home')?.terrainPatches.map((patch) => patch.terrain) ?? [];
-  const sites: SurveySite[] = [
-    { name: 'depot', tiles: [depot.tile] },
-    ...patchTerrains.map((terrain) => ({ name: terrain, tiles: islandTiles.filter((tile) => tileAt(state.map, tile)?.terrain === terrain) })),
+  const patches = patchTerrains.map((terrain) => ({ name: terrain, tiles: islandTiles.filter((tile) => tileAt(state.map, tile)?.terrain === terrain) }));
+  const beyondTheDepot = patches.map((patch) => ({ ...patch, tiles: patch.tiles.filter((tile) => isBeyondCartReach(state, data, depot.tile, tile)) }));
+  // Best a short loop out to the nearest edge of each patch beyond the depot's carts (on a large
+  // island a whole patch can lie far off), with the far station out of their reach so its goods
+  // go by train; failing that, longer loops, or a far station the depot's carts also reach.
+  const surveys = [
+    () => surveyPassing(state, data, depot, beyondTheDepot.map((patch) => nearestEdgeOf(patch, depot.tile)), true),
+    () => surveyPassing(state, data, depot, patches, true),
+    () => surveyPassing(state, data, depot, patches.map((patch) => nearestEdgeOf(patch, depot.tile)), false),
+    () => surveyPassing(state, data, depot, patches, false),
   ];
+  for (const survey of surveys) {
+    const plan = survey();
+    if (plan !== null) {
+      return plan;
+    }
+  }
+  return null;
+}
+
+/** Only the patch's tiles at most a few tiles farther from the depot than its nearest. */
+function nearestEdgeOf(patch: SurveySite, depotTile: TileCoordinate): SurveySite {
+  const distance = (tile: TileCoordinate) => chebyshevDistanceTiles(tile, depotTile);
+  const nearest = Math.min(...patch.tiles.map(distance));
+  if (!Number.isFinite(nearest)) {
+    return patch;
+  }
+  return { name: patch.name, tiles: patch.tiles.filter((tile) => distance(tile) <= nearest + nearestEdgeDepthTiles) };
+}
+
+function surveyPassing(state: GameState, data: GameData, depot: Building, patches: readonly SurveySite[], distantBeyondTheDepot: boolean): HomeLoopPlan | null {
+  const sites: SurveySite[] = [{ name: 'depot', tiles: [depot.tile] }, ...patches];
   const closed = findLoopNearSites({ ...trackGroundOf(state), map: mapWithOnlyTheDepot(state.map, depot) }, homeIslandId, sites, data.railway);
   if (closed === null) {
     return null;
@@ -70,7 +100,7 @@ function surveyHomeLoop(state: GameState, data: GameData): HomeLoopPlan | null {
   const loopKeys = new Set(tiles.map(tileKeyOf));
   const quarryAtDepot = acceptableSites(state, data, 'quarry', homeIslandId).some((site) => !loopKeys.has(tileKeyOf(site)) && isInCartReach(state, data, depot.tile, site));
   const distantProducerKinds: DistantProducerKind[] = quarryAtDepot ? ['lumberCamp', 'quarry'] : ['quarry'];
-  const distantStationIndex = chooseDistantStation(state, data, depot, tiles, stationable, depotStationIndex, distantProducerKinds);
+  const distantStationIndex = chooseDistantStation(state, data, depot, tiles, stationable, depotStationIndex, distantProducerKinds, distantBeyondTheDepot);
   if (distantStationIndex === null) {
     return null;
   }
@@ -107,6 +137,7 @@ function chooseDistantStation(
   stationable: readonly boolean[],
   depotIndex: number,
   producerKinds: readonly DistantProducerKind[],
+  beyondTheDepot: boolean,
 ): number | null {
   const loopKeys = new Set(tiles.map(tileKeyOf));
   const producerSites = producerKinds
@@ -118,9 +149,10 @@ function chooseDistantStation(
     .map((_tile, index) => index)
     .filter((index) => stationable[index] === true && alongFromDepot(index) >= fewestApart && alongFromDepot(index) <= tiles.length / 2 - 2)
     .sort((first, second) => alongFromDepot(first) - alongFromDepot(second));
+  // Beyond the depot's carts too, where it can be: they would take its goods into store by cart.
   const servesAProducer = (index: number) => {
     const tile = tileOfLoop(tiles, index);
-    return producerSites.some((site) => chebyshevDistanceTiles(site, tile) <= distantStationNearTerrainTiles * 2 && isInCartReach(state, data, tile, site));
+    return (!beyondTheDepot || isBeyondCartReach(state, data, depot.tile, tile)) && producerSites.some((site) => chebyshevDistanceTiles(site, tile) <= distantStationNearTerrainTiles * 2 && isInCartReach(state, data, tile, site));
   };
   return candidates.find((index) => alongFromDepot(index) <= mostTilesBetweenStations && servesAProducer(index)) ?? candidates.find(servesAProducer) ?? null;
 }
