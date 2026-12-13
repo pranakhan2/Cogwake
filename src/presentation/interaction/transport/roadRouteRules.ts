@@ -40,7 +40,7 @@ export function roadRouteRules(context: TransportToolContext): RouteRules<RoadPl
       ghost.clear();
       markers.clear();
     },
-    lay: (routeTiles) => context.transport.commands.layRoad(routeTiles),
+    lay: (route) => context.transport.commands.layRoad(route.routeTiles),
     dispose: () => {
       ghost.dispose();
       markers.dispose();

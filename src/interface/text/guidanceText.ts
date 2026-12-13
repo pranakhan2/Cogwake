@@ -43,12 +43,12 @@ export const guidanceText = {
     `Rails want timber. A lumber camp by the forest, no more than a ${cartRangeSeconds}-second cart trip from the depot, would keep the planks coming.`,
   buildFarm: 'A farm on fertile soil near the depot, I think. Crews lay rails better on a full stomach.',
   buildQuarry: 'Track eats stone, I’m afraid. A quarry by the rocks, in the depot’s cart reach, would keep it fed.',
-  layFirstStretch:
-    'Time for rails. Tap to see the first stretch I have surveyed, from beside the depot some way round the island. Build it, or draw your own; I shan’t be offended.',
+  layFirstLoop:
+    'Time for rails. Tap to see the loop I have surveyed, round past the depot and back. Build it, or draw your own; I shan’t be offended.',
   waitForTrack: (secondsToGo: number) => `The navvies are laying track: about ${secondsToGo} seconds to go. I am timing them.`,
   placeDepotStation: 'Rails down, and nicely straight. A station beside the depot lets its carts load the trains. Tap to put one there.',
-  placeFarStation: 'Now one at the far end, so a train has somewhere to go. Tap to put it there.',
-  placeStationOnTrack: 'A railway wants two stations. Tap to put one on a straight piece of track.',
+  placeFarStation: 'Now one some way round the loop, so a train has somewhere to go. Tap to put it there.',
+  placeStationOnTrack: 'A railway wants two stations. Tap to put one on a straight piece of the loop.',
 
   // Iron horse
   buyTrain: (cost: string) => `A railway without a train is a very long bench. Tap to buy one with a goods wagon and a carriage (${cost}).`,
@@ -66,35 +66,29 @@ export const guidanceText = {
   waitForRoadGoods: (brought: number, required: number) =>
     `The carts are rattling down the new road: ${Math.floor(brought)} of ${required} loads in. Not bad at all.`,
 
-  // Close the loop
-  closeTheLoop: 'On an open line the trains shuffle back and forth like partners at a dance. Tap to see the rest of the loop on the map; build it and they will go round properly.',
-  drawTheLoop: 'To close the loop, draw track from one end of the line round to the other: Track, in the build menu.',
-  waitForLoopLoads: (carried: number, required: number) => `Round and round they go: ${Math.floor(carried)} of ${required} loads delivered on the loop.`,
-
   // Reach farther
-  layBranch: 'That shore past the loop would make a fine harbour; I have taken the soundings. Tap to see a branch out towards it, ready to build.',
-  drawABranch: 'Reach farther with a branch off a straight piece of the loop, or a bridge over the water: Track, in the build menu.',
-  waitForBranch: (secondsToGo: number) => `The branch is going down: about ${secondsToGo} seconds to go.`,
+  layBranch: 'That shore past the loop would make a fine harbour; I have taken the soundings. Tap to see a side loop out towards it and back, ready to build.',
+  drawABranch: 'Reach farther with a side loop: start on a straight piece of track, draw out and back onto the track. Track, in the build menu.',
+  waitForBranch: (secondsToGo: number) => `The side loop is going down: about ${secondsToGo} seconds to go.`,
 
   // Harbour built
-  placeBranchStation: 'A station at the end of the branch would keep the harbour stocked by train. Tap to put one there.',
+  placeBranchStation: 'A station out on the side loop, by the harbour site, would keep the harbour stocked by train. Tap to put one there.',
   lengthenTrain: 'More stations, more goods. Tap to give the train three goods wagons and its carriage.',
 
   // Wherever they are needed
-  stretchOfTrack: 'stretch of track',
+  aLoopOfTrack: 'loop of track',
   aStation: 'station',
   aTrain: 'train',
   aRoad: 'road',
   moreWagons: 'longer train',
   buildingInTheWay: (buildingName: string) => `${buildingName} stands right where the line wants to run. Knock it down and every plank it cost comes back.`,
-  takeUpShortLine: 'This bit of line is too short for two stations to sit apart. Tap to see it marked for taking up (all of it comes back), then lay a longer one.',
-  drawFirstLine: 'Rails next. Draw a first stretch of track, from beside the depot some way round the island: Track, in the build menu.',
+  drawFirstLine: 'Rails next. Draw a loop of track round past the depot and back to where you started: Track, in the build menu.',
   roadForGoods: (producerName: string, goods: string) =>
     `${producerName}’s ${goods} sits waiting: no cart comes for it. Tap to see a road on the map; build it and the carts will trundle over.`,
   longHaulGoods: (producerName: string, goods: string, hubName: string, affordableNow: readonly string[]) =>
     `${producerName}’s ${goods} comes in slowly, by long haul from ${hubName}, but it does come. A road, a depot nearer or a station with a train calling would speed it up` +
     (affordableNow.length === 0 ? ', once the stores can pay for one.' : `; the stores can pay for ${joinAsSentence(affordableNow)} right now.`),
-  freeTrainOnItsWay: 'The loop is closed, and the company is sending its first train free, as promised. It will be on the rails any moment.',
+  freeTrainOnItsWay: 'The loop is laid, and the company is sending its first train free, as promised. It will be on the rails any moment.',
   freeTrainArrived: 'Here she comes: the company’s gift, your first train, free with the loop. She will start fetching goods round it at once.',
   aRoadNearer: 'a road',
   aDepotNearer: 'a depot nearer',

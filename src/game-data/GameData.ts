@@ -11,7 +11,7 @@ import {
   type MilestoneDefinition,
 } from './milestones';
 import { naturalResourceSettings, type NaturalResourceSettings } from './naturalResources';
-import { railwaySettings, type RailwaySettings } from './railway';
+import { loopRailwaySettings, type LoopRailwaySettings } from './loopRailway';
 import { roadSettings, type RoadSettings } from './roads';
 import { resourceDefinitions, resourceKinds, type ResourceAmounts, type ResourceDefinition, type ResourceKind } from './resources';
 import { simulationConstants, type SimulationConstants } from './simulationConstants';
@@ -29,7 +29,8 @@ export interface GameData {
   readonly buildingKinds: readonly BuildingKind[];
   readonly islands: Readonly<Record<IslandRole, IslandDefinition>>;
   readonly vehicles: VehicleDefinitions;
-  readonly railway: RailwaySettings;
+  /** The loop railway's rules; `railway.track` holds what track, stations and trains cost and how they climb. */
+  readonly railway: LoopRailwaySettings;
   readonly roads: RoadSettings;
   readonly workers: WorkerSettings;
   readonly construction: ConstructionSettings;
@@ -52,7 +53,7 @@ export const gameData: GameData = {
   buildingKinds,
   islands: islandDefinitions,
   vehicles: vehicleDefinitions,
-  railway: railwaySettings,
+  railway: loopRailwaySettings,
   roads: roadSettings,
   workers: workerSettings,
   construction: constructionSettings,

@@ -1,12 +1,15 @@
 // The ground track and roads are planned on, as the GameState has it: the
 // map and heights, the roads (for level crossings), the railways (for roads
 // crossing track), and every tile promised to works still being built.
+// Circuits still being built are the railway's own business when track is
+// planned (it plans on them), but roads keep off them.
 // Works laying one of their own steps leave out their own tiles, since
 // those are the tiles they are about to build on, and those of works queued
 // behind them, which were planned to join or cross what they build.
 
 import type { WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
+import { tileKeysBeingBuilt } from '../loopRailway';
 import type { TrackGround } from '../railway/trackGround';
 import { roadAlignmentLookup } from '../roads/roadAlignment';
 import type { RoadGround } from '../roads/roadPlan';
@@ -15,8 +18,11 @@ export function trackGroundOf(state: GameState, laidByWorksId: WorksId | null = 
   return { map: state.map, heights: state.heights, roadAt: roadAlignmentLookup(state.roads), reservedTileKeys: reservedTileKeysExcept(state, laidByWorksId) };
 }
 
+/** Roads also keep off circuits still being built: they cross track only once it is in service. */
 export function roadGroundOf(state: GameState, laidByWorksId: WorksId | null = null): RoadGround {
-  return { map: state.map, heights: state.heights, railways: state.railways, reservedTileKeys: reservedTileKeysExcept(state, laidByWorksId) };
+  const reservedTileKeys = reservedTileKeysExcept(state, laidByWorksId);
+  Object.values(state.railways).forEach((railway) => tileKeysBeingBuilt(railway).forEach((key) => reservedTileKeys.add(key)));
+  return { map: state.map, heights: state.heights, railways: state.railways, reservedTileKeys };
 }
 
 /** Tiles of unfinished steps of every works but the one given (and those queued behind it), as tileKey strings ("column,row"). */

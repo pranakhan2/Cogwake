@@ -1,15 +1,15 @@
 // Every train on every island's railway: a locomotive and its goods wagons
 // and passenger carriages, placed where the railway rules say each car is
-// (trainCarPlacements' spacing, the curves of the track, the height of the
-// rails). Each car rests on two bogies that both sit on the rails, so on a
+// (loopTrainCarPlacements' spacing, the curves of the track, the height of
+// the rails). Each car rests on two bogies that both sit on the rails, so on a
 // curve it is a chord of the arc and on a gradient it pitches with the
 // slope. The odometer is blended between ticks so trains glide, and the
 // wheels and smoke follow the train's real speed, which drops on a climb.
 
 import { Group } from 'three';
 import type { Selection } from '../../../session/InteractionState';
-import type { RailwaySettings } from '../../../game-data/railway';
-import { describeLayout, placementBehindFront, type Railway, type RailwayLayout, type Train } from '../../../simulation/railway';
+import type { LoopRailwaySettings } from '../../../game-data/loopRailway';
+import { loopTrainPointBehindFront, type LoopRailway, type LoopTrain } from '../../../simulation/loopRailway';
 import { createLocomotiveModel, createPassengerCarriageModel, createWagonModel, type RailwayCarModel } from '../../models';
 import { yawFacing } from '../MotionSmoother';
 import { DistanceBlender } from '../tickBlending';
@@ -30,36 +30,33 @@ interface TrainView extends EntityView {
 }
 
 /** The selection a tap on a train makes. */
-export function trainSelection(train: Train): Selection {
+export function trainSelection(train: LoopTrain): Selection {
   return { kind: 'train', trainId: train.id };
 }
 
 export class TrainViews {
   readonly object = new Group();
   private readonly views = new Map<string, TrainView>();
-  private layouts = new Map<Railway, RailwayLayout>();
 
   constructor() {
     this.object.name = 'trains';
   }
 
   /** Adds and removes trains to match the railways; call when the railways change. */
-  synchronise(railways: readonly Railway[]): void {
-    const trainsById: Record<string, Train> = {};
+  synchronise(railways: readonly LoopRailway[]): void {
+    const trainsById: Record<string, LoopTrain> = {};
     for (const railway of railways) {
       Object.assign(trainsById, railway.trains);
     }
     synchroniseViews(this.views, trainsById, (train) => createView(train), this.object);
-    this.layouts = new Map(railways.map((railway) => [railway, describeLayout(railway)]));
   }
 
-  update(railways: readonly Railway[], settings: RailwaySettings, tick: number, tickProgress: number, deltaSeconds: number): void {
+  update(railways: readonly LoopRailway[], settings: LoopRailwaySettings, tick: number, tickProgress: number, deltaSeconds: number): void {
     for (const railway of railways) {
-      const layout = this.layouts.get(railway) ?? describeLayout(railway);
       for (const train of Object.values(railway.trains)) {
         const view = this.views.get(train.id);
         if (view !== undefined) {
-          placeTrain(view, layout, train, settings, tick, tickProgress, deltaSeconds);
+          placeTrain(view, railway, train, settings, tick, tickProgress, deltaSeconds);
         }
       }
     }
@@ -77,7 +74,7 @@ export class TrainViews {
   }
 }
 
-function createView(train: Train): TrainView {
+function createView(train: LoopTrain): TrainView {
   const object = new Group();
   object.name = `train ${train.id}`;
   const cars: RailwayCarModel[] = [createLocomotiveModel(), ...train.wagons.map((wagon) => (wagon === 'passengerCarriage' ? createPassengerCarriageModel() : createWagonModel()))];
@@ -96,19 +93,18 @@ function createView(train: Train): TrainView {
   };
 }
 
-function placeTrain(view: TrainView, layout: RailwayLayout, train: Train, settings: RailwaySettings, tick: number, tickProgress: number, deltaSeconds: number): void {
+function placeTrain(view: TrainView, railway: LoopRailway, train: LoopTrain, settings: LoopRailwaySettings, tick: number, tickProgress: number, deltaSeconds: number): void {
   const blended = view.odometer.blend(train.odometerTiles, tick, tickProgress);
   const tilesBack = Math.max(train.odometerTiles - blended, 0);
   followSpeed(view, blended, deltaSeconds);
-  const spacing = settings.trains.carSpacingTiles;
-  const carCount = view.cars.length;
-  // Cars are listed locomotive first; along the track the locomotive is last once it pushes.
+  const spacing = settings.track.trains.carSpacingTiles;
+  const isLoaded = train.goods.some((load) => load.amount > 0);
+  // Cars are listed locomotive first, and the locomotive always leads.
   view.cars.forEach((car, index) => {
-    const positionFromFront = train.locomotiveAtFront ? index : carCount - 1 - index;
-    const centreBehindFront = tilesBack + (positionFromFront + 0.5) * spacing;
-    placeCar(car, layout, train, centreBehindFront);
+    const centreBehindFront = tilesBack + (index + 0.5) * spacing;
+    placeCar(car, railway, train, centreBehindFront);
     car.setSpeed(view.shownSpeed);
-    car.setLoaded(train.cargo.some((load) => load.amount > 0));
+    car.setLoaded(isLoaded);
     car.advanceAnimation(deltaSeconds, view.shownSpeed > 0.05 || index === 0);
   });
 }
@@ -122,25 +118,20 @@ function followSpeed(view: TrainView, blendedOdometer: number, deltaSeconds: num
   view.lastBlendedOdometer = blendedOdometer;
 }
 
-/**
- * Sets a car on its two bogies. A car never turns round: after the train
- * reverses at the end of the line, every car runs the other way facing as
- * it did, so the locomotive pushes chimney-last rather than spinning.
- */
-function placeCar(car: RailwayCarModel, layout: RailwayLayout, train: Train, centreBehindFront: number): void {
-  const front = placementBehindFront(layout, train, Math.max(centreBehindFront - bogieOffsetTiles, 0));
-  const rear = placementBehindFront(layout, train, centreBehindFront + bogieOffsetTiles);
+/** Sets a car on its two bogies, facing the way the train runs. */
+function placeCar(car: RailwayCarModel, railway: LoopRailway, train: LoopTrain, centreBehindFront: number): void {
+  const front = loopTrainPointBehindFront(railway, train, Math.max(centreBehindFront - bogieOffsetTiles, 0));
+  const rear = loopTrainPointBehindFront(railway, train, centreBehindFront + bogieOffsetTiles);
   const frontHeight = heightOfLevel(front.heightLevel);
   const rearHeight = heightOfLevel(rear.heightLevel);
   const alongX = front.position.column - rear.position.column;
   const alongZ = front.position.row - rear.position.row;
   const chord = Math.hypot(alongX, alongZ);
-  const facesTravel = train.locomotiveAtFront;
   const yaw = chord > 1e-4 ? yawFacing(alongX, alongZ) : yawFacing(front.heading.column, front.heading.row);
   const object = car.object;
   object.position.set((front.position.column + rear.position.column) / 2, (frontHeight + rearHeight) / 2 + railTopAboveFormation, (front.position.row + rear.position.row) / 2);
   object.rotation.order = 'YXZ';
-  object.rotation.y = facesTravel ? yaw : yaw + Math.PI;
+  object.rotation.y = yaw;
   const pitch = chord > 1e-4 ? Math.atan2(frontHeight - rearHeight, chord) : 0;
-  object.rotation.x = facesTravel ? -pitch : pitch;
+  object.rotation.x = -pitch;
 }

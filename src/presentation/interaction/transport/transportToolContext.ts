@@ -5,7 +5,7 @@
 
 import type { Object3D, Vector2 } from 'three';
 import type { TileCoordinate } from '../../../simulation';
-import type { TrainId } from '../../../simulation/railway';
+import type { LoopTrainId as TrainId } from '../../../simulation/loopRailway';
 import type { Selection } from '../../../session/InteractionState';
 import type { MapPicker } from '../../camera/MapPicker';
 import type { TransportCommandResult, TransportSource } from '../../transportWorld';

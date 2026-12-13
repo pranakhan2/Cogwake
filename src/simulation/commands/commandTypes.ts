@@ -5,16 +5,13 @@
 // Every command that builds something has a pure preview with the same
 // rules (see works/worksPreviews and commands/railwayPreviews), so the
 // interface can show the cost and the reason for a refusal before the player
-// commits. Track, roads and stations are paid for at once and built over time
-// as works; trains are bought and refitted at once.
+// commits. Track (whole circuits), roads and stations are paid for at once
+// and built over time as works; trains are bought and refitted at once.
+// Trains take no orders: they route themselves by supply and demand.
 
 import type { BuildingKind, ResourceAmounts, ResourceKind, WagonKind } from '../../game-data';
 import type { BuildingId, IslandId, SeaRouteId, WorksId } from '../entityIds';
-import type { Circulation } from '../railway/loopCirculation';
-import type { RailwayStationId, TrainId, TrainOverrides } from '../railway/railwayState';
-import type { TrackRefusal } from '../railway/trackPlan';
-import type { TrackRemovalRefusal } from '../railway/trackRemoval';
-import type { TrainPurchaseRefusal } from '../railway/trainPurchase';
+import type { CircuitKind, CircuitRefusal, LoopStationId, LoopTrainId, LoopTrainPurchaseRefusal, LoopTrainRefitRefusal } from '../loopRailway';
 import type { RoadRefusal } from '../roads/roadPlan';
 import type { SeaRouteDirection } from '../shipping/seaRouteState';
 import type { StationPlacementRefusal } from '../works/worksPreviews';
@@ -33,19 +30,29 @@ export interface DemolishBuildingCommand {
   readonly buildingId: BuildingId;
 }
 
-/** Lay the track the player drew (the tiles of the drag, in order) as works. Succeeds with the works' id. */
-export interface LayTrackCommand {
-  readonly kind: 'layTrack';
-  readonly drawnTiles: readonly TileCoordinate[];
+/**
+ * Lay a whole circuit as works: the route the router offered while the
+ * player drew (CircuitRoute.plan), handed back unchanged. Succeeds with the
+ * works' id.
+ */
+export interface LayCircuitCommand {
+  readonly kind: 'layCircuit';
+  readonly circuitKind: CircuitKind;
+  readonly routeTiles: readonly TileCoordinate[];
+  /** The tiles of the way back the game found, so the preview can mark them. */
+  readonly returnLegTiles: readonly TileCoordinate[];
 }
 
-/** Remove the stretch of finished track dragged over; its whole cost comes back at once. */
+/**
+ * Take up the stretch of track through the tile (from junction to junction),
+ * with whatever it leaves cut off; its whole cost comes back at once.
+ */
 export interface RemoveTrackCommand {
   readonly kind: 'removeTrack';
-  readonly drawnTiles: readonly TileCoordinate[];
+  readonly tile: TileCoordinate;
 }
 
-/** Put a station on a straight tile of finished track, as works. Succeeds with the works' id. */
+/** Put a station on plain straight track in service, clear of junctions, as works. Succeeds with the works' id. */
 export interface PlaceStationCommand {
   readonly kind: 'placeStation';
   readonly tile: TileCoordinate;
@@ -54,10 +61,14 @@ export interface PlaceStationCommand {
 /** Remove a station: its whole cost and the goods on its platform go back into island storage. */
 export interface RemoveStationCommand {
   readonly kind: 'removeStation';
-  readonly stationId: RailwayStationId;
+  readonly stationId: LoopStationId;
 }
 
-/** Buy a train with these wagons for the island's railway, set down near `nearTile` if there is room. Succeeds with the train's id. */
+/**
+ * Buy a train with these wagons for the island's railway, set down near
+ * `nearTile`, or at the first gap if there is no clear place. Succeeds with
+ * the train's id.
+ */
 export interface BuyTrainCommand {
   readonly kind: 'buyTrain';
   readonly islandId: IslandId;
@@ -65,31 +76,17 @@ export interface BuyTrainCommand {
   readonly nearTile: TileCoordinate | null;
 }
 
-/** Take a train off its railway for a refund; goods aboard go into island storage, passengers are set down. */
+/** Take a train off its railway for a full refund; goods aboard go into island storage, passengers are set down. */
 export interface RemoveTrainCommand {
   readonly kind: 'removeTrain';
-  readonly trainId: TrainId;
+  readonly trainId: LoopTrainId;
 }
 
-/** Change a train's wagons: new ones are paid for, dropped ones refunded. The train is set down afresh near where it was. */
+/** Change a train's wagons: new ones are paid for, dropped ones refunded. A longer train is set down afresh near where it was. */
 export interface SetTrainWagonsCommand {
   readonly kind: 'setTrainWagons';
-  readonly trainId: TrainId;
+  readonly trainId: LoopTrainId;
   readonly wagons: readonly WagonKind[];
-}
-
-/** Replace a train's overrides: stations to skip, whether it serves branches, its service and per-station cargo orders. */
-export interface SetTrainOverridesCommand {
-  readonly kind: 'setTrainOverrides';
-  readonly trainId: TrainId;
-  readonly overrides: TrainOverrides;
-}
-
-/** Choose which way trains run round the island's loop. */
-export interface SetLoopDirectionCommand {
-  readonly kind: 'setLoopDirection';
-  readonly islandId: IslandId;
-  readonly circulation: Circulation;
 }
 
 /** Lay the road the player drew as works. Succeeds with the works' id. */
@@ -134,15 +131,13 @@ export interface SetSeaRouteManifestCommand {
 export type Command =
   | PlaceBuildingCommand
   | DemolishBuildingCommand
-  | LayTrackCommand
+  | LayCircuitCommand
   | RemoveTrackCommand
   | PlaceStationCommand
   | RemoveStationCommand
   | BuyTrainCommand
   | RemoveTrainCommand
   | SetTrainWagonsCommand
-  | SetTrainOverridesCommand
-  | SetLoopDirectionCommand
   | LayRoadCommand
   | RemoveRoadCommand
   | CancelWorksCommand
@@ -170,9 +165,9 @@ export type SimpleRefusalReason =
   | 'lastStorehouseOnIsland' // An island must keep at least one depot or harbour.
   // Railway and roads
   | 'noRailwayOnIsland'
+  | 'noTrackHere'
   | 'stationNotFound'
   | 'trainNotFound'
-  | 'notALoop' // Only a closed loop has a direction to choose.
   | 'noRoadHere'
   | 'worksNotFound'
   // Sea routes
@@ -190,12 +185,12 @@ export type Refusal =
   | { readonly reason: SimpleRefusalReason }
   /** The island's storehouses lack resources. */
   | { readonly reason: 'cannotAfford'; readonly missingResources: ResourceAmounts }
-  /** The drawn track breaks a track rule; the railway's reason names the tile at fault. */
-  | { readonly reason: 'trackNotBuildable'; readonly trackRefusal: TrackRefusal }
-  | { readonly reason: 'trackNotRemovable'; readonly removalRefusal: TrackRemovalRefusal }
+  /** The circuit breaks a track rule; the railway's reason names the tile at fault. */
+  | { readonly reason: 'trackNotBuildable'; readonly trackRefusal: CircuitRefusal }
   | { readonly reason: 'roadNotBuildable'; readonly roadRefusal: RoadRefusal }
   | { readonly reason: 'stationNotPlaceable'; readonly stationRefusal: StationPlacementRefusal }
-  | { readonly reason: 'trainNotBought'; readonly purchaseRefusal: TrainPurchaseRefusal };
+  | { readonly reason: 'trainNotBought'; readonly purchaseRefusal: LoopTrainPurchaseRefusal }
+  | { readonly reason: 'trainNotRefitted'; readonly refitRefusal: LoopTrainRefitRefusal };
 
 export type CommandResult =
   | {

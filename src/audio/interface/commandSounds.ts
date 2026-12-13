@@ -20,8 +20,8 @@ export function cueForSuccess(command: Command, createdId: string | null, state:
     case 'buyTrain':
     case 'createSeaRoute':
       return { sound: 'buildPlaced', count: 1 };
-    case 'layTrack':
-      return { sound: 'trackLaid', count: tilesOfWorks(state, createdId, command.drawnTiles.length) };
+    case 'layCircuit':
+      return { sound: 'trackLaid', count: tilesOfWorks(state, createdId, command.routeTiles.length) };
     case 'layRoad':
       return { sound: 'roadLaid', count: tilesOfWorks(state, createdId, command.drawnTiles.length) };
     case 'cancelWorks':
@@ -33,8 +33,6 @@ export function cueForSuccess(command: Command, createdId: string | null, state:
     case 'removeSeaRoute':
       return { sound: 'undo', count: 1 };
     case 'setTrainWagons':
-    case 'setTrainOverrides':
-    case 'setLoopDirection':
     case 'setSeaRouteManifest':
       return null;
   }

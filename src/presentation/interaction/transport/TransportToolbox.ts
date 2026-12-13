@@ -5,11 +5,11 @@
 // drag starts more or they are undone.
 
 import type { TileCoordinate } from '../../../simulation';
-import type { TrainId } from '../../../simulation/railway';
+import type { LoopTrainId as TrainId } from '../../../simulation/loopRailway';
 import { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
 import { EraseDragTool } from './EraseDragTool';
-import { roadEraseRules, trackEraseRules } from './eraseRules';
+import { roadEraseRules } from './eraseRules';
 import { RemoveTool } from './RemoveTool';
 import { roadRouteRules } from './roadRouteRules';
 import { RouteDragTool } from './RouteDragTool';
@@ -115,8 +115,6 @@ export class TransportToolbox implements TransportTools {
         return new RouteDragTool(this.context, trackRouteRules(this.context));
       case 'drawRoad':
         return new RouteDragTool(this.context, roadRouteRules(this.context));
-      case 'removeTrack':
-        return new EraseDragTool(this.context, trackEraseRules(this.context));
       case 'removeRoad':
         return new EraseDragTool(this.context, roadEraseRules(this.context));
       case 'placeStation':

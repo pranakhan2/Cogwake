@@ -3,6 +3,7 @@
 // a shore building is sea, homes and storehouses are town), so a new
 // building finds its tray without touching the interface. The railway and
 // road tools are two short lists here, the one place to add or remove a tool.
+// Track is taken up with the dock's Remove button, like everything else.
 
 import type { BuildingDefinition, BuildingKind, GameData } from '../../game-data';
 import type { GuidanceAction } from '../guidance/adviceTypes';
@@ -20,7 +21,7 @@ export type BuildItem =
   | { readonly kind: 'seaRoute' };
 
 /** The Rails tray, in order. */
-export const railwayTools: readonly OfferedTransportTool[] = ['drawTrack', 'placeStation', 'buyTrain', 'removeTrack'];
+export const railwayTools: readonly OfferedTransportTool[] = ['drawTrack', 'placeStation', 'buyTrain'];
 
 /** The Roads tray, in order. */
 export const roadTools: readonly OfferedTransportTool[] = ['drawRoad', 'removeRoad'];
@@ -72,10 +73,8 @@ export function itemKeySuggestedBy(action: GuidanceAction | null): string | null
   switch (action?.kind) {
     case 'build':
       return action.buildingKind;
-    case 'layTrack':
+    case 'layCircuit':
       return 'drawTrack';
-    case 'removeTrack':
-      return 'removeTrack';
     case 'placeStation':
       return 'placeStation';
     case 'layRoad':

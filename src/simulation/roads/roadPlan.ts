@@ -4,7 +4,7 @@
 
 import type { ResourceAmounts } from '../../game-data';
 import type { IslandId } from '../entityIds';
-import type { Railway } from '../railway/railwayState';
+import type { LoopRailway } from '../loopRailway';
 import type { HeightField } from '../terrain/heightField';
 import type { TileCoordinate, TileMap } from '../world/worldState';
 import type { RoadTile } from './roadState';
@@ -54,6 +54,6 @@ export interface RoadPlan {
 export interface RoadGround {
   readonly map: TileMap;
   readonly heights: HeightField;
-  readonly railways: Readonly<Record<IslandId, Railway>>;
+  readonly railways: Readonly<Record<IslandId, LoopRailway>>;
   readonly reservedTileKeys?: ReadonlySet<string>;
 }

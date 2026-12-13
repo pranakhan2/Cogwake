@@ -4,7 +4,7 @@
 
 import type { BuildingKind, GameData } from '../../game-data';
 import type { GameState, IslandId, TileCoordinate } from '../../simulation';
-import { allNeighboursOf, allTrackTiles, edgeNeighboursOf, tileAt } from '../../simulation';
+import { allNeighboursOf, edgeNeighboursOf, tileAt, trackTileKeys } from '../../simulation';
 
 /** The free tile nearest `near` on `islandId` where a building of `kind` could stand. */
 export function findSite(
@@ -113,7 +113,5 @@ export function isOcean(state: GameState, coordinate: TileCoordinate): boolean {
 
 /** True if any island's railway runs across the tile. */
 function isTileUnderTrack(state: GameState, tile: TileCoordinate): boolean {
-  return Object.values(state.railways).some((railway) =>
-    allTrackTiles(railway).some((trackTile) => trackTile.tile.column === tile.column && trackTile.tile.row === tile.row),
-  );
+  return Object.values(state.railways).some((railway) => trackTileKeys(railway).has(`${tile.column},${tile.row}`));
 }

@@ -1,5 +1,5 @@
-// Where to draw each car of a loop-railway train, for the 3D world. Like the
-// old railway's trainCarPlacements: locomotive first, then each wagon,
+// Where to draw each car of a loop-railway train, for the 3D world:
+// locomotive first, then each wagon,
 // centred carSpacingTiles apart along the rails, following curves
 // (trackCurves) and carrying the rails' height in levels. Trains here never
 // turn round, so the locomotive always leads. Each car also has a pitch:
@@ -10,15 +10,20 @@
 
 import { terrainHeightSettings } from '../../game-data/terrainHeights';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
-import type { CarPlacement } from '../railway/carPlacement';
 import { railPointInTile } from '../railway/trackCurves';
 import { tilesBehindFront } from '../railway/trainTrail';
 import { tileKey } from '../railway/tileSteps';
-import type { TileCoordinate } from '../world/worldState';
+import type { TileCoordinate, WorldPosition } from '../world/worldState';
 import type { LoopRailway, LoopTrain } from './loopRailwayState';
 import { networkOf, type TrackNetwork } from './trackNetwork';
 
-export interface LoopCarPlacement extends CarPlacement {
+export interface LoopCarPlacement {
+  readonly position: WorldPosition;
+  /** Unit vector on the map in the direction of travel. */
+  readonly heading: { readonly column: number; readonly row: number };
+  /** Height of the rails under the car's centre, in levels. */
+  readonly heightLevel: number;
+  readonly isLocomotive: boolean;
   /** Radians, positive nose up, for rails rising `levelHeightWorldUnits` a level over one tile. */
   readonly pitchRadians: number;
 }
@@ -30,6 +35,11 @@ export function loopTrainCarPlacements(railway: LoopRailway, train: LoopTrain, s
     ...placementBehindFront(network, train, tilesBack + (positionFromFront + 0.5) * spacing),
     isLocomotive: positionFromFront === 0,
   }));
+}
+
+/** The point on the rails `tilesBehind` tiles back from the train's front, for drawing a car on its two bogies. */
+export function loopTrainPointBehindFront(railway: LoopRailway, train: LoopTrain, tilesBehind: number): Omit<LoopCarPlacement, 'isLocomotive'> {
+  return placementBehindFront(networkOf(railway), train, tilesBehind);
 }
 
 /** The point `tilesBehind` tiles back from the train's front along its trail (held at the trail's ends). */

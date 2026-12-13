@@ -1,7 +1,8 @@
 // Public entry point of the loop railway rules (docs/LOOP_RAILWAY.md): every
 // track is a one-way circuit, side loops begin and end on track, and trains
-// route themselves by supply and demand. Standalone for now; integration
-// will keep one LoopRailway per island and replace the old railway module.
+// route themselves by supply and demand. The game keeps one LoopRailway per
+// island (GameState.railways); src/simulation/trains connects it to carts,
+// workers and the works system.
 
 export * from './loopRailwayState';
 export * from './loopRailwayEvents';
@@ -19,10 +20,13 @@ export { passengerJourney, type PassengerJourney, type PassengerJourneyAnswer, t
 export { loopRailwayFigures, type LoopRailwayFigures, type LoopRailwaySlowdown } from './railwayFigures';
 export { trainActivityOf, type LoopTrainActivityFigures, type LoopTrainErrand, type LoopTrainMotion } from './trainActivity';
 export { loopTrackPiecesOf, type LoopTrackPiece } from './loopTrackPieces';
-export { loopTrainCarPlacements, type LoopCarPlacement } from './loopCarPlacement';
+export { loopTrainCarPlacements, loopTrainPointBehindFront, type LoopCarPlacement } from './loopCarPlacement';
 export { convertOldRailway, type OldRailwayConversion } from './oldRailwayConversion';
 export { findNetworkProblems, type NetworkProblem } from './networkInvariant';
 export { networkOf, type LoopPieceShape, type TrackNetwork } from './trackNetwork';
 export { loopTrainLengthTiles, loopTrainCapacity } from './loopTrainPhysics';
 export { networkHoldsTrains, trackNeededByTrains } from './trainCapacity';
 export { stationStretchTiles } from './plainStretches';
+export { everyTrackTile, isCrossableTrack, setLevelCrossing, tileKeysBeingBuilt, trackPieceFinder, trackTileKeys } from './trackLookup';
+export { passengerJourneyBetween, type PassengerJourneyChoice, type StationChoice } from './passengerJourneys';
+export { routeTablesOf, secondsBetweenStations, type RouteTables } from './routeTables';

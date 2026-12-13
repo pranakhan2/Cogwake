@@ -11,8 +11,7 @@
 
 import type { RoadSettings } from '../../game-data/roads';
 import type { IslandId } from '../entityIds';
-import { describeLayout } from '../railway/railwayLayout';
-import { trackPieceAt, type TrackPiece } from '../railway/trackPieces';
+import { isCrossableTrack, trackPieceFinder, type LoopTrackPiece } from '../loopRailway';
 import { areInStraightLine, edgeTowards, sameTile, stepFrom, tileKey } from '../railway/tileSteps';
 import { heightLevelAt } from '../terrain/heightField';
 import { tileAt } from '../world/tileMap';
@@ -32,10 +31,8 @@ export function landIslandOf(ground: RoadGround, tile: TileCoordinate): IslandId
 }
 
 /** The track piece on a tile of the island's railway, if any. */
-export function trackFinder(ground: RoadGround, islandId: IslandId | null): (tile: TileCoordinate) => TrackPiece | null {
-  const railway = islandId === null ? undefined : ground.railways[islandId];
-  const layout = railway === undefined ? null : describeLayout(railway);
-  return (tile) => (layout === null ? null : trackPieceAt(layout, tile));
+export function trackFinder(ground: RoadGround, islandId: IslandId | null): (tile: TileCoordinate) => LoopTrackPiece | null {
+  return trackPieceFinder(islandId === null ? undefined : ground.railways[islandId]);
 }
 
 export function checkTiles(
@@ -159,7 +156,7 @@ export function checkTrackCrossings(
   roads: RoadNetwork,
   route: readonly TileCoordinate[],
   isNew: readonly boolean[],
-  trackAt: (tile: TileCoordinate) => TrackPiece | null,
+  trackAt: (tile: TileCoordinate) => LoopTrackPiece | null,
   refuse: Refuse,
 ): TileCoordinate[] {
   const crossings: TileCoordinate[] = [];
@@ -173,7 +170,7 @@ export function checkTrackCrossings(
     const after = route[index + 1];
     const trackRunsAlongRow = piece.connectedEdges.includes('east');
     const roadRunsAlongColumn = before !== undefined && before.column === tile.column;
-    if (piece.shape !== 'straight' || piece.stationId !== null || piece.isBridge) {
+    if (!isCrossableTrack(piece)) {
       refuse(index, { reason: 'trackCrossingNotOnPlainTrack', tile });
     } else if (before === undefined || after === undefined || !areInStraightLine(before, tile, after) || roadRunsAlongColumn !== trackRunsAlongRow) {
       refuse(index, { reason: 'trackCrossingNotSquare', tile });

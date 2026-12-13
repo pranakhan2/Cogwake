@@ -6,10 +6,12 @@
 import type { RailwaySettings } from '../../game-data/railway';
 import type { IslandId } from '../entityIds';
 import type { TileCoordinate } from '../world/worldState';
-import type { Refuse } from './planChecks';
 import { islandOfLand, isWater, type TrackGround } from './trackGround';
-import type { BridgeSpan } from './trackPlan';
+import type { BridgeSpan, TrackRefusal } from './trackPlan';
 import { edgeTowards } from './tileSteps';
+
+/** Records a refusal against the tile at `routeIndex` of the route being checked. */
+export type Refuse = (routeIndex: number, refusal: TrackRefusal) => void;
 
 export function checkBridges(
   ground: TrackGround,

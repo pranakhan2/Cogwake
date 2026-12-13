@@ -6,7 +6,7 @@
 
 import { Group, type Object3D } from 'three';
 import type { TileCoordinate } from '../../../simulation';
-import type { TrackTile } from '../../../simulation/railway';
+import type { PlannedTrackTile } from '../../transportWorld';
 import { FlatMeshBuilder } from '../../entities/FlatMeshBuilder';
 import { drawnPiecesOfRoute, tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import { addTrackPiece } from '../../entities/railway/trackPieceGeometry';
@@ -16,7 +16,7 @@ import { addStakeOut } from './stakeOut';
 
 export interface GhostRoute {
   readonly routeTiles: readonly TileCoordinate[];
-  readonly newTiles: readonly TrackTile[];
+  readonly newTiles: readonly PlannedTrackTile[];
   readonly levelOutsideRoute: (tile: TileCoordinate) => number;
 }
 

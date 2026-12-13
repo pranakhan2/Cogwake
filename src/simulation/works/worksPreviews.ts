@@ -4,18 +4,15 @@
 // costs and who pays, or the first reason it cannot be, with the island's
 // storage taken into account. Track and roads are planned on the world as
 // it will be once the works under way are finished (see plannedWorld); a
-// stretch that joins or crosses unfinished works says which works it would
-// be queued behind.
+// road that joins or crosses unfinished works says which works it would be
+// queued behind. Track is planned as whole circuits (docs/LOOP_RAILWAY.md).
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import { islandStorageTotals } from '../economy/islandStorage';
 import { covers, shortfallBetween } from '../economy/resourceAmounts';
 import type { IslandId, WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { trackBuildSteps } from '../railway/layTrack';
-import { findStationRefusal, type StationRefusal } from '../railway/stations';
-import type { TrackPlan } from '../railway/trackPlan';
-import { planTrack } from '../railway/trackPlanning';
+import { circuitBuildSteps, createEmptyLoopRailway, findLoopStationRefusal, planCircuit, type CircuitPlan, type CircuitRouteInput, type LoopRailway, type LoopStationRefusal } from '../loopRailway';
 import { tileKey } from '../railway/tileSteps';
 import { roadBuildSteps } from '../roads/layRoad';
 import type { RoadPlan } from '../roads/roadPlan';
@@ -27,32 +24,34 @@ import { plannedWorldOf, worksTouchedBy } from './plannedWorld';
 import { reservedTileKeysExcept } from './worksGround';
 import type { WorksStep } from './worksState';
 
-export interface TrackWorksPreview {
-  /** The railway module's plan: route, length, cost, climbs, bridges, lap times and refusals (cost checked against island storage). */
-  readonly plan: TrackPlan;
-  /** The steps builders would lay it in, from the end nearest existing track. Empty when the plan is not buildable. */
+export interface CircuitWorksPreview {
+  /** The railway module's plan: the whole circuit, length, cost, climbs, bridges, time round and refusals (cost checked against island storage). */
+  readonly plan: CircuitPlan;
+  /** The steps builders would lay it in, from where it leaves the track. Empty when the plan is not buildable. */
   readonly steps: readonly WorksStep[];
-  /** Unfinished works the stretch joins, branches from or crosses: it would wait for them to be finished. */
-  readonly waitsForWorksIds: readonly WorksId[];
 }
 
-export function previewTrack(state: GameState, data: GameData, drawnTiles: readonly TileCoordinate[]): TrackWorksPreview {
-  const islandId = islandOfDrag(state, drawnTiles);
+/** The circuit as the player confirmed it (the route the router offered), planned again on the world as it is now. */
+export function previewCircuit(state: GameState, data: GameData, input: CircuitRouteInput): CircuitWorksPreview {
+  const islandId = islandOfDrag(state, input.routeTiles);
   const availableResources = islandId === null ? {} : islandStorageTotals(state, data, islandId);
   const world = plannedWorldOf(state, data);
-  const plan = planTrack(world.trackGround, world.railways, drawnTiles, data.railway, { availableResources });
+  const plan = planCircuit(world.trackGround, railwayToPlanOn(state, islandId), input, data.railway, { availableResources });
   if (!plan.isBuildable) {
-    return { plan, steps: [], waitsForWorksIds: [] };
+    return { plan, steps: [] };
   }
-  const isBranch = plan.kind === 'newBranch' || plan.kind === 'extendBranch';
-  const steps = trackBuildSteps(plan, data.railway).map((step) => ({
-    tiles: step.tiles.map((trackTile) => trackTile.tile),
-    routeTiles: step.routeTiles,
-    workRequiredSeconds: step.buildSeconds,
-    cost: step.cost,
-    branchOrBridgeTiles: step.tiles.filter((trackTile) => isBranch || trackTile.isBridge).length,
-  }));
-  return { plan, steps, waitsForWorksIds: worksTouchedBy(world, plan.routeTiles) };
+  const isSideLoop = plan.kind === 'sideLoop';
+  const steps = circuitBuildSteps(plan, data.railway).map((step) => {
+    const tiles = step.pieces.map((piece) => piece.tile);
+    const branchOrBridgeTiles = step.pieces.filter((piece) => isSideLoop || piece.isBridge).length;
+    return { tiles, routeTiles: tiles, workRequiredSeconds: step.buildSeconds, cost: step.cost, branchOrBridgeTiles };
+  });
+  return { plan, steps };
+}
+
+/** The island's railway, or an empty one (not kept) for an island with no track yet. */
+export function railwayToPlanOn(state: GameState, islandId: IslandId | null): LoopRailway {
+  return (islandId === null ? undefined : state.railways[islandId]) ?? createEmptyLoopRailway(islandId ?? 'none');
 }
 
 export interface RoadWorksPreview {
@@ -86,7 +85,7 @@ export function previewRoad(state: GameState, data: GameData, drawnTiles: readon
 }
 
 /** Why a station cannot go on a tile: the railway's own reasons, or that the tile is promised to other works. */
-export type StationPlacementRefusal = StationRefusal | 'tileReserved';
+export type StationPlacementRefusal = LoopStationRefusal | 'tileReserved';
 
 export interface StationWorksPreview {
   readonly islandId: IslandId | null;
@@ -97,14 +96,14 @@ export interface StationWorksPreview {
   readonly step: WorksStep;
 }
 
-/** A station goes on finished, straight track; it is built as works of one step. */
+/** A station goes on plain straight track in service, clear of junctions; it is built as works of one step. */
 export function previewStation(state: GameState, data: GameData, tile: TileCoordinate): StationWorksPreview {
   const islandId = tileAt(state.map, tile)?.islandId ?? null;
   const railway = islandId === null ? undefined : state.railways[islandId];
-  const cost = { ...data.railway.stationCost };
-  const step: WorksStep = { tiles: [tile], routeTiles: [tile], workRequiredSeconds: data.railway.buildSecondsPerStation, cost, branchOrBridgeTiles: 0 };
+  const cost = { ...data.railway.track.stationCost };
+  const step: WorksStep = { tiles: [tile], routeTiles: [tile], workRequiredSeconds: data.railway.track.buildSecondsPerStation, cost, branchOrBridgeTiles: 0 };
   const refusal: StationPlacementRefusal | null =
-    railway === undefined ? 'noTrackHere' : reservedTileKeysExcept(state, null).has(tileKey(tile)) ? 'tileReserved' : findStationRefusal(railway, tile);
+    railway === undefined ? 'noTrackHere' : reservedTileKeysExcept(state, null).has(tileKey(tile)) ? 'tileReserved' : findLoopStationRefusal(railway, tile, data.railway);
   const available = islandId === null ? {} : islandStorageTotals(state, data, islandId);
   const missingResources = covers(available, cost) ? {} : shortfallBetween(available, cost);
   return { islandId, cost, refusal, missingResources, step };

@@ -10,18 +10,17 @@ export const routeStopText: Readonly<Record<RouteStopReason, string>> = {
   waterTooWide: 'Too much water to bridge here.',
   tooSteep: 'Too steep to climb here.',
   blocked: 'Buildings or works in the way.',
-  trackInTheWay: 'Track in the way: rails cross rails only at a junction.',
-  cannotJoinHere: 'Cannot join the line here (the middle of the line, or a second loop).',
-  loopTooShort: 'Too short to close the loop.',
+  trackInTheWay: 'Track in the way: rails never cross rails.',
+  cannotJoinHere: 'New track cannot leave the line here: it needs a plain straight piece clear of stations.',
   cannotAffordMore: 'The stores pay for this much.',
   otherIsland: 'That is another island.',
 };
 
 /** What the route will do where it snaps on or crosses something, beside the ring on the map. */
 export const routeNoteText = {
-  joinsLine: 'joins the line',
-  closesLoop: 'closes the loop',
-  newBranch: 'new branch',
+  leavesTrack: 'leaves the line',
+  rejoinsTrack: 'rejoins the line',
+  closesLoop: 'round and back',
   joinsRoad: 'joins the road',
   levelCrossing: 'level crossing',
   bridge: 'bridge',
@@ -36,7 +35,7 @@ export const dragTagText = {
 } as const;
 
 export const undoChipText = {
-  trackStarted: 'Track staked out',
+  trackStarted: 'Loop staked out',
   roadStarted: 'Road staked out',
   undo: 'Undo',
 } as const;

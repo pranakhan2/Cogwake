@@ -11,7 +11,7 @@ import { blockedCell, freeCell, indexOfTileIn, trackCell, type RouteGrid } from 
 import type { LoopTrackTile } from './loopRailwayState';
 
 export function buildCircuitRouteGrid(ground: TrackGround, track: Readonly<Record<string, LoopTrackTile>>, islandId: IslandId): RouteGrid {
-  const grid = buildTrackRouteGrid(ground, null, islandId);
+  const grid = buildTrackRouteGrid(ground, islandId);
   for (const trackTile of Object.values(track)) {
     const index = indexOfTileIn(grid.widthTiles, grid.heightTiles, trackTile.tile);
     if (index !== null) {

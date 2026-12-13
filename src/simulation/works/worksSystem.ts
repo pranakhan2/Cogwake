@@ -1,15 +1,17 @@
-// Works system: raises every works a little each tick, step by step, and puts
-// each finished step into the world at once, so trains and carts use a
-// stretch only when it is built.
+// Works system: raises every works a little each tick, step by step. A
+// finished road or station step goes into the world at once; a finished
+// circuit step is counted by the railway, which puts the circuit in service
+// when its last step is done.
 //
 // Each tick the step under way gains, in work-seconds, the island's company
 // crew's work (as on a construction site; see economy/constructionSystem)
 // plus that of each builder on the works, at their work speed, counting at
 // most mostBuildersPerSite builders. When the step's work is done it is laid
-// through the railway's or roads' own rules (layTrack, layRoad, placeStation),
-// which check it again against the world as it is now. A step that can no
-// longer be laid (track it joined was removed meanwhile, say) cancels the
-// works, refunding every step not yet built. Finished works let their crew go.
+// through the railway's or roads' own rules (finishCircuitStep, layRoad,
+// placeLoopStation), which check it again against the world as it is now. A
+// step that can no longer be laid (the station's track was removed
+// meanwhile, say) cancels the works, refunding what was not yet built; a
+// circuit is refunded whole. Finished works let their crew go.
 //
 // Works queued behind others (drawn on from them before they were finished)
 // make no progress until those are finished, and are cancelled with them.
@@ -21,12 +23,12 @@ import { addAmounts } from '../economy/resourceAmounts';
 import { issueEntityId, type WorksId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { buildersOnWorks, releaseWorksCrew } from '../population/buildingCrews';
-import { layTrack } from '../railway/layTrack';
-import type { IssueRailwayId } from '../railway/railwayState';
-import { placeStation } from '../railway/stations';
+import { cancelCircuit, finishCircuitStep, placeLoopStation } from '../loopRailway';
 import { layRoad } from '../roads/layRoad';
 import { secondsPerTick } from '../SimulationSystem';
-import { roadGroundOf, trackGroundOf } from './worksGround';
+import { issueRailwayIdFor } from '../trains/islandRailways';
+import { handleRailwayEvent } from '../trains/railwaySystem';
+import { roadGroundOf } from './worksGround';
 import type { Works, WorksStep } from './worksState';
 
 /** Absorbs floating-point error so 2 work-seconds at one per second take exactly 20 ticks. */
@@ -69,12 +71,20 @@ export function isWaitingForWorks(state: GameState, works: Works): boolean {
 }
 
 /** Opens works for steps already paid for, queued behind `waitsForWorksIds`. Returns the new works' id. */
-export function openWorks(state: GameState, kind: Works['kind'], islandId: string, steps: readonly WorksStep[], waitsForWorksIds: readonly WorksId[] = []): WorksId {
+export function openWorks(
+  state: GameState,
+  kind: Works['kind'],
+  islandId: string,
+  steps: readonly WorksStep[],
+  waitsForWorksIds: readonly WorksId[] = [],
+  circuitId: string | null = null,
+): WorksId {
   const works: Works = {
     id: issueEntityId(state, 'works'),
     kind,
     islandId,
     paidByIslandId: islandId,
+    ...(circuitId === null ? {} : { circuitId }),
     remainingSteps: [...steps],
     stepsFinished: 0,
     workDoneOnStepSeconds: 0,
@@ -87,12 +97,19 @@ export function openWorks(state: GameState, kind: Works['kind'], islandId: strin
 
 /**
  * Stops the works: every step not yet built is refunded in full, and the
- * crew is let go. Built steps stay. Works queued behind them are cancelled
- * too, since what they join will not be built.
+ * crew is let go. Built road and station steps stay; a circuit goes whole,
+ * refunded whole, with the circuits drawn from it. Works queued behind them
+ * are cancelled too, since what they join will not be built.
  */
 export function cancelWorks(state: GameState, data: GameData, works: Works): void {
-  const refund = works.remainingSteps.reduce((total, step) => addAmounts(total, step.cost), {});
-  storeOnIsland(state, data, works.paidByIslandId, refund);
+  const railway = state.railways[works.islandId];
+  if (works.circuitId !== undefined && railway?.unfinishedCircuits[works.circuitId] !== undefined) {
+    const cancelled = cancelCircuit(railway, works.circuitId, data.railway);
+    storeOnIsland(state, data, works.paidByIslandId, cancelled.refund);
+    dropWorksOfCircuits(state, cancelled.cancelledIds);
+  } else {
+    storeOnIsland(state, data, works.paidByIslandId, works.remainingSteps.reduce((total, step) => addAmounts(total, step.cost), {}));
+  }
   works.remainingSteps = [];
   finishWorks(state, works);
   for (const queued of Object.values(state.works)) {
@@ -102,8 +119,14 @@ export function cancelWorks(state: GameState, data: GameData, works: Works): voi
   }
 }
 
-export function issueRailwayIdFor(state: GameState): IssueRailwayId {
-  return (category) => issueEntityId(state, category);
+/** Ends, without a refund, the works of circuits the railway has already taken back (and refunded). */
+export function dropWorksOfCircuits(state: GameState, circuitIds: readonly string[]): void {
+  for (const works of Object.values(state.works)) {
+    if (works.circuitId !== undefined && circuitIds.includes(works.circuitId)) {
+      works.remainingSteps = [];
+      finishWorks(state, works);
+    }
+  }
 }
 
 function finishStep(state: GameState, data: GameData, works: Works, step: WorksStep): void {
@@ -124,15 +147,21 @@ function finishStep(state: GameState, data: GameData, works: Works, step: WorksS
 
 /** Puts the step into the world through the module's own rules; false if they no longer allow it. */
 function layStep(state: GameState, data: GameData, works: Works, step: WorksStep): boolean {
+  const railway = state.railways[works.islandId];
   switch (works.kind) {
-    case 'track':
-      return layTrack(trackGroundOf(state, works.id), state.railways, step.routeTiles, data.railway, issueRailwayIdFor(state)).laid;
+    case 'track': {
+      if (railway === undefined || works.circuitId === undefined || railway.unfinishedCircuits[works.circuitId] === undefined) {
+        return false;
+      }
+      const events = finishCircuitStep(railway, works.circuitId, data.railway, issueRailwayIdFor(state), state.tick);
+      events.forEach((event) => handleRailwayEvent(state, data, railway, event));
+      return true;
+    }
     case 'road':
       return layRoad(roadGroundOf(state, works.id), state.roads, step.routeTiles, data.roads).laid;
     case 'station': {
-      const railway = state.railways[works.islandId];
       const tile = step.tiles[0];
-      return railway !== undefined && tile !== undefined && placeStation(railway, tile, data.railway, issueRailwayIdFor(state)).placed;
+      return railway !== undefined && tile !== undefined && placeLoopStation(railway, tile, data.railway, issueRailwayIdFor(state)).placed;
     }
   }
 }

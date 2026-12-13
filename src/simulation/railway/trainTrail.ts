@@ -8,8 +8,17 @@
 // rule everything else keeps.
 
 import type { TileCoordinate } from '../world/worldState';
-import type { TrainTrail } from './railwayState';
-import { copyTile } from './tileSteps';
+
+/**
+ * Where a train is. `tiles` runs from the tile the front is heading into back
+ * past the rear; the front lies `frontProgressTiles` (more than 0, at most 1)
+ * of the way from the centre of `tiles[1]` to the centre of `tiles[0]`. The
+ * cars follow the track back from the front through the listed tiles.
+ */
+export interface TrainTrail {
+  tiles: TileCoordinate[];
+  frontProgressTiles: number;
+}
 
 /** Rounding allowance, so a train standing exactly on a tile edge does not count as touching the tile beyond. */
 export const positionTolerance = 1e-6;
@@ -27,12 +36,6 @@ export function touchedTiles(trail: TrainTrail, lengthTiles: number): TileCoordi
   });
 }
 
-/** The tile the front of the train is in. */
-export function frontTile(trail: TrainTrail): TileCoordinate {
-  const tile = trail.frontProgressTiles > 0.5 ? trail.tiles[0] : trail.tiles[1];
-  return tile ?? trail.tiles[0] ?? { column: 0, row: 0 };
-}
-
 /** Drops trail tiles beyond the one past the rear, keeping at least two. */
 export function trimTrail(trail: TrainTrail, lengthTiles: number): void {
   let keep = 2;
@@ -40,21 +43,4 @@ export function trimTrail(trail: TrainTrail, lengthTiles: number): void {
     keep += 1;
   }
   trail.tiles.length = Math.min(trail.tiles.length, keep);
-}
-
-/**
- * The same train facing the other way: its rear becomes its front. Occupies
- * exactly the same stretch of track, so turning round can never touch
- * another train.
- */
-export function reversedTrail(trail: TrainTrail, lengthTiles: number): TrainTrail {
-  const rearIndex = trail.tiles.findIndex((_tile, index) => tilesBehindFront(trail, index) >= lengthTiles - positionTolerance);
-  const beyondRear = rearIndex === -1 ? trail.tiles.length - 1 : rearIndex;
-  const rearSideTile = Math.max(beyondRear - 1, 0);
-  const progressFromRearSide = lengthTiles - tilesBehindFront(trail, rearSideTile);
-  const reversedTiles = trail.tiles.slice(0, beyondRear + 1).reverse().map(copyTile);
-  if (progressFromRearSide <= positionTolerance && reversedTiles.length > 2) {
-    return { tiles: reversedTiles.slice(1), frontProgressTiles: 1 };
-  }
-  return { tiles: reversedTiles, frontProgressTiles: Math.min(1, Math.max(progressFromRearSide, positionTolerance)) };
 }

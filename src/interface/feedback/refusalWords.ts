@@ -4,9 +4,9 @@
 // by the refusal toasts and the drawing bar alike.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
-import type { Refusal, RoadRefusal, TrackRefusal, TrackRefusalReason } from '../../simulation';
+import type { CircuitRefusal, CircuitRefusalReason, Refusal, RoadRefusal } from '../../simulation';
 import { amountsAsList, describeAmounts } from '../queries/affordability';
-import { buildMenuText, refusalMessages, roadRefusalText, stationRefusalText, trackRefusalText, trackRemovalRefusalText, trainPurchaseRefusalText } from '../text';
+import { buildMenuText, refusalMessages, roadRefusalText, stationRefusalText, trackRefusalText, trainPurchaseRefusalText, trainRefitRefusalText } from '../text';
 
 export function refusalWords(refusal: Refusal, data: GameData): string {
   switch (refusal.reason) {
@@ -16,28 +16,28 @@ export function refusalWords(refusal: Refusal, data: GameData): string {
     }
     case 'trackNotBuildable':
       return trackRefusalWords(refusal.trackRefusal, data);
-    case 'trackNotRemovable':
-      return trackRemovalRefusalText[refusal.removalRefusal.reason];
     case 'roadNotBuildable':
       return roadRefusalWords(refusal.roadRefusal, data);
     case 'stationNotPlaceable':
       return stationRefusalText[refusal.stationRefusal];
     case 'trainNotBought':
       return trainPurchaseRefusalText[refusal.purchaseRefusal];
+    case 'trainNotRefitted':
+      return trainRefitRefusalText[refusal.refitRefusal];
     default:
       return refusalMessages[refusal.reason];
   }
 }
 
-type TrackRefusalByReason = { readonly [Reason in TrackRefusalReason]: Extract<TrackRefusal, { reason: Reason }> };
+type TrackRefusalByReason = { readonly [Reason in CircuitRefusalReason]: Extract<CircuitRefusal, { reason: Reason }> };
 
-export function trackRefusalWords(refusal: TrackRefusal, data: GameData): string {
+export function trackRefusalWords(refusal: CircuitRefusal, data: GameData): string {
   const missing = refusal.reason === 'cannotAfford' ? missingWords(refusal.missingResources, data) : '';
   return wordsForTrackRefusal(refusal.reason, refusal, missing);
 }
 
 /** Taking the reason apart from the refusal lets each reason's words see its own details. */
-function wordsForTrackRefusal<Reason extends TrackRefusalReason>(reason: Reason, refusal: TrackRefusalByReason[Reason], missing: string): string {
+function wordsForTrackRefusal<Reason extends CircuitRefusalReason>(reason: Reason, refusal: TrackRefusalByReason[Reason], missing: string): string {
   return trackRefusalText[reason](refusal, missing);
 }
 

@@ -7,8 +7,8 @@
 
 import { Vector3 } from 'three';
 import type { TileCoordinate } from '../../../simulation';
-import { describeLayout, type Railway } from '../../../simulation/railway';
-import { tileKeyOf, type DrawnTrackPiece } from './drawnTrackPieces';
+import type { LoopRailway } from '../../../simulation/loopRailway';
+import { neighbourAcross, tileKeyOf, type DrawnTrackPiece } from './drawnTrackPieces';
 import { pointAlongRun, railRunsOf, type RailPoint, type RailRun } from './railRuns';
 import type { TrackBuilders } from './trackBedGeometry';
 import { trackColours } from './trackDimensions';
@@ -30,59 +30,26 @@ const platformTopAboveFormation = 0.13;
 const shelterRoofHeight = 0.3;
 
 /** Where each station's platform runs and which side of the track it stands. */
-export function stationPlatformsOf(railway: Railway, pieces: readonly DrawnTrackPiece[]): StationPlatform[] {
-  const layout = describeLayout(railway);
+export function stationPlatformsOf(railway: LoopRailway, pieces: readonly DrawnTrackPiece[]): StationPlatform[] {
   const pieceByKey = new Map(pieces.map((piece) => [tileKeyOf(piece.tile), piece]));
-  const canCarryPlatform = (tile: TileCoordinate) => {
-    const piece = pieceByKey.get(tileKeyOf(tile));
-    return piece !== undefined && (piece.shape === 'straight' || piece.shape === 'bufferStop') && !piece.isBridge && !piece.hasLevelCrossing && !piece.isStation;
-  };
+  const canCarryPlatform = (piece: DrawnTrackPiece | undefined): piece is DrawnTrackPiece =>
+    piece !== undefined && piece.shape === 'straight' && !piece.isBridge && !piece.hasLevelCrossing && !piece.isStation;
   return Object.values(railway.stations).map((station) => {
-    const place = layout.placeByKey.get(tileKeyOf(station.tile));
-    const lineTiles = place?.line === 'branch'
-      ? [railway.branches[place.branchId]?.junctionTile, ...(railway.branches[place.branchId]?.tiles.map((track) => track.tile) ?? [])]
-      : railway.mainLine.tiles.map((track) => track.tile);
-    const index = place?.index ?? 0;
-    const tiles = platformTiles(lineTiles.filter((tile): tile is TileCoordinate => tile !== undefined), place?.line === 'branch' ? index + 1 : index, railway, place?.line === 'main', canCarryPlatform);
-    const side = platformSide(station.tile, tiles, (tile) => layout.trackTileByKey.has(tileKeyOf(tile)));
-    return { tiles, stationTile: station.tile, sideX: side.x, sideZ: side.z };
-  });
-}
-
-/**
- * On a loop trains always come from one way, so the platform reaches back
- * that way; on an open line or a branch they come from both, so it reaches
- * one tile each way.
- */
-function platformTiles(
-  lineTiles: readonly TileCoordinate[],
-  stationIndex: number,
-  railway: Railway,
-  isMainLine: boolean,
-  canCarryPlatform: (tile: TileCoordinate) => boolean,
-): TileCoordinate[] {
-  const station = lineTiles[stationIndex];
-  if (station === undefined) {
-    return [];
-  }
-  const isLoop = isMainLine && railway.mainLine.isLoop;
-  const tileAt = (index: number) => lineTiles[isLoop ? (index + lineTiles.length) % lineTiles.length : index];
-  const reachBack = (step: number, most: number) => {
-    const reached: TileCoordinate[] = [];
-    for (let distance = 1; distance <= most; distance += 1) {
-      const tile = tileAt(stationIndex + step * distance);
-      if (tile === undefined || !canCarryPlatform(tile)) {
+    const tiles = [station.tile];
+    let piece = pieceByKey.get(tileKeyOf(station.tile));
+    // Trains always come from one way, so the platform reaches back that way.
+    for (let distance = 1; distance <= tilesBackForTrains; distance += 1) {
+      const entry = piece?.travel?.entryEdges[0];
+      const behind = entry === undefined || piece === undefined ? undefined : pieceByKey.get(tileKeyOf(neighbourAcross(piece.tile, entry)));
+      if (!canCarryPlatform(behind)) {
         break;
       }
-      reached.push(tile);
+      tiles.push(behind.tile);
+      piece = behind;
     }
-    return reached;
-  };
-  if (isLoop) {
-    const upstreamStep = railway.mainLineDirection === 'alongTileOrder' ? -1 : 1;
-    return [station, ...reachBack(upstreamStep, tilesBackForTrains)];
-  }
-  return [...reachBack(-1, 1).reverse(), station, ...reachBack(1, 1)];
+    const side = platformSide(station.tile, tiles, (tile) => pieceByKey.has(tileKeyOf(tile)));
+    return { tiles, stationTile: station.tile, sideX: side.x, sideZ: side.z };
+  });
 }
 
 /** The side with no other track beside the platform, preferring south and east so shelters face the usual view. */

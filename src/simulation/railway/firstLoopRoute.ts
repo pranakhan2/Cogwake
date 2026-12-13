@@ -12,7 +12,7 @@ import { blockedCell, tileOfIndexIn, trackCell, type RouteGrid } from '../routin
 import type { RouteRequest } from '../routing/routeTypes';
 import { chebyshevDistanceTiles } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
-import { freeTileNear } from './trackRouteEnds';
+import { freeTileNear } from './trackRouteGrid';
 import { trackRouteProblem } from './trackRouteProblem';
 
 /** The finger must come back this close to where it began for the drag to mean a loop. */

@@ -12,13 +12,13 @@ import {
   hubsInReach,
   placesServedBy,
   serviceOf,
-  stationHasTrainService,
+  hasGoodsService,
   type Cart,
   type CartPlace,
   type CartView,
   type GameState,
   type IslandId,
-  type RailwayStation,
+  type LoopStation,
 } from '../../simulation';
 
 export type CartHitch =
@@ -72,7 +72,7 @@ export function stationHitches(state: GameState, data: GameData, view: CartView)
       if (!isReachedByCart(view, station)) {
         hitches.push({ kind: 'stationUnreachable', ...about });
       }
-      if (!stationHasTrainService(railway, station.id)) {
+      if (!hasGoodsService(railway, data.railway)) {
         hitches.push({ kind: 'stationWithoutTrains', ...about });
       }
       const full = fullResources(station, data);
@@ -102,7 +102,7 @@ export function isCartIdle(cart: Cart): boolean {
 }
 
 /** A station is reached when its carts reach a producer or storehouse, or a storehouse's carts reach it. */
-function isReachedByCart(view: CartView, station: RailwayStation): boolean {
+function isReachedByCart(view: CartView, station: LoopStation): boolean {
   const place = view.placeById.get(station.id);
   if (place === undefined) {
     return false;
@@ -111,8 +111,8 @@ function isReachedByCart(view: CartView, station: RailwayStation): boolean {
   return reaches || hubsInReach(view, place).some((entry) => entry.hub.role === 'storehouse');
 }
 
-function fullResources(station: RailwayStation, data: GameData): ResourceKind[] {
-  const capacity = data.railway.stationPlatformCapacityPerResource;
+function fullResources(station: LoopStation, data: GameData): ResourceKind[] {
+  const capacity = data.railway.track.stationPlatformCapacityPerResource;
   return (Object.entries(station.storage) as Array<[ResourceKind, number]>)
     .filter(([, amount]) => amount >= capacity - fullnessTolerance)
     .map(([resource]) => resource);

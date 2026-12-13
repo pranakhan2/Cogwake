@@ -8,7 +8,7 @@
 // and all, for the player to build with one press or redraw their own.
 
 import type { StrokeToolKind } from '../presentation';
-import type { Building, BuildingId, Command, TileCoordinate } from '../simulation';
+import { layCircuitCommandFor, planDrawnCircuit, type Building, type BuildingId, type Command, type TileCoordinate } from '../simulation';
 import type { GameSession } from '../session';
 import { adviseOnCurrentGoal } from './guidance/goalGuidance';
 import { adviceForProducer } from './guidance/producerAdvice';
@@ -110,18 +110,15 @@ export class GoalGuide {
         );
         return;
       }
-      case 'layTrack':
-        this.showPlanOrSubmit('drawTrack', { kind: 'layTrack', drawnTiles: action.drawnTiles });
-        return;
-      case 'removeTrack':
-        this.showPlanOrSubmit('removeTrack', { kind: 'removeTrack', drawnTiles: action.drawnTiles });
+      case 'layCircuit':
+        this.showPlanOrSubmit('drawTrack', action.drawnTiles, () => layCircuitCommandFor(planDrawnCircuit(session.state, session.gameData, action.drawnTiles)));
         return;
       case 'placeStation':
         this.focusCamera(action.tile);
         session.submit({ kind: 'placeStation', tile: action.tile });
         return;
       case 'layRoad':
-        this.showPlanOrSubmit('drawRoad', { kind: 'layRoad', drawnTiles: action.drawnTiles });
+        this.showPlanOrSubmit('drawRoad', action.drawnTiles, () => ({ kind: 'layRoad', drawnTiles: action.drawnTiles }));
         return;
       case 'buyTrain':
         this.focusCamera(action.nearTile);
@@ -162,13 +159,13 @@ export class GoalGuide {
    * over its middle. Only the stand-in world, which has no map to draw on, has the
    * command sent straight away.
    */
-  private showPlanOrSubmit(tool: StrokeToolKind, command: Extract<Command, { readonly drawnTiles: readonly TileCoordinate[] }>): void {
-    const middle = command.drawnTiles[Math.floor(command.drawnTiles.length / 2)];
+  private showPlanOrSubmit(tool: StrokeToolKind, drawnTiles: readonly TileCoordinate[], command: () => Command): void {
+    const middle = drawnTiles[Math.floor(drawnTiles.length / 2)];
     if (middle !== undefined) {
       this.focusCamera(middle);
     }
-    if (!this.plans.showPlan(tool, command.drawnTiles)) {
-      this.session.submit(command);
+    if (!this.plans.showPlan(tool, drawnTiles)) {
+      this.session.submit(command());
     }
   }
 

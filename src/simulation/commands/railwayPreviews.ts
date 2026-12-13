@@ -1,6 +1,6 @@
 // Pure previews of the railway and road commands that are not building jobs
-// (those are in works/worksPreviews): buying and refitting a train, removing
-// track and removing road. The interface shows their cost, refund and the
+// (those are in works/worksPreviews): buying and refitting a train, taking
+// up track and removing road. The interface shows their cost, refund and the
 // reason for a refusal before the player commits; the commands use the same
 // rules. Nothing is changed.
 
@@ -9,14 +9,19 @@ import { islandStorageTotals } from '../economy/islandStorage';
 import { covers, shortfallBetween } from '../economy/resourceAmounts';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
-import type { TrainId } from '../railway/railwayState';
-import { planTrackRemoval, type TrackRemovalPlan } from '../railway/trackRemoval';
-import { findTrainPurchaseRefusal, trainCost } from '../railway/trainPurchase';
-import { findTrainRefitRefusal, refitCostsOf } from '../railway/trainRefit';
+import {
+  findLoopTrainPurchaseRefusal,
+  findLoopTrainRefitRefusal,
+  loopTrainCost,
+  previewTrackRemoval as previewLoopTrackRemoval,
+  refitCostsOf,
+  type LoopTrainId,
+  type TrackRemovalPreview,
+} from '../loopRailway';
 import { planRoadRemoval, roadRemovalRefund } from '../roads/roadRemoval';
 import type { RoadTile } from '../roads/roadState';
 import { findTrain } from '../trains/trainLookup';
-import { islandOfDrag } from '../works/worksPreviews';
+import { tileAt } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
 import type { Refusal } from './commandTypes';
 
@@ -27,12 +32,12 @@ export interface TrainPurchasePreview {
 }
 
 export function previewTrainPurchase(state: GameState, data: GameData, islandId: IslandId, wagons: readonly WagonKind[]): TrainPurchasePreview {
-  const cost = trainCost(wagons, data.railway);
+  const cost = loopTrainCost(wagons, data.railway);
   const railway = state.railways[islandId];
   if (railway === undefined) {
     return { cost, refusal: { reason: 'noRailwayOnIsland' } };
   }
-  const purchaseRefusal = findTrainPurchaseRefusal(railway, wagons, data.railway);
+  const purchaseRefusal = findLoopTrainPurchaseRefusal(railway, wagons, data.railway);
   if (purchaseRefusal !== null) {
     return { cost, refusal: { reason: 'trainNotBought', purchaseRefusal } };
   }
@@ -45,25 +50,25 @@ export interface TrainRefitPreview {
   readonly refusal: Refusal | null;
 }
 
-export function previewTrainRefit(state: GameState, data: GameData, trainId: TrainId, wagons: readonly WagonKind[]): TrainRefitPreview {
+export function previewTrainRefit(state: GameState, data: GameData, trainId: LoopTrainId, wagons: readonly WagonKind[]): TrainRefitPreview {
   const found = findTrain(state, trainId);
   if (found === null) {
     return { extraCost: {}, refund: {}, refusal: { reason: 'trainNotFound' } };
   }
   const costs = refitCostsOf(found.train.wagons, wagons, data.railway);
-  const refitRefusal = findTrainRefitRefusal(found.railway, trainId, wagons, data.railway);
+  const refitRefusal = findLoopTrainRefitRefusal(found.railway, trainId, wagons, data.railway);
   if (refitRefusal !== null) {
-    const refusal: Refusal = refitRefusal === 'noSuchTrain' ? { reason: 'trainNotFound' } : { reason: 'trainNotBought', purchaseRefusal: refitRefusal };
+    const refusal: Refusal = refitRefusal === 'noSuchTrain' ? { reason: 'trainNotFound' } : { reason: 'trainNotRefitted', refitRefusal };
     return { ...costs, refusal };
   }
   return { ...costs, refusal: affordRefusal(state, data, found.railway.islandId, costs.extraCost) };
 }
 
-/** What dragging the removal tool over these tiles would take up and refund, or why it cannot; null when there is no railway there. */
-export function previewTrackRemoval(state: GameState, data: GameData, drawnTiles: readonly TileCoordinate[]): TrackRemovalPlan | null {
-  const islandId = islandOfDrag(state, drawnTiles);
+/** What taking up the track through the tile would take with it and refund; null when there is no track in service there. */
+export function previewTrackRemovalAt(state: GameState, data: GameData, tile: TileCoordinate): TrackRemovalPreview | null {
+  const islandId = tileAt(state.map, tile)?.islandId ?? null;
   const railway = islandId === null ? undefined : state.railways[islandId];
-  return railway === undefined ? null : planTrackRemoval(railway, drawnTiles, data.railway);
+  return railway === undefined ? null : previewLoopTrackRemoval(railway, tile, data.railway);
 }
 
 export interface RoadRemovalPreview {

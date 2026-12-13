@@ -14,23 +14,19 @@ export interface MilestoneWords {
 export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
   firstLine: {
     title: 'A first line',
-    description: (required) => `Draw some track and put ${required} stations on it. Every great railway starts with a short stretch.`,
+    description: (required) => `Draw a loop of track round past the depot and put ${required} stations on it. Every great railway starts with one circuit.`,
   },
   ironHorse: {
     title: 'The iron horse',
-    description: (required) => `Close your line into a loop: the company sends your first train free. Then watch it call at your stations ${required} times as it goes round.`,
+    description: (required) => `The company sends your first train free with the loop. Watch it call at your stations ${required} times as it goes round.`,
   },
   roadInland: {
     title: 'A road inland',
     description: (required) => `Bring in ${required} goods from a building only a road puts within the carts' reach.`,
   },
-  closeTheLoop: {
-    title: 'Close the loop',
-    description: (required) => `Join the line back onto itself, then let trains deliver ${required} loads round the loop.`,
-  },
   reachFarther: {
     title: 'Reach farther',
-    description: (required) => `Lay ${required} tiles of branch or bridge: a spur up a valley, or a hop over the water.`,
+    description: (required) => `Lay ${required} tiles of side loop or bridge: a loop out up a valley and back, or a hop over the water.`,
   },
   harbourBuilt: {
     title: 'A harbour',

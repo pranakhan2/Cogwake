@@ -6,7 +6,7 @@
 // others, and it survives saving and loading.
 
 import type { GameData } from '../../game-data';
-import { findStation, type Building, type BuildingId, type GameState, type RailwayStationId, type TrainId } from '../../simulation';
+import { findStation, type Building, type BuildingId, type GameState, type LoopStationId, type LoopTrainId } from '../../simulation';
 import { joinAsSentence, namingText } from '../text';
 
 export { joinAsSentence };
@@ -31,7 +31,7 @@ export function buildingNameWithIsland(state: GameState, data: GameData, buildin
   return island === undefined ? name : namingText.withIsland(name, island.name);
 }
 
-export function stationName(state: GameState, stationId: RailwayStationId): string {
+export function stationName(state: GameState, stationId: LoopStationId): string {
   const found = findStation(state, stationId);
   if (found === null) {
     return namingText.station;
@@ -40,7 +40,7 @@ export function stationName(state: GameState, stationId: RailwayStationId): stri
   return hasNamesake ? namingText.numbered(namingText.station, plateNumberOf(stationId)) : namingText.station;
 }
 
-export function trainName(trainId: TrainId): string {
+export function trainName(trainId: LoopTrainId): string {
   return namingText.numbered(namingText.train, plateNumberOf(trainId));
 }
 

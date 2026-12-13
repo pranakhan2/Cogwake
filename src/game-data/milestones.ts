@@ -2,15 +2,13 @@
 // in this order; completing it unlocks the listed buildings.
 //
 // The chain teaches the railway one idea at a time (GAME_DESIGN.md section 9):
-// draw a first stretch of track with two stations, close it into a loop (the
-// company sends the island's first train free with it, so no early goal asks
-// the player to buy one), lay a road that brings a building into cart reach,
-// reach farther with a branch or a bridge, then go overseas: a harbour, a sea
-// route, the iron island and the first pour. Track, stations, trains and
-// roads are never locked; the buildings below are.
-//
-// 'closeTheLoop' was a goal of its own before the free first train folded it
-// into The iron horse; the id stays so older saves and their records still read.
+// draw the island's first loop of track and put two stations on it (the
+// company sends the island's first train free with the loop, so no early
+// goal asks the player to buy one), let the train run its rounds, lay a road
+// that brings a building into cart reach, reach farther with a side loop or
+// a bridge, then go overseas: a harbour, a sea route, the iron island and
+// the first pour. Track, stations, trains and roads are never locked; the
+// buildings below are.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -20,7 +18,6 @@ export type MilestoneId =
   | 'firstLine'
   | 'ironHorse'
   | 'roadInland'
-  | 'closeTheLoop'
   | 'reachFarther'
   | 'harbourBuilt'
   | 'setSail'
@@ -83,9 +80,9 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'ironHorse',
-    // Close the loop, and the free train it brings runs a good many rounds, not just arrives:
+    // The free train the first loop brings runs a good many rounds, not just arrives:
     // about eighteen laps of a two-station loop. Station calls, not loads, so the goal never
-    // waits on goods the land round the line may not offer. Counted after the loop is closed.
+    // waits on goods the land round the line may not offer.
     condition: { kind: 'trainCallsAroundLoop', calls: 36 },
     unlocksBuildings: [],
     isCelebrated: true,

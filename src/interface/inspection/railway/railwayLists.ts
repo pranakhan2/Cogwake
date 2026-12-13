@@ -3,14 +3,15 @@
 // being built. A tap on a row opens that station, train or works.
 
 import type { GameData } from '../../../game-data';
-import type { GameState, Train } from '../../../simulation';
+import type { GameState, LoopTrain } from '../../../simulation';
 import { button, element, setTextIfChanged, setVisible } from '../../dom/elements';
 import { KeyedList } from '../../dom/KeyedList';
 import type { InterfaceContext } from '../../InterfaceContext';
 import { amountsAsList, describeAmounts } from '../../queries/affordability';
-import { stationName, trainName } from '../../queries/names';
+import { trainName } from '../../queries/names';
 import type { RailwayFigures, StationFigures } from '../../queries/railwayFigures';
 import { worksFocusTile, worksReportOf, type WorksReport } from '../../queries/worksReport';
+import { trainActivityWords } from '../../queries/trainWords';
 import { railwayPanelText, trainText, worksText } from '../../text';
 import { inspectorSection } from '../Inspector';
 import { countWagons } from './WagonChooser';
@@ -51,7 +52,9 @@ export class StationList {
     return {
       element: row.element,
       update: (current: StationFigures) => {
-        const waiting = describeAmounts(amountsAsList(current.waiting, session.gameData), session.gameData);
+        const goods = describeAmounts(amountsAsList(current.waiting, session.gameData), session.gameData);
+        const passengers = current.passengersWaiting > 0 ? railwayPanelText.passengersWaiting(current.passengersWaiting) : '';
+        const waiting = [goods, passengers].filter((words) => words !== '').join(' · ');
         const detail = current.hasTrainService ? waiting || railwayPanelText.nothingWaiting : railwayPanelText.noTrainCalls;
         row.show(current.name, detail);
       },
@@ -71,8 +74,10 @@ function figuresStationTile(context: InterfaceContext, station: StationFigures) 
 
 export class TrainList {
   readonly element: HTMLElement;
-  private readonly rows: KeyedList<Train>;
+  private readonly rows: KeyedList<LoopTrain>;
   private readonly empty = element('p', 'inspector-footnote', railwayPanelText.noTrains);
+  /** Trains bought but not yet set down on the track. */
+  private onTheWay = new Set<string>();
 
   constructor(private readonly context: InterfaceContext) {
     this.rows = new KeyedList(element('div', 'railway-rows'), (train) => train.id, (train) => this.createRow(train));
@@ -80,30 +85,23 @@ export class TrainList {
   }
 
   update(figures: RailwayFigures): void {
+    this.onTheWay = new Set(figures.railway.trainsOnTheWay.map((delivery) => delivery.train.id));
     this.rows.update(figures.trains);
     setVisible(this.empty, figures.trains.length === 0);
   }
 
-  private createRow(train: Train) {
+  private createRow(train: LoopTrain) {
     const { session } = this.context;
     const row = listRow('railway-row--train', () => session.interaction.select({ kind: 'train', trainId: train.id }));
     row.element.dataset.testid = 'railway-train-row';
     return {
       element: row.element,
-      update: (current: Train) => {
+      update: (current: LoopTrain) => {
         const counts = countWagons(current.wagons);
-        row.show(trainName(current.id), `${trainText.wagonsSummary(counts.goodsWagons, counts.carriages)} · ${trainActivityWords(session.state, current)}`);
+        row.show(trainName(current.id), `${trainText.wagonsSummary(counts.goodsWagons, counts.carriages)} · ${trainActivityWords(session.state, session.gameData, current, this.onTheWay.has(current.id))}`);
       },
     };
   }
-}
-
-/** What the train is doing right now, in a few words. */
-export function trainActivityWords(state: GameState, train: Train): string {
-  if (train.activity.kind === 'atStation') {
-    return trainText.atStation(stationName(state, train.activity.stationId));
-  }
-  return train.holdReason === null ? trainText.running : trainText.heldBecause[train.holdReason];
 }
 
 export class WorksList {

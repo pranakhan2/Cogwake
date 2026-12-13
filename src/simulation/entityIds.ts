@@ -3,6 +3,7 @@
 // saved games stay readable.
 
 import type { GameState } from './GameState';
+import type { LoopRailwayEntityCategory } from './loopRailway/loopRailwayState';
 
 /** Islands are named after their role ("island-home"), as the slice has one of each. */
 export type IslandId = string;
@@ -15,11 +16,11 @@ export type WorksId = string;
 export type WorkplaceId = BuildingId | WorksId;
 
 /**
- * Kinds of entity ids are issued for. The railway's own ('branch',
- * 'railwayStation', 'train') come from the same counter, so every id in a
+ * Kinds of entity ids are issued for. The railway's own ('loopStation',
+ * 'loopTrain', 'circuitWorks') come from the same counter, so every id in a
  * game is unique.
  */
-export type EntityCategory = 'island' | 'building' | 'worker' | 'seaRoute' | 'works' | 'branch' | 'railwayStation' | 'train';
+export type EntityCategory = 'island' | 'building' | 'worker' | 'seaRoute' | 'works' | LoopRailwayEntityCategory;
 
 /** Returns a new id never used before in this game, and records that it is used. */
 export function issueEntityId(state: GameState, category: EntityCategory): string {

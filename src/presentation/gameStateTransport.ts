@@ -3,19 +3,28 @@
 // transport views take a TransportWorld; this adapter builds it from the
 // session's state each frame, and a development preview may pass its own.
 //
-// Works become drawn works: the first unfinished step is shown as far along
-// as its builders have got, later steps as staked out. The rail and road
-// levels of tiles not yet built are planned once per change of the works,
-// with the same rules that will lay them.
+// Works become drawn works: steps already done are shown finished, the
+// first unfinished step as far along as its builders have got, later steps
+// as staked out. A circuit being built carries its own planned tiles and
+// rail levels; a road's levels are planned once per change of the works,
+// with the same rules that will lay it.
 
 import type { GameData } from '../game-data';
 import type { Command, GameState, IslandId, TileCoordinate, Works } from '../simulation';
-import { islandStorageTotals, previewRoad, removalCommandFor, previewTrack, routeRoadFor, routeTrackFor } from '../simulation';
-import { planTrack, type TrackTile } from '../simulation/railway';
+import {
+  islandStorageTotals,
+  layCircuitCommandFor,
+  planDrawnCircuit,
+  previewRoad,
+  removalCommandFor,
+  routeCircuitFor,
+  routeRoadFor,
+} from '../simulation';
+import { builtTileCount, type UnfinishedCircuit } from '../simulation/loopRailway';
 import { planRoad, type RoadTile } from '../simulation/roads';
 import { heightLevelAt } from '../simulation/terrain';
 import { tileAt } from '../simulation';
-import { roadGroundOf, trackGroundOf } from '../simulation/works/worksGround';
+import { roadGroundOf } from '../simulation/works/worksGround';
 import type { GameSession } from '../session/GameSession';
 import type { RoadWork, TrackWork, TransportCommandResult, TransportSource, TransportWorld } from './transportWorld';
 
@@ -24,18 +33,17 @@ export function transportSourceOf(session: GameSession): TransportSource {
   return {
     world: () => transportWorldOf(session.state, session.gameData, plannedWorks),
     commands: {
-      layTrack: (drawnTiles) => submit(session, { kind: 'layTrack', drawnTiles }),
+      layCircuit: (plan) => submit(session, layCircuitCommandFor(plan)),
       layRoad: (drawnTiles) => submit(session, { kind: 'layRoad', drawnTiles }),
-      removeTrack: (drawnTiles) => submit(session, { kind: 'removeTrack', drawnTiles }),
       removeRoad: (drawnTiles) => submit(session, { kind: 'removeRoad', drawnTiles }),
       placeStation: (tile) => submit(session, { kind: 'placeStation', tile }),
       cancelWorks: (worksId) => submit(session, { kind: 'cancelWorks', worksId }),
       remove: (target) => submit(session, removalCommandFor(target)),
     },
     planner: {
-      routeTrack: (request) => routeTrackFor(session.state, session.gameData, request),
+      routeCircuit: (request) => routeCircuitFor(session.state, session.gameData, request),
       routeRoad: (request) => routeRoadFor(session.state, session.gameData, request),
-      planTrack: (drawnTiles) => previewTrack(session.state, session.gameData, drawnTiles).plan,
+      planCircuit: (drawnTiles) => planDrawnCircuit(session.state, session.gameData, drawnTiles),
       planRoad: (drawnTiles) => previewRoad(session.state, session.gameData, drawnTiles).plan,
     },
   };
@@ -55,7 +63,10 @@ function transportWorldOf(state: GameState, data: GameData, plannedWorks: Planne
     railways: state.railways,
     roads: state.roads,
     carts: state.carts,
-    trackWorks: works.filter((each) => each.kind === 'track').map((each) => plannedWorks.trackWorkOf(state, data, each)),
+    trackWorks: works.flatMap((each) => {
+      const circuit = each.kind === 'track' && each.circuitId !== undefined ? state.railways[each.islandId]?.unfinishedCircuits[each.circuitId] : undefined;
+      return circuit === undefined ? [] : [trackWorkOf(each, circuit)];
+    }),
     roadWorks: works.filter((each) => each.kind === 'road').map((each) => plannedWorks.roadWorkOf(state, data, each)),
     reservedTileKeys: new Set(works.flatMap((each) => each.remainingSteps.flatMap((step) => step.tiles.map((tile) => `${tile.column},${tile.row}`)))),
     buildingTiles: Object.values(state.buildings).map((building) => building.tile),
@@ -65,23 +76,21 @@ function transportWorldOf(state: GameState, data: GameData, plannedWorks: Planne
   };
 }
 
-/** Works' rail and road levels, planned when their steps change and remembered until they change again. */
-class PlannedWorksCache {
-  private readonly trackTiles = new Map<string, { readonly key: string; readonly routeTiles: TileCoordinate[]; readonly newTiles: readonly TrackTile[] }>();
-  private readonly roadTiles = new Map<string, { readonly key: string; readonly routeTiles: TileCoordinate[]; readonly newTiles: readonly RoadTile[] }>();
+/** A circuit being built: its tiles in travel order, joined to the track it leaves and rejoins (or round to its first tile). */
+function trackWorkOf(works: Works, circuit: UnfinishedCircuit): TrackWork {
+  const tiles = circuit.tiles.map((trackTile) => trackTile.tile);
+  const first = tiles[0];
+  const last = tiles[tiles.length - 1];
+  const before = circuit.leavesFrom ?? last;
+  const after = circuit.rejoinsAt ?? first;
+  const routeTiles = [before, ...tiles, after].filter((tile): tile is TileCoordinate => tile !== undefined);
+  const builtTiles = circuit.tiles.slice(0, builtTileCount(circuit)).map((trackTile) => trackTile.tile);
+  return { islandId: works.islandId, routeTiles, newTiles: circuit.tiles, builtFractionByTileKey: builtFractionsOf(works, builtTiles) };
+}
 
-  trackWorkOf(state: GameState, data: GameData, works: Works): TrackWork {
-    const key = `${works.stepsFinished}/${works.remainingSteps.length}`;
-    let planned = this.trackTiles.get(works.id);
-    if (planned === undefined || planned.key !== key) {
-      const routeTiles = routeOf(works);
-      const plan = planTrack(trackGroundOf(state, works.id), state.railways, routeTiles, data.railway);
-      const newTiles = plan.newTiles.length > 0 ? plan.newTiles : unplannedTiles(state, works).map((tile) => ({ tile, railLevel: levelOf(state, tile), isBridge: isWater(state, tile), hasLevelCrossing: false }));
-      planned = { key, routeTiles, newTiles };
-      this.trackTiles.set(works.id, planned);
-    }
-    return { islandId: works.islandId, routeTiles: planned.routeTiles, newTiles: planned.newTiles, builtFractionByTileKey: builtFractionsOf(works) };
-  }
+/** Road works' levels, planned when their steps change and remembered until they change again. */
+class PlannedWorksCache {
+  private readonly roadTiles = new Map<string, { readonly key: string; readonly routeTiles: TileCoordinate[]; readonly newTiles: readonly RoadTile[] }>();
 
   roadWorkOf(state: GameState, data: GameData, works: Works): RoadWork {
     const key = `${works.stepsFinished}/${works.remainingSteps.length}`;
@@ -116,9 +125,12 @@ function unplannedTiles(state: GameState, works: Works): TileCoordinate[] {
   return works.remainingSteps.flatMap((step) => step.tiles).filter((tile) => tileAt(state.map, tile) !== null);
 }
 
-/** The first step is as far along as its builders have got; the rest are staked out. */
-function builtFractionsOf(works: Works): Record<string, number> {
+/** Steps already done are finished, the first step left is as far along as its builders have got; the rest are staked out. */
+function builtFractionsOf(works: Works, builtTiles: readonly TileCoordinate[] = []): Record<string, number> {
   const fractions: Record<string, number> = {};
+  for (const tile of builtTiles) {
+    fractions[`${tile.column},${tile.row}`] = 1;
+  }
   const [first] = works.remainingSteps;
   if (first !== undefined && first.workRequiredSeconds > 0) {
     const fraction = Math.min(works.workDoneOnStepSeconds / first.workRequiredSeconds, 1);

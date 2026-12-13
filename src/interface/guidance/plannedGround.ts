@@ -2,8 +2,7 @@
 // stations are down: track where the loop will run (carts cross it but never
 // run along it, and nobody enters a building from it) and a platform on each
 // planned station tile. Sites chosen now must still be served then, or the
-// first stretch of track would cut off the lumber camp the card has just
-// suggested.
+// loop would cut off the lumber camp the card has just suggested.
 
 import type { GameData } from '../../game-data';
 import { gridWithPlacesAt, travelGridOf, withPlannedTrack, type GameState, type IslandId, type TravelGrid } from '../../simulation';

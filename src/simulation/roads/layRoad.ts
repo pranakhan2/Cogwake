@@ -12,7 +12,7 @@
 
 import type { ResourceAmounts } from '../../game-data';
 import type { RoadSettings } from '../../game-data/roads';
-import { setLevelCrossing } from '../railway/levelCrossings';
+import { setLevelCrossing } from '../loopRailway';
 import { tileKey } from '../railway/tileSteps';
 import { chebyshevDistanceTiles } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';

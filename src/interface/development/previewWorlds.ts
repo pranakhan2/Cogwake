@@ -7,7 +7,7 @@
 // their crews at work, for the site and works inspectors. Never autosaved.
 
 import type { MilestoneId } from '../../game-data';
-import { createNewGame, islandIdFor, Simulation, suggestRoadFor, type IslandId, type TileCoordinate } from '../../simulation';
+import { createNewGame, islandIdFor, layCircuitCommandFor, planDrawnCircuit, Simulation, suggestRoadFor, type IslandId, type TileCoordinate } from '../../simulation';
 import { GameSession } from '../../session';
 import { homeLoopPlanOf } from '../guidance/homeLoopPlan';
 import { buildDrawingWorld } from './previewDrawingWorld';
@@ -30,7 +30,7 @@ const ticksToSettleTheEstablishedWorld = 1500;
 const mostTicksToBuildTheRailway = 20_000;
 /** Long enough for builders to reach the deliberate unfinished works, short of finishing them. */
 const ticksToStartTheUnfinishedWorks = 60;
-const goalsMetInTheEstablishedWorld: readonly MilestoneId[] = ['firstLine', 'ironHorse', 'roadInland', 'closeTheLoop', 'reachFarther', 'harbourBuilt', 'setSail'];
+const goalsMetInTheEstablishedWorld: readonly MilestoneId[] = ['firstLine', 'ironHorse', 'roadInland', 'reachFarther', 'harbourBuilt', 'setSail'];
 
 export function isPreviewWorldName(name: string | null): name is PreviewWorldName {
   return name === 'fresh' || name === 'established' || name === 'drawing';
@@ -89,15 +89,13 @@ function loopTileKeysWithRoomAround(simulation: Simulation): Set<string> {
   return keys;
 }
 
-/** Lays the suggested loop in its two stretches, places its two stations, and buys a train. */
+/** Lays the suggested loop, places its two stations, and buys a second train beside the free one. */
 function buildTheHomeLoop(simulation: Simulation, homeId: IslandId): void {
   const plan = homeLoopPlanOf(simulation.state, simulation.gameData);
   if (plan === null) {
     return;
   }
-  simulation.submit({ kind: 'layTrack', drawnTiles: plan.firstStretch });
-  advanceUntilWorksAreBuilt(simulation, mostTicksToBuildTheRailway);
-  simulation.submit({ kind: 'layTrack', drawnTiles: plan.closingStretch });
+  simulation.submit(layCircuitCommandFor(planDrawnCircuit(simulation.state, simulation.gameData, plan.tiles)));
   advanceUntilWorksAreBuilt(simulation, mostTicksToBuildTheRailway);
   for (const tile of [plan.depotStationTile, plan.distantStationTile]) {
     simulation.submit({ kind: 'placeStation', tile });

@@ -1,19 +1,20 @@
 // The placeStation and removeStation commands.
 //
-// A station goes on a straight tile of finished track that is not a bridge,
-// level crossing or junction (see railway/stations). It is paid for at once
-// and built as works of one step; until it is finished trains pass the tile
-// by. Removing a station refunds its whole cost and puts the goods on its
-// platform into the island's storehouses (see economy/islandStorage). Goods aboard
-// trains bound for it are unloaded at the next station they call at, and
-// workers travelling to or from it give up their journey (see trains/trainCargo,
-// trains/trainPassengers).
+// A station goes on plain straight track in service, clear of junctions, so
+// the longest train standing there blocks none (see loopRailway/loopStations).
+// It is paid for at once and built as works of one step; until it is
+// finished trains pass the tile by. Removing a station refunds its whole
+// cost and puts the goods in its yard and on its platform into the island's
+// storehouses (see economy/islandStorage). Goods aboard trains bound for it
+// come off at their next call, and workers waiting there or riding to it
+// give up their journey (see trains/trainPassengers).
 
 import type { GameData } from '../../game-data';
 import { storeOnIsland, takeFromIslandStorage } from '../economy/islandStorage';
-import { addAmounts, isNothing } from '../economy/resourceAmounts';
+import { isNothing } from '../economy/resourceAmounts';
 import type { GameState } from '../GameState';
-import { removeStation } from '../railway/stations';
+import { removeLoopStation, type LoopRailway, type LoopStation } from '../loopRailway';
+import { goodsAtStation } from '../trains/platformExchange';
 import { findStation } from '../trains/trainLookup';
 import { previewStation } from '../works/worksPreviews';
 import { openWorks } from '../works/worksSystem';
@@ -33,10 +34,17 @@ export function placeStationCommand(state: GameState, data: GameData, command: P
 
 export function removeStationCommand(state: GameState, data: GameData, command: RemoveStationCommand): CommandResult {
   const found = findStation(state, command.stationId);
-  if (found === null) {
+  const removed = found === null ? null : removeLoopStation(found.railway, command.stationId, data.railway);
+  if (found === null || removed === null) {
     return refused('stationNotFound');
   }
-  const refund = removeStation(found.railway, command.stationId, data.railway) ?? {};
-  storeOnIsland(state, data, found.railway.islandId, addAmounts(refund, found.station.storage));
+  storeOnIsland(state, data, found.railway.islandId, removed.refund);
+  settleStationRemoved(state, data, found.railway, removed.station);
   return succeeded();
 }
+
+/** Everything a removed station held goes into island storage; its waiting passengers give up. */
+export function settleStationRemoved(state: GameState, data: GameData, railway: LoopRailway, station: LoopStation): void {
+  storeOnIsland(state, data, railway.islandId, goodsAtStation(station));
+}
+

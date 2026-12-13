@@ -9,13 +9,13 @@ import {
   islandIdFor,
   islandStorageTotals,
   nearestStorehouseByCart,
-  stationHasTrainService,
+  hasGoodsService,
   storehousesOnIsland,
   type Building,
   type GameState,
   type IslandId,
-  type Railway,
-  type RailwayStation,
+  type LoopRailway,
+  type LoopStation,
 } from '../../simulation';
 import { isCollected, stationsServing } from '../queries/cartService';
 import { foodSourcesWithinWalk } from '../queries/foodSupply';
@@ -96,11 +96,11 @@ export function workersHousedOn(state: GameState, islandId: IslandId): number {
 }
 
 /** The island's railway, once anything of it exists. */
-export function railwayOn(state: GameState, islandId: IslandId): Railway | null {
+export function railwayOn(state: GameState, islandId: IslandId): LoopRailway | null {
   return state.railways[islandId] ?? null;
 }
 
-export function stationsOn(state: GameState, islandId: IslandId): RailwayStation[] {
+export function stationsOn(state: GameState, islandId: IslandId): LoopStation[] {
   return Object.values(railwayOn(state, islandId)?.stations ?? {});
 }
 
@@ -108,12 +108,15 @@ export function trainCountOn(state: GameState, islandId: IslandId): number {
   return Object.keys(railwayOn(state, islandId)?.trains ?? {}).length;
 }
 
-/** A station whose carts reach the building and that some train calls at, or null. */
-export function servedStationFor(state: GameState, data: GameData, building: Building): RailwayStation | null {
+/** A station whose carts reach the building, on a railway whose goods trains call at every station; or null. */
+export function servedStationFor(state: GameState, data: GameData, building: Building): LoopStation | null {
   const railway = railwayOn(state, building.islandId);
   if (railway === null) {
     return null;
   }
-  const entry = stationsServing(state, data, building.id).find((serving) => stationHasTrainService(railway, serving.hub.id));
+  if (!hasGoodsService(railway, data.railway)) {
+    return null;
+  }
+  const entry = stationsServing(state, data, building.id).find((serving) => railway.stations[serving.hub.id] !== undefined);
   return entry === undefined ? null : (railway.stations[entry.hub.id] ?? null);
 }

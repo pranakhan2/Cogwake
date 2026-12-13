@@ -2,11 +2,12 @@
 // along it (by the time each tile is reached), waiting at the boarding
 // station, and arriving.
 //
-// Riding is the trains' part (see trains/trainPassengers). A train standing
-// at the boarding station takes waiting workers aboard ('ridingTrain'); at
-// the alighting station it sets them down on the platform, advances
-// journey.currentLegIndex past the ride leg and makes them 'walking' with
-// secondsAlongLeg 0. From there this file carries on as usual.
+// Riding is the trains' part (see trains/trainPassengers). A worker waiting
+// at the boarding station is put on its platform, and the railway sends a
+// train; it takes them aboard ('ridingTrain'), and at the alighting station
+// sets them down on the platform, advances journey.currentLegIndex past the
+// ride leg and makes them 'walking' with secondsAlongLeg 0. From there this
+// file carries on as usual.
 //
 // A journey whose destination has gone (the workplace was demolished, the
 // works finished, or the worker was let go meanwhile) ends at the end of the
@@ -15,7 +16,8 @@
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
 import { pointAtSeconds, totalSeconds } from '../roads/timedPath';
-import { passengerTrainsBetween } from '../trains/trainService';
+import { waitOnPlatform } from '../trains/trainPassengers';
+import { canRideBetween } from '../trains/trainService';
 import type { TileCoordinate, WorldPosition } from '../world/worldState';
 import type { JourneyPlanner } from './journeyPlanner';
 import { workplaceExists, workSiteOf } from './workplaces';
@@ -98,6 +100,7 @@ function beginCurrentLeg(commute: CommuteContext, worker: Worker, journey: Journ
   }
   if (isRideStillPossible(commute, leg)) {
     worker.activity = { kind: 'waitingForTrain', journey };
+    waitOnPlatform(commute.state, worker, leg);
   } else {
     becomeIdle(worker);
   }
@@ -132,8 +135,7 @@ export function isDestinationStillWanted(state: GameState, worker: Worker, journ
 }
 
 function isRideStillPossible(commute: CommuteContext, leg: RideLeg): boolean {
-  const railway = commute.state.railways[leg.islandId];
-  return railway !== undefined && passengerTrainsBetween(railway, leg.boardingStationId, leg.alightingStationId, commute.data.railway).length > 0;
+  return canRideBetween(commute.state.railways[leg.islandId], leg.boardingStationId, leg.alightingStationId, commute.data.railway);
 }
 
 function currentLegOf(journey: Journey): JourneyLeg | undefined {

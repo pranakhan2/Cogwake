@@ -3,11 +3,11 @@
 // railway panel), or plain ground and roads. Stations, track and works are
 // not selectable things of their own, so they come through tile selections.
 
-import { allTrackTiles, type GameState, type IslandId, type RailwayStationId, type TileCoordinate, type WorksId } from '../../simulation';
+import { trackTileKeys, type GameState, type IslandId, type LoopStationId, type TileCoordinate, type WorksId } from '../../simulation';
 import { worksAt } from '../queries/worksReport';
 
 export type TileContents =
-  | { readonly kind: 'station'; readonly stationId: RailwayStationId }
+  | { readonly kind: 'station'; readonly stationId: LoopStationId }
   | { readonly kind: 'works'; readonly worksId: WorksId }
   | { readonly kind: 'track'; readonly islandId: IslandId }
   | { readonly kind: 'ground' };
@@ -24,7 +24,7 @@ export function tileContentsOf(state: GameState, tile: TileCoordinate): TileCont
   if (works !== null) {
     return { kind: 'works', worksId: works.id };
   }
-  const railway = Object.values(state.railways).find((candidate) => allTrackTiles(candidate).some((trackTile) => isHere(trackTile.tile)));
+  const railway = Object.values(state.railways).find((candidate) => trackTileKeys(candidate).has(`${tile.column},${tile.row}`));
   return railway === undefined ? { kind: 'ground' } : { kind: 'track', islandId: railway.islandId };
 }
 

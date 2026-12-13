@@ -1,9 +1,10 @@
 // The island as the track router sees it (see routing/routeGrid): free
-// land new track may take, roads it may cross, water it may bridge and
-// existing track it may only join, each at its level.
+// land new track may take, roads it may cross and water it may bridge, each
+// at its level. The loop railway marks its own track on the grid afterwards
+// (loopRailway/circuitRouteGrid).
 
 import type { IslandId } from '../entityIds';
-import { allTrackTiles, type RailwayLayout } from './railwayLayout';
+import type { TileCoordinate } from '../world/worldState';
 import type { TrackGround } from './trackGround';
 import {
   blockedCell,
@@ -15,14 +16,13 @@ import {
   roadAlongRow,
   roadBendOrJunction,
   roadCell,
-  trackCell,
   waterCell,
   type RouteGrid,
 } from '../routing/routeGrid';
 
 export type TrackRouteGrid = RouteGrid;
 
-export function buildTrackRouteGrid(ground: TrackGround, layout: RailwayLayout | null, islandId: IslandId): TrackRouteGrid {
+export function buildTrackRouteGrid(ground: TrackGround, islandId: IslandId): TrackRouteGrid {
   const { map, heights } = ground;
   const widthTiles = map.widthTiles;
   const cells = new Uint8Array(widthTiles * map.heightTiles);
@@ -44,13 +44,21 @@ export function buildTrackRouteGrid(ground: TrackGround, layout: RailwayLayout |
       cells[index] = blockedCell;
     }
   }
-  for (const trackTile of layout === null ? [] : allTrackTiles(layout.railway)) {
-    const index = indexOfTileIn(widthTiles, map.heightTiles, trackTile.tile);
-    if (index !== null) {
-      cells[index] = trackCell;
-      levels[index] = trackTile.railLevel;
+  return { widthTiles, heightTiles: map.heightTiles, islandId, cells, levels, roadRuns };
+}
+
+/** The tile itself if new track may go there, else the nearest such tile within reach, else null. */
+export function freeTileNear(grid: TrackRouteGrid, tile: TileCoordinate, reach: number): number | null {
+  let best: { index: number; distance: number } | null = null;
+  for (let row = tile.row - reach; row <= tile.row + reach; row += 1) {
+    for (let column = tile.column - reach; column <= tile.column + reach; column += 1) {
+      const index = indexOfTileIn(grid.widthTiles, grid.heightTiles, { column, row });
+      const distance = Math.hypot(column - tile.column, row - tile.row);
+      if (index !== null && grid.cells[index] === freeCell && (best === null || distance < best.distance)) {
+        best = { index, distance };
+      }
     }
   }
-  return { widthTiles, heightTiles: map.heightTiles, islandId, cells, levels, roadRuns };
+  return best?.index ?? null;
 }
 

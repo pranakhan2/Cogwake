@@ -106,21 +106,9 @@ export type LoopTrainRefitResult =
 export function refitLoopTrain(railway: LoopRailway, trainId: LoopTrainId, wagons: readonly WagonKind[], settings: LoopRailwaySettings): LoopTrainRefitResult {
   const onTheWay = railway.trainsOnTheWay.find((delivery) => delivery.train.id === trainId)?.train;
   const train = railway.trains[trainId] ?? onTheWay;
-  if (train === undefined) {
-    return { refitted: false, refusal: 'noSuchTrain' };
-  }
-  if (wagons.length > settings.track.trains.maximumWagons) {
-    return { refitted: false, refusal: 'tooManyWagons' };
-  }
-  const others = wagonCountsOf(railway).filter((_count, index) => index !== trainIndexInCounts(railway, trainId));
-  if (!railwayHoldsTrains(railway, [...others, wagons.length], settings)) {
-    return { refitted: false, refusal: 'networkFull' };
-  }
-  const capacity = (kinds: readonly WagonKind[], key: 'cargoCapacityUnits' | 'passengerCapacity') => kinds.reduce((total, wagon) => total + settings.track.wagons[wagon][key], 0);
-  const goodsAboard = train.goods.reduce((total, load) => total + load.amount, 0);
-  const passengersAboard = train.passengers.reduce((total, group) => total + group.count, 0);
-  if (goodsAboard > capacity(wagons, 'cargoCapacityUnits') || passengersAboard > capacity(wagons, 'passengerCapacity')) {
-    return { refitted: false, refusal: 'goodsWouldNotFit' };
+  const refusal = findLoopTrainRefitRefusal(railway, trainId, wagons, settings);
+  if (train === undefined || refusal !== null) {
+    return { refitted: false, refusal: refusal ?? 'noSuchTrain' };
   }
   const costs = refitCostsOf(train.wagons, wagons, settings);
   if (onTheWay !== undefined || wagons.length <= train.wagons.length) {
@@ -141,13 +129,33 @@ export function refitLoopTrain(railway: LoopRailway, trainId: LoopTrainId, wagon
   return { refitted: true, train: refitted, ...costs };
 }
 
+/** Why the train cannot be given these wagons, short of finding room for a longer one (only known when it is tried); null if it can. */
+export function findLoopTrainRefitRefusal(railway: LoopRailway, trainId: LoopTrainId, wagons: readonly WagonKind[], settings: LoopRailwaySettings): LoopTrainRefitRefusal | null {
+  const train = railway.trains[trainId] ?? railway.trainsOnTheWay.find((delivery) => delivery.train.id === trainId)?.train;
+  if (train === undefined) {
+    return 'noSuchTrain';
+  }
+  if (wagons.length > settings.track.trains.maximumWagons) {
+    return 'tooManyWagons';
+  }
+  const others = wagonCountsOf(railway).filter((_count, index) => index !== trainIndexInCounts(railway, trainId));
+  if (!railwayHoldsTrains(railway, [...others, wagons.length], settings)) {
+    return 'networkFull';
+  }
+  const capacity = (kinds: readonly WagonKind[], key: 'cargoCapacityUnits' | 'passengerCapacity') => kinds.reduce((total, wagon) => total + settings.track.wagons[wagon][key], 0);
+  const goodsAboard = train.goods.reduce((total, load) => total + load.amount, 0);
+  const passengersAboard = train.passengers.reduce((total, group) => total + group.count, 0);
+  return goodsAboard > capacity(wagons, 'cargoCapacityUnits') || passengersAboard > capacity(wagons, 'passengerCapacity') ? 'goodsWouldNotFit' : null;
+}
+
 /** Where the train's wagon count sits in wagonCountsOf (trains ordered by id). */
 function trainIndexInCounts(railway: LoopRailway, trainId: LoopTrainId): number {
   const ids = [...Object.keys(railway.trains), ...railway.trainsOnTheWay.map((delivery) => delivery.train.id)];
   return ids.sort((first, second) => first.localeCompare(second)).indexOf(trainId);
 }
 
-function refitCostsOf(current: readonly WagonKind[], wanted: readonly WagonKind[], settings: LoopRailwaySettings): { extraCost: ResourceAmounts; refund: ResourceAmounts } {
+/** What the new wagons cost, and what the wagons dropped give back. */
+export function refitCostsOf(current: readonly WagonKind[], wanted: readonly WagonKind[], settings: LoopRailwaySettings): { extraCost: ResourceAmounts; refund: ResourceAmounts } {
   const priceOf = (kinds: readonly WagonKind[]) => kinds.reduce<ResourceAmounts>((total, wagon) => addAmounts(total, settings.track.wagons[wagon].cost), {});
   return { extraCost: priceOf(wagonsBeyond(wanted, current)), refund: priceOf(wagonsBeyond(current, wanted)) };
 }

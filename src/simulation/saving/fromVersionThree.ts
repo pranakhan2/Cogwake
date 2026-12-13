@@ -35,7 +35,7 @@ import { convertLand } from './landConversion';
 const versionThreeChainLength = 6;
 /** Completed old milestones that mean the player had reached the sea (setSail was current). */
 const oldMilestonesBeforeTheSea = 3;
-const newChainUpToTheSea: readonly MilestoneId[] = ['firstLine', 'ironHorse', 'roadInland', 'closeTheLoop', 'reachFarther', 'harbourBuilt'];
+const newChainUpToTheSea: readonly MilestoneId[] = ['firstLine', 'ironHorse', 'roadInland', 'reachFarther', 'harbourBuilt'];
 const newChainAfterTheSea: readonly MilestoneId[] = ['setSail', 'foothold', 'firstPour'];
 
 /** The version 3 state, as far as conversion needs to know it. */
@@ -102,7 +102,7 @@ function refundStations(state: GameState, data: GameData, oldBuildings: Readonly
   for (const stationId of stationIds) {
     const station = oldBuildings[stationId];
     if (station !== undefined) {
-      storeOnIsland(state, data, station.islandId, addAmounts(data.railway.stationCost, station.storage));
+      storeOnIsland(state, data, station.islandId, addAmounts(data.railway.track.stationCost, station.storage));
     }
   }
 }
@@ -119,7 +119,7 @@ function refundTrack(state: GameState, data: GameData, trackSegments: unknown): 
   }
   for (const [islandId, tiles] of tilesByIsland) {
     const cost: ResourceAmounts = {};
-    for (const [resource, perTile] of Object.entries(data.railway.trackCostPerTile) as [keyof ResourceAmounts, number | undefined][]) {
+    for (const [resource, perTile] of Object.entries(data.railway.track.trackCostPerTile) as [keyof ResourceAmounts, number | undefined][]) {
       cost[resource] = (perTile ?? 0) * tiles;
     }
     storeOnIsland(state, data, islandId, cost);
@@ -140,7 +140,7 @@ function refundTrains(state: GameState, data: GameData, trainLines: unknown, old
       (total, load) => (typeof load.resource === 'string' && typeof load.amount === 'number' ? addAmounts(total, { [load.resource]: load.amount }) : total),
       {},
     );
-    storeOnIsland(state, data, islandId, addAmounts(cargo, data.railway.trains.locomotiveCost));
+    storeOnIsland(state, data, islandId, addAmounts(cargo, data.railway.track.trains.locomotiveCost));
   }
 }
 

@@ -5,8 +5,20 @@
 // inspectors directly.
 
 import type { TransportPreview, WorldView } from '../../presentation';
-import { islandIdFor, islandStorageTotals, suggestRoadFor, worksSiteTile, type GameState, type TileCoordinate } from '../../simulation';
-import { allTrackTiles, type Railway } from '../../simulation/railway';
+import {
+  everyTrackTile,
+  islandIdFor,
+  islandStorageTotals,
+  loopTrackPiecesOf,
+  stepFrom,
+  suggestRoadFor,
+  tileAt,
+  worksSiteTile,
+  type GameState,
+  type LoopRailway,
+  type TileCoordinate,
+  type TileEdge,
+} from '../../simulation';
 import type { GameSession } from '../../session';
 import { homeLoopPlanOf } from '../guidance/homeLoopPlan';
 import { railwayPanelTile } from '../queries/railwayFigures';
@@ -25,9 +37,11 @@ export interface DevelopmentRailwayHandle {
   startARoad(): boolean;
   useTransportTool(tool: DrawingToolKind): void;
   /**
-   * A stretch on the home island: 'buildable' follows the loop the goal card
-   * suggests (its start, or on from the end of the track already down);
-   * 'pastTheDepot' runs from a line end straight over the depot.
+   * A drag on the home island: 'buildable' is the start of the loop the goal
+   * card suggests while the island has no track, and once it has, a few
+   * tiles straight out from the side of a plain straight piece (the game
+   * finds the way back); 'pastTheDepot' runs from the track straight over
+   * the depot.
    */
   stretchToDraw(kind: 'buildable' | 'pastTheDepot'): TileCoordinate[];
   /** Glides the camera to centre on the tile, close enough to draw a short stretch (or this many tiles away). */
@@ -36,7 +50,7 @@ export interface DevelopmentRailwayHandle {
   tileOnScreen(tile: TileCoordinate): { readonly left: number; readonly top: number } | null;
   /** What the map's drawing tool is showing, in plain values for scripts. */
   transportPreview(): DrawingPreviewSummary | null;
-  /** The home island's railway as it stands: main line, branches and level crossings. */
+  /** The home island's railway as it stands: its track and level crossings. */
   homeRailway(): HomeRailwaySummary;
   /** Every works under way: what it builds and the tiles it covers. */
   worksUnderWay(): readonly { readonly id: string; readonly kind: string; readonly tiles: readonly TileCoordinate[] }[];
@@ -67,13 +81,12 @@ export interface DrawingPreviewSummary {
 }
 
 export interface HomeRailwaySummary {
-  readonly mainLine: readonly TileCoordinate[];
-  readonly isLoop: boolean;
-  readonly branches: readonly (readonly TileCoordinate[])[];
+  /** Track in service and being built. */
+  readonly track: readonly TileCoordinate[];
   readonly levelCrossings: readonly TileCoordinate[];
 }
 
-/** How many tiles of the suggested loop the smoke test draws: a stretch that fits on a phone screen. */
+/** How many tiles the smoke test draws: a stretch that fits on a phone screen. */
 const drawnStretchTiles = 6;
 const tilesBeyondTheDepot = 3;
 /** How far away the camera ends up when looking at a tile, in tiles. */
@@ -122,7 +135,7 @@ export function railwayHooks(session: GameSession, transport: TransportToolContr
     worksUnderWay: () => Object.values(session.state.works).map((works) => ({ id: works.id, kind: works.kind, tiles: works.remainingSteps.flatMap((step) => step.tiles) })),
     homeStores: () => ({ ...islandStorageTotals(session.state, session.gameData, islandIdFor('home')) }),
     drawingLandmarks,
-    homeTrackTileCount: () => homeRailway()?.mainLine.tiles.length ?? 0,
+    homeTrackTileCount: () => Object.keys(homeRailway()?.track ?? {}).length,
     worksCount: () => Object.keys(session.state.works).length,
   };
 }
@@ -144,32 +157,26 @@ function summaryOf(preview: TransportPreview): DrawingPreviewSummary {
         notes: preview.notes.map((note) => note.kind),
         planKind: plan !== null && 'kind' in plan ? plan.kind : null,
         routeTiles: plan?.routeTiles ?? [],
-        lengthTiles: plan?.newTiles.length ?? 0,
+        lengthTiles: plan === null ? 0 : 'pieces' in plan ? plan.pieces.length : plan.newTiles.length,
         bridges: plan?.bridges.length ?? 0,
         levelCrossings: preview.notes.filter((note) => note.kind === 'levelCrossing').length,
       };
     }
-    case 'removeTrack':
-      return { ...blank, tool: preview.tool, stage: preview.isWaiting ? 'waiting' : 'marking', finger: preview.finger, willBuild: preview.plan.refusal === null, refusal: preview.plan.refusal?.reason ?? null, routeTiles: preview.plan.tilesToRemove, lengthTiles: preview.plan.tilesToRemove.length };
     case 'removeRoad':
       return { ...blank, tool: preview.tool, stage: preview.isWaiting ? 'waiting' : 'marking', finger: preview.finger, willBuild: true, routeTiles: preview.plan.tilesToRemove.map((road) => road.tile), lengthTiles: preview.plan.tilesToRemove.length };
     case 'placeStation':
       return { ...blank, tool: preview.tool, routeTiles: [preview.tile], refusal: preview.refusal };
     case 'remove':
-      // The kind of thing picked (building, station or train) stands in for a plan kind.
+      // The kind of thing picked (building, station, train or track) stands in for a plan kind.
       return { ...blank, tool: preview.tool, stage: 'waiting', finger: preview.finger, planKind: preview.target.kind, routeTiles: [preview.finger] };
   }
 }
 
-function homeRailwaySummary(railway: Railway | null): HomeRailwaySummary {
-  if (railway === null) {
-    return { mainLine: [], isLoop: false, branches: [], levelCrossings: [] };
-  }
+function homeRailwaySummary(railway: LoopRailway | null): HomeRailwaySummary {
+  const trackTiles = railway === null ? [] : everyTrackTile(railway);
   return {
-    mainLine: railway.mainLine.tiles.map((trackTile) => trackTile.tile),
-    isLoop: railway.mainLine.isLoop,
-    branches: Object.values(railway.branches).map((branch) => branch.tiles.map((trackTile) => trackTile.tile)),
-    levelCrossings: allTrackTiles(railway).filter((trackTile) => trackTile.hasLevelCrossing).map((trackTile) => trackTile.tile),
+    track: trackTiles.map((trackTile) => trackTile.tile),
+    levelCrossings: trackTiles.filter((trackTile) => trackTile.hasLevelCrossing).map((trackTile) => trackTile.tile),
   };
 }
 
@@ -183,32 +190,58 @@ function longestSuggestedRoad(session: GameSession): TileCoordinate[] | null {
   return roads[0]?.routeTiles.slice() ?? null;
 }
 
-/** The start of the suggested loop; once track is down, the next few tiles on from its end. */
+/** The start of the suggested loop; once track is down, a few tiles out from the side of a plain straight piece. */
 function buildableStretch(session: GameSession): TileCoordinate[] {
-  const plan = homeLoopPlanOf(session.state, session.gameData);
-  const hasTrack = (session.state.railways[islandIdFor('home')]?.mainLine.tiles.length ?? 0) > 0;
-  const stretch = hasTrack ? plan?.closingStretch : plan?.firstStretch;
-  return stretch?.slice(0, drawnStretchTiles) ?? [];
+  const railway = session.state.railways[islandIdFor('home')];
+  if (railway === undefined || everyTrackTile(railway).length === 0) {
+    return homeLoopPlanOf(session.state, session.gameData)?.tiles.slice(0, drawnStretchTiles) ?? [];
+  }
+  const trackKeys = new Set(everyTrackTile(railway).map((trackTile) => `${trackTile.tile.column},${trackTile.tile.row}`));
+  const isFreeLand = (tile: TileCoordinate) => {
+    const mapTile = tileAt(session.state.map, tile);
+    return mapTile !== null && mapTile.islandId === railway.islandId && mapTile.terrain !== 'ocean' && mapTile.buildingId === null && !trackKeys.has(`${tile.column},${tile.row}`);
+  };
+  const straights = loopTrackPiecesOf(railway).filter((piece) => piece.inService && piece.shape === 'straight' && piece.stationId === null && !piece.isBridge);
+  for (const piece of straights) {
+    for (const side of sidesOf(piece.exitEdges[0] ?? 'north')) {
+      const outwards = [piece.tile];
+      while (outwards.length <= drawnStretchTiles) {
+        const next = stepFrom(outwards[outwards.length - 1] ?? piece.tile, side);
+        if (!isFreeLand(next)) {
+          break;
+        }
+        outwards.push(next);
+      }
+      if (outwards.length > drawnStretchTiles) {
+        return outwards;
+      }
+    }
+  }
+  return [];
+}
+
+/** The two edges square to a straight piece's travel. */
+function sidesOf(travel: TileEdge): readonly TileEdge[] {
+  return travel === 'north' || travel === 'south' ? ['east', 'west'] : ['north', 'south'];
 }
 
 /**
- * From the end of the main line nearest the depot (one no works carries on
- * from, where there is one), straight over the depot and a few tiles beyond,
- * so the finger crosses the depot as a careless player's would.
+ * From the track tile nearest the depot, clear of works, straight over the
+ * depot and a few tiles beyond, so the finger crosses the depot as a
+ * careless player's would.
  */
 function stretchPastTheDepot(state: GameState): TileCoordinate[] {
   const depot = Object.values(state.buildings).find((building) => building.kind === 'depot');
-  const mainLine = state.railways[islandIdFor('home')]?.mainLine.tiles.map((trackTile) => trackTile.tile) ?? [];
-  const firstEnd = mainLine[0];
-  const lastEnd = mainLine[mainLine.length - 1];
-  if (depot === undefined || firstEnd === undefined || lastEnd === undefined) {
+  const railway = state.railways[islandIdFor('home')];
+  const trackTiles = railway === undefined ? [] : Object.values(railway.track).map((trackTile) => trackTile.tile);
+  if (depot === undefined || trackTiles.length === 0) {
     return [];
   }
   const worksTiles = Object.values(state.works).flatMap((works) => works.remainingSteps.flatMap((step) => step.tiles));
-  const isFree = (end: TileCoordinate) => !worksTiles.some((tile) => Math.max(Math.abs(tile.column - end.column), Math.abs(tile.row - end.row)) <= 1);
-  const distanceToDepot = (end: TileCoordinate) => Math.hypot(end.column - depot.tile.column, end.row - depot.tile.row);
-  const freeEnds = [firstEnd, lastEnd].filter(isFree);
-  const start = (freeEnds.length > 0 ? freeEnds : [firstEnd, lastEnd]).reduce((nearest, end) => (distanceToDepot(end) < distanceToDepot(nearest) ? end : nearest));
+  const isFree = (tile: TileCoordinate) => !worksTiles.some((other) => Math.max(Math.abs(other.column - tile.column), Math.abs(other.row - tile.row)) <= 1);
+  const distanceToDepot = (tile: TileCoordinate) => Math.hypot(tile.column - depot.tile.column, tile.row - depot.tile.row);
+  const freeTiles = trackTiles.filter(isFree);
+  const start = (freeTiles.length > 0 ? freeTiles : trackTiles).reduce((nearest, tile) => (distanceToDepot(tile) < distanceToDepot(nearest) ? tile : nearest));
   const distance = Math.max(1, distanceToDepot(start));
   const beyond = {
     column: Math.round(depot.tile.column + ((depot.tile.column - start.column) / distance) * tilesBeyondTheDepot),

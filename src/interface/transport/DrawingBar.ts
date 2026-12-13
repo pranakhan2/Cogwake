@@ -21,7 +21,6 @@ const toolGlyphs: Readonly<Record<DrawingToolKind, GlyphName>> = {
   drawTrack: 'track',
   placeStation: 'train',
   drawRoad: 'road',
-  removeTrack: 'eraser',
   removeRoad: 'eraser',
   remove: 'eraser',
 };
@@ -81,7 +80,7 @@ export class DrawingBar implements LivePart {
     if (previewTool === 'remove') {
       return drawingBarText.removeIt;
     }
-    return previewTool === 'removeTrack' || previewTool === 'removeRoad' ? drawingBarText.takeUp : drawingBarText.build;
+    return previewTool === 'removeRoad' ? drawingBarText.takeUp : drawingBarText.build;
   }
 
   /** What to do next: pick an end, build what waits, or (until something is built) how drawing and panning work. */
@@ -94,7 +93,7 @@ export class DrawingBar implements LivePart {
       return drawingBarText.waitingPicked(nameOfRemovalTarget(this.context.session.state, this.context.session.gameData, preview.target));
     }
     if (figures?.isWaiting === true) {
-      return preview?.tool === 'removeTrack' || preview?.tool === 'removeRoad' ? drawingBarText.waitingRemoval(figures.lengthTiles ?? 0) : drawingBarText.waitingToBuild;
+      return preview?.tool === 'removeRoad' ? drawingBarText.waitingRemoval(figures.lengthTiles ?? 0) : drawingBarText.waitingToBuild;
     }
     const help = drawingHelpLine(tool);
     return help === '' ? transportToolWords[tool].howTo : help;

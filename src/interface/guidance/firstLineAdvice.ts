@@ -1,11 +1,11 @@
-// Advice for the first goal, First line: a stretch of track with a station
-// at each end. First the producers and cottages that keep the builders
-// supplied, then the first stretch of the planned home loop (clearing
-// anything standing on it), a quarry for the stone track eats, and a
-// station at each end once the track is down.
+// Advice for the first goal, First line: the island's first loop of track
+// with two stations on it. First the producers and cottages that keep the
+// builders supplied, then the planned home loop (clearing anything standing
+// on it), a quarry for the stone track eats, and the two stations once the
+// track is down.
 
 import type { GameData } from '../../game-data';
-import { previewTrackRemoval, tileAt, type Building, type GameState, type Railway, type TileCoordinate } from '../../simulation';
+import { tileAt, type Building, type GameState, type TileCoordinate } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
@@ -15,14 +15,14 @@ import { adviceForFirstStuck, adviceWhileWaiting } from './homeGoalAdvice';
 import { homeLoopPlanOf } from './homeLoopPlan';
 import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, homeIslandId, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
-import { adviceToLayTrack, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { adviceToLayCircuit, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
 import { firstLineStationTiles } from './stationSites';
 
 /**
- * Two stations on track: first the producers and cottages that keep the
- * builders supplied, then the first stretch of the planned loop, then a
- * station at each end once the track is down.
+ * Two stations on the first loop: first the producers and cottages that
+ * keep the builders supplied, then the planned loop, then its two stations
+ * once the track is down.
  */
 export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   const depot = mainStorehouseOf(state, data, homeIslandId);
@@ -36,9 +36,9 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   const railway = railwayOn(state, homeIslandId);
   const trackWorks = worksUnderWay(state, homeIslandId, ['track']);
   const plan = homeLoopPlanOf(state, data);
-  if ((railway === null || railway.mainLine.tiles.length === 0) && trackWorks.length === 0) {
-    const firstStretch = plan === null ? null : adviceToLayTrack(state, data, 'layFirstStretch', guidanceText.layFirstStretch, plan.firstStretch);
-    return firstStretch ?? (plan === null ? null : adviceToClearTheWay(state, data, plan.firstStretch, depot)) ?? waiting('layFirstStretch', guidanceText.drawFirstLine);
+  if ((railway === null || Object.keys(railway.track).length === 0) && trackWorks.length === 0) {
+    const firstLoop = plan === null ? null : adviceToLayCircuit(state, data, 'layFirstLoop', guidanceText.layFirstLoop, plan.tiles);
+    return firstLoop ?? (plan === null ? null : adviceToClearTheWay(state, data, plan.tiles, depot)) ?? waiting('layFirstLoop', guidanceText.drawFirstLine);
   }
   const quarry = adviceToBuildQuarry(state, data, depot);
   if (quarry !== null) {
@@ -48,13 +48,7 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   if (waitForWorks !== null || railway === null) {
     return waitForWorks ?? waiting('waitForTrack', guidanceText.drawFirstLine);
   }
-  const stationTiles = firstLineStationTiles(state, data, railway, plan, depot);
-  if (stationTiles.length + stationsOn(state, homeIslandId).length < 2) {
-    const takeUp = adviceToTakeUpShortLine(state, data, railway);
-    if (takeUp !== null) {
-      return takeUp;
-    }
-  }
+  const stationTiles = firstLineStationTiles(data, railway, plan, depot);
   const text = stationsOn(state, homeIslandId).length === 0 ? guidanceText.placeDepotStation : guidanceText.placeFarStation;
   for (const tile of stationTiles) {
     const station = adviceToPlaceStation(state, data, tile, text);
@@ -63,16 +57,6 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
     }
   }
   return basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
-}
-
-/** Take up a line too short for two stations, before any station stands on it, so a proper first stretch can go down. */
-function adviceToTakeUpShortLine(state: GameState, data: GameData, railway: Railway): Advice | null {
-  const tiles = railway.mainLine.tiles.map((trackTile) => trackTile.tile);
-  const removal = previewTrackRemoval(state, data, tiles);
-  if (railway.mainLine.isLoop || stationsOn(state, homeIslandId).length > 0 || removal === null || removal.refusal !== null) {
-    return null;
-  }
-  return step('takeUpShortLine', guidanceText.takeUpShortLine, { kind: 'removeTrack', drawnTiles: tiles });
 }
 
 /** The first building (never the depot) standing on the planned track, to knock down; null when the way is clear. */

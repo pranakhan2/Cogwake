@@ -10,7 +10,7 @@
 import type { ResourceAmounts, ResourceKind } from '../../game-data';
 import type { WagonKind } from '../../game-data/railway';
 import type { IslandId, WorkerId } from '../entityIds';
-import type { TrainTrail } from '../railway/railwayState';
+import type { TrainTrail } from '../railway/trainTrail';
 import type { TileEdge } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 
@@ -79,6 +79,17 @@ export interface LoopStation {
   passengers: WaitingPassengers[];
   /** How much of each good the buildings this station serves still want, from any station. */
   wants: ResourceAmounts;
+  /**
+   * How much of each good the station takes beyond its wants, for carts to
+   * bring into island storage; trains bring it only what no station wants.
+   */
+  takesForStorage: ResourceAmounts;
+  /**
+   * The platform's yard, which carts work with: goods trains set down here,
+   * and goods carts brought that are not yet handed to a train. Integration
+   * moves goods between it and the platform lots above.
+   */
+  readonly storage: ResourceAmounts;
 }
 
 /** Something a train will pick up or set down at a call. */

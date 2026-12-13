@@ -22,9 +22,8 @@ import { firstStepBeforeWaiting } from './constructionAdvice';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceOnFood } from './hungerAdvice';
 import { hasWorkedOutItsLand, hasWorkersAssigned, homeIslandId, isCollected, mainStorehouseOf, railwayOn, stationsOn } from './islandFacts';
-import { adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { adviceToBuyTrain, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 // The two files call each other: The iron horse begins by closing the loop.
-import { adviseOnCloseTheLoop } from './loopGoalAdvice';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp, adviceWhenStoresAreFull } from './storesAdvice';
@@ -47,15 +46,14 @@ export function adviseOnIronHorse(state: GameState, data: GameData, progress: Go
   if (foodFix !== null || depot === null || railway === null) {
     return foodFix ?? waiting('allGoalsReached', guidanceText.allGoalsReached);
   }
-  // The first train comes free with the loop, so the way to it is closing the loop, never paying for one.
-  if (!railway.mainLine.isLoop) {
-    return adviseOnCloseTheLoop(state, data, progress);
-  }
-  if (Object.keys(railway.trains).length === 0) {
-    return waiting('freeTrainOnItsWay', guidanceText.freeTrainOnItsWay);
-  }
+  // The first train comes free with the loop; only one taken off again is bought.
   const grant = railway.firstTrainGrant;
-  if (grant !== undefined && grant.freeTrainId !== null && state.tick - grant.grantedAtTick < freeTrainWelcomeSeconds * data.simulation.ticksPerSecond) {
+  if (Object.keys(railway.trains).length === 0) {
+    const wasGiven = grant !== null && grant.freeTrainId !== null && railway.trainsOnTheWay.length === 0;
+    const nearTile = stationsOn(state, homeIslandId)[0]?.tile ?? depot.tile;
+    return (wasGiven ? adviceToBuyTrain(state, data, homeIslandId, nearTile) : null) ?? waiting('freeTrainOnItsWay', guidanceText.freeTrainOnItsWay);
+  }
+  if (grant !== null && grant.freeTrainId !== null && state.tick - grant.grantedAtTick < freeTrainWelcomeSeconds * data.simulation.ticksPerSecond) {
     return waiting('freeTrainArrived', guidanceText.freeTrainArrived);
   }
   const trainFed = trainOnlyProducers(state, data);

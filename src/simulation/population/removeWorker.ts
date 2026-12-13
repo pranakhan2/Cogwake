@@ -17,8 +17,11 @@ export function removeWorker(state: GameState, workerId: WorkerId): void {
     takeOffWorkplace(state, worker.workplaceId, workerId);
   }
   for (const railway of Object.values(state.railways)) {
-    for (const train of Object.values(railway.trains)) {
-      train.passengerWorkerIds = train.passengerWorkerIds.filter((id) => id !== workerId);
+    for (const group of Object.values(railway.trains).flatMap((train) => train.passengers)) {
+      if (group.workerIds.includes(workerId)) {
+        group.workerIds = group.workerIds.filter((id) => id !== workerId);
+        group.count -= 1;
+      }
     }
   }
   delete state.workers[workerId];

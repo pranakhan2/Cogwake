@@ -19,7 +19,6 @@ import type { SimulationSystem } from './SimulationSystem';
 import { advanceShips } from './shipping/shipSystem';
 import { advanceRailways } from './trains/railwaySystem';
 import { advanceWorks } from './works/worksSystem';
-import { grantFirstTrains } from './railway/firstTrainGrant';
 
 /**
  * The systems run once per tick, in this order:
@@ -29,9 +28,10 @@ import { grantFirstTrains } from './railway/firstTrainGrant';
  *    a construction site or works to build.
  * 3. Commuting — workers rest, work shifts, walk and wait for trains.
  * 4. Construction — sites rise; finished ones become working buildings.
- * 5. Works — track, roads and stations are built step by step; each
- *    finished step goes into the world at once. The step that closes an
- *    island's first loop brings the company's free first train with it.
+ * 5. Works — track, roads and stations are built step by step. A road or
+ *    station goes into the world as each step is finished; a circuit of
+ *    track joins the railway when its last step is, and the island's first
+ *    loop brings the company's free first train with it.
  * 6. Production — producers with workers on site make progress, as fast
  *    as the land in their working area allows.
  * 7. Natural resources — finished batches are taken from the land, the
@@ -39,7 +39,8 @@ import { grantFirstTrains } from './railway/firstTrainGrant';
  * 8. Carts — hand carts fetch output and deliver supplies between buildings,
  *    storehouses and station platforms.
  * 9. Food — cottages refill their pantries from what they can walk to, and eat.
- * 10. Railways — trains move, load and unload cargo and passengers.
+ * 10. Railways — trains route themselves by supply and demand, move, and
+ *     load and unload goods and passengers.
  * 11. Ships — ships sail, load and unload cargo.
  * 12. Milestones — check the current milestone against the tick's results.
  *
@@ -53,7 +54,6 @@ export const simulationSystemsInOrder: readonly SimulationSystem[] = [
   advanceCommuting,
   advanceConstruction,
   advanceWorks,
-  grantFirstTrains,
   advanceProduction,
   advanceNaturalResources,
   advanceCartSystem,

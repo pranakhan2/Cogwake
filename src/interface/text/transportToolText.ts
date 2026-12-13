@@ -1,9 +1,9 @@
 // Words for the transport tools: their cards in the build dock, and the
 // slim drawing bar shown while the player draws track or a road, places a
-// station or takes up track or road.
+// station or takes something up.
 
 /** The transport cards the build dock offers: the map's drawing tools, and buying a train. */
-export type OfferedTransportTool = 'drawTrack' | 'placeStation' | 'drawRoad' | 'buyTrain' | 'removeTrack' | 'removeRoad' | 'remove';
+export type OfferedTransportTool = 'drawTrack' | 'placeStation' | 'drawRoad' | 'buyTrain' | 'removeRoad' | 'remove';
 
 export interface TransportToolWords {
   readonly name: string;
@@ -18,13 +18,13 @@ export interface TransportToolWords {
 export const transportToolWords: Readonly<Record<OfferedTransportTool, TransportToolWords>> = {
   drawTrack: {
     name: 'Track',
-    purpose: 'Drag to lay rails; hills slow trains.',
+    purpose: 'Drag out a loop; the way back is found for you.',
     inUse: 'Drawing track',
-    howTo: 'Drag from a ringed end of the line, or from the line itself to branch.',
+    howTo: 'Drag out where the track should go. New track leaves the line and comes back to it.',
   },
   placeStation: {
     name: 'Station',
-    purpose: 'A platform on straight track; its carts serve nearby.',
+    purpose: 'A platform on a straight stretch; its carts serve nearby.',
     inUse: 'Placing a station',
     howTo: 'Tap glowing track, or drag along it.',
   },
@@ -40,12 +40,6 @@ export const transportToolWords: Readonly<Record<OfferedTransportTool, Transport
     inUse: 'Buying a train',
     howTo: '',
   },
-  removeTrack: {
-    name: 'Take up track',
-    purpose: 'Drag along track to take it up.',
-    inUse: 'Taking up track',
-    howTo: 'Drag along the track to take up.',
-  },
   removeRoad: {
     name: 'Take up road',
     purpose: 'Drag along a road to take it up.',
@@ -56,7 +50,7 @@ export const transportToolWords: Readonly<Record<OfferedTransportTool, Transport
     name: 'Remove',
     purpose: 'Take away anything built. All of its cost comes back.',
     inUse: 'Removing',
-    howTo: 'Tap a building, station or train, or drag along track or road.',
+    howTo: 'Tap a building, station, train or track, or drag along a road.',
   },
 };
 
@@ -83,8 +77,9 @@ export const drawingBarText = {
     building: 'this building',
     station: 'this station',
     train: 'this train',
+    track: 'this stretch of track',
   },
-  firstUseHint: 'Drag from a ringed end and lift to build, or tap a start and then an end.',
+  firstUseHint: 'Drag and lift to build, or tap a start and then an end.',
   panByTouch: 'Two fingers pan and turn the map.',
   panByMouse: 'Middle button (or Shift with the right button) pans; hold near an edge to scroll.',
   panWhilePlacing: 'Drag elsewhere to pan as usual.',

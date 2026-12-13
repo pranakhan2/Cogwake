@@ -7,7 +7,7 @@
 
 import type { TileCoordinate } from '../../simulation';
 import { heightLevelAt, type HeightField } from '../../simulation/terrain';
-import type { Railway } from '../../simulation/railway';
+import type { LoopRailway } from '../../simulation/loopRailway';
 import type { RoadNetwork, RoadTile } from '../../simulation/roads';
 import type { TrackWork, RoadWork } from '../transportWorld';
 import type { FormationPad, FormationStroke, GroundFormations } from '../world/groundFormations';
@@ -25,7 +25,7 @@ const buildingPadShoulderTiles = 0.3;
 
 export interface GradingSources {
   readonly heights: HeightField;
-  readonly railways: readonly Railway[];
+  readonly railways: readonly LoopRailway[];
   readonly trackWorks: readonly TrackWork[];
   readonly roads: RoadNetwork;
   readonly roadWorks: readonly RoadWork[];

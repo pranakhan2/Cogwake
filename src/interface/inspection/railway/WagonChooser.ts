@@ -57,7 +57,7 @@ export class WagonChooser {
 
   private change(which: keyof WagonCounts, step: number): void {
     const next = { ...this.counts, [which]: Math.max(0, this.counts[which] + step) };
-    if (next.goodsWagons + next.carriages > this.data.railway.trains.maximumWagons) {
+    if (next.goodsWagons + next.carriages > this.data.railway.track.trains.maximumWagons) {
       return;
     }
     this.counts = next;
@@ -66,7 +66,7 @@ export class WagonChooser {
   }
 
   private show(): void {
-    const wagons = this.data.railway.wagons;
+    const wagons = this.data.railway.track.wagons;
     setTextIfChanged(this.goodsCount, String(this.counts.goodsWagons));
     setTextIfChanged(this.carriageCount, String(this.counts.carriages));
     setTextIfChanged(

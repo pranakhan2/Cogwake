@@ -7,8 +7,9 @@
 //   storehouses keep it stocked: harbours are filled by carts.
 // - A finished producer is a workplace: it offers its outputs and wants a
 //   full store of each input.
-// - A station's platform is a station. What it wants waiting for trains is
-//   filled in afterwards by stationDemand, which needs cart reach first.
+// - A station's yard (where trains set goods down and carts bring them) is
+//   a station. What it wants waiting for trains is filled in afterwards by
+//   stationDemand, which needs cart reach first.
 // - Everything else (cottages, construction sites) is 'other': carts go round it.
 //   A finished cottage's pantry is filled on foot, but a long haul brings
 //   food once it is empty (longHaulWants), so a cottage out of walking reach
@@ -18,10 +19,10 @@ import type { GameData, ResourceAmounts } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { isComplete } from '../economy/constructionSites';
 import type { GameState } from '../GameState';
-import type { Railway, RailwayStation } from '../railway/railwayState';
+import type { LoopRailway, LoopStation } from '../loopRailway';
 import type { CartPlace } from '../roads/cartPlaces';
 import { resourcesShippedFrom } from '../shipping/seaRouteQueries';
-import { stationHasTrainService } from '../trains/trainService';
+import { hasGoodsService } from '../trains/trainService';
 
 /** Places in a fixed order (buildings, then stations by railway), so cart choices never depend on chance. */
 export function transportPlacesOf(state: GameState, data: GameData): CartPlace[] {
@@ -75,16 +76,16 @@ function harbourWants(state: GameState, data: GameData, building: Building): Res
   return wants;
 }
 
-function placeForStation(data: GameData, railway: Railway, station: RailwayStation): CartPlace {
+function placeForStation(data: GameData, railway: LoopRailway, station: LoopStation): CartPlace {
   return {
     id: station.id,
     islandId: railway.islandId,
     tile: station.tile,
     role: 'station',
     storage: station.storage,
-    capacityPerResource: data.railway.stationPlatformCapacityPerResource,
+    capacityPerResource: data.railway.track.stationPlatformCapacityPerResource,
     offers: [],
     wants: {},
-    hasTrainService: stationHasTrainService(railway, station.id),
+    hasTrainService: hasGoodsService(railway, data.railway),
   };
 }

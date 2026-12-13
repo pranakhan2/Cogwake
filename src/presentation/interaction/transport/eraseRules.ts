@@ -1,28 +1,20 @@
-// Taking up track or road by dragging along it: the stretch between where
-// the finger went down and where it is (trackStretchBetween and
-// roadStretchBetween follow the rails or the road), shown in red over what
-// would come up, with an amber cross where the rules refuse (a station in
-// the way, say).
+// Taking up road by dragging along it: the stretch between where the finger
+// went down and where it is (roadStretchBetween follows the road), shown in
+// red over what would come up. Track is taken up a stretch at a time with a
+// tap of the Remove tool instead (see RemoveTool), since every piece of it
+// belongs to a circuit.
 
-import { Group } from 'three';
 import type { TileCoordinate } from '../../../simulation';
-import { tileAt } from '../../../simulation';
-import { allTrackTiles, trackStretchBetween, type TrackRemovalPlan } from '../../../simulation/railway';
 import { roadStretchBetween, type RoadStretch } from '../../../simulation/roads';
-import { FlatMeshBuilder } from '../../entities/FlatMeshBuilder';
-import { drawnPiecesOfRailway, tileKeyOf } from '../../entities/railway/drawnTrackPieces';
-import { ghostTrackMaterials } from '../../entities/railway/trackMaterials';
-import { disposeMeshes, replaceMeshes } from '../../entities/railway/TrackLayer';
-import { addTrackPiece } from '../../entities/railway/trackPieceGeometry';
+import { tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import { edgesTowards } from '../../entities/roads/paintedRoads';
 import type { TransportCommandResult } from '../../transportWorld';
-import { PlanMarkers } from './planMarkers';
 import type { TransportToolContext } from './transportToolContext';
 import type { TransportPreview } from './transportTools';
 
-/** What makes taking up track different from taking up road. */
+/** What taking up a stretch by dragging along it needs: road is the one thing taken up this way. */
 export interface EraseRules<Plan> {
-  readonly tool: 'removeTrack' | 'removeRoad';
+  readonly tool: 'removeRoad';
   /** True where there is something to take up. */
   isOnTheLine(tile: TileCoordinate): boolean;
   stretchBetween(from: TileCoordinate, to: TileCoordinate): Plan;
@@ -35,64 +27,6 @@ export interface EraseRules<Plan> {
   clear(): void;
   remove(plan: Plan): TransportCommandResult;
   dispose(): void;
-}
-
-const nothingToRemove: TrackRemovalPlan = { tilesToRemove: [], refund: {}, refusal: null };
-
-export function trackEraseRules(context: TransportToolContext): EraseRules<TrackRemovalPlan> {
-  const ghost = new Group();
-  ghost.name = 'track removal ghost';
-  context.markerParent.add(ghost);
-  const markers = new PlanMarkers(context.markerParent, context.groundHeightAt);
-  const world = () => context.transport.world();
-  const railwayAt = (tile: TileCoordinate) => {
-    const islandId = tileAt(world().map, tile)?.islandId ?? null;
-    return islandId === null ? undefined : world().railways[islandId];
-  };
-  return {
-    tool: 'removeTrack',
-    isOnTheLine: (tile) => {
-      const railway = railwayAt(tile);
-      return railway !== undefined && allTrackTiles(railway).some((trackTile) => tileKeyOf(trackTile.tile) === tileKeyOf(tile));
-    },
-    stretchBetween: (from, to) => {
-      const railway = railwayAt(from);
-      return railway === undefined ? nothingToRemove : trackStretchBetween(railway, from, to, world().railwaySettings);
-    },
-    planDrawn: (drawnTiles) => {
-      const [first] = drawnTiles;
-      const railway = first === undefined ? undefined : railwayAt(first);
-      const last = drawnTiles[drawnTiles.length - 1];
-      return railway === undefined || first === undefined || last === undefined ? nothingToRemove : trackStretchBetween(railway, first, last, world().railwaySettings);
-    },
-    tilesOf: (plan) => plan.tilesToRemove,
-    canRemove: (plan) => plan.refusal === null && plan.tilesToRemove.length > 0,
-    previewOf: (plan, finger, isWaiting) => ({ tool: 'removeTrack', plan, finger, isWaiting }),
-    show: (plan) => {
-      const doomedKeys = new Set(plan.tilesToRemove.map(tileKeyOf));
-      const builders = { matte: new FlatMeshBuilder(), metal: new FlatMeshBuilder() };
-      for (const railway of Object.values(world().railways)) {
-        const pieces = drawnPiecesOfRailway(railway);
-        const bridgeKeys = new Set(pieces.filter((piece) => piece.isBridge).map((piece) => tileKeyOf(piece.tile)));
-        for (const piece of pieces.filter((each) => doomedKeys.has(tileKeyOf(each.tile)))) {
-          addTrackPiece(builders, piece, 'complete', context.groundHeightAt, (tile) => bridgeKeys.has(tileKeyOf(tile)));
-        }
-      }
-      const material = ghostTrackMaterials.removal;
-      replaceMeshes(ghost, builders, 'track removal ghost', { matte: material, metal: material });
-      markers.show([], plan.refusal?.tile ?? null);
-    },
-    clear: () => {
-      disposeMeshes(ghost);
-      markers.clear();
-    },
-    remove: (plan) => context.transport.commands.removeTrack(plan.tilesToRemove),
-    dispose: () => {
-      disposeMeshes(ghost);
-      ghost.removeFromParent();
-      markers.dispose();
-    },
-  };
 }
 
 export function roadEraseRules(context: TransportToolContext): EraseRules<RoadStretch> {

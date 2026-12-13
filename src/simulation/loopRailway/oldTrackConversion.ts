@@ -5,23 +5,23 @@
 // branch is closed into a side loop by a way back to the track. Track that
 // cannot be closed legally comes up, refunded in full: the player did
 // nothing wrong. New track laid to close a line or branch is free.
-// Stations keep their ids and platform goods where their tile is still
-// legal for a station (goods may then go to any station that wants them);
+// Stations keep their ids and platform goods (in their yard, for carts and
+// trains as integration decides) where their tile is still legal for one;
 // stations on the main line are carried over before branches are closed,
 // so no junction is put where one stands.
 
-import type { ResourceAmounts, ResourceKind } from '../../game-data';
+import type { ResourceAmounts } from '../../game-data';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { addAmounts } from '../economy/resourceAmounts';
-import type { Railway, RailwayStationId, TrackTile } from '../railway/railwayState';
+import type { Railway, RailwayStationId, TrackTile } from './oldRailwayState';
 import type { TrackGround } from '../railway/trackGround';
-import { copyTile, tileKey } from '../railway/tileSteps';
+import { tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import { addCircuitToTrack } from './circuitApplication';
 import { costOfPieces, planCircuit, trackTilesOfPieces, type CircuitRouteInput } from './circuitPlanning';
 import { closeFirstLoopFromTiles } from './firstLoopRouting';
-import type { LoopRailway, LoopStation } from './loopRailwayState';
-import { addGoodsToPlatform, findLoopStationRefusal } from './loopStations';
+import type { LoopRailway } from './loopRailwayState';
+import { findLoopStationRefusal, newLoopStation } from './loopStations';
 import { edgeBetween } from './routeTiles';
 import { closeSideLoopFromTiles } from './sideLoopRouting';
 
@@ -33,12 +33,12 @@ export interface ConvertedTrack {
   /** New tiles laid free of charge to close the line and its branches. */
   readonly addedTiles: readonly TileCoordinate[];
   readonly removedStationIds: readonly RailwayStationId[];
-  /** Goods on removed stations' platforms, and goods a platform had no room for. */
+  /** Goods on removed stations' platforms. */
   readonly goodsToHandBack: ResourceAmounts;
 }
 
 /** Lays the converted track and stations on the (empty) loop railway. */
-export function convertOldTrack(ground: TrackGround, old: Railway, railway: LoopRailway, settings: LoopRailwaySettings, tick: number): ConvertedTrack {
+export function convertOldTrack(ground: TrackGround, old: Railway, railway: LoopRailway, settings: LoopRailwaySettings): ConvertedTrack {
   const removedTiles: TileCoordinate[] = [];
   const removedBranchIds: string[] = [];
   const addedTiles: TileCoordinate[] = [];
@@ -54,10 +54,10 @@ export function convertOldTrack(ground: TrackGround, old: Railway, railway: Loop
   if (firstLoop === null || !layConverted(ground, railway, firstLoop, settings, addedTiles)) {
     giveUp(lineTiles);
     Object.values(old.branches).forEach((branch) => giveUp(branch.tiles));
-    const stations = carryStations(old, railway, settings, tick);
+    const stations = carryStations(old, railway, settings);
     return { removedTiles, removedBranchIds: Object.keys(old.branches).sort(), addedTiles, ...stations, refund: addAmounts(refund, stations.refund) };
   }
-  const stationsAlreadyCarried = carryStations(old, railway, settings, tick, 'legalOnly');
+  const stationsAlreadyCarried = carryStations(old, railway, settings, 'legalOnly');
   for (const branch of Object.values(old.branches).sort((first, second) => first.id.localeCompare(second.id))) {
     const sideLoop = closeSideLoopFromTiles(ground, railway, [branch.junctionTile, ...branch.tiles.map((trackTile) => trackTile.tile)], settings);
     if (sideLoop === null || !layConverted(ground, railway, sideLoop, settings, addedTiles)) {
@@ -65,7 +65,7 @@ export function convertOldTrack(ground: TrackGround, old: Railway, railway: Loop
       removedBranchIds.push(branch.id);
     }
   }
-  const stations = carryStations(old, railway, settings, tick);
+  const stations = carryStations(old, railway, settings);
   const oldKeys = new Set([...old.mainLine.tiles, ...Object.values(old.branches).flatMap((branch) => branch.tiles)].map((trackTile) => tileKey(trackTile.tile)));
   return {
     removedTiles,
@@ -82,19 +82,16 @@ export function convertOldTrack(ground: TrackGround, old: Railway, railway: Loop
  * station now; the rest are removed (refunded in full) unless `legalOnly`,
  * which leaves them for a later pass.
  */
-function carryStations(old: Railway, railway: LoopRailway, settings: LoopRailwaySettings, tick: number, pass: 'legalOnly' | 'final' = 'final'): { removedStationIds: RailwayStationId[]; goodsToHandBack: ResourceAmounts; refund: ResourceAmounts } {
+function carryStations(old: Railway, railway: LoopRailway, settings: LoopRailwaySettings, pass: 'legalOnly' | 'final' = 'final'): { removedStationIds: RailwayStationId[]; goodsToHandBack: ResourceAmounts; refund: ResourceAmounts } {
   const removedStationIds: RailwayStationId[] = [];
   let goodsToHandBack: ResourceAmounts = {};
   let refund: ResourceAmounts = {};
   const notYetCarried = Object.values(old.stations).filter((station) => railway.stations[station.id] === undefined);
   for (const oldStation of notYetCarried.sort((first, second) => first.id.localeCompare(second.id))) {
     if (findLoopStationRefusal(railway, oldStation.tile, settings) === null) {
-      const station: LoopStation = { id: oldStation.id, tile: copyTile(oldStation.tile), goods: [], passengers: [], wants: {} };
+      const station = newLoopStation(oldStation.id, oldStation.tile);
+      Object.assign(station.storage, oldStation.storage);
       railway.stations[station.id] = station;
-      for (const [resource, amount] of Object.entries(oldStation.storage) as [ResourceKind, number | undefined][]) {
-        const accepted = addGoodsToPlatform(station, resource, amount ?? 0, { kind: 'anyStationWanting' }, tick, settings);
-        goodsToHandBack = addAmounts(goodsToHandBack, { [resource]: (amount ?? 0) - accepted });
-      }
     } else if (pass === 'final') {
       removedStationIds.push(oldStation.id);
       refund = addAmounts(refund, settings.track.stationCost);

@@ -8,11 +8,11 @@ import {
   findStation,
   resourcesShippedFrom,
   seaRoutesUsingHarbour,
-  stationHasTrainService,
+  hasGoodsService,
   type Building,
   type BuildingId,
   type GameState,
-  type RailwayStationId,
+  type LoopStationId,
 } from '../../simulation';
 import { stationsServing } from './cartService';
 
@@ -20,7 +20,7 @@ export interface HarbourSupply {
   /** Goods ships load when leaving this harbour. */
   readonly shipped: readonly ResourceKind[];
   /** Stations whose carts reach the harbour and that a train calls at. */
-  readonly supplyingStationIds: readonly RailwayStationId[];
+  readonly supplyingStationIds: readonly LoopStationId[];
   /** The harbours at the other end of routes whose ship leaves here empty. */
   readonly emptyDepartureDestinationIds: readonly BuildingId[];
 }
@@ -32,7 +32,7 @@ export function harbourSupplyOf(state: GameState, data: GameData, harbour: Build
       .map((entry) => entry.hub.id)
       .filter((stationId) => {
         const found = findStation(state, stationId);
-        return found !== null && stationHasTrainService(found.railway, stationId);
+        return found !== null && hasGoodsService(found.railway, data.railway);
       }),
     emptyDepartureDestinationIds: seaRoutesUsingHarbour(state, harbour.id)
       .filter((route) => {

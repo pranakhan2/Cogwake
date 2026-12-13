@@ -1,20 +1,20 @@
 // Railway and road steps the goal advice offers wherever they are needed:
-// lay a stretch of track or a road, put up a station, buy or lengthen a
+// lay a circuit of track or a road, put up a station, buy or lengthen a
 // train, and wait while the builders work. Each checks the step with the
 // rules' own preview first, so the goal card never offers what would be
 // refused, and turns a shortfall into advice about it (see payOrSaveUp).
 
 import type { GameData, WagonKind } from '../../game-data';
 import {
+  planDrawnCircuit,
   previewRoad,
   previewStation,
-  previewTrack,
   previewTrainPurchase,
   previewTrainRefit,
   type GameState,
   type IslandId,
+  type LoopTrain,
   type TileCoordinate,
-  type Train,
   type Works,
   type WorksKind,
 } from '../../simulation';
@@ -50,15 +50,16 @@ export function adviceWhileWorksUnderWay(
 }
 
 /**
- * Lay the drag as track, or what to do about paying for it; null when the
- * rules would refuse it for any reason but cost.
+ * Lay the circuit drawn out in full along the tiles (the island's first loop,
+ * or a side loop from track back to track), or what to do about paying for
+ * it; null when the rules would refuse it for any reason but cost.
  */
-export function adviceToLayTrack(state: GameState, data: GameData, id: AdviceId, text: string, drag: readonly TileCoordinate[]): Advice | null {
-  const { plan } = previewTrack(state, data, drag);
+export function adviceToLayCircuit(state: GameState, data: GameData, id: AdviceId, text: string, drawnTiles: readonly TileCoordinate[]): Advice | null {
+  const plan = planDrawnCircuit(state, data, drawnTiles);
   if (plan.islandId === null || !plan.refusals.every((refusal) => refusal.reason === 'cannotAfford')) {
     return null;
   }
-  return payOrSaveUp(state, data, step(id, text, { kind: 'layTrack', drawnTiles: drag }), guidanceText.stretchOfTrack, plan.islandId, plan.cost);
+  return payOrSaveUp(state, data, step(id, text, { kind: 'layCircuit', drawnTiles }), guidanceText.aLoopOfTrack, plan.islandId, plan.cost);
 }
 
 /**
@@ -93,7 +94,7 @@ export function adviceToBuyTrain(state: GameState, data: GameData, islandId: Isl
 }
 
 /** Give the train more goods wagons; null if it has them already, or the rules would refuse. */
-export function adviceToLengthenTrain(state: GameState, data: GameData, islandId: IslandId, train: Train): Advice | null {
+export function adviceToLengthenTrain(state: GameState, data: GameData, islandId: IslandId, train: LoopTrain): Advice | null {
   const goodsWagons = (wagons: readonly WagonKind[]) => wagons.filter((wagon) => wagon === 'goodsWagon').length;
   if (goodsWagons(train.wagons) >= goodsWagons(longerTrainWagons)) {
     return null;

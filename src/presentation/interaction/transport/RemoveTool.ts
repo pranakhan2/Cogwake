@@ -1,30 +1,34 @@
 // The one Remove tool: everything the player has built comes away with it.
-// Dragging along track or road takes up a stretch exactly as the Take up
-// tools do (the same EraseDragTool, so the same red ghost and refund tag).
-// Tapping a building, a station or a train marks it in red and announces it
-// with what would come back; a second tap on it (or "Remove it") takes it
-// away, and a tap anywhere else lets it go.
+// Dragging along a road takes up a stretch exactly as the Take up road tool
+// does (the same EraseDragTool, so the same red ghost and refund tag).
+// Tapping a building, a station, a train or track marks it in red and
+// announces it with what would come back; for track that is the stretch
+// from junction to junction through the tile, with whatever it would leave
+// cut off. A second tap on it (or "Remove it") takes it away, and a tap
+// anywhere else lets it go.
 
 import type { Vector2 } from 'three';
 import type { RemovalTarget, TileCoordinate } from '../../../simulation';
 import { tileAt } from '../../../simulation';
+import { previewTrackRemoval } from '../../../simulation/loopRailway';
 import type { TransportCommandResult } from '../../transportWorld';
 import { tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import { EraseDragTool } from './EraseDragTool';
-import { roadEraseRules, trackEraseRules } from './eraseRules';
+import { roadEraseRules } from './eraseRules';
+import { TrackRemovalGhost } from './TrackRemovalGhost';
 import type { TransportToolContext, TransportToolHandler } from './transportToolContext';
 
 export class RemoveTool implements TransportToolHandler {
-  private readonly trackEraser: EraseDragTool<unknown>;
   private readonly roadEraser: EraseDragTool<unknown>;
   /** The eraser that took the current (or waiting) stretch; null while none has. */
   private eraser: EraseDragTool<unknown> | null = null;
+  private readonly trackGhost: TrackRemovalGhost;
   private picked: RemovalTarget | null = null;
   /** The tile the finger picked the target on. */
   private pickedTile: TileCoordinate | null = null;
 
   constructor(private readonly context: TransportToolContext) {
-    this.trackEraser = new EraseDragTool(context, trackEraseRules(context));
+    this.trackGhost = new TrackRemovalGhost(context.markerParent, context.groundHeightAt);
     this.roadEraser = new EraseDragTool(context, roadEraseRules(context));
   }
 
@@ -42,11 +46,11 @@ export class RemoveTool implements TransportToolHandler {
 
   hover(): void {}
 
-  /** Track first, as rails often run beside a road; a drag on neither pans the map. */
+  /** A drag along a road takes it up; a drag anywhere else pans the map. */
   claimDrag(startScreenPoint: Vector2): boolean {
     this.pick(null);
     this.eraser?.cancel();
-    this.eraser = [this.trackEraser, this.roadEraser].find((eraser) => eraser.claimDrag(startScreenPoint)) ?? null;
+    this.eraser = this.roadEraser.claimDrag(startScreenPoint) ? this.roadEraser : null;
     return this.eraser !== null;
   }
 
@@ -90,13 +94,14 @@ export class RemoveTool implements TransportToolHandler {
 
   dispose(): void {
     this.cancel();
-    this.trackEraser.dispose();
     this.roadEraser.dispose();
+    this.trackGhost.dispose();
   }
 
   private pick(target: RemovalTarget | null): void {
     const hadPicked = this.picked !== null;
     this.picked = target;
+    this.showTrackGhost();
     if (target === null) {
       this.context.overlay.showHover(null, 'neutral');
       if (hadPicked) {
@@ -122,9 +127,24 @@ export class RemoveTool implements TransportToolHandler {
       return;
     }
     this.context.overlay.showHover(tile, 'invalid');
+    this.showTrackGhost();
   }
 
-  /** The building, train or station under the finger: a thing hit first, else what stands on the tile. */
+  /** Draws the track a picked stretch would take up in red, kept up to date as the railway changes. */
+  private showTrackGhost(): void {
+    const target = this.picked;
+    if (target?.kind !== 'track') {
+      this.trackGhost.clear();
+      return;
+    }
+    const world = this.context.transport.world();
+    const islandId = tileAt(world.map, target.tile)?.islandId ?? null;
+    const railway = islandId === null ? undefined : world.railways[islandId];
+    const removal = railway === undefined ? null : previewTrackRemoval(railway, target.tile, world.railwaySettings);
+    this.trackGhost.show(world, removal === null ? [] : [...removal.stretch, ...removal.cutOff]);
+  }
+
+  /** The building, train, station or track under the finger: a thing hit first, else what stands on the tile. */
   private targetAt(screenPoint: Vector2): RemovalTarget | null {
     const thing = this.context.picker.thingAt(screenPoint);
     if (thing?.kind === 'building') {
@@ -143,10 +163,13 @@ export class RemoveTool implements TransportToolHandler {
     if (buildingId !== null) {
       return { kind: 'building', buildingId };
     }
-    const station = Object.values(world.railways)
-      .flatMap((railway) => Object.values(railway.stations))
-      .find((each) => tileKeyOf(each.tile) === tileKeyOf(tile));
-    return station === undefined ? null : { kind: 'station', stationId: station.id };
+    const railways = Object.values(world.railways);
+    const station = railways.flatMap((railway) => Object.values(railway.stations)).find((each) => tileKeyOf(each.tile) === tileKeyOf(tile));
+    if (station !== undefined) {
+      return { kind: 'station', stationId: station.id };
+    }
+    const hasTrack = railways.some((railway) => railway.track[tileKeyOf(tile)] !== undefined);
+    return hasTrack ? { kind: 'track', tile } : null;
   }
 
   /** Where a building stands, found once when it is picked. */
@@ -156,7 +179,7 @@ export class RemoveTool implements TransportToolHandler {
     return index < 0 ? null : { column: index % map.widthTiles, row: Math.floor(index / map.widthTiles) };
   }
 
-  /** Where the target stands now (a train's front), or null once it has gone. Buildings and stations stay where they were tapped. */
+  /** Where the target stands now (a train's front), or null once it has gone. Buildings, stations and track stay where they were tapped. */
   private tileOf(target: RemovalTarget): TileCoordinate | null {
     const world = this.context.transport.world();
     const railways = Object.values(world.railways);
@@ -169,6 +192,8 @@ export class RemoveTool implements TransportToolHandler {
         return railways.map((railway) => railway.stations[target.stationId]).find((station) => station !== undefined)?.tile ?? null;
       case 'train':
         return railways.map((railway) => railway.trains[target.trainId]).find((train) => train !== undefined)?.trail.tiles[1] ?? null;
+      case 'track':
+        return railways.some((railway) => railway.track[tileKeyOf(target.tile)] !== undefined) ? target.tile : null;
     }
   }
 }

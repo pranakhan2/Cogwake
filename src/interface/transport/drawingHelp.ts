@@ -17,7 +17,7 @@ export function drawingHelpLine(tool: DrawingToolKind): string {
     return `${transportToolWords.placeStation.howTo} ${drawingBarText.panWhilePlacing}`;
   }
   const panning = usesTouch() ? drawingBarText.panByTouch : drawingBarText.panByMouse;
-  const isRemoving = tool === 'remove' || tool === 'removeTrack' || tool === 'removeRoad';
+  const isRemoving = tool === 'remove' || tool === 'removeRoad';
   return `${isRemoving ? transportToolWords[tool].howTo : drawingBarText.firstUseHint} ${panning}`;
 }
 

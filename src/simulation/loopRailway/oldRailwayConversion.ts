@@ -10,7 +10,7 @@ import type { ResourceAmounts } from '../../game-data';
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import type { WorkerId } from '../entityIds';
 import { addAmounts } from '../economy/resourceAmounts';
-import type { Railway, RailwayStationId, Train, TrainId } from '../railway/railwayState';
+import type { Railway, RailwayStationId, Train, TrainId } from './oldRailwayState';
 import type { TrackGround } from '../railway/trackGround';
 import { createEmptyLoopRailway, type LoopRailway, type LoopTrain } from './loopRailwayState';
 import { convertOldTrack } from './oldTrackConversion';
@@ -28,7 +28,7 @@ export interface OldRailwayConversion {
   readonly addedTrackTiles: readonly { readonly column: number; readonly row: number }[];
   readonly removedStationIds: readonly RailwayStationId[];
   readonly removedTrainIds: readonly TrainId[];
-  /** Goods from removed stations and trains, and goods a platform had no room for. */
+  /** Goods from removed stations and trains. */
   readonly goodsToHandBack: ResourceAmounts;
   /** Workers aboard trains that were removed. */
   readonly workersToHandBack: readonly WorkerId[];
@@ -36,9 +36,9 @@ export interface OldRailwayConversion {
   readonly refund: ResourceAmounts;
 }
 
-export function convertOldRailway(ground: TrackGround, old: Railway, settings: LoopRailwaySettings, tick: number): OldRailwayConversion {
+export function convertOldRailway(ground: TrackGround, old: Railway, settings: LoopRailwaySettings): OldRailwayConversion {
   const railway = createEmptyLoopRailway(old.islandId);
-  const track = convertOldTrack(ground, old, railway, settings, tick);
+  const track = convertOldTrack(ground, old, railway, settings);
   const trains = convertTrains(old, railway, settings);
   if (old.firstTrainGrant !== undefined && Object.keys(railway.track).length > 0) {
     const freeTrainId = old.firstTrainGrant.freeTrainId;

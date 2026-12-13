@@ -11,8 +11,7 @@
 
 import type { RoadSettings } from '../../game-data/roads';
 import type { IslandId } from '../entityIds';
-import { allTrackTiles } from '../railway/railwayLayout';
-import type { Railway } from '../railway/railwayState';
+import { trackTileKeys, type LoopRailway } from '../loopRailway';
 import { tileKey } from '../railway/tileSteps';
 import type { HeightField } from '../terrain/heightField';
 import type { TileMap } from '../world/worldState';
@@ -26,7 +25,7 @@ export interface TravelWorld {
   readonly map: TileMap;
   readonly heights: HeightField;
   readonly roads: RoadNetwork;
-  readonly railways: Readonly<Record<IslandId, Railway>>;
+  readonly railways: Readonly<Record<IslandId, LoopRailway>>;
 }
 
 interface IslandEntry {
@@ -68,7 +67,7 @@ export class CartReachCache {
 
 export function networkKeyOf(world: TravelWorld, places: readonly CartPlace[], islandId: IslandId): string {
   const railway = world.railways[islandId];
-  const track = railway === undefined ? '' : allTrackTiles(railway).map((trackTile) => tileKey(trackTile.tile)).join(';');
+  const track = [...trackTileKeys(railway)].join(';');
   const stations = railway === undefined ? '' : Object.values(railway.stations).map((station) => tileKey(station.tile)).join(';');
   const placeTiles = places.filter((place) => place.islandId === islandId).map((place) => `${place.id}@${tileKey(place.tile)}`).join(';');
   return `${world.roads.revision}|${placeTiles}|${track}|${stations}`;

@@ -14,7 +14,7 @@ import type { RailwaySettings } from '../../game-data/railway';
 import { noHeading } from '../routing/headingSearch';
 import { indexOfTileIn, type RouteGrid } from '../routing/routeGrid';
 import type { RouteRequest } from '../routing/routeTypes';
-import { freeTileNear } from '../railway/trackRouteEnds';
+import { freeTileNear } from '../railway/trackRouteGrid';
 import type { TrackRouteGoals, TrackRouteStart } from '../railway/trackRouteProblem';
 import { chebyshevDistanceTiles } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';

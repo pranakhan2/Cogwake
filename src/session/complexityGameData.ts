@@ -5,7 +5,7 @@
 // Steady yields the designed data itself.
 
 import { complexityAdjustments, type ComplexityAdjustments, type ComplexityLevel } from '../game-data/complexity';
-import type { BuildingDefinition, BuildingKind, GameData, MilestoneCondition, MilestoneDefinition, NaturalResourceSettings, RailwaySettings, ResourceAmounts, RoadSettings } from '../game-data';
+import type { BuildingDefinition, BuildingKind, GameData, LoopRailwaySettings, MilestoneCondition, MilestoneDefinition, NaturalResourceSettings, ResourceAmounts, RoadSettings } from '../game-data';
 
 export function gameDataAtComplexity(data: GameData, level: ComplexityLevel): GameData {
   const adjustments = complexityAdjustments[level];
@@ -47,13 +47,17 @@ function scaledBuildings(buildings: GameData['buildings'], factor: number): Game
   return Object.fromEntries(scaled) as Record<BuildingKind, BuildingDefinition>;
 }
 
-function scaledRailway(railway: RailwaySettings, adjustments: ComplexityAdjustments): RailwaySettings {
+function scaledRailway(railway: LoopRailwaySettings, adjustments: ComplexityAdjustments): LoopRailwaySettings {
+  const track = railway.track;
   return {
     ...railway,
-    trackCostPerTile: scaledAmounts(railway.trackCostPerTile, adjustments.trackCostFactor),
-    bridgeCostPerTile: scaledAmounts(railway.bridgeCostPerTile, adjustments.bridgeCostFactor),
-    // A station is a platform the builders put up, so it follows the buildings.
-    stationCost: scaledAmounts(railway.stationCost, adjustments.buildingCostFactor),
+    track: {
+      ...track,
+      trackCostPerTile: scaledAmounts(track.trackCostPerTile, adjustments.trackCostFactor),
+      bridgeCostPerTile: scaledAmounts(track.bridgeCostPerTile, adjustments.bridgeCostFactor),
+      // A station is a platform the builders put up, so it follows the buildings.
+      stationCost: scaledAmounts(track.stationCost, adjustments.buildingCostFactor),
+    },
   };
 }
 

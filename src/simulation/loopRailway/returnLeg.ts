@@ -17,7 +17,7 @@ import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { noHeading, type SearchResult } from '../routing/headingSearch';
 import { indexOfTileIn, type RouteGrid } from '../routing/routeGrid';
 import type { TrackRouteGoals } from '../railway/trackRouteProblem';
-import { freeTileNear } from '../railway/trackRouteEnds';
+import { freeTileNear } from '../railway/trackRouteGrid';
 import { tilesAround, withTilesBlocked } from './circuitRouteGrid';
 import { headingBetween } from './routeTiles';
 import { searchLeg } from './legSearch';

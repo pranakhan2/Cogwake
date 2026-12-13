@@ -11,6 +11,7 @@
 // that neither reuses the loop's tiles nor runs right alongside them
 // (loopLegs). Several choices of waypoint are tried in turn.
 
+import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import type { RailwaySettings } from '../../game-data/railway';
 import type { IslandId } from '../entityIds';
 import { SeededRandom } from '../world/SeededRandom';
@@ -34,8 +35,9 @@ export function findLoopNearSites(
   ground: TrackGround,
   islandId: IslandId,
   sites: readonly SurveySite[],
-  settings: RailwaySettings,
+  railwaySettings: LoopRailwaySettings,
 ): TileCoordinate[] | null {
+  const settings = railwaySettings.track;
   const reach = settings.loopGuarantee.siteReachTiles;
   const trackable = allCoordinatesOf(ground.map).filter((tile) => islandOfLand(ground, tile) === islandId && !hasBuilding(ground, tile));
   const candidatesBySite = sites.map((site) =>

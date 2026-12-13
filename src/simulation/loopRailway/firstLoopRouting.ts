@@ -8,7 +8,7 @@
 
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { firstLoopRoute } from '../railway/firstLoopRoute';
-import { freeTileNear } from '../railway/trackRouteEnds';
+import { freeTileNear } from '../railway/trackRouteGrid';
 import { islandOfLand, type TrackGround } from '../railway/trackGround';
 import { tileKey } from '../railway/tileSteps';
 import { fingerPullOf } from '../routing/fingerPull';

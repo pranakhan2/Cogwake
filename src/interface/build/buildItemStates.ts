@@ -5,7 +5,7 @@
 // game state, so the grouping and its marks can be tested without a page.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
-import { isUnderConstruction, islandStorageTotals, trainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
+import { isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
 import type { GuidanceAction } from '../guidance/adviceTypes';
 import { amountsAsList, missingForConstruction, type MissingResource } from '../queries/affordability';
 import { hasTrack, railwayOf } from '../queries/railwayFigures';
@@ -99,7 +99,7 @@ function unavailableNoteOf({ state, islandId, canDrawOnMap }: BuildSituation, it
 }
 
 function toolNeedsTrack(tool: OfferedTransportTool): boolean {
-  return tool === 'placeStation' || tool === 'buyTrain' || tool === 'removeTrack';
+  return tool === 'placeStation' || tool === 'buyTrain';
 }
 
 function missingFor({ state, data, islandId }: BuildSituation, item: BuildItem): readonly MissingResource[] {
@@ -118,14 +118,13 @@ function missingFor({ state, data, islandId }: BuildSituation, item: BuildItem):
 export function toolCost(tool: OfferedTransportTool, data: GameData): ResourceAmounts {
   switch (tool) {
     case 'drawTrack':
-      return data.railway.trackCostPerTile;
+      return data.railway.track.trackCostPerTile;
     case 'placeStation':
-      return data.railway.stationCost;
+      return data.railway.track.stationCost;
     case 'buyTrain':
-      return trainCost(['goodsWagon'], data.railway);
+      return loopTrainCost(['goodsWagon'], data.railway);
     case 'drawRoad':
       return data.roads.roadCostPerTile;
-    case 'removeTrack':
     case 'removeRoad':
     case 'remove':
       return {};

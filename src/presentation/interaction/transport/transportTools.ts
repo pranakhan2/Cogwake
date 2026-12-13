@@ -15,35 +15,40 @@
 // - Tap a start and then an end to plan without dragging; the route waits
 //   for `build` ("Build it"). The goal card's suggested routes wait the same
 //   way (`showPlan`).
-// - Taking up track or road: drag along it; the stretch between where the
-//   finger went down and where it is lights up red. Lifting takes it up, or
-//   for a long stretch waits for `build`.
-// - The Remove tool takes up track and road the same way, and takes away a
-//   building, station or train tapped twice (the first tap marks it and
-//   names what comes back).
+// - Drawing track always offers a whole circuit: on an island with no
+//   track, the first loop out from the start and back round to it; on any
+//   other, a side loop that leaves the track near the start, goes where the
+//   finger went and finds its own way back onto the track. All track runs
+//   one way, so there are no line ends to carry on from.
+// - Taking up road: drag along it; the stretch between where the finger
+//   went down and where it is lights up red. Lifting takes it up, or for a
+//   long stretch waits for `build`.
+// - The Remove tool takes up road the same way, and takes away a building,
+//   station, train or stretch of track (junction to junction, with whatever
+//   it would leave cut off) tapped twice: the first tap marks it in red and
+//   names what comes back.
 // - Two fingers pan, pinch and turn the map as always, even mid-plan; a
 //   second finger landing during a one-finger drag cancels the drag.
 // - With a mouse, the middle button (or the right button with Shift) pans,
 //   the right button turns and the wheel zooms. Holding the pointer within
 //   40 pixels of a screen edge while dragging scrolls the map that way.
 
-import type { TileCoordinate } from '../../../simulation';
-import type { RemovalTarget, RouteStop } from '../../../simulation';
-import type { StationRefusal, TrackPlan, TrackRemovalPlan, TrainId } from '../../../simulation/railway';
+import type { CircuitStop, RemovalTarget, RouteStop, StationPlacementRefusal, TileCoordinate } from '../../../simulation';
+import type { CircuitPlan, LoopTrainId } from '../../../simulation/loopRailway';
 import type { RoadPlan, RoadStretch } from '../../../simulation/roads';
 import type { Signal } from '../../../session/Signal';
 import type { TransportCommandResult } from '../../transportWorld';
 
-export type TransportToolKind = 'drawTrack' | 'drawRoad' | 'placeStation' | 'pickTrain' | 'removeTrack' | 'removeRoad' | 'remove';
+export type TransportToolKind = 'drawTrack' | 'drawRoad' | 'placeStation' | 'pickTrain' | 'removeRoad' | 'remove';
 
 /** The tools that draw a route. */
 export type RouteToolKind = 'drawTrack' | 'drawRoad';
 
-/** The tools worked by dragging along track or road, which can be handed a ready-drawn stretch. */
-export type StrokeToolKind = RouteToolKind | 'removeTrack' | 'removeRoad';
+/** The tools worked by dragging, which can be handed a ready-drawn route or stretch. */
+export type StrokeToolKind = RouteToolKind | 'removeRoad';
 
 /** What a route snaps onto or passes on its way, ringed on the map and named beside it. */
-export type RouteNoteKind = 'joinsLine' | 'closesLoop' | 'newBranch' | 'joinsRoad' | 'levelCrossing' | 'bridge';
+export type RouteNoteKind = 'leavesTrack' | 'rejoinsTrack' | 'closesLoop' | 'joinsRoad' | 'levelCrossing' | 'bridge';
 
 export interface RouteNote {
   readonly kind: RouteNoteKind;
@@ -66,17 +71,18 @@ interface RoutePreviewOf<Tool extends RouteToolKind, Plan> {
   readonly finger: TileCoordinate | null;
   /** The route offered; null while only the start is chosen. */
   readonly plan: Plan | null;
-  /** Why the route stops short of the finger (or is cut back to what the island can pay for). */
-  readonly stop: RouteStop | null;
+  /** Why the route stops short of the finger (or cannot be paid for). */
+  readonly stop: (Tool extends 'drawTrack' ? CircuitStop : RouteStop) | null;
   readonly notes: readonly RouteNote[];
   /** True when lifting the finger (or "Build it") would start works: buildable, two tiles or more, not back at its start. */
   readonly willBuild: boolean;
 }
 
-export type TrackRoutePreview = RoutePreviewOf<'drawTrack', TrackPlan>;
+/** For track, the plan is the whole circuit, out and back. */
+export type TrackRoutePreview = RoutePreviewOf<'drawTrack', CircuitPlan>;
 export type RoadRoutePreview = RoutePreviewOf<'drawRoad', RoadPlan>;
 
-export interface RemovalPreviewOf<Tool extends 'removeTrack' | 'removeRoad', Plan> {
+export interface RemovalPreviewOf<Tool extends 'removeRoad', Plan> {
   readonly tool: Tool;
   /** True once the finger has lifted over a stretch long enough to ask first; it waits for `build`. */
   readonly isWaiting: boolean;
@@ -84,7 +90,7 @@ export interface RemovalPreviewOf<Tool extends 'removeTrack' | 'removeRoad', Pla
   readonly plan: Plan;
 }
 
-/** A building, station or train the Remove tool marked with a tap; a second tap (or `build`) takes it away. */
+/** A building, station, train or stretch of track the Remove tool marked with a tap; a second tap (or `build`) takes it away. */
 export interface PickedRemovalPreview {
   readonly tool: 'remove';
   readonly target: RemovalTarget;
@@ -95,10 +101,9 @@ export interface PickedRemovalPreview {
 export type TransportPreview =
   | TrackRoutePreview
   | RoadRoutePreview
-  | RemovalPreviewOf<'removeTrack', TrackRemovalPlan>
   | RemovalPreviewOf<'removeRoad', RoadStretch>
   | PickedRemovalPreview
-  | { readonly tool: 'placeStation'; readonly tile: TileCoordinate; readonly refusal: StationRefusal | 'tileReserved' | null };
+  | { readonly tool: 'placeStation'; readonly tile: TileCoordinate; readonly refusal: StationPlacementRefusal | null };
 
 export interface TransportCommandOutcome {
   readonly tool: TransportToolKind;
@@ -134,5 +139,5 @@ export interface TransportTools {
   tileOnScreen(tile: TileCoordinate): { readonly left: number; readonly top: number } | null;
   /** Every command a tool sent, with its result, including a station placed by a tap. */
   readonly commandFinished: Signal<TransportCommandOutcome>;
-  readonly trainPicked: Signal<TrainId>;
+  readonly trainPicked: Signal<LoopTrainId>;
 }

@@ -69,7 +69,7 @@ function layRoadTowardsDepot(state: GameState, data: GameData, ground: () => Roa
 
 /** The shortest way over free land between the tiles beside two places, if the road rules take it. */
 function layRoadBetween(state: GameState, data: GameData, ground: () => RoadGround, from: TileCoordinate, to: TileCoordinate): void {
-  const trackKeys = new Set(Object.values(state.railways).flatMap((railway) => [...railway.mainLine.tiles, ...Object.values(railway.branches).flatMap((branch) => branch.tiles)]).map((trackTile) => `${trackTile.tile.column},${trackTile.tile.row}`));
+  const trackKeys = new Set(Object.values(state.railways).flatMap((railway) => Object.keys(railway.track)));
   const isFree = (tile: TileCoordinate) => {
     const mapTile = tileAt(state.map, tile);
     return mapTile !== null && mapTile.terrain !== 'ocean' && mapTile.buildingId === null && !trackKeys.has(`${tile.column},${tile.row}`);
@@ -96,7 +96,7 @@ function layStraightRoadsFrom(state: GameState, data: GameData, ground: () => Ro
 /** A road straight across a straight piece of the loop, on a level crossing. */
 function layLevelCrossing(state: GameState, data: GameData, ground: () => RoadGround, islandId: IslandId): TileCoordinate | null {
   const railway = state.railways[islandId];
-  for (const [index, trackTile] of (railway?.mainLine.tiles ?? []).entries()) {
+  for (const [index, trackTile] of Object.values(railway?.track ?? {}).entries()) {
     if (index % 3 !== 0) {
       continue;
     }

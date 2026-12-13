@@ -1,6 +1,7 @@
-// Placing a station: every tile where the railway rules allow one (plain
-// straight finished track, not a curve, junction, bridge or level crossing)
-// glows softly while the tool is in use. A finger dragged along the track
+// Placing a station: every tile where the railway rules allow one
+// (legalStationTiles: plain straight track in service on a stretch long
+// enough for trains to stand clear of junctions, not a bridge or level
+// crossing) glows softly while the tool is in use. A finger dragged along the track
 // carries the station with it, snapping to the nearest allowed tile, and
 // lifting places it there; a tap on or beside an allowed tile places it too.
 // A drag starting far from any allowed tile is left to the map, which pans.
@@ -8,7 +9,7 @@
 import type { Vector2 } from 'three';
 import type { TileCoordinate } from '../../../simulation';
 import { tileAt } from '../../../simulation';
-import { allTrackTiles, findStationRefusal } from '../../../simulation/railway';
+import { legalStationTiles } from '../../../simulation/loopRailway';
 import type { TransportCommandResult } from '../../transportWorld';
 import { tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import { tilesApart } from './fingerPath';
@@ -103,9 +104,8 @@ export class StationPickTool implements TransportToolHandler {
     this.secondsSinceSites = 0;
     const world = this.context.transport.world();
     this.sites = Object.values(world.railways)
-      .flatMap((railway) => allTrackTiles(railway).map((trackTile) => ({ railway, tile: trackTile.tile })))
-      .filter(({ railway, tile }) => !world.reservedTileKeys.has(tileKeyOf(tile)) && tileAt(world.map, tile) !== null && findStationRefusal(railway, tile) === null)
-      .map(({ tile }) => tile);
+      .flatMap((railway) => legalStationTiles(railway, world.railwaySettings))
+      .filter((tile) => !world.reservedTileKeys.has(tileKeyOf(tile)) && tileAt(world.map, tile) !== null);
     this.context.overlay.showTiles(this.sites, []);
   }
 }

@@ -1,7 +1,7 @@
 // GameState types for workers: who they are, where they are and what they are doing.
 
 import type { BuildingId, IslandId, WorkerId, WorkplaceId } from '../entityIds';
-import type { RailwayStationId } from '../railway/railwayState';
+import type { LoopStationId } from '../loopRailway/loopRailwayState';
 import type { TimedPath } from '../roads/timedPath';
 import type { WorldPosition } from '../world/worldState';
 
@@ -15,8 +15,8 @@ export type JourneyLeg =
   | {
       readonly kind: 'ride';
       readonly islandId: IslandId;
-      readonly boardingStationId: RailwayStationId;
-      readonly alightingStationId: RailwayStationId;
+      readonly boardingStationId: LoopStationId;
+      readonly alightingStationId: LoopStationId;
     };
 
 /** A planned trip from home to work or back, as a sequence of walking and riding legs. */

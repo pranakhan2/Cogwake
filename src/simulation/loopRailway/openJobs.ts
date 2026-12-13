@@ -3,7 +3,8 @@
 // its round (see dispatcher), so two trains never chase the same load.
 // Goods bound for "any station that wants them" are matched with the
 // stations that want that good, nearest first, less what is already on its
-// way there.
+// way there; what none wants goes to the nearest station taking goods for
+// island storage.
 
 import type { ResourceKind } from '../../game-data';
 import { simulationConstants } from '../../game-data/simulationConstants';
@@ -90,7 +91,11 @@ export function openJobs(railway: LoopRailway, tables: RouteTables, tick: number
   return jobs;
 }
 
-/** Splits goods for any wanting station among the stations that want them, nearest first; takes note of what it gives. */
+/**
+ * Splits goods for any wanting station among the stations that want them,
+ * nearest first; what no station wants goes to the nearest that takes goods
+ * for storage. Takes note of what it gives.
+ */
 function sharesForWantingStations(
   stations: readonly LoopStation[],
   from: LoopStation,
@@ -99,19 +104,25 @@ function sharesForWantingStations(
   coming: Map<string, number>,
   tables: RouteTables,
 ): { toStationId: LoopStationId; amount: number }[] {
-  const wanting = stations
+  const others = stations
     .filter((station) => station.id !== from.id)
-    .map((station) => ({ station, stillWanted: (station.wants[resource] ?? 0) - (coming.get(`${station.id}|${resource}`) ?? 0), seconds: secondsBetweenStations(tables, from.id, station.id) }))
-    .filter((entry) => entry.stillWanted > 0 && Number.isFinite(entry.seconds))
+    .map((station) => ({ station, seconds: secondsBetweenStations(tables, from.id, station.id) }))
+    .filter((entry) => Number.isFinite(entry.seconds))
     .sort((first, second) => first.seconds - second.seconds);
+  const comingTo = (station: LoopStation) => coming.get(`${station.id}|${resource}`) ?? 0;
+  const wantedAt = (station: LoopStation) => (station.wants[resource] ?? 0) - comingTo(station);
+  // Goods on their way count against the wants first, and only what is beyond them against the room for storage.
+  const storageRoomAt = (station: LoopStation) => (station.takesForStorage[resource] ?? 0) - Math.max(0, comingTo(station) - (station.wants[resource] ?? 0));
   const shares: { toStationId: LoopStationId; amount: number }[] = [];
   let left = amount;
-  for (const entry of wanting) {
-    const share = Math.min(left, entry.stillWanted);
-    if (share > 0) {
-      shares.push({ toStationId: entry.station.id, amount: share });
-      coming.set(`${entry.station.id}|${resource}`, (coming.get(`${entry.station.id}|${resource}`) ?? 0) + share);
-      left -= share;
+  for (const stillTaken of [wantedAt, storageRoomAt]) {
+    for (const { station } of others) {
+      const share = Math.min(left, stillTaken(station));
+      if (share > 0) {
+        shares.push({ toStationId: station.id, amount: share });
+        coming.set(`${station.id}|${resource}`, comingTo(station) + share);
+        left -= share;
+      }
     }
   }
   return shares;

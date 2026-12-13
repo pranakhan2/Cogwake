@@ -4,7 +4,7 @@
 // island the camera is looking at.
 
 import type { BuildingKind } from '../game-data';
-import type { BuildingId, IslandId, SeaRouteId, TileCoordinate, TrainId, WorkerId } from '../simulation';
+import type { BuildingId, IslandId, LoopTrainId, SeaRouteId, TileCoordinate, WorkerId } from '../simulation';
 import { Signal } from './Signal';
 
 export type InteractionMode =
@@ -23,7 +23,7 @@ export type InteractionMode =
 
 export type Selection =
   | { readonly kind: 'building'; readonly buildingId: BuildingId }
-  | { readonly kind: 'train'; readonly trainId: TrainId }
+  | { readonly kind: 'train'; readonly trainId: LoopTrainId }
   | { readonly kind: 'ship'; readonly seaRouteId: SeaRouteId }
   | { readonly kind: 'worker'; readonly workerId: WorkerId }
   /**

@@ -23,7 +23,7 @@ export const refusalMessages: Readonly<Record<RefusalReason, string>> = {
   noRailwayOnIsland: 'There is no track on this island yet. Draw some first.',
   stationNotFound: 'That station is no longer there.',
   trainNotFound: 'That train is no longer there.',
-  notALoop: 'Trains choose a direction only on a closed loop. Join the line back onto itself first.',
+  noTrackHere: 'There is no finished track there to take up.',
   noRoadHere: 'There is no road there to take up.',
   worksNotFound: 'Those works are already finished.',
   notAHarbour: 'Sea routes run between two harbours. Tap a harbour.',
@@ -33,8 +33,8 @@ export const refusalMessages: Readonly<Record<RefusalReason, string>> = {
   noSeaPath: 'No ship can find open water between those harbours.',
   seaRouteNotFound: 'That sea route is no longer there.',
   trackNotBuildable: 'The track cannot go that way.',
-  trackNotRemovable: 'That track cannot come up just now.',
   roadNotBuildable: 'The road cannot go that way.',
   stationNotPlaceable: 'A station cannot stand there.',
   trainNotBought: 'The railway cannot take that train just now.',
+  trainNotRefitted: 'That train cannot be refitted just now.',
 };

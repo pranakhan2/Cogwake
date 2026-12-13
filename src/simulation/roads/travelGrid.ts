@@ -20,8 +20,7 @@
 
 import type { TravelPace } from '../../game-data/roads';
 import type { IslandId } from '../entityIds';
-import { allTrackTiles } from '../railway/railwayLayout';
-import type { Railway } from '../railway/railwayState';
+import { trackTileKeys, type LoopRailway } from '../loopRailway';
 import { tileKey } from '../railway/tileSteps';
 import { heightLevelAt, type HeightField } from '../terrain/heightField';
 import type { TileCoordinate, TileMap } from '../world/worldState';
@@ -42,12 +41,12 @@ export interface TravelGridSources {
   readonly map: TileMap;
   readonly heights: HeightField;
   readonly roads: RoadNetwork;
-  readonly railway: Railway | null;
+  readonly railway: LoopRailway | null;
 }
 
 export function buildTravelGrid(sources: TravelGridSources, islandId: IslandId): TravelGrid {
   const { map, heights, roads, railway } = sources;
-  const trackKeys = new Set(railway === null ? [] : allTrackTiles(railway).map((track) => tileKey(track.tile)));
+  const trackKeys = trackTileKeys(railway ?? undefined);
   const stationKeys = new Set(railway === null ? [] : Object.values(railway.stations).map((station) => tileKey(station.tile)));
   const cells: TravelCell[] = [];
   const levels: number[] = [];

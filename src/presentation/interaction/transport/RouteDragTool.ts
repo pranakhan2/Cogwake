@@ -11,25 +11,25 @@ import type { TileCoordinate } from '../../../simulation';
 import type { TransportCommandResult } from '../../transportWorld';
 import { EdgeScroller } from './edgeScrolling';
 import { FingerPath, tilesApart } from './fingerPath';
-import type { OfferedRoute, RouteRules } from './routeRules';
+import type { AnyRouteStop, OfferedRoute, RouteRules } from './routeRules';
 import { SnapRings, type SnapRing } from './SnapRings';
 import { StartingPoints } from './StartingPoints';
 import type { TransportToolContext, TransportToolHandler } from './transportToolContext';
 import type { RouteStage } from './transportTools';
 
-export class RouteDragTool<Plan> implements TransportToolHandler {
+export class RouteDragTool<Plan, Stop extends AnyRouteStop> implements TransportToolHandler {
   private stage: RouteStage | null = null;
   private start: TileCoordinate | null = null;
   private finger: TileCoordinate | null = null;
   private path: FingerPath | null = null;
-  private route: OfferedRoute<Plan> | null = null;
+  private route: OfferedRoute<Plan, Stop> | null = null;
   private needsRoute = false;
   private lastScreenPoint: Vector2 | null = null;
   private readonly edgeScroller: EdgeScroller;
   private readonly rings: SnapRings;
   private readonly startingPoints: StartingPoints;
 
-  constructor(private readonly context: TransportToolContext, private readonly rules: RouteRules<Plan>) {
+  constructor(private readonly context: TransportToolContext, private readonly rules: RouteRules<Plan, Stop>) {
     this.edgeScroller = new EdgeScroller(context);
     this.rings = new SnapRings(context.markerParent, context.groundHeightAt);
     this.startingPoints = new StartingPoints(context.overlay, () => rules.startingPoints());
@@ -189,14 +189,14 @@ export class RouteDragTool<Plan> implements TransportToolHandler {
     this.announce();
   }
 
-  /** Buildable, at least two tiles long, and not a drag that came back to where it began (unless it closes a loop). */
+  /** Buildable, at least two tiles long, and not a drag that came back to where it began (unless it makes a circuit). */
   private willBuild(): boolean {
     const route = this.route;
     if (route === null || !route.isBuildable || route.lengthTiles === 0 || route.routeTiles.length < 2) {
       return false;
     }
-    const closesLoop = route.notes.some((note) => note.kind === 'closesLoop');
-    return closesLoop || this.path === null || !this.path.isBackAtStart;
+    const makesCircuit = route.notes.some((note) => note.kind === 'closesLoop' || note.kind === 'rejoinsTrack');
+    return makesCircuit || this.path === null || !this.path.isBackAtStart;
   }
 
   private layRoute(): TransportCommandResult | null {
@@ -204,7 +204,7 @@ export class RouteDragTool<Plan> implements TransportToolHandler {
       return null;
     }
     const routeTiles = this.route.routeTiles;
-    const result = this.rules.lay(routeTiles);
+    const result = this.rules.lay(this.route);
     if (result.done) {
       this.startingPoints.rememberBuiltEnd(routeTiles[routeTiles.length - 1] ?? null);
       this.context.announceUndoable(result.createdId === null ? null : { tool: this.rules.tool, worksId: result.createdId });

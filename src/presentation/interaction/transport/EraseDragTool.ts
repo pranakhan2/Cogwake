@@ -1,4 +1,4 @@
-// The tool for taking up track or road by dragging along it. The finger
+// The tool for taking up road by dragging along it. The finger
 // goes down on the line (or beside it) and the stretch from there to the
 // tile under the finger lights up red, with its refund. Lifting takes it up
 // at once; a stretch longer than a few tiles waits for "Take it up" instead,

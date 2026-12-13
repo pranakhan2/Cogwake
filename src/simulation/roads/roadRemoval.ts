@@ -7,8 +7,7 @@
 import type { ResourceAmounts } from '../../game-data';
 import type { RoadSettings } from '../../game-data/roads';
 import type { IslandId } from '../entityIds';
-import { setLevelCrossing } from '../railway/levelCrossings';
-import type { Railway } from '../railway/railwayState';
+import { setLevelCrossing, type LoopRailway } from '../loopRailway';
 import { allTileEdges, stepFrom, tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import { roadCostOf } from './roadPlanning';
@@ -34,7 +33,7 @@ export function planRoadRemoval(roads: RoadNetwork, draggedTiles: readonly TileC
 
 export function removeRoad(
   roads: RoadNetwork,
-  railways: Readonly<Record<IslandId, Railway>>,
+  railways: Readonly<Record<IslandId, LoopRailway>>,
   draggedTiles: readonly TileCoordinate[],
   settings: RoadSettings,
 ): RoadRemovalResult {

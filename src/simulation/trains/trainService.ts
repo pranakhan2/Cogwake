@@ -1,44 +1,34 @@
-// Which trains call where: a train calls at every station it passes, except
-// those the player told it to skip, and at stations on a branch only if it
-// serves branches. Goods need a train with wagons for goods, passengers one
-// with carriages (see cargoCapacityOf and passengerCapacityOf).
+// Whether a railway's trains can carry goods or passengers. Every train may
+// call at every station (the network is one-way circuits, so every station
+// can be reached from every other), and trains route themselves by supply
+// and demand, so what matters is only whether a train with the right
+// wagons runs on the island.
 
-import type { RailwaySettings } from '../../game-data/railway';
-import { cargoCapacityOf, passengerCapacityOf } from '../railway/cargoInterface';
-import type { Railway, RailwayStationId, Train } from '../railway/railwayState';
-import { sameTile } from '../railway/tileSteps';
+import type { LoopRailwaySettings } from '../../game-data/loopRailway';
+import { loopTrainCapacity, type LoopRailway, type LoopTrain } from '../loopRailway';
 
-export function isStationOnBranch(railway: Railway, stationId: RailwayStationId): boolean {
-  const station = railway.stations[stationId];
+/** Trains on the track (not those still on their way) with room for goods. */
+export function goodsTrainsOf(railway: LoopRailway, settings: LoopRailwaySettings): LoopTrain[] {
+  return Object.values(railway.trains).filter((train) => loopTrainCapacity(train, settings).goodsUnits > 0);
+}
+
+/** Trains on the track with seats for passengers. */
+export function passengerTrainsOf(railway: LoopRailway, settings: LoopRailwaySettings): LoopTrain[] {
+  return Object.values(railway.trains).filter((train) => loopTrainCapacity(train, settings).seats > 0);
+}
+
+/** True if a goods train runs on the railway, so goods left on a platform will be carried on. */
+export function hasGoodsService(railway: LoopRailway | undefined, settings: LoopRailwaySettings): boolean {
+  return railway !== undefined && goodsTrainsOf(railway, settings).length > 0;
+}
+
+/** True if passengers can ride between the two stations: both stand and a passenger train runs. */
+export function canRideBetween(railway: LoopRailway | undefined, fromStationId: string, toStationId: string, settings: LoopRailwaySettings): boolean {
   return (
-    station !== undefined &&
-    Object.values(railway.branches).some((branch) => branch.tiles.some((trackTile) => sameTile(trackTile.tile, station.tile)))
-  );
-}
-
-export function trainCallsAt(railway: Railway, train: Train, stationId: RailwayStationId): boolean {
-  if (railway.stations[stationId] === undefined || train.overrides.skippedStationIds.includes(stationId)) {
-    return false;
-  }
-  return train.overrides.servesBranches || !isStationOnBranch(railway, stationId);
-}
-
-/** True if some train calls at the station, so goods left on its platform will be carried on. */
-export function stationHasTrainService(railway: Railway, stationId: RailwayStationId): boolean {
-  return Object.values(railway.trains).some((train) => trainCallsAt(railway, train, stationId));
-}
-
-/** Trains that carry passengers and call at both stations. */
-export function passengerTrainsBetween(railway: Railway, firstStationId: RailwayStationId, secondStationId: RailwayStationId, settings: RailwaySettings): Train[] {
-  return Object.values(railway.trains).filter(
-    (train) =>
-      passengerCapacityOf(train, settings) > 0 && trainCallsAt(railway, train, firstStationId) && trainCallsAt(railway, train, secondStationId),
-  );
-}
-
-/** Trains that carry goods and call at both stations. */
-export function goodsTrainsBetween(railway: Railway, firstStationId: RailwayStationId, secondStationId: RailwayStationId, settings: RailwaySettings): Train[] {
-  return Object.values(railway.trains).filter(
-    (train) => cargoCapacityOf(train, settings) > 0 && trainCallsAt(railway, train, firstStationId) && trainCallsAt(railway, train, secondStationId),
+    railway !== undefined &&
+    fromStationId !== toStationId &&
+    railway.stations[fromStationId] !== undefined &&
+    railway.stations[toStationId] !== undefined &&
+    passengerTrainsOf(railway, settings).length > 0
   );
 }

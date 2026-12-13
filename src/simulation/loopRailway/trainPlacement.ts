@@ -5,7 +5,7 @@
 // another train holds, with a clear tile ahead of it and behind it.
 
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
-import type { TrainTrail } from '../railway/railwayState';
+import type { TrainTrail } from '../railway/trainTrail';
 import { trainLengthTiles } from '../railway/trainPhysics';
 import type { TileCoordinate } from '../world/worldState';
 import { tileKey } from '../railway/tileSteps';

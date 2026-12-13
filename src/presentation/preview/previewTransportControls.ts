@@ -10,8 +10,8 @@ const toolButtons: readonly (readonly [TransportToolKind, string])[] = [
   ['drawRoad', 'Draw road'],
   ['placeStation', 'Station'],
   ['pickTrain', 'Pick train'],
-  ['removeTrack', 'Remove track'],
   ['removeRoad', 'Remove road'],
+  ['remove', 'Remove'],
 ];
 
 export function buildTransportControls(tools: TransportTools, showOutcome: (text: string) => void): HTMLElement[] {
@@ -40,13 +40,11 @@ export function describePreview(tools: TransportTools): string {
     case 'drawTrack':
       return preview.plan === null
         ? `track from ${preview.start.column},${preview.start.row} (${preview.stage})`
-        : `track ${preview.plan.kind ?? '-'} ${preview.plan.lengthTiles} tiles, climbs ${preview.plan.slopeCount}, bridges ${preview.plan.bridges.length} (${preview.stage}): ${preview.stop?.reason ?? (preview.willBuild ? 'builds on release' : 'builds nothing')}`;
+        : `track ${preview.plan.kind ?? '-'} ${preview.plan.lengthTiles} tiles round, climbs ${preview.plan.slopeCount}, bridges ${preview.plan.bridges.length} (${preview.stage}): ${preview.stop?.reason ?? (preview.willBuild ? 'builds on release' : 'builds nothing')}`;
     case 'drawRoad':
       return preview.plan === null
         ? `road from ${preview.start.column},${preview.start.row} (${preview.stage})`
         : `road ${preview.plan.newTiles.length} new tiles, bridges ${preview.plan.bridges.length}, crossings ${preview.plan.levelCrossings.length} (${preview.stage}): ${preview.stop?.reason ?? (preview.willBuild ? 'builds on release' : 'builds nothing')}`;
-    case 'removeTrack':
-      return `remove ${preview.plan.tilesToRemove.length} track tiles: ${preview.plan.refusal?.reason ?? 'allowed'}`;
     case 'removeRoad':
       return `remove ${preview.plan.tilesToRemove.length} road tiles`;
     case 'placeStation':

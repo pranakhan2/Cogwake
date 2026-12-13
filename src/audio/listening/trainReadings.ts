@@ -1,6 +1,6 @@
-// The one place sound reads trains out of the GameState. The railway is
-// about to be redesigned; when its state changes shape, only this adapter
-// needs to follow. Everything else in src/audio sees trains as readings.
+// The one place sound reads trains out of the GameState: if the railway's
+// state changes shape, only this adapter needs to follow. Everything else in
+// src/audio sees trains as readings.
 
 import type { GameData } from '../../game-data';
 import type { GameState, TileCoordinate, WorldPosition } from '../../simulation';
@@ -34,7 +34,7 @@ export function readTrains(state: GameState): TrainReading[] {
         front: between(behind, ahead, train.trail.frontProgressTiles),
         odometerTiles: train.odometerTiles,
         stationId: train.activity.kind === 'atStation' ? train.activity.stationId : null,
-        loadUnits: train.cargo.reduce((total, load) => total + load.amount, 0) + train.passengerWorkerIds.length,
+        loadUnits: [...train.goods, ...train.passengers].reduce((total, load) => total + ('amount' in load ? load.amount : load.count), 0),
         isClimbing: heightLevelAt(state.heights, ahead) > heightLevelAt(state.heights, behind),
       });
     }
@@ -48,5 +48,5 @@ function between(from: TileCoordinate, to: TileCoordinate, share: number): World
 
 /** A train's flat-out speed in tiles per game second, the speed its chuffs and roll are measured against. */
 export function fullTrainSpeedTilesPerSecond(gameData: GameData): number {
-  return gameData.railway.trains.flatSpeedTilesPerSecond;
+  return gameData.railway.trains.cruiseTilesPerSecond;
 }

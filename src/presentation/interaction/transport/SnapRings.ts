@@ -1,6 +1,6 @@
 // Rings floating just over the ground where a planned route snaps onto
-// what is there (an end of the line, a straight piece it branches from, the
-// tile that closes the loop, road it joins) and where it crosses a road or
+// what is there (the track a side loop leaves and rejoins, the tile that
+// closes the first loop, road it joins) and where it crosses a road or
 // bridges water, plus a white ring on the tile the drag started from. They
 // pulse gently and show through hills, so the player sees the magnet at work.
 
@@ -12,8 +12,8 @@ export type SnapRingKind = RouteNoteKind | 'start';
 
 const ringColours: Readonly<Record<SnapRingKind, Color>> = {
   start: new Color('#fff6e0'),
-  joinsLine: new Color('#5fd6c8'),
-  newBranch: new Color('#5fd6c8'),
+  leavesTrack: new Color('#5fd6c8'),
+  rejoinsTrack: new Color('#5fd6c8'),
   closesLoop: new Color('#7dffb0'),
   joinsRoad: new Color('#5fd6c8'),
   levelCrossing: new Color('#ffd23a'),
@@ -22,8 +22,8 @@ const ringColours: Readonly<Record<SnapRingKind, Color>> = {
 /** Snaps get the big ring; things passed on the way a smaller one. */
 const ringRadiusTiles: Readonly<Record<SnapRingKind, number>> = {
   start: 0.42,
-  joinsLine: 0.55,
-  newBranch: 0.55,
+  leavesTrack: 0.55,
+  rejoinsTrack: 0.55,
   closesLoop: 0.6,
   joinsRoad: 0.55,
   levelCrossing: 0.38,

@@ -12,9 +12,9 @@
 //   serves (what each consumer wants kept in stock), at most what the
 //   platform holds. Trains bring a good to a station only while it is below
 //   its target, and never carry away the target's worth.
-// - What a station wants waiting on its platform for trains is what the
-//   other stations its goods trains call at are short of. Storehouse carts
-//   bring it; trains load it and carry it on.
+// - What a station wants brought for trains is what the other stations on
+//   its railway are short of, while a goods train runs there. Storehouse
+//   carts bring it; trains carry it on (see trains/platformExchange).
 // - A station has storehouse access when a storehouse's carts reach it:
 //   goods unloaded there can be carried into island storage.
 
@@ -26,7 +26,7 @@ import type { CartView } from '../roads/cartReach';
 import { hubsInReach } from '../roads/cartService';
 import type { TravelGrid } from '../roads/travelGrid';
 import { secondsTo, travelReachFrom, type TravelReach } from '../roads/travelSearch';
-import { goodsTrainsBetween } from '../trains/trainService';
+import { hasGoodsService } from '../trains/trainService';
 
 export function hasStorehouseAccess(view: CartView, station: CartPlace): boolean {
   return hubsInReach(view, station).some((entry) => entry.hub.role === 'storehouse');
@@ -43,7 +43,7 @@ export function consumerTargetAt(state: GameState, data: GameData, view: CartVie
   return Math.min(servedByCart + servedOnFoot, station.capacityPerResource);
 }
 
-/** Fills each station's wants with what the other stations its goods trains call at are short of. */
+/** Fills each station's wants with what the other stations on its railway are short of, while goods trains run there. */
 export function fillStationWants(state: GameState, data: GameData, view: CartView): void {
   const stations = view.places.filter((place) => place.role === 'station');
   if (stations.length < 2) {
@@ -51,14 +51,12 @@ export function fillStationWants(state: GameState, data: GameData, view: CartVie
   }
   const shortfalls = new Map(stations.map((station) => [station.id, shortfallsAt(state, data, view, station)]));
   for (const station of stations) {
-    const railway = state.railways[station.islandId];
-    if (railway === undefined) {
+    if (!hasGoodsService(state.railways[station.islandId], data.railway)) {
       continue;
     }
     for (const resource of data.resourceKinds) {
       const wanted = stations
         .filter((other) => other.id !== station.id && other.islandId === station.islandId)
-        .filter((other) => goodsTrainsBetween(railway, station.id, other.id, data.railway).length > 0)
         .reduce((total, other) => total + (shortfalls.get(other.id)?.get(resource) ?? 0), 0);
       if (wanted > 0) {
         station.wants[resource] = Math.min(wanted, station.capacityPerResource);

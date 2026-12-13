@@ -13,7 +13,7 @@
 //                  &sites=N (only the first N buildings after the depot become sites)
 //                  &sight=station|junction|bridge|levelCrossing|roadBridge|carts|slope|depot,distance
 //                  (railway only: look at one of the scenario's sights)
-//                  &tool=drawTrack|drawRoad|placeStation|pickTrain|removeTrack|removeRoad
+//                  &tool=drawTrack|drawRoad|placeStation|pickTrain|removeRoad|remove
 
 import { buildingKinds, gameData, type BuildingKind } from '../../game-data';
 import { createNewGame, Simulation } from '../../simulation';
@@ -84,7 +84,7 @@ function applyAddressOptions(worldView: WorldView): void {
     worldView.setAttentionMarkers(marked.map((building) => building.id));
   }
   const tool = parameters.get('tool');
-  const tools = ['drawTrack', 'drawRoad', 'placeStation', 'pickTrain', 'removeTrack', 'removeRoad'] as const;
+  const tools = ['drawTrack', 'drawRoad', 'placeStation', 'pickTrain', 'removeRoad', 'remove'] as const;
   worldView.transportTools.useTool(tools.find((name) => name === tool) ?? null);
   const [sightName, sightDistance] = parameters.get('sight')?.split(',') ?? [];
   const sight = sightName === undefined ? undefined : railwayScenario?.sights[sightName];

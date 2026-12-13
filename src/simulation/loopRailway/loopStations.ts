@@ -54,6 +54,11 @@ export function legalStationTiles(railway: LoopRailway, settings: LoopRailwaySet
     .filter((tile) => findLoopStationRefusal(railway, tile, settings) === null);
 }
 
+/** A station with nothing waiting on it yet. */
+export function newLoopStation(id: LoopStationId, tile: TileCoordinate): LoopStation {
+  return { id, tile: copyTile(tile), goods: [], passengers: [], wants: {}, takesForStorage: {}, storage: {} };
+}
+
 export type LoopStationResult =
   | { readonly placed: true; readonly station: LoopStation; readonly cost: ResourceAmounts }
   | { readonly placed: false; readonly refusal: LoopStationRefusal };
@@ -63,7 +68,7 @@ export function placeLoopStation(railway: LoopRailway, tile: TileCoordinate, set
   if (refusal !== null) {
     return { placed: false, refusal };
   }
-  const station: LoopStation = { id: issueId('loopStation'), tile: copyTile(tile), goods: [], passengers: [], wants: {} };
+  const station = newLoopStation(issueId('loopStation'), tile);
   railway.stations[station.id] = station;
   return { placed: true, station, cost: { ...settings.track.stationCost } };
 }
@@ -135,8 +140,22 @@ export function takeGoodsFromPlatform(station: LoopStation, resource: ResourceKi
   return amount - left;
 }
 
-export function setStationWants(station: LoopStation, wants: ResourceAmounts): void {
+/** What the buildings the station serves want brought, and what it takes beyond that for island storage. */
+export function setStationWants(station: LoopStation, wants: ResourceAmounts, takesForStorage: ResourceAmounts = {}): void {
   station.wants = { ...wants };
+  station.takesForStorage = { ...takesForStorage };
+}
+
+/** A waiting worker gives up (their journey changed); returns true if they were waiting here. */
+export function withdrawWaitingPassenger(station: LoopStation, workerId: WorkerId): boolean {
+  const group = station.passengers.find((candidate) => candidate.workerIds.includes(workerId));
+  if (group === undefined) {
+    return false;
+  }
+  group.workerIds = group.workerIds.filter((id) => id !== workerId);
+  group.count -= 1;
+  station.passengers = station.passengers.filter((candidate) => candidate.count > 0);
+  return true;
 }
 
 /** Passengers arrive on the platform bound for a station; workers may be named or only counted. */

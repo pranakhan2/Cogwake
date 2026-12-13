@@ -3,12 +3,14 @@
 // When the GameState shape changes incompatibly, raise the version and add
 // an upgrade step here for older saves. Loading needs the game data, since
 // converting a version 3 save refunds old track and stations and checks the
-// land against the generation rules (see fromVersionThree).
+// land against the generation rules (see fromVersionThree), and converting a
+// version 5 save lays the railway out again as circuits (fromVersionFive).
 
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
 import { createUntouchedNaturalResources } from '../naturalResources/naturalResourceState';
 import { copyOfStatistics, emptyStatistics } from '../statistics';
+import { convertFromVersionFive } from './fromVersionFive';
 import { convertFromVersionThree } from './fromVersionThree';
 
 /**
@@ -20,8 +22,10 @@ import { convertFromVersionThree } from './fromVersionThree';
  * hand-drawn railways, and added heights, waterways, roads, carts and works.
  * Version 5 added naturalResources: what the land still holds, drawn down by
  * producers and growing back.
+ * Version 6 replaced the two-way railway with the loop railway: one-way
+ * circuits, and trains that route themselves (see fromVersionFive).
  */
-export const currentSaveFormatVersion = 5;
+export const currentSaveFormatVersion = 6;
 
 interface SaveFile {
   readonly saveFormatVersion: number;
@@ -71,7 +75,8 @@ export function loadGameFromJson(json: string, data: GameData): LoadResult {
   if (!isRecord(fromVersionFive.naturalResources)) {
     return { loaded: false, problem: 'notASaveFile' };
   }
-  return { loaded: true, state: withEveryStatistic(fromVersionFive) };
+  const fromVersionSix = version <= 5 ? convertFromVersionFive(fromVersionFive, data) : fromVersionFive;
+  return { loaded: true, state: withEveryStatistic(fromVersionSix) };
 }
 
 /**

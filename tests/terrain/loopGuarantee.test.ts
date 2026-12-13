@@ -25,7 +25,7 @@ function terrainSite(map: TileMap, islandId: string, terrain: TerrainKind): Surv
 
 function expectBuildableLoop(ground: TrackGround, islandId: string, sites: readonly SurveySite[]): void {
   sites.forEach((site) => expect(site.tiles.length, `${site.name} on ${islandId}`).toBeGreaterThan(0));
-  const loop = findLoopNearSites(ground, islandId, sites, railwaySettings);
+  const loop = findLoopNearSites(ground, islandId, sites, loopRailwaySettings);
   expect(loop, `a loop on ${islandId}`).not.toBeNull();
   const route = loop ?? [];
   const lengthTiles = route.length - 1;

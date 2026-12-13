@@ -48,7 +48,7 @@ describe('converting an old railway', () => {
   it('turns a closed main line into the first loop, running the way trains ran', () => {
     const old = oldLoopRailway();
     const before = structuredClone(old);
-    const converted = convertOldRailway(ground, old, settings, 1000);
+    const converted = convertOldRailway(ground, old, settings);
     expect(old).toEqual(before);
     const railway = converted.railway;
     expect(Object.keys(railway.track)).toHaveLength(60);
@@ -56,7 +56,7 @@ describe('converting an old railway', () => {
     expect(tileKey(stepFrom(tile(10, 5), railway.track['10,5']?.exitEdges[0] ?? 'north'))).toBe('11,5');
     expect(converted.removedTrackTiles).toEqual([]);
     expect(converted.addedTrackTiles).toEqual([]);
-    expect(railway.stations['railwayStation-1']?.goods).toEqual([expect.objectContaining({ resource: 'wood', amount: 6, destination: { kind: 'anyStationWanting' } })]);
+    expect(railway.stations['railwayStation-1']?.storage).toEqual({ wood: 6 });
     const train = railway.trains['train-1'];
     expect(train?.goods).toEqual([{ resource: 'wood', amount: 4, toStationId: 'railwayStation-1' }]);
     expect(train?.passengers).toEqual([{ toStationId: null, workerIds: ['worker-1'], count: 1 }]);
@@ -68,14 +68,14 @@ describe('converting an old railway', () => {
   it('keeps the other way round when trains ran against the tile order', () => {
     const old = oldLoopRailway();
     old.mainLineDirection = 'againstTileOrder';
-    const railway = convertOldRailway(ground, old, settings, 0).railway;
+    const railway = convertOldRailway(ground, old, settings).railway;
     expect(tileKey(stepFrom(tile(10, 5), railway.track['10,5']?.exitEdges[0] ?? 'north'))).toBe('9,5');
   });
 
   it('closes a dead-end branch into a side loop back to the track', () => {
     const old = oldLoopRailway();
     old.branches['branch-1'] = { id: 'branch-1', junctionTile: tile(15, 5), tiles: trackTiles([tile(15, 4), tile(15, 3), tile(15, 2)]) };
-    const converted = convertOldRailway(ground, old, settings, 0);
+    const converted = convertOldRailway(ground, old, settings);
     const railway = converted.railway;
     expect(converted.removedBranchIds).toEqual([]);
     expect(['15,4', '15,3', '15,2'].every((key) => railway.track[key] !== undefined)).toBe(true);
@@ -88,7 +88,7 @@ describe('converting an old railway', () => {
   it('closes an open main line by a way back to its start', () => {
     const old = createEmptyRailway(homeIslandId);
     old.mainLine = { tiles: trackTiles(Array.from({ length: 12 }, (_unused, index) => tile(6 + index, 10))), isLoop: false };
-    const converted = convertOldRailway(ground, old, settings, 0);
+    const converted = convertOldRailway(ground, old, settings);
     expect(findNetworkProblems(converted.railway)).toEqual([]);
     expect(Object.keys(converted.railway.track).length).toBeGreaterThan(12);
     expect(converted.removedTrackTiles).toEqual([]);
@@ -101,7 +101,7 @@ describe('converting an old railway', () => {
     old.mainLine = { tiles: trackTiles(Array.from({ length: 10 }, (_unused, index) => tile(2 + index, 1))), isLoop: false };
     old.stations['railwayStation-1'] = { id: 'railwayStation-1', tile: tile(5, 1), storage: { stone: 3 } };
     old.trains['train-1'] = oldTrain('train-1', [tile(9, 1), tile(8, 1), tile(7, 1), tile(6, 1)]);
-    const converted = convertOldRailway(strip, old, settings, 0);
+    const converted = convertOldRailway(strip, old, settings);
     expect(Object.keys(converted.railway.track)).toHaveLength(0);
     expect(converted.removedTrackTiles).toHaveLength(10);
     expect(converted.removedStationIds).toEqual(['railwayStation-1']);

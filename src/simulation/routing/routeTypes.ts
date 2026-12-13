@@ -11,8 +11,7 @@ export type RouteStopReason =
   | 'tooSteep' // The land climbs more than a level per tile here and there is no way round.
   | 'blocked' // Buildings, tiles promised to other works, or the island's edge are in the way.
   | 'trackInTheWay' // Other track is in the way, and it cannot be joined here.
-  | 'cannotJoinHere' // Aimed at track that this stretch may not join (it would make a second loop).
-  | 'loopTooShort' // Closing the loop here would make it too short to use.
+  | 'cannotJoinHere' // New track cannot leave or join the track here (no plain straight piece clear of stations).
   | 'cannotAffordMore' // The island's stores pay only for the part offered.
   | 'otherIsland'; // The target is on another island (or out at sea): islands are not joined.
 

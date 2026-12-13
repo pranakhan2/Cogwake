@@ -7,7 +7,7 @@
 
 import { Group, type Object3D } from 'three';
 import type { TileCoordinate } from '../../simulation';
-import { allTrackTiles, type Railway } from '../../simulation/railway';
+import { everyTrackTile, type LoopRailway } from '../../simulation/loopRailway';
 import type { TransportWorld } from '../transportWorld';
 import type { GroundFormations } from '../world/groundFormations';
 import type { GroundOverlay } from '../world/GroundOverlay';
@@ -117,20 +117,20 @@ export class TransportLayer {
 }
 
 /** Everything that changes the shape of the ground or the laid track, as one string. */
-function layoutKeyOf(world: TransportWorld, railways: readonly Railway[]): string {
+function layoutKeyOf(world: TransportWorld, railways: readonly LoopRailway[]): string {
   const railwayKeys = railways.map((railway) => {
-    const tiles = allTrackTiles(railway).map((trackTile) => `${tileKeyOf(trackTile.tile)}@${trackTile.railLevel}${trackTile.hasLevelCrossing ? 'x' : ''}`);
+    const tiles = Object.values(railway.track).map((trackTile) => `${tileKeyOf(trackTile.tile)}@${trackTile.railLevel}${trackTile.hasLevelCrossing ? 'x' : ''}`);
     const stations = Object.values(railway.stations).map((station) => tileKeyOf(station.tile));
-    return `${railway.islandId}:${railway.mainLine.isLoop ? 'loop' : 'line'}:${tiles.join(';')}:${stations.join(';')}`;
+    return `${railway.islandId}:${railway.trackRevision}:${tiles.join(';')}:${stations.join(';')}`;
   });
   const works = [...world.trackWorks, ...world.roadWorks].map((work) => work.newTiles.map((tile) => tileKeyOf(tile.tile)).join(';'));
   const buildings = world.buildingTiles.map(tileKeyOf).join(';');
   return [railwayKeys.join('|'), world.roads.revision, works.join('|'), buildings].join('#');
 }
 
-function occupiedTilesOf(world: TransportWorld, railways: readonly Railway[]): TileCoordinate[] {
+function occupiedTilesOf(world: TransportWorld, railways: readonly LoopRailway[]): TileCoordinate[] {
   return [
-    ...railways.flatMap((railway) => allTrackTiles(railway).map((trackTile) => trackTile.tile)),
+    ...railways.flatMap((railway) => everyTrackTile(railway).map((trackTile) => trackTile.tile)),
     ...world.trackWorks.flatMap((work) => work.newTiles.map((trackTile) => trackTile.tile)),
     ...Object.values(world.roads.tilesByKey).map((road) => road.tile),
     ...world.roadWorks.flatMap((work) => work.newTiles.map((road) => road.tile)),

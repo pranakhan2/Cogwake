@@ -4,9 +4,10 @@
 //
 // The railway, roads and terrain modules are re-exported whole: their
 // types, the pure planners the commands use, and their queries. Their
-// functions that change a Railway or RoadNetwork (layTrack, removeTrack,
-// placeStation, buyTrain, layRoad, removeRoad and the like) are exported for
-// tests and tools only; the game changes them through commands.
+// functions that change a LoopRailway or RoadNetwork (layCircuit,
+// removeTrackStretch, placeLoopStation, buyLoopTrain, layRoad, removeRoad and
+// the like) are exported for tests and tools only; the game changes them
+// through commands.
 
 // Commands, their typed refusals, and the previews of those that are not building jobs.
 export * from './commands';
@@ -21,28 +22,29 @@ export { createNewGame } from './world/createNewGame';
 export { generateWorld, islandIdFor, type GeneratedWorld } from './world/generateWorld';
 export { tileAt, allNeighboursOf, edgeNeighboursOf, chebyshevDistanceTiles } from './world/tileMap';
 
-// The railway (track, stations, trains, movement, the railway panel), roads,
-// walking and carts, and the land's heights and waterways.
+// The railway (circuits of one-way track, stations, self-routing trains),
+// roads, walking and carts, and the land's heights and waterways.
+export * from './loopRailway';
 export * from './railway';
 export * from './roads';
 export * from './terrain';
-/** What a drawn route asks for, and why one stops short (see routeTrack and routeRoad). */
+/** What a drawn route asks for, and why one stops short (see routeCircuit and routeRoad). */
 export type { RouteRequest, RouteStop, RouteStopReason } from './routing/routeTypes';
 
 // Building jobs: what track, a road or a station would cost and why not, and
 // how far works under way have got.
 export {
-  previewTrack,
+  previewCircuit,
   previewRoad,
   previewStation,
   islandOfDrag,
-  type TrackWorksPreview,
+  type CircuitWorksPreview,
   type RoadWorksPreview,
   type StationWorksPreview,
   type StationPlacementRefusal,
 } from './works/worksPreviews';
-/** The route the game works out for drawn track or road, on the live game (see routeTrack and routeRoad). */
-export { routeTrackFor, routeRoadFor } from './works/routePreviews';
+/** The whole circuit the game works out for drawn track, and the route for a drawn road, on the live game. */
+export { layCircuitCommandFor, planDrawnCircuit, routeCircuitFor, routeRoadFor } from './works/routePreviews';
 export { worksProgress, worksWorkRate, isWaitingForWorks } from './works/worksSystem';
 /** The tile builders walk to for the step under way (null if the works have no land tile left). */
 export { worksSiteTile } from './works/worksSite';
@@ -52,10 +54,12 @@ export { worksSiteTile } from './works/worksSite';
  */
 export { reservedTileKeysExcept, trackGroundOf, roadGroundOf } from './works/worksGround';
 
-// Trains in the running game: finding them and which stations they serve.
+// Trains in the running game: finding them and what they can carry.
 export { findTrain, findStation, type FoundTrain, type FoundStation } from './trains/trainLookup';
-export { trainCallsAt, stationHasTrainService, isStationOnBranch, passengerTrainsBetween, goodsTrainsBetween } from './trains/trainService';
-/** How long a passenger rides between two stations, by the quickest train that serves both; null if none does. */
+export { goodsTrainsOf, passengerTrainsOf, hasGoodsService, canRideBetween } from './trains/trainService';
+/** Goods at a station: in its yard for carts, and on its platform for trains. */
+export { goodsAtStation } from './trains/platformExchange';
+/** How long a passenger rides between two stations, as a train runs it; null if no train could. */
 export { rideSecondsBetween } from './population/journeyPlanner';
 
 // Carts and walking as the running game sees them.

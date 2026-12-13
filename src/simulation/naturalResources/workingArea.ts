@@ -7,7 +7,7 @@
 import type { BuildingKind, GameData, NaturalResourceDefinition } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import type { GameState } from '../GameState';
-import { allTrackTiles } from '../railway/railwayLayout';
+import { trackTileKeys } from '../loopRailway';
 import { roadAt } from '../roads/roadState';
 import { tileAt } from '../world/tileMap';
 import type { IslandId } from '../entityIds';
@@ -44,7 +44,7 @@ export function landInReachOfSite(state: GameState, data: GameData, kind: Buildi
 function workedTilesAround(state: GameState, ground: NaturalResourceDefinition, centre: TileCoordinate, islandId: IslandId): WorkedTile[] {
   const radius = ground.workingRadiusTiles;
   const railway = state.railways[islandId];
-  const trackKeys = new Set((railway === undefined ? [] : allTrackTiles(railway)).map((trackTile) => tileKey(trackTile.tile)));
+  const trackKeys = trackTileKeys(railway);
   const worked: WorkedTile[] = [];
   for (let rowOffset = -radius; rowOffset <= radius; rowOffset += 1) {
     for (let columnOffset = -radius; columnOffset <= radius; columnOffset += 1) {

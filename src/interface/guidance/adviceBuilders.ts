@@ -9,7 +9,7 @@ import {
   findConstructionPayer,
   isBuildingUnlocked,
   islandStorageTotals,
-  stationHasTrainService,
+  hasGoodsService,
   type GameState,
   type IslandId,
   type TileCoordinate,
@@ -118,8 +118,9 @@ function fallbackPurposes(state: GameState, data: GameData, purpose: BuildAction
   ];
 }
 
-function hasTrainCalling(state: GameState, stationId: string): boolean {
-  return Object.values(state.railways).some((railway) => railway.stations[stationId] !== undefined && stationHasTrainService(railway, stationId));
+/** Goods trains route themselves to every station on their railway, so one is enough. */
+function hasTrainCalling(state: GameState, data: GameData, stationId: string): boolean {
+  return Object.values(state.railways).some((railway) => railway.stations[stationId] !== undefined && hasGoodsService(railway, data.railway));
 }
 
 function adviceForShortage(state: GameState, data: GameData, wantedName: string, islandId: IslandId, resource: ResourceKind, amount: number): Advice {
@@ -190,7 +191,7 @@ function adviceToMendOrBuildProducer(
   }
   // Collected by the depot if anywhere is free in its reach; failing that, by a station the trains call at.
   const collectedBy = (hubId: string): BuildAction => ({ kind: 'build', buildingKind: producerKind, islandId, purpose: { kind: 'collectedBy', hubIds: [hubId] } });
-  const hubIds = [storehouse.id, ...stationsOn(state, islandId).filter((station) => hasTrainCalling(state, station.id)).map((station) => station.id)];
+  const hubIds = [storehouse.id, ...stationsOn(state, islandId).filter((station) => hasTrainCalling(state, data, station.id)).map((station) => station.id)];
   const producerAction = hubIds.map(collectedBy).find((action) => suggestedSites(state, data, action).length > 0) ?? collectedBy(storehouse.id);
   const payer = findConstructionPayer(state, data, producerKind, islandId);
   if (!payer.canPay) {

@@ -1,14 +1,13 @@
-// Draws every island's railway: all laid track, bridges, buffer stops,
-// junctions, level crossings and station platforms gathered into one matte
+// Draws every island's railway: all track in service, bridges, junctions, level crossings and station platforms gathered into one matte
 // and one metal mesh (two draw calls however long the railway grows), and,
-// apart from them, the stretches the builders are still laying, tile by
+// apart from them, the circuits the builders are still laying, tile by
 // tile at whatever stage each has reached. Rebuilt when the railway changes;
 // the works are rebuilt only when a tile moves on to its next stage.
 
 import { Group, Mesh, type BufferGeometry, type Material } from 'three';
 import type { TileCoordinate, TileMap } from '../../../simulation';
 import { tileAt } from '../../../simulation';
-import type { Railway } from '../../../simulation/railway';
+import type { LoopRailway } from '../../../simulation/loopRailway';
 import type { TrackWork } from '../../transportWorld';
 import { FlatMeshBuilder } from '../FlatMeshBuilder';
 import { drawnPiecesOfRailway, drawnPiecesOfRoute, tileKeyOf, type DrawnTrackPiece } from './drawnTrackPieces';
@@ -30,7 +29,7 @@ export class TrackLayer {
   }
 
   /** Redraws all laid track. Call after the ground under it has been graded. */
-  showRailways(railways: readonly Railway[]): void {
+  showRailways(railways: readonly LoopRailway[]): void {
     const builders = createBuilders();
     for (const railway of railways) {
       const pieces = drawnPiecesOfRailway(railway);
@@ -46,8 +45,8 @@ export class TrackLayer {
     replaceMeshes(this.laidTrack, builders, 'laid track');
   }
 
-  /** Redraws the stretches being built, each tile at its stage. */
-  showWorks(works: readonly TrackWork[], railways: Readonly<Record<string, Railway>>, map: TileMap): void {
+  /** Redraws the circuits being built, each tile at its stage. */
+  showWorks(works: readonly TrackWork[], railways: Readonly<Record<string, LoopRailway>>, map: TileMap): void {
     const builders = createBuilders();
     for (const work of works) {
       const railway = railways[work.islandId];
@@ -77,9 +76,8 @@ function stageOf(work: TrackWork, piece: DrawnTrackPiece): TrackBuildStage {
   return stageOfBuiltFraction(work.builtFractionByTileKey[tileKeyOf(piece.tile)] ?? 0);
 }
 
-function laidLevelAt(railway: Railway | undefined, tile: TileCoordinate): number {
-  const all = railway === undefined ? [] : [...railway.mainLine.tiles, ...Object.values(railway.branches).flatMap((branch) => branch.tiles)];
-  return all.find((trackTile) => trackTile.tile.column === tile.column && trackTile.tile.row === tile.row)?.railLevel ?? 0;
+function laidLevelAt(railway: LoopRailway | undefined, tile: TileCoordinate): number {
+  return railway?.track[tileKeyOf(tile)]?.railLevel ?? 0;
 }
 
 function createBuilders(): TrackBuilders {

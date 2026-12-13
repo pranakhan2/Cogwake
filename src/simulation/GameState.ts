@@ -10,7 +10,7 @@ import type { BuildingId, IslandId, SeaRouteId, WorkerId, WorksId } from './enti
 import type { NaturalResources } from './naturalResources/naturalResourceState';
 import type { Worker } from './population/workerState';
 import type { ProgressionState } from './progression/progressionState';
-import type { Railway } from './railway/railwayState';
+import type { LoopRailway } from './loopRailway/loopRailwayState';
 import type { CartFleet } from './roads/cartState';
 import type { RoadNetwork } from './roads/roadState';
 import type { SeaRoute } from './shipping/seaRouteState';
@@ -25,7 +25,7 @@ export type * from './entityIds';
 export type * from './naturalResources/naturalResourceState';
 export type * from './population/workerState';
 export type * from './progression/progressionState';
-export type * from './railway/railwayState';
+export type * from './loopRailway/loopRailwayState';
 export type * from './roads/cartState';
 export type * from './roads/roadState';
 export type * from './shipping/seaRouteState';
@@ -55,8 +55,12 @@ export interface GameState {
   readonly islands: Record<IslandId, Island>;
   readonly buildings: Record<BuildingId, Building>;
   readonly workers: Record<WorkerId, Worker>;
-  /** Each island's one railway: its track, stations (platforms) and trains. An island without track has none. */
-  readonly railways: Record<IslandId, Railway>;
+  /**
+   * Each island's one railway of one-way circuits (docs/LOOP_RAILWAY.md):
+   * its track, stations and trains. An island where no track was ever
+   * drawn has none.
+   */
+  readonly railways: Record<IslandId, LoopRailway>;
   /** Every road tile on the map. */
   readonly roads: RoadNetwork;
   /** The hand carts of every storehouse and station. */

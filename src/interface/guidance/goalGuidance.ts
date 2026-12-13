@@ -12,7 +12,7 @@ import { waiting } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { adviseOnFirstLine } from './firstLineAdvice';
 import { adviseOnIronHorse, adviseOnRoadInland, type GoalProgress } from './homeGoalAdvice';
-import { adviseOnCloseTheLoop, adviseOnHarbourBuilt, adviseOnReachFarther } from './loopGoalAdvice';
+import { adviseOnHarbourBuilt, adviseOnReachFarther } from './loopGoalAdvice';
 import { adviseOnFirstPour } from './firstPourAdvice';
 import { adviseOnFoothold, adviseOnSetSail } from './seaGoalAdvice';
 import { adviceUnlessStalled } from './stuckGoalAdvice';
@@ -21,7 +21,6 @@ const adviceForMilestone: Readonly<Record<MilestoneId, (state: GameState, data: 
   firstLine: adviseOnFirstLine,
   ironHorse: adviseOnIronHorse,
   roadInland: adviseOnRoadInland,
-  closeTheLoop: adviseOnCloseTheLoop,
   reachFarther: adviseOnReachFarther,
   harbourBuilt: adviseOnHarbourBuilt,
   setSail: adviseOnSetSail,

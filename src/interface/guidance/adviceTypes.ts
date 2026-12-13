@@ -4,7 +4,7 @@
 // can follow them exactly as a player would.
 
 import type { BuildingKind, ResourceKind, WagonKind } from '../../game-data';
-import type { BuildingId, IslandId, SeaRouteDirection, SeaRouteId, TileCoordinate, TrainId } from '../../simulation';
+import type { BuildingId, IslandId, SeaRouteDirection, SeaRouteId, TileCoordinate, LoopTrainId } from '../../simulation';
 
 /** Where a suggested building should stand, so its job gets done. Hubs are depots, harbours or stations, by id. */
 export type SitePurpose =
@@ -29,9 +29,8 @@ export type GuidanceAction =
       readonly islandId: IslandId;
       readonly purpose: SitePurpose;
     }
-  /** Lay track along the tiles, as if the player had drawn them, and show where it goes. */
-  | { readonly kind: 'layTrack'; readonly drawnTiles: readonly TileCoordinate[] }
-  | { readonly kind: 'removeTrack'; readonly drawnTiles: readonly TileCoordinate[] }
+  /** Show the whole circuit drawn along the tiles (way back included) in the track tool, ready to build. */
+  | { readonly kind: 'layCircuit'; readonly drawnTiles: readonly TileCoordinate[] }
   /** Put a station on the tile of finished track. */
   | { readonly kind: 'placeStation'; readonly tile: TileCoordinate }
   /** Lay a road along the tiles (the road the game suggests). */
@@ -39,7 +38,7 @@ export type GuidanceAction =
   /** Buy a train with these wagons, set on the track near the tile. */
   | { readonly kind: 'buyTrain'; readonly islandId: IslandId; readonly wagons: readonly WagonKind[]; readonly nearTile: TileCoordinate }
   /** Change a train's wagons. */
-  | { readonly kind: 'setTrainWagons'; readonly trainId: TrainId; readonly wagons: readonly WagonKind[] }
+  | { readonly kind: 'setTrainWagons'; readonly trainId: LoopTrainId; readonly wagons: readonly WagonKind[] }
   /** Open a sea route between the two harbours at once. */
   | { readonly kind: 'chartSeaRoute'; readonly fromHarbourId: BuildingId; readonly toHarbourId: BuildingId }
   /** Set what the ship loads in one direction, then show the route. */
@@ -64,14 +63,13 @@ export type AdviceId =
   | 'buildQuarry'
   | 'buildCottageForWorkplace'
   | 'buildCottageForMoreWorkers'
-  | 'layFirstStretch'
+  | 'layFirstLoop'
   | 'placeStation'
   | 'waitForTrack'
   | 'buyTrain'
   | 'buildProducerForRailway'
   | 'buildProducerForRoad'
   | 'layRoad'
-  | 'closeTheLoop'
   | 'layBranch'
   | 'lengthenTrain'
   | 'goodsNotCollected'
@@ -101,7 +99,6 @@ export type AdviceId =
   | 'goodsGoingBothWays'
   | 'demolishToRecover'
   | 'buildingInTheWay'
-  | 'takeUpShortLine'
   | 'harbourOutOfReach'
   | 'waitForConstruction'
   | 'waitForSettlers'
@@ -116,7 +113,6 @@ export type AdviceId =
   | 'nobodyFreeToBuild'
   | 'waitForTrainLoads'
   | 'waitForRoadGoods'
-  | 'waitForLoopLoads'
   | 'waitForBranch'
   | 'waitForOre'
   | 'waitForIron'

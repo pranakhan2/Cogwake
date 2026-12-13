@@ -25,7 +25,6 @@ const toolDrawings: Readonly<Record<OfferedTransportTool, string>> = {
   drawTrack: `<path ${line} d="M11 3.5 7 28.5M21 3.5l4 25M9.6 9h12.8M8.7 15.5h14.6M7.8 22h16.4"/>`,
   placeStation: `<path ${line} d="M3 12.5 16 5l13 7.5M7 12.5V22M25 12.5V22M2.5 22h27v4.5h-27z"/><circle ${line} cx="16" cy="14.5" r="3"/>`,
   buyTrain: `<rect ${line} x="8" y="4" width="16" height="19" rx="3.5"/><path ${line} d="M11.5 8h9v5.5h-9zM5 21h3M24 21h3M10 23l-2.5 5M22 23l2.5 5M6 28h20"/><circle cx="16" cy="18.5" r="1.8" fill="currentColor"/>`,
-  removeTrack: `<path ${line} d="M11 3.5 9.4 16M21 3.5l1.6 12.5M10 9h11.5"/><path ${line} d="M6 28.5 24.5 10c1.6-1.6 4-1 4.5.8"/><path ${line} d="M4 22.5l5.5 5.5"/>`,
   drawRoad: `<path ${line} d="M11 3.5 5.5 28.5M21 3.5l5.5 25"/><path ${line} d="M16 5v3.5M16 13v3.5M16 21v4"/>`,
   removeRoad: `<path ${line} d="M11 3.5 8.2 16M21 3.5l2.8 12.5M16 5v3"/><path ${line} d="M6 28.5 24.5 10c1.6-1.6 4-1 4.5.8"/><path ${line} d="M4 22.5l5.5 5.5"/>`,
   // Two arrows chasing each other round: what is taken away comes back.

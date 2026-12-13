@@ -15,5 +15,7 @@ export function nameOfRemovalTarget(state: GameState, data: GameData, target: Re
       return drawingBarText.removalNames.station;
     case 'train':
       return drawingBarText.removalNames.train;
+    case 'track':
+      return drawingBarText.removalNames.track;
   }
 }

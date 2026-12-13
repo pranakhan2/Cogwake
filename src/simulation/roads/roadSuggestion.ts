@@ -11,7 +11,7 @@
 
 import type { RoadSettings } from '../../game-data/roads';
 import { stepFrom, tileKey, type TileEdge } from '../railway/tileSteps';
-import type { TrackPiece } from '../railway/trackPieces';
+import { isCrossableTrack, type LoopTrackPiece } from '../loopRailway';
 import { trackFinder } from './roadChecks';
 import { MinimumPriorityQueue } from '../world/minimumPriorityQueue';
 import type { TileCoordinate } from '../world/worldState';
@@ -72,7 +72,7 @@ function suggestRoadTo(view: CartView, ground: RoadGround, place: CartPlace, set
 function quickestRoadRoute(
   grid: TravelGrid,
   ground: RoadGround,
-  trackAt: (tile: TileCoordinate) => TrackPiece | null,
+  trackAt: (tile: TileCoordinate) => LoopTrackPiece | null,
   place: CartPlace,
   hubs: readonly CartPlace[],
   settings: RoadSettings,
@@ -157,7 +157,7 @@ const edges: readonly TileEdge[] = ['north', 'east', 'south', 'west'];
 function levelCrossingBeyond(
   grid: TravelGrid,
   ground: RoadGround,
-  trackAt: (tile: TileCoordinate) => TrackPiece | null,
+  trackAt: (tile: TileCoordinate) => LoopTrackPiece | null,
   from: number,
   trackIndex: number,
   edge: TileEdge,
@@ -167,7 +167,7 @@ function levelCrossingBeyond(
   const piece = grid.isTrack[trackIndex] === true && grid.cells[trackIndex] === 'ground' ? trackAt(trackTile) : null;
   const beyond = indexOfTile(grid, stepFrom(trackTile, edge));
   // A building or station is never entered from track, so a crossing cannot start at its door.
-  if (piece === null || beyond === null || grid.cells[from] === 'place' || piece.shape !== 'straight' || piece.stationId !== null || piece.isBridge || piece.connectedEdges.includes(edge)) {
+  if (piece === null || beyond === null || grid.cells[from] === 'place' || !isCrossableTrack(piece) || piece.connectedEdges.includes(edge)) {
     return null;
   }
   // The road laid over the track is new road, and new road may not go on reserved ground.

@@ -1,7 +1,7 @@
 // What the player hears back after a command: a toast for every refusal and
 // for most successes, and the change of mode and selection that follows a
 // finished action (a placed building ends placing mode, a new train or sea
-// route is selected so its orders or cargo can be chosen straight away).
+// route is selected so its wagons or cargo can be chosen straight away).
 
 import type { Command, CommandResult, Refusal } from '../simulation';
 import { refusalWords } from './feedback/refusalWords';
@@ -30,7 +30,7 @@ function successMessage(context: InterfaceContext, command: Command): string | n
       return successText.built(context.session.gameData.buildings[command.buildingKind].displayName);
     case 'demolishBuilding':
       return successText.demolished;
-    case 'layTrack':
+    case 'layCircuit':
       // Drawn on the map, the drawing tool's Undo chip says so instead.
       return context.transport.activeTool === null ? successText.trackStaked : null;
     case 'removeTrack':
@@ -54,8 +54,6 @@ function successMessage(context: InterfaceContext, command: Command): string | n
     case 'removeSeaRoute':
       return successText.seaRouteRemoved;
     case 'setTrainWagons':
-    case 'setTrainOverrides':
-    case 'setLoopDirection':
     case 'setSeaRouteManifest':
       // The panel's own controls show the change.
       return null;
@@ -87,14 +85,12 @@ function followUpAfterSuccess(context: InterfaceContext, command: Command, resul
     case 'cancelWorks':
       interaction.select(null);
       return;
-    case 'layTrack':
+    case 'layCircuit':
     case 'removeTrack':
     case 'placeStation':
     case 'layRoad':
     case 'removeRoad':
     case 'setTrainWagons':
-    case 'setTrainOverrides':
-    case 'setLoopDirection':
     case 'setSeaRouteManifest':
       return;
   }

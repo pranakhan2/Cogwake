@@ -24,7 +24,6 @@ const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   firstLine: { goods: null, islandIds: home },
   ironHorse: { goods: null, islandIds: home },
   roadInland: { goods: null, islandIds: home },
-  closeTheLoop: { goods: null, islandIds: home },
   reachFarther: { goods: buildingGoods, islandIds: home },
   harbourBuilt: { goods: buildingGoods, islandIds: home },
   // The ship lands food, wood and stone, all gathered at home first.

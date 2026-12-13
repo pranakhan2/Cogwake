@@ -1,13 +1,14 @@
 // What the tag beside the finger says about the plan the map is showing:
-// how many tiles, what it costs (or gives back), what it snaps onto, and
-// why it stops short of the finger, all read from the rules' own plan.
-// Because lifting the finger builds, this is read during the drag.
+// how many tiles (for track, the whole circuit out and back), what it costs
+// (or gives back), what it snaps onto, and why it stops short of the
+// finger, all read from the rules' own plan. Because lifting the finger
+// builds, this is read during the drag.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import type { RoadRoutePreview, RouteNoteKind, TrackRoutePreview, TransportPreview } from '../../presentation';
 import { previewRemoval, previewStation, type GameState } from '../../simulation';
 import { refusalWords, roadRefusalWords, trackRefusalWords } from '../feedback/refusalWords';
-import { dragTagText, routeNoteText, routeStopText, stationRefusalText, trackRemovalRefusalText } from '../text';
+import { circuitStopWords, dragTagText, routeNoteText, routeStopText, stationRefusalText } from '../text';
 
 export interface PlanFigures {
   /** Tiles to be laid or taken up; null for a station. */
@@ -16,7 +17,7 @@ export interface PlanFigures {
   readonly cost: ResourceAmounts;
   /** What comes back for a removal; empty when building. */
   readonly refund: ResourceAmounts;
-  /** What the route snaps onto, in a few words ("closes the loop"); null when nothing to say. */
+  /** What the route snaps onto, in a few words ("rejoins the line"); null when nothing to say. */
   readonly snapWords: string | null;
   /** Why it stops short, is cut back or cannot be done; shown in amber. Null when all is well. */
   readonly warning: string | null;
@@ -27,7 +28,7 @@ export interface PlanFigures {
 }
 
 /** The one note worth naming in the tag, most telling first. */
-const notePriority: readonly RouteNoteKind[] = ['closesLoop', 'newBranch', 'joinsLine', 'joinsRoad', 'bridge', 'levelCrossing'];
+const notePriority: readonly RouteNoteKind[] = ['closesLoop', 'rejoinsTrack', 'leavesTrack', 'joinsRoad', 'bridge', 'levelCrossing'];
 
 const nothing: ResourceAmounts = {};
 
@@ -38,8 +39,9 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
       const plan = preview.plan;
       const notes = new Set(preview.notes.map((note) => note.kind));
       const mainNote = notePriority.find((kind) => notes.has(kind));
+      const newTiles = preview.tool === 'drawTrack' ? preview.plan?.pieces.length : preview.plan?.newTiles.length;
       return {
-        lengthTiles: plan?.newTiles.length ?? null,
+        lengthTiles: newTiles ?? null,
         cost: plan?.cost ?? nothing,
         refund: nothing,
         snapWords: mainNote === undefined ? null : routeNoteText[mainNote],
@@ -48,16 +50,6 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
         isWaiting: preview.stage === 'waitingToBuild',
       };
     }
-    case 'removeTrack':
-      return {
-        lengthTiles: preview.plan.tilesToRemove.length,
-        cost: nothing,
-        refund: preview.plan.refund,
-        snapWords: null,
-        warning: preview.plan.refusal !== null ? trackRemovalRefusalText[preview.plan.refusal.reason] : preview.plan.tilesToRemove.length === 0 ? dragTagText.nothingToRemove : null,
-        willBuild: preview.plan.refusal === null && preview.plan.tilesToRemove.length > 0,
-        isWaiting: preview.isWaiting,
-      };
     case 'removeRoad':
       return {
         lengthTiles: preview.plan.tilesToRemove.length,
@@ -99,7 +91,10 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
 
 /** The router's reason it stops short, else the rules' reason nothing can be built, else a nudge to drag further. */
 function routeWarning(preview: TrackRoutePreview | RoadRoutePreview, data: GameData): string | null {
-  if (preview.stop !== null) {
+  if (preview.tool === 'drawTrack' && preview.stop !== null) {
+    return circuitStopWords(preview.stop.reason);
+  }
+  if (preview.tool === 'drawRoad' && preview.stop !== null) {
     return routeStopText[preview.stop.reason];
   }
   if (preview.plan === null) {

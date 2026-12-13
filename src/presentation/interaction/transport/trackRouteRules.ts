@@ -1,44 +1,49 @@
-// Drawing track: the game's router works out the route (on the world as it
-// will be once open works finish, paid for from the island's storage), and
-// the route is shown as a ghost lying at the rail levels the track would have,
-// bridge piers and all, with chevrons up every slope and a marker where it
-// stops short. Line ends are ringed as the places to carry the line on from.
+// Drawing track: the game's router works out the whole circuit (on the world
+// as it will be once open works finish, paid for from the island's storage):
+// on an island with no track, a first loop out from the finger's start and
+// back round to it; elsewhere a side loop that leaves the track near the
+// start and rejoins it, the way back found by the game. The whole circuit is
+// shown as a ghost lying at the rail levels the track would have, bridge
+// piers and all, with chevrons up every slope and a marker where it stops
+// short, and the tag names where it leaves and rejoins the track.
 
 import type { TileCoordinate } from '../../../simulation';
-import { allTrackTiles, type TrackPlan } from '../../../simulation/railway';
+import type { CircuitPlan, CircuitStop } from '../../../simulation/loopRailway';
 import { heightLevelAt } from '../../../simulation/terrain';
 import { tileKeyOf } from '../../entities/railway/drawnTrackPieces';
 import type { TransportWorld } from '../../transportWorld';
 import { PlanMarkers } from './planMarkers';
 import { levelChangesAlong } from './levelChanges';
-import type { OfferedRoute, RouteRules } from './routeRules';
+import type { AnyRouteStop, OfferedRoute, RouteRules } from './routeRules';
 import { TrackGhost } from './TrackGhost';
 import type { TransportToolContext } from './transportToolContext';
 import type { RouteNote } from './transportTools';
 
-export function trackRouteRules(context: TransportToolContext): RouteRules<TrackPlan> {
+export function trackRouteRules(context: TransportToolContext): RouteRules<CircuitPlan, CircuitStop> {
   const ghost = new TrackGhost(context.markerParent, context.groundHeightAt);
   const markers = new PlanMarkers(context.markerParent, context.groundHeightAt);
   const world = () => context.transport.world();
   return {
     tool: 'drawTrack',
     route: (request) => {
-      const routed = context.transport.planner.routeTrack(request);
+      const routed = context.transport.planner.routeCircuit(request);
       return offered(routed.plan, routed.stop);
     },
-    planDrawn: (drawnTiles) => offered(context.transport.planner.planTrack(drawnTiles), null),
-    startingPoints: () => lineEndsIn(world()),
+    planDrawn: (drawnTiles) => offered(context.transport.planner.planCircuit(drawnTiles), null),
+    // Any track is a place to start a side loop, so nothing in particular is ringed.
+    startingPoints: () => [],
     previewOf: (fields, route) => ({ tool: 'drawTrack', ...fields, plan: route?.plan ?? null, stop: route?.stop ?? null, notes: route?.notes ?? [] }),
     show: (route) => {
       const levelOutsideRoute = levelOutsideRouteIn(world());
-      ghost.show({ routeTiles: route.routeTiles, newTiles: route.plan.newTiles, levelOutsideRoute });
-      markers.show(levelChangesAlong(route.routeTiles, route.plan.newTiles, levelOutsideRoute), stopMarkerTile(route.stop));
+      const drawingRoute = circuitDrawingRoute(route.plan);
+      ghost.show({ routeTiles: drawingRoute, newTiles: route.plan.pieces, levelOutsideRoute });
+      markers.show(levelChangesAlong(drawingRoute, route.plan.pieces, levelOutsideRoute), stopMarkerTile(route.stop));
     },
     clear: () => {
       ghost.clear();
       markers.clear();
     },
-    lay: (routeTiles) => context.transport.commands.layTrack(routeTiles),
+    lay: (route) => context.transport.commands.layCircuit(route.plan),
     dispose: () => {
       ghost.dispose();
       markers.dispose();
@@ -46,32 +51,48 @@ export function trackRouteRules(context: TransportToolContext): RouteRules<Track
   };
 }
 
-function offered(plan: TrackPlan, stop: OfferedRoute<TrackPlan>['stop']): OfferedRoute<TrackPlan> {
-  return { plan, routeTiles: plan.routeTiles, stop, notes: trackNotesOf(plan), lengthTiles: plan.newTiles.length, isBuildable: plan.isBuildable };
+function offered(plan: CircuitPlan, stop: CircuitStop | null): OfferedRoute<CircuitPlan, CircuitStop> {
+  return { plan, routeTiles: plan.routeTiles, stop, notes: trackNotesOf(plan), lengthTiles: plan.pieces.length, isBuildable: plan.isBuildable };
+}
+
+/**
+ * The circuit's route as drawn: a side loop from the track it leaves to the
+ * track it rejoins; a first loop once round and back onto its first tile,
+ * so every tile is joined to the tiles on both sides.
+ */
+function circuitDrawingRoute(plan: CircuitPlan): readonly TileCoordinate[] {
+  const first = plan.routeTiles[0];
+  const last = plan.routeTiles[plan.routeTiles.length - 1];
+  if (plan.kind !== 'firstLoop' || first === undefined || last === undefined) {
+    return plan.routeTiles;
+  }
+  return [last, ...plan.routeTiles, first];
 }
 
 /** Where the cause of a stop lies (the far bank of wide water, say), else the tile the route was aiming for. */
-export function stopMarkerTile(stop: OfferedRoute<unknown>['stop']): TileCoordinate | null {
+export function stopMarkerTile(stop: AnyRouteStop | null): TileCoordinate | null {
   return stop === null ? null : (stop.causeTile ?? stop.tile);
 }
 
-/** Where the stretch joins the railway, closes the loop, crosses a road and bridges water. */
-function trackNotesOf(plan: TrackPlan): RouteNote[] {
+/** Where the circuit leaves and rejoins the track (or closes the first loop), crosses a road and bridges water. */
+function trackNotesOf(plan: CircuitPlan): RouteNote[] {
   if (!plan.isBuildable) {
     return [];
   }
   const notes: RouteNote[] = [];
-  if (plan.startsFrom !== null) {
-    notes.push({ kind: plan.kind === 'newBranch' ? 'newBranch' : 'joinsLine', tile: plan.startsFrom });
+  if (plan.leavesFrom !== null) {
+    notes.push({ kind: 'leavesTrack', tile: plan.leavesFrom });
   }
-  const loopCloses = plan.kind === 'closeLoop' || plan.kind === 'firstLoop';
-  const closingTile = plan.joinsOnto ?? plan.routeTiles[plan.routeTiles.length - 1];
-  if (loopCloses && closingTile !== undefined) {
-    notes.push({ kind: 'closesLoop', tile: closingTile });
+  if (plan.rejoinsAt !== null) {
+    notes.push({ kind: 'rejoinsTrack', tile: plan.rejoinsAt });
   }
-  for (const trackTile of plan.newTiles) {
-    if (trackTile.hasLevelCrossing) {
-      notes.push({ kind: 'levelCrossing', tile: trackTile.tile });
+  const firstTile = plan.routeTiles[0];
+  if (plan.kind === 'firstLoop' && firstTile !== undefined) {
+    notes.push({ kind: 'closesLoop', tile: firstTile });
+  }
+  for (const piece of plan.pieces) {
+    if (piece.hasLevelCrossing) {
+      notes.push({ kind: 'levelCrossing', tile: piece.tile });
     }
   }
   for (const bridge of plan.bridges) {
@@ -84,35 +105,16 @@ export function middleOf(from: TileCoordinate, to: TileCoordinate): TileCoordina
   return { column: Math.round((from.column + to.column) / 2), row: Math.round((from.row + to.row) / 2) };
 }
 
-/** The ends of every open main line and branch, and of track still being laid, where the line can be carried on. */
-export function lineEndsIn(world: TransportWorld): TileCoordinate[] {
-  const ends: TileCoordinate[] = [];
-  for (const railway of Object.values(world.railways)) {
-    const line = railway.mainLine.tiles;
-    if (!railway.mainLine.isLoop && line.length > 0) {
-      ends.push(...[line[0], line[line.length - 1]].filter((end) => end !== undefined).map((end) => end.tile));
-    }
-    for (const branch of Object.values(railway.branches)) {
-      const last = branch.tiles[branch.tiles.length - 1];
-      if (last !== undefined) {
-        ends.push(last.tile);
-      }
-    }
-  }
-  for (const works of world.trackWorks) {
-    const last = works.routeTiles[works.routeTiles.length - 1];
-    if (last !== undefined) {
-      ends.push(last);
-    }
-  }
-  return ends;
-}
-
-/** Laid track's rail level where the route joins it, or the lie of the land. */
+/** Rail level of track in service or being built where the route joins it, or the lie of the land. */
 export function levelOutsideRouteIn(world: TransportWorld): (tile: TileCoordinate) => number {
   const laidLevelByKey = new Map<string, number>();
   for (const railway of Object.values(world.railways)) {
-    for (const trackTile of allTrackTiles(railway)) {
+    for (const trackTile of Object.values(railway.track)) {
+      laidLevelByKey.set(tileKeyOf(trackTile.tile), trackTile.railLevel);
+    }
+  }
+  for (const works of world.trackWorks) {
+    for (const trackTile of works.newTiles) {
       laidLevelByKey.set(tileKeyOf(trackTile.tile), trackTile.railLevel);
     }
   }

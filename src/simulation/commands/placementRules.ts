@@ -5,7 +5,7 @@ import type { BuildingDefinition, BuildingKind, GameData } from '../../game-data
 import { findConstructionPayer } from '../economy/constructionPayment';
 import type { GameState } from '../GameState';
 import { isBuildingUnlocked } from '../progression/unlocks';
-import { allTrackTiles } from '../railway/railwayLayout';
+import { trackTileKeys } from '../loopRailway';
 import { tileKey } from '../railway/tileSteps';
 import { hasRoad } from '../roads/roadState';
 import { reservedTileKeysExcept } from '../works/worksGround';
@@ -79,7 +79,7 @@ function terrainLookup(state: GameState) {
 /** Track, road or works in progress on the tile, which keep buildings off it. */
 function transportOn(state: GameState, coordinate: TileCoordinate): 'tileHasTrack' | 'tileHasRoad' | 'tileReserved' | null {
   const key = tileKey(coordinate);
-  const hasTrack = Object.values(state.railways).some((railway) => allTrackTiles(railway).some((trackTile) => tileKey(trackTile.tile) === key));
+  const hasTrack = Object.values(state.railways).some((railway) => trackTileKeys(railway).has(key));
   if (hasTrack) {
     return 'tileHasTrack';
   }

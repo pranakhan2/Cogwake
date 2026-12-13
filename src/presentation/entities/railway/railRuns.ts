@@ -67,13 +67,11 @@ export function junctionEdges(edges: readonly [TileEdge, TileEdge, TileEdge]): {
   return { straight: [second, third], branch: first };
 }
 
+/** The straight, and the side rail curving off it towards the edge both ways share (both ends when that is not known). */
 function junctionRuns(piece: DrawnTrackPiece, edges: readonly [TileEdge, TileEdge, TileEdge]): RailRun[] {
   const { straight, branch } = junctionEdges(edges);
-  return [
-    runBetweenEdges(piece, straight[0], straight[1], 'main'),
-    runBetweenEdges(piece, branch, straight[0], 'diverging'),
-    runBetweenEdges(piece, branch, straight[1], 'diverging'),
-  ];
+  const sideEnds = piece.junctionSharedEdge !== null && straight.includes(piece.junctionSharedEdge) ? [piece.junctionSharedEdge] : straight;
+  return [runBetweenEdges(piece, straight[0], straight[1], 'main'), ...sideEnds.map((end) => runBetweenEdges(piece, branch, end, 'diverging'))];
 }
 
 function runBetweenEdges(piece: DrawnTrackPiece, entry: TileEdge, exit: TileEdge, role: RailRunRole): RailRun {

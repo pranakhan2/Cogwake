@@ -6,8 +6,7 @@
 // An existing road bridge is marked as such: a road may follow it end to end.
 
 import type { IslandId } from '../entityIds';
-import { describeLayout, allTrackTiles } from '../railway/railwayLayout';
-import { trackPieceAt } from '../railway/trackPieces';
+import { isCrossableTrack, loopTrackPiecesOf } from '../loopRailway';
 import { stepFrom, tileKey } from '../railway/tileSteps';
 import { blockedCell, bridgeRoadCell, freeCell, indexOfKey, indexOfTileIn, roadAlongColumn, roadAlongRow, roadCell, trackCell, waterCell, type RouteGrid } from '../routing/routeGrid';
 import type { RoadGround } from './roadPlan';
@@ -36,17 +35,14 @@ export function buildRoadRouteGrid(ground: RoadGround, roads: RoadNetwork, islan
   }
   const railway = ground.railways[islandId];
   if (railway !== undefined) {
-    const layout = describeLayout(railway);
-    for (const trackTile of allTrackTiles(railway)) {
-      const index = indexOfTileIn(widthTiles, map.heightTiles, trackTile.tile);
-      const piece = trackPieceAt(layout, trackTile.tile);
-      if (index === null || piece === null) {
+    for (const piece of loopTrackPiecesOf(railway)) {
+      const index = indexOfTileIn(widthTiles, map.heightTiles, piece.tile);
+      if (index === null) {
         continue;
       }
       cells[index] = trackCell;
-      const isPlain = piece.shape === 'straight' && piece.stationId === null && !piece.isBridge;
-      const roadBesideAlongRails = piece.connectedEdges.some((edge) => hasRoad(roads, stepFrom(trackTile.tile, edge)));
-      if (isPlain && !roadBesideAlongRails) {
+      const roadBesideAlongRails = piece.connectedEdges.some((edge) => hasRoad(roads, stepFrom(piece.tile, edge)));
+      if (isCrossableTrack(piece) && !roadBesideAlongRails) {
         trackRuns[index] = piece.connectedEdges.includes('east') ? roadAlongRow : roadAlongColumn;
       }
     }

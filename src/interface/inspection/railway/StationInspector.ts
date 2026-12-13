@@ -1,15 +1,15 @@
-// The inspector for a station on the track: what waits on its platform,
-// which trains call, what its carts serve (and whether a storehouse is in
+// The inspector for a station on the track: what waits on its platform
+// (goods and passengers), whether trains call, what its carts serve (and whether a storehouse is in
 // their reach, so goods brought by train go on to the stores), and a way to
 // take it down. Tapping a station's tile opens it.
 
-import { findStation, type RailwayStationId } from '../../../simulation';
+import { findStation, goodsAtStation, hasGoodsService, type LoopStationId } from '../../../simulation';
 import { stationPictureUrl } from '../../art';
 import { element, iconImage, setTextIfChanged, setVisible } from '../../dom/elements';
 import type { InterfaceContext } from '../../InterfaceContext';
 import { buildingsServedByHub, storehousesServing } from '../../queries/cartService';
 import { islandName } from '../../queries/islandOverview';
-import { buildingName, joinAsSentence, stationName, trainName } from '../../queries/names';
+import { buildingName, stationName } from '../../queries/names';
 import { railwayPanelTile } from '../../queries/railwayFigures';
 import { confirmationText, stationText, trainText } from '../../text';
 import { inspectorActions, inspectorSection, InspectorHeading, StatusLine, type Inspector } from '../Inspector';
@@ -23,6 +23,7 @@ export class StationInspector implements Inspector {
   readonly actions: HTMLElement;
   private readonly heading = new InspectorHeading(iconImage(stationPictureUrl, 'inspector-heading__image'));
   private readonly platform: StorageRows;
+  private readonly passengers = element('p', 'inspector-footnote');
   private readonly service = new StatusLine();
   private readonly carts = element('p', 'inspector-text');
   private readonly served = element('p', 'inspector-footnote');
@@ -30,14 +31,14 @@ export class StationInspector implements Inspector {
 
   constructor(
     private readonly context: InterfaceContext,
-    private readonly stationId: RailwayStationId,
+    private readonly stationId: LoopStationId,
   ) {
     this.platform = new StorageRows(context.session.gameData, stationText.nothingWaiting);
     this.element = element(
       'div',
       'inspector station-inspector',
       this.heading.element,
-      inspectorSection(stationText.platform, this.platform.element),
+      inspectorSection(stationText.platform, this.platform.element, this.passengers),
       inspectorSection(stationText.trainService, this.service.element),
       inspectorSection(stationText.carts, this.carts, this.served, this.storehouse.element),
     );
@@ -56,13 +57,16 @@ export class StationInspector implements Inspector {
     }
     const { station, railway } = found;
     this.heading.set(stationName(state, station.id), stationText.subtitle(islandName(state, railway.islandId)));
-    const capacity = gameData.railway.stationPlatformCapacityPerResource;
+    const capacity = gameData.railway.track.stationPlatformCapacityPerResource;
+    const waiting = goodsAtStation(station);
     this.platform.update(
-      gameData.resourceKinds.filter((resource) => (station.storage[resource] ?? 0) > 0).map((resource) => ({ resource, amount: station.storage[resource] ?? 0, capacity })),
+      gameData.resourceKinds.filter((resource) => (waiting[resource] ?? 0) > 0).map((resource) => ({ resource, amount: waiting[resource] ?? 0, capacity })),
     );
-    const calling = Object.values(railway.trains).filter((train) => !train.overrides.skippedStationIds.includes(station.id));
-    if (calling.length > 0) {
-      this.service.set(stationText.trainsCall(joinAsSentence(calling.map((train) => trainName(train.id)))));
+    const passengerCount = station.passengers.reduce((total, group) => total + group.count, 0);
+    setVisible(this.passengers, passengerCount > 0);
+    setTextIfChanged(this.passengers, stationText.passengersWaiting(passengerCount));
+    if (hasGoodsService(railway, gameData.railway)) {
+      this.service.set(stationText.trainsCall);
     } else {
       this.service.set(stationText.noTrainCalls, 'warning');
     }

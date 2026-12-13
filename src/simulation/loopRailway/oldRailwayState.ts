@@ -1,15 +1,16 @@
-// GameState types for the hand-drawn railway (GAME_DESIGN.md section 8).
+// The two-way, hand-drawn railway of save format 5 and before, kept only so
+// old saves can be read and converted to the loop railway (see
+// oldRailwayConversion and saving/fromVersionFive). Nothing in the running
+// game uses these types.
 //
-// Each island has at most one railway: one main line, open or closed into a
+// Each island had at most one railway: one main line, open or closed into a
 // loop, with dead-end branches leaving it at junctions, stations on straight
-// track, and any number of trains. Track is stored as ordered lists of tiles;
-// the piece on each tile (straight, curve, junction, buffer stop) follows from
-// its neighbours in those lists (see trackPieces). Everything is plain data
-// keyed by id, and sits in the GameState as `railways: Record<IslandId, Railway>`.
+// track, and any number of trains that ran back and forth on it.
 
 import type { ResourceAmounts, ResourceKind } from '../../game-data';
 import type { WagonKind } from '../../game-data/railway';
 import type { IslandId, WorkerId } from '../entityIds';
+import type { TrainTrail } from '../railway/trainTrail';
 import type { TileCoordinate } from '../world/worldState';
 
 export type BranchId = string;
@@ -64,17 +65,6 @@ export interface RailwayStation {
  * turns round when the convoy has gathered at the end.
  */
 export type MainLineDirection = 'alongTileOrder' | 'againstTileOrder';
-
-/**
- * Where a train is. `tiles` runs from the tile the front is heading into back
- * past the rear; the front lies `frontProgressTiles` (more than 0, at most 1)
- * of the way from the centre of `tiles[1]` to the centre of `tiles[0]`. The
- * cars follow the track back from the front through the listed tiles.
- */
-export interface TrainTrail {
-  tiles: TileCoordinate[];
-  frontProgressTiles: number;
-}
 
 export type TrainActivity =
   | { readonly kind: 'running' }

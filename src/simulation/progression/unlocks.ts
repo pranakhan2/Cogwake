@@ -11,8 +11,8 @@ export function currentMilestone(state: GameState, data: GameData): MilestoneDef
 
 /**
  * Goals of the current chain already reached. Not the length of the
- * completed list: an older save may list a goal the chain has since dropped
- * (closeTheLoop), which would otherwise read as "goal 9 of 8".
+ * completed list: a save may list a goal the chain has since dropped, which
+ * would otherwise read as "goal 9 of 8".
  */
 export function completedGoalCount(state: GameState, data: GameData): number {
   const completed = new Set(state.progression.completedMilestoneIds);

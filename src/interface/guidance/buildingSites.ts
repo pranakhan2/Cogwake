@@ -4,7 +4,7 @@
 // the orderings it ranks them by.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import { allNeighboursOf, allTrackTiles, edgeNeighboursOf, findPlacementRefusal, groundHarvestedBy, landInReachOfSite, tileAt, type GameState, type IslandId, type TileCoordinate } from '../../simulation';
+import { allNeighboursOf, everyTrackTile, edgeNeighboursOf, findPlacementRefusal, groundHarvestedBy, landInReachOfSite, tileAt, type GameState, type IslandId, type TileCoordinate } from '../../simulation';
 
 export function acceptableSites(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId): TileCoordinate[] {
   const trackKeys = trackTileKeysOn(state, islandId);
@@ -29,7 +29,7 @@ function hasAnOpenSide(state: GameState, trackKeys: ReadonlySet<string>, site: T
 
 function trackTileKeysOn(state: GameState, islandId: IslandId): Set<string> {
   const railway = state.railways[islandId];
-  return new Set(railway === undefined ? [] : allTrackTiles(railway).map((trackTile) => tileKeyOf(trackTile.tile)));
+  return new Set(railway === undefined ? [] : everyTrackTile(railway).map((trackTile) => tileKeyOf(trackTile.tile)));
 }
 
 export function tilesOfIsland(state: GameState, islandId: IslandId): TileCoordinate[] {
