@@ -3,7 +3,9 @@
 // generation (see world/generateWorld: finishLand). Carving keeps off
 // building tiles, but it may still cut a building off from the rest of its
 // island, take the terrain a building needs from beside it, or leave no room
-// for a loop of track. The land is converted only when none of that
+// for a loop of track. Such saves were all made with the small islands of
+// smallIslandsWorldGeneration, so their land is held to those islands'
+// guarantees, never regrown. The land is converted only when none of that
 // happens: every building keeps its tile and the terrain it needs nearby,
 // each island's buildings stay on one piece of land, and the finished-land
 // guarantees (a loop on every island, the depot's carts reaching a lumber
@@ -11,6 +13,7 @@
 // the save is too old to convert.
 
 import type { GameData } from '../../game-data';
+import { smallIslandsWorldGenerationSettings } from '../../game-data/smallIslandsWorldGeneration';
 import type { Building } from '../economy/buildingState';
 import type { BuildingId, IslandId } from '../entityIds';
 import { generateHeightField } from '../terrain/generateHeightField';
@@ -34,8 +37,10 @@ export function convertLand(
   islands: Readonly<Record<IslandId, Island>>,
   buildings: Readonly<Record<BuildingId, Building>>,
   seed: number,
-  data: GameData,
+  currentData: GameData,
 ): ConvertedLand | null {
+  // Every save this old was made with the small islands, so it is held to their guarantees.
+  const data: GameData = { ...currentData, worldGeneration: smallIslandsWorldGenerationSettings };
   const carved = carveWaterways(oldMap, islands, seed);
   const map = withoutLandScraps(carved.map, Object.keys(islands), data.worldGeneration.smallestLandPieceTiles);
   const everyBuildingKept = Object.values(buildings).every((building) => keepsItsGround(oldMap, map, building, data));

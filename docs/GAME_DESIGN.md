@@ -44,6 +44,17 @@ only slows you down.
 - The vertical slice has two islands, generated from a seed:
   - **Home island** — forest, rock and fertile soil. No iron.
   - **Iron island** — iron ore deposits, some rock, little forest, no fertile soil.
+- The islands are large: the map is 128 by 96 tiles, the home island about
+  52 tiles across (some 2,000 land tiles) and the iron island about 32
+  (some 800). Each terrain comes in many patches spread over the island
+  (at home about 11 of forest, 8 of rock and 8 of fertile soil), so the far
+  patches are reached by branch lines and stations rather than carts. The
+  first forest, soil and rock lie close to the depot, so the first loop can
+  stay near the landing. Carts, storehouses and stations keep their reach;
+  only the land grew.
+- Saves keep the world they were made with: a game begun on the smaller
+  islands (64 by 48 tiles) goes on with them, and the oldest saves, from
+  before heights, are converted against the small islands' guarantees.
 
 ## 5. Resources (vertical slice)
 
@@ -163,9 +174,12 @@ beat a short steep one.
   (a seed whose land misses a guarantee is tried again with a derived seed).
   The 3D world draws the same heights the rules use.
 - World generation guarantees that the home depot's carts reach a site for a
-  lumber camp and a farm over the real land, and that on every island a loop
-  of track can be built that passes near each terrain (and the depot, or a
-  harbour site facing home).
+  lumber camp, a farm and a quarry over the real land; that on each island a harbour
+  site facing the other island has carts that reach a site for the building
+  that island's harbour must serve (an iron mine on the iron island, a
+  smelter at home); and that on every island a loop of track can be built
+  that passes near each terrain (and the depot, or a harbour site facing
+  home).
 
 ### Laying track
 - The player drags from where the track should start to where it should go
@@ -422,6 +436,12 @@ about 23); its timelines, with what each goal waited on, are printed with
 | **Home island** | **12:12** (8–18) | **22:55** (16–32) |
 | **Total** | **26:30** (19–33) | **43:18** (33–54) |
 
+These figures were measured on the small islands. On the large islands
+(section 4) the scripted player so far completes 7 of the 12 seeds, in
+37–90 minutes (home island 17–66, median about 33); the longer first loop
+(more track to pay for in wood, longer laps for the station calls) is most
+of the difference. Retuning for the large islands is still to do.
+
 The slower pace comes from larger counted goals, somewhat slower
 production and building, settlers arriving at a calmer rate and slower
 trains, not from multiplying every timer.
@@ -485,7 +505,9 @@ skipped until the goal card is ported to the hand-drawn railway).
 
 ## 11. Controls
 
-- One-finger drag or left-drag on the map: pan. Pinch or mouse wheel: zoom.
+- One-finger drag or left-drag on the map: pan. Pinch or mouse wheel: zoom;
+  zoomed fully out the whole home island is in view. A new game opens close
+  in on the depot and the landing.
 - Two-finger twist or right-drag: rotate the view. The tilt eases flatter as
   the camera zooms in.
 - Build menu: pick a building, tap a valid tile (valid tiles are highlighted

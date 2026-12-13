@@ -8,7 +8,8 @@ import { MathUtils, PerspectiveCamera, Plane, Raycaster, Vector2, Vector3 } from
 
 const fieldOfViewDegrees = 38;
 export const closestDistanceTiles = 4.5;
-export const farthestDistanceTiles = 55;
+/** Far enough out to see the whole home island (about 52 tiles across) on a tablet held either way. */
+export const farthestDistanceTiles = 85;
 /** Close enough that buildings, trains and workers read clearly; closer still on a phone's small screen. */
 export const startingDistanceTiles = 10;
 const startingDistanceOnSmallScreensTiles = 8.5;

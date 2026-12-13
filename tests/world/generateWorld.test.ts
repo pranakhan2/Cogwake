@@ -36,9 +36,10 @@ describe('world generation', () => {
 
   it('makes a map of the configured size', () => {
     const { map } = generateWorld(5, gameData);
-    expect(map.widthTiles).toBe(64);
-    expect(map.heightTiles).toBe(48);
-    expect(map.tiles).toHaveLength(64 * 48);
+    const { mapWidthTiles, mapHeightTiles } = gameData.worldGeneration;
+    expect(map.widthTiles).toBe(mapWidthTiles);
+    expect(map.heightTiles).toBe(mapHeightTiles);
+    expect(map.tiles).toHaveLength(mapWidthTiles * mapHeightTiles);
   });
 
   it.each(seedsToCheck)('has a home island and an iron island (seed %i)', (seed) => {
@@ -84,9 +85,13 @@ describe('world generation', () => {
     const state = createNewGame(seed);
     const homeTiles = tilesOfIsland(state, 'home');
     const ironTiles = tilesOfIsland(state, 'iron');
-    const closestDistance = Math.min(
-      ...homeTiles.flatMap((home) => ironTiles.map((iron) => chebyshevDistanceTiles(home, iron))),
-    );
+    // A loop, not Math.min(...all pairs): the large islands make over a million pairs.
+    let closestDistance = Infinity;
+    for (const home of homeTiles) {
+      for (const iron of ironTiles) {
+        closestDistance = Math.min(closestDistance, chebyshevDistanceTiles(home, iron));
+      }
+    }
     expect(closestDistance).toBeGreaterThan(gameData.worldGeneration.minimumOceanGapTiles);
   });
 

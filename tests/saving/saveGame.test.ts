@@ -35,10 +35,12 @@ function loadedState(json: string): GameState {
 
 /** The scripted player's game, played on until track is being built and carts are out on their rounds. */
 function gameMidBuild(): PlaythroughGame {
-  const game = new PlaythroughGame(7);
+  // A seed the scripted player completes on the large islands, so it does reach the closing stretch.
+  const game = new PlaythroughGame(3);
   let caught = false;
   playThrough(game, shipOreHomePlan(), {
-    timeLimitSeconds: 10 * 60,
+    // On the large islands the loop is closed later in the game: allow time to reach that stretch.
+    timeLimitSeconds: 40 * 60,
     afterEachSecond: (current) => {
       const trackUnderConstruction = Object.values(current.state.works).some((works) => works.kind === 'track');
       const cartsOut = Object.values(current.state.carts.carts).some((cart) => cart.leg !== null);

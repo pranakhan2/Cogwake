@@ -1,0 +1,83 @@
+// The finished-land guarantees about hand carts (see finishedLandGuarantees):
+// a building the start of the game needs must stand somewhere the carts
+// that will serve it can reach, over the real land, before any road.
+//
+// - The home depot's carts reach a site for a lumber camp, a farm and a quarry.
+// - On each island, some harbour site facing the other island has carts
+//   that reach a site for every building the island's settings name in
+//   `buildingsWithinHarbourCartReach` (the iron mine on the iron island, the
+//   smelter at home). On the large islands the ore could otherwise lie
+//   entirely out of a harbour's reach.
+
+import type { BuildingKind, GameData } from '../../game-data';
+import { createEmptyRoadNetwork } from '../roads/roadState';
+import { buildTravelGrid, indexOfTile, stepSeconds, type TravelGrid } from '../roads/travelGrid';
+import { secondsTo, travelReachFrom } from '../roads/travelSearch';
+import type { FinishedLand } from './finishedLandGuarantees';
+import { harbourSitesFacing } from './harbourSites';
+import { allCoordinatesOf, allNeighboursOf, edgeNeighboursOf, tileAt } from './tileMap';
+import type { Island, TileCoordinate, TileMap } from './worldState';
+
+/**
+ * Some tile where the building could stand is reached by the depot's carts,
+ * with `firstSitesMarginSeconds` to spare, so a building or two on the way
+ * does not put the first sites out of reach.
+ */
+export function depotCartsReachSiteFor(land: FinishedLand, data: GameData, kind: BuildingKind): boolean {
+  const grid = travelGridFor(land, land.homeIslandId);
+  const rangeSeconds = data.roads.carts.rangeSeconds - data.worldGeneration.firstSitesMarginSeconds;
+  return cartsFromReachSiteFor(land, data, grid, land.homeDepotTile, kind, rangeSeconds);
+}
+
+/** Some harbour site facing another island reaches a site for each building the island's settings name. */
+export function harbourCartsReachNeededSites(land: FinishedLand, data: GameData, island: Island): boolean {
+  const needed = data.worldGeneration.islands.find((settings) => settings.role === island.role)?.buildingsWithinHarbourCartReach ?? [];
+  if (needed.length === 0) {
+    return true;
+  }
+  const grid = travelGridFor(land, island.id);
+  const islandTiles = allCoordinatesOf(land.map).filter((tile) => tileAt(land.map, tile)?.islandId === island.id);
+  const terrainAt = (tile: TileCoordinate) => tileAt(land.map, tile)?.terrain ?? 'ocean';
+  const others = Object.values(land.islands).filter((other) => other.id !== island.id);
+  return others.every((other) =>
+    harbourSitesFacing(land.map, islandTiles, island.centreTile, other.centreTile, terrainAt)
+      .filter((harbour) => couldStandOn(land.map, data, 'harbour', harbour))
+      .some((harbour) => needed.every((kind) => cartsFromReachSiteFor(land, data, grid, harbour, kind, data.roads.carts.rangeSeconds))),
+  );
+}
+
+/** The terrain rules of placing a building, without anything placed yet. */
+export function couldStandOn(map: TileMap, data: GameData, kind: BuildingKind, site: TileCoordinate): boolean {
+  const definition = data.buildings[kind];
+  const tile = tileAt(map, site);
+  if (tile === null || tile.islandId === null || tile.buildingId !== null) {
+    return false;
+  }
+  if (!data.terrain[tile.terrain].isBuildable || !definition.allowedTerrain.includes(tile.terrain)) {
+    return false;
+  }
+  const required = definition.mustBeOnOrNextTo;
+  return required === null || [site, ...allNeighboursOf(map, site)].some((nearby) => tileAt(map, nearby)?.terrain === required);
+}
+
+function travelGridFor(land: FinishedLand, islandId: string): TravelGrid {
+  return buildTravelGrid({ map: land.map, heights: land.heights, roads: createEmptyRoadNetwork(), railway: null }, islandId);
+}
+
+/** Carts from `from` reach, within `rangeSeconds`, some tile where the building could stand, entering it across an edge as carts do. */
+function cartsFromReachSiteFor(land: FinishedLand, data: GameData, grid: TravelGrid, from: TileCoordinate, kind: BuildingKind, rangeSeconds: number): boolean {
+  const { pace } = data.roads.carts;
+  const reach = travelReachFrom(grid, from, pace, rangeSeconds);
+  return allCoordinatesOf(land.map).some((site) => {
+    const siteIndex = indexOfTile(grid, site);
+    if (siteIndex === null || grid.cells[siteIndex] !== 'ground' || !couldStandOn(land.map, data, kind, site)) {
+      return false;
+    }
+    return edgeNeighboursOf(land.map, site).some((neighbour) => {
+      const neighbourIndex = indexOfTile(grid, neighbour);
+      const toNeighbour = secondsTo(reach, neighbour);
+      const lastStep = neighbourIndex === null ? null : stepSeconds(grid, pace, neighbourIndex, siteIndex);
+      return toNeighbour !== null && lastStep !== null && toNeighbour + lastStep <= rangeSeconds;
+    });
+  });
+}
