@@ -78,5 +78,7 @@ export const populationText = {
   foodComingByCart: (cottageName: string) =>
     `A cart is on its way from the stores with food for the pantry at ${cottageName}. Settlers will move in once it is stocked.`,
   noFoodForNewcomers: 'Newcomers wait until there is food within a short walk of a spare bed.',
+  freeHandsForTheFarm: (buildingName: string, farmName: string) =>
+    `Nobody new will settle without food, and ${farmName} has nobody to work it. Knock down ${buildingName} (you get back all it cost): its hands will take up the farm.`,
   emptyPostsCovered: (count: number) => `${count} posts empty, but enough hands are on their way to fill them. Nothing to do.`,
 } as const;

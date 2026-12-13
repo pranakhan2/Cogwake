@@ -6,7 +6,8 @@
 // Junctions serve trains in turn: the train waiting longest for a junction is
 // first in line there, and no other may take a run from it meanwhile. A train
 // kept waiting a while (detourAfterWaitingSeconds) by a train that is itself
-// held up takes any free run on, not only the one towards its call, and
+// held up, or by its own tail where a short circuit brings the way on back
+// round to it, takes any free run on, not only the one towards its call, and
 // finds its way from wherever that leads; that is what keeps trains from
 // holding each other up for good (trainCapacity). It does not turn aside for
 // a train that is only calling at a station or passing.
@@ -69,13 +70,13 @@ export function lastHeldIndex(network: TrackNetwork, train: LoopTrain): number |
   return last === undefined ? undefined : network.indexByKey.get(tileKey(last));
 }
 
-/** Whether the best run on from the junction is blocked by a train that is itself held up. */
+/** Whether the best run on from the junction is blocked by a train that is itself held up, this one included. */
 function bestRunHeldUp(context: MovementContext, train: LoopTrain, junction: number, clearTiles: number, bestOnly: (from: number) => readonly number[]): boolean {
   const network = context.tables.network;
   const run = freeClearanceRun(network, junction, clearTiles, bestOnly, () => true) ?? [];
   return run.some((index) => {
     const holder = context.holding.get(tileKey(network.tiles[index]?.tile ?? { column: -1, row: -1 }));
-    return holder !== undefined && holder !== train.id && (context.railway.trains[holder]?.holdReason ?? null) !== null;
+    return holder !== undefined && (holder === train.id || (context.railway.trains[holder]?.holdReason ?? null) !== null);
   });
 }
 

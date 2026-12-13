@@ -11,7 +11,8 @@ import { buildOrSaveUp, problem, waiting, type BuildAction } from './adviceBuild
 import type { Advice } from './adviceTypes';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
-import { buildingsOfKind, canGetFoodByCart, homeIslandId, isHungryWithNoFoodInReach, storedOnIsland, storehousesOf, workingProducers } from './islandFacts';
+import { adviceToFreeHandsForTheFarm } from './farmHands';
+import { buildingsOfKind, canGetFoodByCart, hasWorkersAssigned, homeIslandId, isHungryWithNoFoodInReach, storedOnIsland, storehousesOf, workingProducers } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp } from './storesAdvice';
 import { isLinkedToStoresByTrain } from './trainFreight';
@@ -123,7 +124,7 @@ function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: s
   );
 }
 
-/** The stores hold no food at all: a farm at home, food on the ship overseas. */
+/** The stores hold no food at all: a farm at home (or hands for one), food on the ship overseas. */
 function adviceOnBareStores(state: GameState, data: GameData, islandId: string): Advice | null {
   if (storedOnIsland(state, data, islandId, 'food') >= 1) {
     return null;
@@ -133,7 +134,10 @@ function adviceOnBareStores(state: GameState, data: GameData, islandId: string):
   }
   const farm = buildingsOfKind(state, islandId, 'farm').find((candidate) => adviceForProducer(state, data, candidate) !== null);
   if (farm !== undefined) {
-    return adviceForProducer(state, data, farm);
+    const fix = adviceForProducer(state, data, farm);
+    // Staffing the farm waits on settlers, who wait on food: hands already on the island must take it up.
+    const isWaitingOnItself = fix?.id === 'settlersHeldBack' && fix.action === null && !hasWorkersAssigned(farm);
+    return (isWaitingOnItself ? adviceToFreeHandsForTheFarm(state, data, farm) : null) ?? fix;
   }
   const storehouse = storehousesOf(state, data, islandId)[0];
   if (storehouse === undefined || workingProducers(state, data, islandId, 'farm').length > 0) {

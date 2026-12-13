@@ -126,4 +126,24 @@ describe('jobAssignmentSystem', () => {
     assignJobs(state, gameData);
     expect(residentsOf(state, cottage)[0]?.workplaceId).toBe(lumberCamp.id);
   });
+
+  it('a jobless neighbour takes over the post of a train commuter who is at home, on the look-round tick', () => {
+    const state = createSmallWorld();
+    const farCottage = build(state, 'cottage', 5, 5);
+    railwayWithStations(state, 26, true);
+    const lumberCamp = build(state, 'lumberCamp', 27, 6);
+    assignJobs(state, gameData);
+    const commuters = residentsOf(state, farCottage).filter((worker) => worker.workplaceId === lumberCamp.id);
+    expect(commuters).toHaveLength(2);
+    const nearCottage = build(state, 'cottage', 27, 4);
+    state.tick = 1;
+    assignJobs(state, gameData);
+    expect(lumberCamp.assignedWorkerIds).toEqual(commuters.map((worker) => worker.id));
+    state.tick = 0;
+    assignJobs(state, gameData);
+    assignJobs(state, gameData);
+    const neighbours = residentsOf(state, nearCottage).map((worker) => worker.id);
+    expect(lumberCamp.assignedWorkerIds.every((workerId) => neighbours.includes(workerId))).toBe(true);
+    expect(commuters.map((worker) => worker.workplaceId)).toEqual([null, null]);
+  });
 });

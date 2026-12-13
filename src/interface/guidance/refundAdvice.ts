@@ -60,7 +60,7 @@ function leastUsefulBuilding(state: GameState, data: GameData, islandId: IslandI
  * nothing else on the island makes it. One that has worked out its land
  * makes nothing, so it is not protected.
  */
-function isOnlyProducerOfAnEmptyGood(state: GameState, data: GameData, building: Building, onIsland: readonly Building[]): boolean {
+export function isOnlyProducerOfAnEmptyGood(state: GameState, data: GameData, building: Building, onIsland: readonly Building[]): boolean {
   if (hasWorkedOutItsLand(state, building)) {
     return false;
   }
