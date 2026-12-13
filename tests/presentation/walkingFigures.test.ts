@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { createBuilderStation } from '../../src/presentation/entities/construction/builderStations';
 import { WorksCrews } from '../../src/presentation/entities/construction/WorksCrews';
-import { CartGait } from '../../src/presentation/entities/roads/CartGait';
+import { CartGait, fastestDrawnWheelTurnRate } from '../../src/presentation/entities/roads/CartGait';
 import { advanceWalk, hipDip, type WalkState } from '../../src/presentation/models/animation/walkCycle';
 import { cartWheelRadius } from '../../src/presentation/models/vehicles/handCart';
 import type { GameState, Worker } from '../../src/simulation';
@@ -45,11 +45,19 @@ describe('a cart pusher', () => {
     }
   };
 
-  it('turns the wheels by the distance rolled', () => {
+  it('turns the wheels by the distance rolled at a slow push', () => {
     const gait = new CartGait(0.3);
     const before = gait.wheelAngle;
-    roll(gait, 1, 2);
-    expect(gait.wheelAngle - before).toBeCloseTo(2 / cartWheelRadius, 0);
+    const slowPush = 0.1;
+    roll(gait, slowPush, 2);
+    expect(gait.wheelAngle - before).toBeCloseTo((slowPush * 2) / cartWheelRadius, 0);
+  });
+
+  it('never draws the wheels turning so fast that their spokes seem to flip', () => {
+    const gait = new CartGait(0.3);
+    const before = gait.wheelAngle;
+    roll(gait, 1.2, 2);
+    expect(gait.wheelAngle - before).toBeCloseTo(fastestDrawnWheelTurnRate * 2, 0);
   });
 
   it('stands still, upright and with legs together, once the cart stops', () => {

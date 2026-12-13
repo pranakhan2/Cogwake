@@ -35,6 +35,19 @@ export interface CartGaitInput {
   readonly slope: number;
 }
 
+/**
+ * The fastest the wheels are drawn turning, in radians per second: about one
+ * turn a second. A true-to-scale wheel this small would spin several times a
+ * second, and its cross of spokes, which looks the same every quarter turn,
+ * would then seem to flip or run backwards between one drawn frame and the next.
+ */
+export const fastestDrawnWheelTurnRate = 6;
+
+/** How far the wheels turn for a cart that rolled `distanceTiles` in `deltaSeconds`: true to scale until it would blur. */
+function drawnWheelTurn(distanceTiles: number, deltaSeconds: number): number {
+  return Math.min(distanceTiles / cartWheelRadius, fastestDrawnWheelTurnRate * deltaSeconds);
+}
+
 export class CartGait {
   readonly walk: WalkState;
   groundSpeed = 0;
@@ -57,7 +70,7 @@ export class CartGait {
     }
     this.groundSpeed = MathUtils.damp(this.groundSpeed, input.distanceTiles / deltaSeconds, speedSmoothingRate, deltaSeconds);
     advanceWalk(this.walk, this.groundSpeed, cartPusherLegLength, deltaSeconds);
-    this.wheelAngle += input.distanceTiles / cartWheelRadius;
+    this.wheelAngle += drawnWheelTurn(input.distanceTiles, deltaSeconds);
     this.loadShown = MathUtils.damp(this.loadShown, input.isLoaded ? 1 : 0, loadEasingRate, deltaSeconds);
     this.breathPhase = (this.breathPhase + breathsPerSecond * fullTurn * deltaSeconds) % fullTurn;
     this.lean = MathUtils.damp(this.lean, this.wantedLean(input), leanEasingRate, deltaSeconds);
