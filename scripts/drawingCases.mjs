@@ -249,7 +249,7 @@ export const drawingCases = [
         tag = await drawing.tag();
         await drawing.screenshot('erase');
       });
-      check(marked?.lengthTiles === 5 && /back/.test(tag?.text ?? ''), `the stretch to take up was not marked with its refund (${marked?.lengthTiles} tiles, tag "${tag?.text}")`);
+      check(marked?.lengthTiles === 5 && /\+\d+ wood/.test(tag?.text ?? ''), `the stretch to take up was not marked with its refund (${marked?.lengthTiles} tiles, tag "${tag?.text}")`);
       const lineAfter = (await drawing.railway()).mainLine.length;
       check(lineAfter === lineBefore - 5, `lifting took up ${lineBefore - lineAfter} tiles, not 5`);
 
@@ -263,6 +263,44 @@ export const drawingCases = [
       const roadsAfter = await drawing.roadTileCount();
       check(roadsAfter === roadsBefore - waiting.lengthTiles, `"Take it up" took up ${roadsBefore - roadsAfter} road tiles, not ${waiting.lengthTiles}`);
       return `5 tiles of track came up on release (tag "${tag.text}"); ${waiting.lengthTiles} tiles of road waited for "Take it up", then came up`;
+    },
+  },
+  {
+    letter: 'j',
+    name: 'remove tool',
+    run: async (drawing) => {
+      const page = drawing.page;
+      await page.getByTestId('build-remove').tap();
+      const barTitle = await page.getByTestId('drawing-bar').locator('.drawing-bar__title').textContent();
+      check(barTitle === 'Removing', `one tap on the dock's Remove did not take up the Remove tool (drawing bar: "${barTitle}")`);
+
+      const lineBefore = (await drawing.railway()).mainLine.length;
+      let tag = null;
+      await drawing.drag([drawing.at.bend, drawing.at.eastLineEnd], async () => {
+        tag = await drawing.tag();
+        await drawing.screenshot('remove-stretch');
+      });
+      const lineAfter = (await drawing.railway()).mainLine.length;
+      check(/\+\d+ wood/.test(tag?.text ?? '') && lineAfter < lineBefore, `dragging with Remove did not take the track up with its refund shown (tag "${tag?.text}", ${lineBefore} → ${lineAfter} tiles)`);
+
+      const site = drawing.at.openGroundNorthWest;
+      const placed = await page.evaluate((tile) => window.cogwakeDevelopment.session.submit({ kind: 'placeBuilding', buildingKind: 'cottage', tile }).succeeded, site);
+      check(placed, 'could not stake out a cottage to remove');
+      const storesBefore = await drawing.stores();
+      await drawing.tap(site);
+      await page.waitForTimeout(200);
+      const picked = await drawing.preview();
+      const pickedTag = await drawing.tag();
+      check(picked?.tool === 'remove' && picked.planKind === 'building' && /\+\d+ wood/.test(pickedTag?.text ?? ''), `tapping the cottage did not mark it with what comes back (${JSON.stringify(picked)}, tag "${pickedTag?.text}")`);
+      await drawing.screenshot('remove-building');
+      await drawing.tap(site);
+      await page.waitForTimeout(200);
+      const cost = await page.evaluate(() => window.cogwakeDevelopment.session.gameData.buildings.cottage.constructionCost);
+      const storesAfter = await drawing.stores();
+      for (const [resource, amount] of Object.entries(cost)) {
+        check(Math.abs((storesAfter[resource] ?? 0) - (storesBefore[resource] ?? 0) - amount) < 0.5, `removing the cottage gave back ${(storesAfter[resource] ?? 0) - (storesBefore[resource] ?? 0)} ${resource}, not ${amount}`);
+      }
+      return `the dock's Remove button took up track with a drag (tag "${tag.text}") and a cottage with two taps (tag "${pickedTag.text}"), all of its cost back`;
     },
   },
 ];

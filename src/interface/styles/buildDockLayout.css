@@ -91,6 +91,16 @@
     display: none;
   }
 
+  /* In the column the groove that sets Remove apart runs across, above it. */
+  .build-dock__remove {
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: none;
+    margin-block-start: 0.2em;
+    padding-block-start: 0.35em;
+    border-block-start: 2px solid rgba(255, 240, 200, 0.18);
+  }
+
   .build-tray {
     max-height: calc(100dvh - var(--edge-top) - var(--top-row-height) - var(--gap) - var(--edge-bottom));
     overflow-y: auto;

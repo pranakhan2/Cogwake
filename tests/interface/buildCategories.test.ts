@@ -43,8 +43,9 @@ describe('the build dock categories', () => {
   const categories = buildCategories(gameData);
   const keys = categories.flatMap((category) => category.items.map(buildItemKey));
 
-  it('put every building, every railway and road tool and the sea route in exactly one tray', () => {
-    const buildable = [...gameData.buildingKinds, ...Object.keys(transportToolWords), 'seaRoute'];
+  it('put every building, every railway and road tool and the sea route in exactly one tray (Remove has its own button)', () => {
+    const toolsInTrays = Object.keys(transportToolWords).filter((tool) => tool !== 'remove');
+    const buildable = [...gameData.buildingKinds, ...toolsInTrays, 'seaRoute'];
     expect([...keys].sort()).toEqual([...buildable].sort());
     expect(new Set(keys).size).toBe(keys.length);
   });

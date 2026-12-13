@@ -5,6 +5,7 @@
 // holds the goal card's next step glints. Each tray remembers the item last
 // used from it: a quick second tap on its button takes that item up again.
 // While something is in hand the dock folds down to one chip (ActiveItemChip).
+// Set apart at the plate's end, Remove takes up the Remove tool in one tap.
 
 import { storehousesOnIsland } from '../../simulation';
 import { makeOnlyThisTabbable, focusNeighbourFor } from '../dom/arrowKeyFocus';
@@ -12,13 +13,14 @@ import { element, setVisible } from '../dom/elements';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import { islandName, viewedIslandId } from '../queries/islandOverview';
-import { buildMenuText, placementText } from '../text';
+import { buildMenuText, placementText, toolCardText } from '../text';
 import type { TransportToolController } from '../transport/TransportToolController';
 import { ActiveItemChip, itemInHand } from './ActiveItemChip';
 import { buildCategoryIds, buildItemKey, type BuildCategoryId } from './buildCatalogue';
 import { describeBuildCategories, type BuildCategoryState, type BuildItemState } from './buildItemStates';
 import { BuildTray } from './BuildTray';
 import { createCategoryButton, refreshCategoryButton } from './categoryButton';
+import { createRemoveButton } from './removeButton';
 import { takeUpBuildItem } from './takeUpBuildItem';
 
 /** A second tap on an open category this soon after the first takes up its remembered item instead of closing. */
@@ -29,6 +31,8 @@ export class BuildDock implements LivePart {
   /** The plate of category buttons; the first-run hint points at it. */
   readonly dock = element('div', 'build-dock dock-plate');
   private readonly categoryButtons: HTMLButtonElement[];
+  /** The category buttons and Remove, in the order the arrow keys walk them. */
+  private readonly dockButtons: HTMLButtonElement[];
   private readonly tray: BuildTray;
   private readonly chip: ActiveItemChip;
   private readonly rememberedKeys = new Map<BuildCategoryId, string>();
@@ -47,8 +51,9 @@ export class BuildDock implements LivePart {
     this.dock.setAttribute('role', 'toolbar');
     this.dock.setAttribute('aria-label', buildMenuText.title);
     this.categoryButtons = buildCategoryIds.map((category) => createCategoryButton(category, () => this.pressCategory(category)));
-    makeOnlyThisTabbable(this.categoryButtons, this.categoryButtons[0] ?? this.dock);
-    this.dock.append(...this.categoryButtons);
+    this.dockButtons = [...this.categoryButtons, createRemoveButton(() => this.takeUpRemoveTool())];
+    makeOnlyThisTabbable(this.dockButtons, this.dockButtons[0] ?? this.dock);
+    this.dock.append(...this.dockButtons);
     this.listenToTheKeyboard();
     this.tray = new BuildTray(context.session.gameData, (itemState) => this.choose(itemState), () => this.close());
     this.chip = new ActiveItemChip(context, () => this.open(this.categoryOfItemInHand()));
@@ -140,6 +145,16 @@ export class BuildDock implements LivePart {
     this.isOpeningByKeyboard = false;
   }
 
+  /** Remove is a map tool like the others, so the map must be able to draw; otherwise say why. */
+  private takeUpRemoveTool(): void {
+    this.close();
+    if (!this.tools.isAvailable) {
+      this.context.toasts.show(toolCardText.needsWorldView, 'refusal');
+      return;
+    }
+    this.tools.use('remove');
+  }
+
   private takeUpRemembered(category: BuildCategoryId): void {
     const remembered = this.rememberedKeys.get(category);
     const itemState = this.categories.find((each) => each.id === category)?.items.find((item) => item.key === remembered);
@@ -185,7 +200,7 @@ export class BuildDock implements LivePart {
 
   private listenToTheKeyboard(): void {
     this.dock.addEventListener('keydown', (event) => {
-      if (focusNeighbourFor(event, this.categoryButtons, 1)) {
+      if (focusNeighbourFor(event, this.dockButtons, 1)) {
         event.preventDefault();
       } else if (event.key === 'Enter' || event.key === ' ') {
         this.isOpeningByKeyboard = true;
@@ -193,7 +208,7 @@ export class BuildDock implements LivePart {
     });
     this.dock.addEventListener('focusin', (event) => {
       if (event.target instanceof HTMLButtonElement) {
-        makeOnlyThisTabbable(this.categoryButtons, event.target);
+        makeOnlyThisTabbable(this.dockButtons, event.target);
       }
     });
   }

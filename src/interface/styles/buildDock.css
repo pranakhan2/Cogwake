@@ -40,6 +40,20 @@
   }
 }
 
+/* Remove: set apart from the categories by a groove in the plate, its face
+   blackened iron so it never reads as one more thing to build. */
+.build-dock__remove {
+  margin-inline-start: 0.3em;
+  padding-inline-start: 0.5em;
+  border-inline-start: 2px solid rgba(255, 240, 200, 0.18);
+  border-radius: 0;
+}
+
+.build-dock__remove .brass-button__face {
+  background: radial-gradient(circle at 36% 30%, #8a8478, #4a463f 55%, #26231f 100%);
+  color: var(--cream);
+}
+
 /* Open: the face turns to burgundy enamel, the emblem to gaslight, and the cog turns a quarter. */
 .build-dock__category.is-open .brass-button__face {
   background: radial-gradient(circle at 36% 30%, #a2494e, var(--enamel-burgundy) 55%, #4e1f22 100%);
