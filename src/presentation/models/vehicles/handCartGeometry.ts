@@ -100,13 +100,13 @@ function addBarrow(cart: ModelAssembly): void {
   cart.add(createRodGeometry([0, bedHeight, bedLength / 2 - 0.01], [0, 0, bedLength / 2 + 0.005], 0.004, 4), palette.timberDark);
 }
 
-/** Iron-shod wheels with a cross of light spokes, so their turning shows. */
+/** Iron-shod wheels with a cross of light spokes, so their turning shows. Each stands upright with its axle across the cart (along x). */
 function addWheels(cart: ModelAssembly): void {
   const spokeReach = wheelRadius * 0.85;
   for (const side of [-1, 1]) {
     const x = side * (bedWidth / 2 + 0.008);
     const outside = x + side * 0.007;
-    cart.add(placed(createDiscGeometry(wheelRadius, 0.012, 10), { at: [x, wheelRadius, axleForward], turn: [0, 0, Math.PI / 2] }), palette.ironDark);
+    cart.add(placed(createDiscGeometry(wheelRadius, 0.012, 10), { at: [x, wheelRadius, axleForward], turn: [0, Math.PI / 2, 0] }), palette.ironDark);
     cart.add(createRodGeometry([outside, wheelRadius - spokeReach, axleForward], [outside, wheelRadius + spokeReach, axleForward], 0.0035, 4), palette.timberLight);
     cart.add(createRodGeometry([outside, wheelRadius, axleForward - spokeReach], [outside, wheelRadius, axleForward + spokeReach], 0.0035, 4), palette.timberLight);
   }
