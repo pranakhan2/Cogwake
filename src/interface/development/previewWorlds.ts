@@ -6,7 +6,8 @@
 // world keeps one construction site and one road still being built, with
 // their crews at work, for the site and works inspectors. Never autosaved.
 
-import type { MilestoneId } from '../../game-data';
+import { gameData, type GameData, type MilestoneId } from '../../game-data';
+import { smallIslandsWorldGenerationSettings } from '../../game-data/smallIslandsWorldGeneration';
 import { createNewGame, islandIdFor, Simulation, suggestRoadFor, type IslandId, type TileCoordinate } from '../../simulation';
 import { GameSession } from '../../session';
 import { homeLoopPlanOf } from '../guidance/homeLoopPlan';
@@ -36,8 +37,14 @@ export function isPreviewWorldName(name: string | null): name is PreviewWorldNam
   return name === 'fresh' || name === 'established' || name === 'drawing';
 }
 
+/**
+ * The drawing check drags between fixed tiles of the preview seed's world as
+ * it was on the small islands, so that world is still generated small.
+ */
+const drawingWorldData: GameData = { ...gameData, worldGeneration: smallIslandsWorldGenerationSettings };
+
 export function createPreviewSession(name: PreviewWorldName): GameSession {
-  const simulation = new Simulation(createNewGame(previewSeed));
+  const simulation = new Simulation(createNewGame(previewSeed, name === 'drawing' ? drawingWorldData : gameData));
   if (name === 'established') {
     buildEstablishedWorld(simulation);
   }

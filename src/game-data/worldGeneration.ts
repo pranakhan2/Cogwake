@@ -4,6 +4,7 @@
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
 import type { TerrainKind } from './terrain';
+import { terrainHeightSettings, type TerrainHeightSettings } from './terrainHeights';
 
 export interface TerrainPatchSettings {
   readonly terrain: TerrainKind;
@@ -55,14 +56,15 @@ export interface WorldGenerationSettings {
    * nothing can reach.
    */
   readonly smallestLandPieceTiles: number;
-  /**
-   * The home depot's carts must reach the first sites (a lumber camp, a farm,
-   * a quarry) with this many seconds of their range to spare.
-   */
+  /** The home depot's carts must reach a site for each of these buildings, the first ones a player puts up. */
+  readonly firstSitesInDepotCartReach: readonly BuildingKind[];
+  /** And reach them with this many seconds of their range to spare. */
   readonly firstSitesMarginSeconds: number;
   /** Generation retries with a derived seed when a guarantee is not met. */
   readonly maximumGenerationAttempts: number;
   readonly islands: readonly IslandGenerationSettings[];
+  /** The hills, river and inlet raised on these islands (see terrainHeights). */
+  readonly terrainHeights: TerrainHeightSettings;
 }
 
 /**
@@ -91,8 +93,10 @@ export const worldGenerationSettings: WorldGenerationSettings = {
   mapHeightTiles: 96,
   minimumOceanGapTiles: 6,
   smallestLandPieceTiles: 60,
+  firstSitesInDepotCartReach: ['lumberCamp', 'farm', 'quarry'],
   firstSitesMarginSeconds: 4,
   maximumGenerationAttempts: 60,
+  terrainHeights: terrainHeightSettings,
   islands: [
     {
       role: 'home',

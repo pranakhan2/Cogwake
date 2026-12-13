@@ -390,7 +390,7 @@ train before the loop exists.
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *A first line* (`firstLine`) | two stations on the home island's railway | — |
-| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 36 station calls by trains on the loop | — (celebrated) |
+| 2 | *The iron horse* (`ironHorse`) | close the loop; the free first train arrives; 16 station calls by trains on the loop | — (celebrated) |
 | 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
 | 4 | *Reach farther* (`reachFarther`) | 3 tiles of branch or bridge track | Harbour |
 | 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
@@ -426,7 +426,7 @@ about 23); its timelines, with what each goal waited on, are printed with
 | Goal | Brisk tuning (20–30 min target) | Now |
 |---|---|---|
 | A first line | 0:15 | 0:20 |
-| The iron horse (closing the loop and 36 station calls) | 4:01 + 4:18 | 15:24 |
+| The iron horse (closing the loop and the station calls) | 4:01 + 4:18 | 15:24 |
 | A road inland | 1:54 | 5:24 |
 | Reach farther | 0:06 | 0:09 |
 | A harbour | 1:39 | 1:38 |
@@ -438,9 +438,11 @@ about 23); its timelines, with what each goal waited on, are printed with
 
 These figures were measured on the small islands. On the large islands
 (section 4) the scripted player so far completes 7 of the 12 seeds, in
-37–90 minutes (home island 17–66, median about 33); the longer first loop
-(more track to pay for in wood, longer laps for the station calls) is most
-of the difference. Retuning for the large islands is still to do.
+37–90 minutes (home island 17–66, median about 33) with 36 station calls
+for *The iron horse*; the longer first loop (more track to pay for in wood,
+longer laps for the station calls) is most of the difference. With 16 calls
+a rough check of three seeds puts the home island at 25–36 minutes. Fuller
+retuning waits for the loop railway.
 
 The slower pace comes from larger counted goals, somewhat slower
 production and building, settlers arriving at a calmer rate and slower

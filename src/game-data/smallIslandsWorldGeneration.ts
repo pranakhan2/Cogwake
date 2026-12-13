@@ -3,18 +3,45 @@
 // from before version 4, which have no heights or waterways, were all made
 // with these islands; converting one (saving/landConversion) checks the
 // finished-land guarantees against these settings, not the large islands'
-// terrain amounts. New games use worldGenerationSettings.
+// terrain amounts and hills. The development drawing preview is built on
+// them too, so its fixed tiles stay valid. New games use
+// worldGenerationSettings.
 
+import type { TerrainHeightSettings } from './terrainHeights';
 import type { WorldGenerationSettings } from './worldGeneration';
+
+/** The small islands' land: two hills and a short inlet, as they were. */
+const smallIslandsTerrainHeights: TerrainHeightSettings = {
+  highestLevel: 4,
+  tilesInlandPerLevel: 4,
+  highestLevelAwayFromHills: 2,
+  rockRiseLevels: 1,
+  largestStepBetweenNeighboursLevels: 2,
+  levelHeightWorldUnits: 0.3,
+  islands: [
+    {
+      role: 'home',
+      hills: { hillCount: 2, crestRiseLevels: 2.6, gentleSideReachTiles: 7, steepSideReachTiles: 2, crestMinimumTilesFromWater: 4 },
+      waterway: { kind: 'river', widthTiles: 1, clearanceFromCentreTiles: 7, inletLengthTiles: 0 },
+    },
+    {
+      role: 'iron',
+      hills: { hillCount: 1, crestRiseLevels: 2.4, gentleSideReachTiles: 5, steepSideReachTiles: 2, crestMinimumTilesFromWater: 3 },
+      waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 2, inletLengthTiles: 5 },
+    },
+  ],
+};
 
 export const smallIslandsWorldGenerationSettings: WorldGenerationSettings = {
   mapWidthTiles: 64,
   mapHeightTiles: 48,
   minimumOceanGapTiles: 4,
   smallestLandPieceTiles: 40,
-  /** The small islands made no allowance: their first sites only had to be in reach. */
+  /** The small islands promised only a lumber camp and a farm, with no allowance: their sites only had to be in reach. */
+  firstSitesInDepotCartReach: ['lumberCamp', 'farm'],
   firstSitesMarginSeconds: 0,
   maximumGenerationAttempts: 60,
+  terrainHeights: smallIslandsTerrainHeights,
   islands: [
     {
       role: 'home',

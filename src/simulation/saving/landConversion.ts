@@ -41,13 +41,13 @@ export function convertLand(
 ): ConvertedLand | null {
   // Every save this old was made with the small islands, so it is held to their guarantees.
   const data: GameData = { ...currentData, worldGeneration: smallIslandsWorldGenerationSettings };
-  const carved = carveWaterways(oldMap, islands, seed);
+  const carved = carveWaterways(oldMap, islands, seed, data.worldGeneration.terrainHeights);
   const map = withoutLandScraps(carved.map, Object.keys(islands), data.worldGeneration.smallestLandPieceTiles);
   const everyBuildingKept = Object.values(buildings).every((building) => keepsItsGround(oldMap, map, building, data));
   if (!everyBuildingKept || !Object.keys(islands).every((islandId) => buildingsShareOnePiece(map, islandId, buildings))) {
     return null;
   }
-  const heights = generateHeightField(map, islands, seed);
+  const heights = generateHeightField(map, islands, seed, data.worldGeneration.terrainHeights);
   const homeIslandId = islandIdFor('home');
   const homeIsland = islands[homeIslandId];
   const homeDepot = Object.values(buildings).find((building) => building.kind === 'depot' && building.islandId === homeIslandId);

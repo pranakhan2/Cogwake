@@ -2,7 +2,8 @@
 // a building the start of the game needs must stand somewhere the carts
 // that will serve it can reach, over the real land, before any road.
 //
-// - The home depot's carts reach a site for a lumber camp, a farm and a quarry.
+// - The home depot's carts reach a site for each of the first buildings
+//   (`firstSitesInDepotCartReach`: a lumber camp, a farm and a quarry).
 // - On each island, some harbour site facing the other island has carts
 //   that reach a site for every building the island's settings name in
 //   `buildingsWithinHarbourCartReach` (the iron mine on the iron island, the
