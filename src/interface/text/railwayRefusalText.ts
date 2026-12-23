@@ -18,6 +18,7 @@ export const trackRefusalText: { readonly [Reason in StretchRefusalReason]: (ref
     `Too steep: the ground climbs from level ${refusal.fromLevel} to ${refusal.toLevel} in one step. Track climbs one level a tile; go round the hill.`,
   throughBuilding: () => 'A building stands in the way. Track goes round buildings, never through them.',
   tileReserved: () => 'The builders have staked that tile out for other works. Go round it.',
+  wallsInBuilding: () => 'That would wall a building in with track. Leave it a side open, so carts can come and go.',
   crossesTrack: () => 'Track may not cross track. Join the line at its end, or on a plain straight piece.',
   crossesItself: () => 'The track runs over itself. Trains dislike knots.',
   roadCrossingNotSquare: () => 'Track crosses a road only straight over, at right angles.',

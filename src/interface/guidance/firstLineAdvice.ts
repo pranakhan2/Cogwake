@@ -67,7 +67,7 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
   if (waitForWorks !== null || railway === null) {
     return waitForWorks ?? waiting('waitForTrack', guidanceText.drawFirstLine);
   }
-  const stationTiles = firstLineStationTiles(data, railway, plan, depot);
+  const stationTiles = firstLineStationTiles(state, data, railway, plan, depot);
   const text = stationsOn(state, homeIslandId).length === 0 ? guidanceText.placeDepotStation : guidanceText.placeFarStation;
   for (const tile of stationTiles) {
     const station = adviceToPlaceStation(state, data, tile, text);
@@ -75,7 +75,11 @@ export function adviseOnFirstLine(state: GameState, data: GameData): Advice {
       return station;
     }
   }
-  return adviceToMakeRoomForAStation(state, data, railway, depot) ?? basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
+  const moreRoom = adviceToMakeRoomForAStation(state, data, railway, depot);
+  if (moreRoom === null && stationTiles.length === 0 && stationsOn(state, homeIslandId).length > 0) {
+    return problem('loopTooTight', guidanceText.loopTooTight, null, null);
+  }
+  return moreRoom ?? basics.wait ?? adviceWhileWaiting(state, data, waiting('placeStation', guidanceText.placeStationOnTrack));
 }
 
 /**

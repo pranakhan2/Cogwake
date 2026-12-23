@@ -72,6 +72,9 @@ function pickUp(railway: LoopRailway, train: LoopTrain, station: LoopStation, ca
       }
       lot.amount -= amount;
       recordWait(railway, lot.waitingSinceTick, tick, amount);
+      // What stays waits afresh, or a pile that never empties would always seem the
+      // longest kept waiting and take the train from everyone else.
+      lot.waitingSinceTick = tick;
       const aboard = train.goods.find((existing) => existing.resource === load.resource && existing.toStationId === load.toStationId);
       if (aboard === undefined) {
         train.goods.push({ resource: load.resource, amount, toStationId: load.toStationId });

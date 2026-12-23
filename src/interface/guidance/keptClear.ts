@@ -12,6 +12,7 @@ import { branchPlanFor, type BranchPlan } from './branchPlan';
 import { tileKeyOf } from './buildingSites';
 import { homeLoopPlanOf } from './homeLoopPlan';
 import { buildingsOfKind, homeIslandId, railwayOn } from './islandFacts';
+import { rememberedWhileGroundStands } from './rememberedSearches';
 
 interface KeptClear {
   readonly tick: number;
@@ -96,7 +97,7 @@ function keptClearFor(state: GameState, data: GameData): KeptClear {
     Object.keys(railway.dormantTrack).length === 0 &&
     !state.progression.completedMilestoneIds.includes('reachFarther') &&
     buildingsOfKind(state, homeIslandId, 'harbour').length === 0;
-  const branch = wantsBranch ? branchPlanFor(state, data, railway, loopKeys) : null;
+  const branch = wantsBranch ? rememberedWhileGroundStands(state, 'branchToTheShore', () => branchPlanFor(state, data, railway, loopKeys)) : null;
   const branchKeys = (branch?.line.newTiles ?? []).map((trackTile) => tileKeyOf(trackTile.tile));
   const keys = new Set([...loopKeys, ...branchKeys, ...besideStations(state, data).map(tileKeyOf)]);
   const roadFence = new Set([...branchKeys, ...plannedStationTiles(state, data).map(tileKeyOf)]);
@@ -108,8 +109,7 @@ function keptClearFor(state: GameState, data: GameData): KeptClear {
 /** The planned loop's tiles while the island has no track; empty once any is laid, or where no loop was found. */
 export function plannedLoopTiles(state: GameState, data: GameData): readonly TileCoordinate[] {
   const plan = homeLoopPlanOf(state, data);
-  const railway = railwayOn(state, homeIslandId);
-  return plan === null || (railway !== null && everyTrackTile(railway).length > 0) ? [] : plan.tiles;
+  return plan === null || everyTrackTileOn(state).length > 0 ? [] : plan.tiles;
 }
 
 /**
@@ -122,8 +122,21 @@ function besideStations(state: GameState, data: GameData): TileCoordinate[] {
   return [...plannedStationTiles(state, data), ...standing].flatMap((tile) => allNeighboursOf(state.map, tile));
 }
 
-/** Where the home loop plan means to put its two stations. */
+/**
+ * Where the home loop plan means to put its two stations. Once the player
+ * has track, which may run nowhere near the plan, only the tiles it passes.
+ */
 export function plannedStationTiles(state: GameState, data: GameData): TileCoordinate[] {
   const plan = homeLoopPlanOf(state, data);
-  return plan === null ? [] : [plan.depotStationTile, plan.distantStationTile];
+  if (plan === null) {
+    return [];
+  }
+  const trackKeys = new Set(everyTrackTileOn(state).map(tileKeyOf));
+  return [plan.depotStationTile, plan.distantStationTile].filter((tile) => trackKeys.size === 0 || trackKeys.has(tileKeyOf(tile)));
+}
+
+/** The home island's track, in service or dormant. */
+function everyTrackTileOn(state: GameState): TileCoordinate[] {
+  const railway = railwayOn(state, homeIslandId);
+  return railway === null ? [] : everyTrackTile(railway).map((trackTile) => trackTile.tile);
 }

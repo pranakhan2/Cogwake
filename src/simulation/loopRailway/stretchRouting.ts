@@ -43,7 +43,12 @@ import { wagonCountsOf } from './trainCapacity';
 
 /** Points the finger passed closer than this to the last one kept add nothing to the line's shape. */
 const pointsApartTiles = 3;
-/** A line may not end on track this near where it began: a finger only just off its start has not drawn a way round yet. */
+/**
+ * A line may not end on track in service this near where it began: a finger
+ * only just off its start has not drawn a way round yet. An open end is
+ * joined however near it is, or a line left a tile or two short could never
+ * be finished.
+ */
 const fewestTilesBetweenEnds = 3;
 /** A start or end further from the finger costs this much per tile, so the nearest place wins. */
 const snapHandicapPerTile = 3;
@@ -151,9 +156,9 @@ function endsNear(
   const goals = new Map<number, readonly number[] | null>();
   const goalCosts = new Map<number, number>();
   const startTile = tileOfIndexIn(grid.widthTiles, startIndex);
-  const addGoal = (tileIndex: number, headings: readonly number[] | null, cost: number) => {
+  const addGoal = (tileIndex: number, headings: readonly number[] | null, cost: number, fewestTilesFromStart: number) => {
     const tile = tileOfIndexIn(grid.widthTiles, tileIndex);
-    const isFarEnoughFromStart = possibleStarts.every((start) => chebyshevDistanceTiles(tile, tileOfIndexIn(grid.widthTiles, start)) >= fewestTilesBetweenEnds);
+    const isFarEnoughFromStart = possibleStarts.every((start) => chebyshevDistanceTiles(tile, tileOfIndexIn(grid.widthTiles, start)) >= fewestTilesFromStart);
     if (isFarEnoughFromStart && cost < (goalCosts.get(tileIndex) ?? Number.POSITIVE_INFINITY)) {
       goals.set(tileIndex, headings);
       goalCosts.set(tileIndex, cost);
@@ -162,10 +167,10 @@ function endsNear(
   for (const end of openEndsNear(railway, finger, reach)) {
     const tileIndex = indexOfTileIn(grid.widthTiles, grid.heightTiles, end.tile);
     if (tileIndex !== null) {
-      addGoal(tileIndex, freeHeadingsOf(end).map(arrivalThrough), handicap(end.tile, finger));
+      addGoal(tileIndex, freeHeadingsOf(end).map(arrivalThrough), handicap(end.tile, finger), 1);
     }
   }
-  trackInServiceNear(grid, railway, finger, settings).forEach((place) => addGoal(place.tileIndex, place.headings, place.cost));
+  trackInServiceNear(grid, railway, finger, settings).forEach((place) => addGoal(place.tileIndex, place.headings, place.cost, fewestTilesBetweenEnds));
   const startIsNew = grid.cells[startIndex] !== trackCell;
   const comesBackRound = startIsNew && pointsPassed >= 2 && chebyshevDistanceTiles(startTile, finger) <= reach;
   if (comesBackRound) {

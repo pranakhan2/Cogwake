@@ -70,6 +70,7 @@ export type AdviceId =
   | 'layFirstLoop'
   | 'finishTheLine'
   | 'lineCannotWake'
+  | 'loopTooTight'
   | 'placeStation'
   | 'waitForTrack'
   | 'buyTrain'

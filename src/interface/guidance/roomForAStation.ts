@@ -10,6 +10,7 @@ import { chebyshevDistanceTiles, stationTilesOnceLaid, type Building, type GameS
 import { guidanceText } from '../text';
 import type { Advice } from './adviceTypes';
 import { adviceToDrawTrack } from './railwaySteps';
+import { rememberedWhileGroundStands } from './rememberedSearches';
 import { sideLoopOffTheTrack } from './sideLoopsOffTheTrack';
 
 /** Stations closer than this leave a train nothing to carry. */
@@ -20,6 +21,6 @@ export function adviceToMakeRoomForAStation(state: GameState, data: GameData, ra
   const isFarFromStations = (tile: TileCoordinate) => stationTiles.every((station) => chebyshevDistanceTiles(station, tile) >= fewestTilesFromAStation);
   const trackTiles = Object.values(railway.track).map((trackTile) => trackTile.tile);
   const makesRoom = (plan: StretchPlan) => stationTilesOnceLaid(state, data, plan).some(isFarFromStations);
-  const sideLoop = sideLoopOffTheTrack(state, data, trackTiles, depot.tile, isFarFromStations, makesRoom);
+  const sideLoop = rememberedWhileGroundStands(state, 'roomForAStation', () => sideLoopOffTheTrack(state, data, trackTiles, depot.tile, isFarFromStations, makesRoom));
   return sideLoop === null ? null : adviceToDrawTrack(state, data, 'laySideLoopForStation', guidanceText.laySideLoopForStation, sideLoop.plan, sideLoop.towards);
 }

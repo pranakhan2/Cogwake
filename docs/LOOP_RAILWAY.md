@@ -43,9 +43,13 @@ grid, the loop survey, train physics).
   - A drag starts from open ground, from an open end of unfinished track
     (built or still being built), or from live track (a legal junction place
     near the finger).
-  - It ends on an open end, on live track (the nearest legal junction place;
-    never within 3 tiles of where it began), on its own first tile when the
+  - It ends on an open end, however near where it began (so a line left a
+    tile short can always be finished), on live track (the nearest legal
+    junction place; never within 3 tiles of where it began), on its own
+    first tile when the
     finger comes back round to it, or else in open ground under the finger.
+  - It may not take the last open side of a building (`wallsInBuilding`):
+    carts and workers could never get in or out again.
   - When the island cannot pay for it all, the stretch is cut back to what
     it can pay for, and says so.
 - **Dormant track.** Track that is not part of a closed line is built (paid
@@ -100,7 +104,9 @@ grid, the loop survey, train physics).
   When a train is free, or finishes a call, the dispatcher gives it a round:
   - It first sets down what it carries, nearest station first.
   - It then takes jobs in order of urgency: seconds waited, minus half the
-    seconds the train needs to get there.
+    seconds the train needs to get there. Goods a train leaves behind count
+    as waiting afresh, so a pile that never empties cannot keep the trains
+    from everyone else.
   - Its first job may be anywhere. Later jobs join the round only if they add
     at most 15 seconds.
   - It never exceeds wagon capacity, and splits a load that is too big.

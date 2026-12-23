@@ -124,6 +124,17 @@ describe('the first loop wakes', () => {
     expect(Object.keys(railway.track)).toHaveLength(30);
   });
 
+  it.each([1, 2, 3])('when a line left %i tiles short of its start is drawn on from its open end', (tilesShort) => {
+    const railway = emptyHomeRailway();
+    const issueId = idIssuer();
+    const ring = rectangleRing(3, 3, 12, 9);
+    layFinishedStretch(ground, railway, ring.slice(0, ring.length - tilesShort), issueId);
+    const openEnd = ring[ring.length - tilesShort - 1] ?? tile(3, 3);
+    const route = routeStretch(ground, railway, { from: openEnd, to: tile(3, 3) }, settings);
+    expect(route.plan.lengthTiles).toBe(tilesShort);
+    expect(route.plan.outlook?.kind).toBe('wakes');
+  });
+
   it('stays dormant, saying why, when the loop is too short', () => {
     const plan = planStretch(flatGround(10, 10), emptyHomeRailway(), [...rectangleRing(2, 2, 4, 4), tile(2, 2)], settings);
     expect(plan.isBuildable).toBe(true);
@@ -172,6 +183,14 @@ describe('bridges, climbs and level crossings', () => {
   it('refuses a line that runs along the road', () => {
     const plan = planStretch(ground, emptyHomeRailway(), [tile(14, 2), tile(14, 3), tile(14, 4)], settings);
     expect(plan.refusals.some((refusal) => refusal.reason === 'roadCrossingNotSquare')).toBe(true);
+  });
+
+  it('refuses a line that takes the last open side of a building, and allows one that leaves a side', () => {
+    const withBuilding = groundFromRows(['~~~~~~~~~~', '~00000000~', '~00000000~', '~000B0000~', '~00000000~', '~00000000~', '~~~~~~~~~~']);
+    const around = planStretch(withBuilding, emptyHomeRailway(), [...rectangleRing(3, 2, 5, 4), tile(3, 2)], settings);
+    expect(around.refusals.map((refusal) => refusal.reason)).toEqual(['wallsInBuilding']);
+    const pastThreeSides = planStretch(withBuilding, emptyHomeRailway(), [tile(4, 2), tile(5, 2), tile(5, 3), tile(5, 4), tile(4, 4)], settings);
+    expect(pastThreeSides.refusals).toEqual([]);
   });
 
   it('refuses a climb of two levels between tiles', () => {

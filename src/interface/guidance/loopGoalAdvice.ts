@@ -4,7 +4,7 @@
 // goods).
 
 import type { GameData } from '../../game-data';
-import { chebyshevDistanceTiles, legalStationTiles, type GameState, type LoopRailway, type TileCoordinate } from '../../simulation';
+import { chebyshevDistanceTiles, type GameState, type LoopRailway, type TileCoordinate } from '../../simulation';
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
@@ -14,7 +14,7 @@ import { buildingsOfKind, homeIslandId, ironIslandId, railwayOn, stationsOn, sto
 import { plannedBranch } from './keptClear';
 import { adviceOnUnfinishedLines, adviceToDrawTrack, adviceToLengthenTrain, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { suggestedSites } from './siteSuggestions';
-import { sideLoopStation, sideLoopStationTile } from './stationSites';
+import { openStationTiles, sideLoopStation, sideLoopStationTile } from './stationSites';
 import { adviceWhenStoresAreFull } from './storesAdvice';
 import { isInCartReach } from './travelReach';
 import { adviceToGiveTheTrainsWork } from './trainFreight';
@@ -41,6 +41,12 @@ export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
   if (sideLoopWorks !== null || stationWorks !== null) {
     return sideLoopWorks ?? stationWorks ?? waiting('waitForTrack', guidanceText.drawABranch);
   }
+  const harbour = buildingsOfKind(state, homeIslandId, 'harbour')[0];
+  // A side loop left short (the stores ran out) is worth finishing first; one that cannot wake must not hold up the harbour.
+  const unfinished = harbour === undefined ? adviceOnUnfinishedLines(state, data, homeIslandId) : null;
+  if (unfinished !== null && unfinished.id !== 'lineCannotWake') {
+    return unfinished;
+  }
   const railway = railwayOn(state, homeIslandId);
   const stationTile = railway === null ? null : sideLoopStationTile(state, data, railway);
   if (stationTile !== null) {
@@ -49,7 +55,6 @@ export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
       return station;
     }
   }
-  const harbour = buildingsOfKind(state, homeIslandId, 'harbour')[0];
   if (harbour === undefined) {
     const branchStation = railway === null ? null : sideLoopStation(state, data, railway);
     const shore = railway === null ? null : shoreServedByTheTrack(state, data, railway);
@@ -105,7 +110,7 @@ function shoreServedByTheTrack(state: GameState, data: GameData, railway: LoopRa
     return { harbour: nearTile(servedSite), stationTile: null };
   }
   const distanceToShore = (tile: TileCoordinate) => Math.min(...shore.map((site) => chebyshevDistanceTiles(site, tile)));
-  const nearestFirst = legalStationTiles(railway, data.railway).sort((first, second) => distanceToShore(first) - distanceToShore(second));
+  const nearestFirst = openStationTiles(railway, data).sort((first, second) => distanceToShore(first) - distanceToShore(second));
   return { harbour: null, stationTile: nearestFirst.find(reachesTheShore) ?? null };
 }
 

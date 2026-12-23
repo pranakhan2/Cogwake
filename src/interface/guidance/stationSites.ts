@@ -1,24 +1,33 @@
 // Where the guidance suggests stations: the two of the first loop (beside
 // the depot, and some way round) and one out on the side loop that reaches
 // towards the harbour. The planned loop's station tiles are used while a
-// station could go there; otherwise the legal station tile nearest the
-// depot, and the one farthest from it, on track the player drew themselves.
+// station could go there and serve the depot; otherwise, on track the player
+// drew themselves, the legal station tile nearest the depot that its carts
+// reach (track hugging the depot can wall it off from the platform beside
+// it), and the one farthest from that.
 
 import type { GameData } from '../../game-data';
-import { legalStationTiles, type Building, type GameState, type LoopRailway, type LoopStation, type TileCoordinate } from '../../simulation';
+import { isOnDormantTrack, legalStationTiles, type Building, type GameState, type LoopRailway, type LoopStation, type TileCoordinate } from '../../simulation';
 import { tileKeyOf } from './buildingSites';
 import { homeLoopPlanOf, type HomeLoopPlan } from './homeLoopPlan';
+import { isInCartReach } from './travelReach';
 
 /** Stations closer than this leave a train nothing to carry. */
 const fewestTilesBetweenStations = 6;
 
+/** Every tile a station could go on and be open at once: track still dormant is left out, as no train calls there. */
+export function openStationTiles(railway: LoopRailway, data: GameData): TileCoordinate[] {
+  return legalStationTiles(railway, data.railway).filter((tile) => !isOnDormantTrack(railway, tile));
+}
+
 /** The first loop's station tiles, depot end first, that have no station yet and could take one. */
-export function firstLineStationTiles(data: GameData, railway: LoopRailway, plan: HomeLoopPlan | null, depot: Building): TileCoordinate[] {
-  const legalKeys = new Set(legalStationTiles(railway, data.railway).map(tileKeyOf));
+export function firstLineStationTiles(state: GameState, data: GameData, railway: LoopRailway, plan: HomeLoopPlan | null, depot: Building): TileCoordinate[] {
+  const legalKeys = new Set(openStationTiles(railway, data).map(tileKeyOf));
   const stationKeys = new Set(Object.values(railway.stations).map((station) => tileKeyOf(station.tile)));
   const isUsable = (tile: TileCoordinate) => legalKeys.has(tileKeyOf(tile)) || stationKeys.has(tileKeyOf(tile));
   const planned = plan === null ? [] : [plan.depotStationTile, plan.distantStationTile];
-  const chosen = planned.length > 0 && planned.every(isUsable) ? planned : chosenOnTheTrack(data, railway, depot);
+  const planServesDepot = plan !== null && planned.every(isUsable) && isInCartReach(state, data, plan.depotStationTile, depot.tile);
+  const chosen = planServesDepot ? planned : chosenOnTheTrack(state, data, railway, depot);
   return chosen.filter((tile) => !stationKeys.has(tileKeyOf(tile)));
 }
 
@@ -36,7 +45,7 @@ export function sideLoopStationTile(state: GameState, data: GameData, railway: L
   const loopKeys = plannedLoopKeys(state, data);
   const stations = Object.values(railway.stations);
   const distanceToNearestStation = (tile: TileCoordinate) => Math.min(...stations.map((station) => Math.hypot(station.tile.column - tile.column, station.tile.row - tile.row)));
-  const candidates = legalStationTiles(railway, data.railway).filter((tile) => !loopKeys.has(tileKeyOf(tile)));
+  const candidates = openStationTiles(railway, data).filter((tile) => !loopKeys.has(tileKeyOf(tile)));
   return candidates.sort((first, second) => distanceToNearestStation(second) - distanceToNearestStation(first))[0] ?? null;
 }
 
@@ -51,10 +60,11 @@ function plannedLoopKeys(state: GameState, data: GameData): ReadonlySet<string> 
 }
 
 /** Tiles that have a station already count, so the choice stays put as stations go up. */
-function chosenOnTheTrack(data: GameData, railway: LoopRailway, depot: Building): TileCoordinate[] {
-  const candidates = [...Object.values(railway.stations).map((station) => station.tile), ...legalStationTiles(railway, data.railway)];
+function chosenOnTheTrack(state: GameState, data: GameData, railway: LoopRailway, depot: Building): TileCoordinate[] {
+  const candidates = [...Object.values(railway.stations).map((station) => station.tile), ...openStationTiles(railway, data)];
   const apart = (first: TileCoordinate, second: TileCoordinate) => Math.hypot(first.column - second.column, first.row - second.row);
-  const [nearDepot] = [...candidates].sort((first, second) => apart(first, depot.tile) - apart(second, depot.tile));
+  const nearestDepotFirst = [...candidates].sort((first, second) => apart(first, depot.tile) - apart(second, depot.tile));
+  const nearDepot = nearestDepotFirst.find((tile) => isInCartReach(state, data, tile, depot.tile)) ?? nearestDepotFirst[0];
   if (nearDepot === undefined) {
     return [];
   }
