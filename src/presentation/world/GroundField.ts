@@ -30,6 +30,8 @@ const forestExtraReliefHeight = 0.04;
 /** Rock is craggy on top of the level it stands at. */
 const rockCragHeight = 0.12;
 const oreMoundHeight = 0.05;
+/** Clay beds barely swell: this share of an ore mound. */
+const clayMoundShare = 0.35;
 /** The sea floor drops this much per tile near the coast, and steepens farther out. */
 const seaFloorShelfSlope = 0.55;
 const seaFloorDeepeningRate = 0.22;
@@ -110,7 +112,7 @@ export class GroundField {
     const reliefFraction = 0.5 + 0.5 * layeredNoise(seed + 401, x, z, 3);
     const relief = reliefFraction * (gentleReliefHeight + forestExtraReliefHeight * (weights.forestFloor[index] ?? 0));
     const crag = (weights.rock[index] ?? 0) * rockCragHeight * ridgedNoise(seed + 503, x, z, 1.6);
-    const oreMound = ((weights.ore[index] ?? 0) + (weights.coal[index] ?? 0)) * oreMoundHeight * (0.5 + 0.5 * layeredNoise(seed + 601, x, z, 1.5));
+    const oreMound = ((weights.ore[index] ?? 0) + (weights.coal[index] ?? 0) + (weights.clay[index] ?? 0) * clayMoundShare) * oreMoundHeight * (0.5 + 0.5 * layeredNoise(seed + 601, x, z, 1.5));
     return shore + levelledHeightAt(heights, x, z) + (relief + crag + oreMound) * awayFromWater;
   }
 }

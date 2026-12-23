@@ -30,9 +30,10 @@ export function generateHeightField(
 ): HeightField {
   const waterSteps = stepsToWater(map);
   const hillsByIsland = chooseHillsForIslands(map, islands, waterSteps, seed, settings);
+  const plainsLimits = plainsLimitByIsland(islands, settings);
   const field = createLevelHeightField(map);
   for (const coordinate of allCoordinatesOf(map)) {
-    setHeightLevel(field, coordinate, roundedLevelAt(map, coordinate, waterSteps, hillsByIsland, settings));
+    setHeightLevel(field, coordinate, roundedLevelAt(map, coordinate, waterSteps, hillsByIsland, plainsLimits, settings));
   }
   limitStepsBetweenNeighbours(map, field, settings.largestStepBetweenNeighboursLevels);
   return field;
@@ -68,11 +69,19 @@ export function settingsForIsland(settings: TerrainHeightSettings, island: Islan
   return settings.islands.find((islandSettings) => islandSettings.role === island.role) ?? null;
 }
 
+/** How high each island's land rises away from its hills; low islands set a limit of their own. */
+function plainsLimitByIsland(islands: Readonly<Record<IslandId, Island>>, settings: TerrainHeightSettings): Map<IslandId, number> {
+  return new Map(
+    Object.values(islands).map((island) => [island.id, settingsForIsland(settings, island)?.highestLevelAwayFromHills ?? settings.highestLevelAwayFromHills]),
+  );
+}
+
 function roundedLevelAt(
   map: TileMap,
   coordinate: TileCoordinate,
   waterSteps: readonly number[],
   hillsByIsland: ReadonlyMap<IslandId, readonly Hill[]>,
+  plainsLimits: ReadonlyMap<IslandId, number>,
   settings: TerrainHeightSettings,
 ): number {
   const tile = tileAt(map, coordinate);
@@ -80,7 +89,8 @@ function roundedLevelAt(
     return 0;
   }
   const stepsInland = (waterSteps[coordinate.row * map.widthTiles + coordinate.column] ?? 1) - 1;
-  const plainsLevel = Math.min(settings.highestLevelAwayFromHills, stepsInland / settings.tilesInlandPerLevel);
+  const plainsLimit = (tile.islandId === null ? undefined : plainsLimits.get(tile.islandId)) ?? settings.highestLevelAwayFromHills;
+  const plainsLevel = Math.min(plainsLimit, stepsInland / settings.tilesInlandPerLevel);
   const hills = tile.islandId === null ? [] : (hillsByIsland.get(tile.islandId) ?? []);
   const hillLevels = hills.reduce((sum, hill) => sum + hillRiseAt(hill, coordinate), 0);
   const rockLevels = tile.terrain === 'rock' ? settings.rockRiseLevels : 0;

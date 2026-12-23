@@ -1,18 +1,18 @@
 // How strongly each kind of ground shows at every sample: forest floor, rock,
-// fertile soil, ore, coal and the thin scrub of a barren island, with grass filling the rest. The tile map's hard
+// fertile soil, ore, coal, clay, thin scrub and wet marsh, with grass filling the rest. The tile map's hard
 // edges are wobbled with noise and blurred, so patches of terrain merge into
 // one another naturally instead of meeting along tile lines.
 
 import type { TerrainKind } from '../../game-data';
 import type { Tile, TileMap } from '../../simulation';
 import { tileAt } from '../../simulation';
-import { isOnBarrenIsland } from './barrenIslands';
 import { forEachSample, gaussianBlur, sampleCount, type GroundSampleGrid } from './groundSampleGrid';
+import { openGroundOf } from './openGround';
 import { layeredNoise } from './seededNoise';
 
 /** The ground looks that blend together. Shore and grass both look like grass; sand comes from the coast distance. */
-export type GroundLook = 'forestFloor' | 'rock' | 'soil' | 'ore' | 'coal' | 'scrub';
-export const groundLooks: readonly GroundLook[] = ['forestFloor', 'rock', 'soil', 'ore', 'coal', 'scrub'];
+export type GroundLook = 'forestFloor' | 'rock' | 'soil' | 'ore' | 'coal' | 'clay' | 'scrub' | 'marsh';
+export const groundLooks: readonly GroundLook[] = ['forestFloor', 'rock', 'soil', 'ore', 'coal', 'clay', 'scrub', 'marsh'];
 
 const groundLookOfTerrain: Readonly<Record<TerrainKind, GroundLook | null>> = {
   ocean: null,
@@ -23,10 +23,15 @@ const groundLookOfTerrain: Readonly<Record<TerrainKind, GroundLook | null>> = {
   fertileSoil: 'soil',
   ironOreDeposit: 'ore',
   coalSeam: 'coal',
+  clayBed: 'clay',
 };
 
 function groundLookOf(tile: Tile): GroundLook | null {
-  return groundLookOfTerrain[tile.terrain] ?? (tile.terrain === 'grass' && isOnBarrenIsland(tile) ? 'scrub' : null);
+  if (tile.terrain !== 'grass') {
+    return groundLookOfTerrain[tile.terrain];
+  }
+  const openGround = openGroundOf(tile);
+  return openGround === 'meadow' ? null : openGround;
 }
 
 /** How far a patch's edge may be pushed in or out by noise, in tiles. */
@@ -44,7 +49,9 @@ export function computeTerrainWeights(map: TileMap, grid: GroundSampleGrid, seed
     soil: new Float32Array(sampleCount(grid)),
     ore: new Float32Array(sampleCount(grid)),
     coal: new Float32Array(sampleCount(grid)),
+    clay: new Float32Array(sampleCount(grid)),
     scrub: new Float32Array(sampleCount(grid)),
+    marsh: new Float32Array(sampleCount(grid)),
   };
   forEachSample(grid, (index, x, z) => {
     const wobbledX = x + layeredNoise(seed + 211, x, z, patchEdgeFeatureSizeTiles) * patchEdgeWobbleTiles;
@@ -61,6 +68,8 @@ export function computeTerrainWeights(map: TileMap, grid: GroundSampleGrid, seed
     soil: gaussianBlur(grid, sharpWeights.soil, patchEdgeSoftnessTiles),
     ore: gaussianBlur(grid, sharpWeights.ore, patchEdgeSoftnessTiles),
     coal: gaussianBlur(grid, sharpWeights.coal, patchEdgeSoftnessTiles),
+    clay: gaussianBlur(grid, sharpWeights.clay, patchEdgeSoftnessTiles),
     scrub: gaussianBlur(grid, sharpWeights.scrub, patchEdgeSoftnessTiles),
+    marsh: gaussianBlur(grid, sharpWeights.marsh, patchEdgeSoftnessTiles),
   };
 }

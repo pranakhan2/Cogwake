@@ -38,14 +38,14 @@ const scenes = [
   { name: 'build-dock-closed', world: 'fresh', act: () => undefined },
   { name: 'build-dock-rails', world: 'fresh', act: (dev) => dev.openBuildMenu('rails') },
   { name: 'build-dock-roads', world: 'fresh', act: (dev) => dev.openBuildMenu('roads') },
-  { name: 'build-dock-industry', world: 'fresh', act: (dev) => dev.openBuildMenu('industry') },
+  { name: 'build-dock-harvest', world: 'fresh', act: (dev) => dev.openBuildMenu('harvest') },
   { name: 'build-dock-town', world: 'fresh', act: (dev) => dev.openBuildMenu('town') },
   { name: 'build-dock-sea', world: 'fresh', act: (dev) => dev.openBuildMenu('sea') },
   {
     name: 'build-dock-locked',
     world: 'fresh',
     act: (dev) => {
-      dev.openBuildMenu('industry');
+      dev.openBuildMenu('harvest');
       document.querySelector('.build-card.is-locked')?.click();
     },
   },
@@ -253,7 +253,7 @@ const scenes = [
     act: (dev) => {
       const depot = Object.values(dev.session.state.buildings).find((building) => building.kind === 'depot');
       depot.storage = { wood: 14, stone: 6, food: 40 };
-      dev.openBuildMenu('industry');
+      dev.openBuildMenu('harvest');
     },
   },
 ];

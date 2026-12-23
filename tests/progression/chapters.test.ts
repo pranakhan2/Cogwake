@@ -1,17 +1,19 @@
 // The story in chapters: goals are numbered within their chapter, a world
-// from before the coal island plays on without the coal goals, and chapter
-// 2's goals count fish eaten, a harbour on the coal island, and coal and then
-// steel at home.
+// from before the coal island or the clay shoals plays on without their
+// goals, chapter 2's goals count fish eaten, a harbour on the coal island,
+// and coal and then steel at home, and chapter 3's a harbour on the shoals
+// and clay at home.
 
 import { describe, expect, it } from 'vitest';
 import { gameData, type MilestoneId } from '../../src/game-data';
 import { canEverBeUnlocked, chainOf, chapterStandingOf, createNewGame, currentMilestone, isBuildingUnlocked, islandIdFor, type GameState } from '../../src/simulation';
 import { checkMilestones } from '../../src/simulation/progression/milestoneSystem';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
-import { twoIslandData } from '../helpers/twoIslandWorld';
+import { chapterEndingFor } from '../../src/interface/text';
+import { threeIslandData, twoIslandData } from '../helpers/twoIslandWorld';
 import { findFreeTileOfTerrain, homeDepot, requireValue, testSeed } from '../helpers/testWorld';
 
-/** A three-island world whose chain is complete up to `milestoneId`. */
+/** A new world whose chain is complete up to `milestoneId`. */
 function worldAt(milestoneId: MilestoneId): GameState {
   const state = createNewGame(testSeed);
   const index = gameData.milestones.findIndex((milestone) => milestone.id === milestoneId);
@@ -49,6 +51,15 @@ describe('chapters', () => {
     state.progression.completedMilestoneIds = chain;
     expect(currentMilestone(state, gameData)).toBeNull();
   });
+
+  it('a world without the clay shoals ends its story at the first steel, and says kindly that a new game has more', () => {
+    const state = createNewGame(testSeed, threeIslandData);
+    const chain = chainOf(state, gameData).map((milestone) => milestone.id);
+    expect(chain.at(-1)).toBe('firstSteel');
+    expect(canEverBeUnlocked(state, gameData, 'clayPit')).toBe(false);
+    expect(chapterEndingFor('firstSteel', true).body).toMatch(/new island/);
+    expect(chapterEndingFor('firstSteel', false).body).not.toMatch(/older chart/);
+  });
 });
 
 describe('chapter 2', () => {
@@ -80,7 +91,7 @@ describe('chapter 2', () => {
     expect(isBuildingUnlocked(state, gameData, 'steelworks')).toBe(true);
   });
 
-  it('First steel closes the chapter with steel in the home stores, and carries on a save whose story ended with coal', () => {
+  it('First steel closes the chapter with steel in the home stores, and the shoals come next', () => {
     const state = worldAt('firstSteel');
     expect(currentMilestone(state, gameData)?.id).toBe('firstSteel');
     expect(chapterStandingOf(state, gameData, 'firstSteel')).toEqual({ chapter: 2, goalNumber: 4, goalsInChapter: 4 });
@@ -88,6 +99,28 @@ describe('chapter 2', () => {
     expect(isReached(state, 'firstSteel')).toBe(false);
     homeDepot(state).storage = { steel: amountAsked('firstSteel') };
     expect(isReached(state, 'firstSteel')).toBe(true);
+    expect(currentMilestone(state, gameData)?.id).toBe('reedShoals');
+  });
+});
+
+describe('chapter 3', () => {
+  it('The reed shoals asks for a finished harbour there and opens the clay pit', () => {
+    const state = worldAt('reedShoals');
+    expect(isReached(state, 'reedShoals')).toBe(false);
+    const shoals = requireValue(state.islands[islandIdFor('clay')], 'clay shoals');
+    constructBuilding(state, gameData, 'harbour', findFreeTileOfTerrain(state, shoals, 'shore'));
+    expect(isReached(state, 'reedShoals')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'clayPit')).toBe(true);
+  });
+
+  it('Clay comes home counts clay in the home stores only', () => {
+    const state = worldAt('clayHome');
+    const shoals = requireValue(state.islands[islandIdFor('clay')], 'clay shoals');
+    const harbour = constructBuilding(state, gameData, 'harbour', findFreeTileOfTerrain(state, shoals, 'shore'));
+    harbour.storage = { clay: amountAsked('clayHome') };
+    expect(isReached(state, 'clayHome')).toBe(false);
+    homeDepot(state).storage = { clay: amountAsked('clayHome') };
+    expect(isReached(state, 'clayHome')).toBe(true);
     expect(currentMilestone(state, gameData)).toBeNull();
   });
 });

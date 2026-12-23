@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles resource icon: clay. Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- wet puddle -->
+    <path d="M3 40 C6 35 42 35 45 40 C42 45 6 45 3 40 Z" fill="#8a573d"/>
+    <!-- soft heap -->
+    <path d="M8 40 C7 31 12 27 16 26 C17 18 23 13 28 15 C34 17 35 23 35 26 C40 28 42 33 41 40 C33 43 16 43 8 40 Z" fill="#c08a63"/>
+    <path d="M16 26 C17 18 23 13 28 15 C34 17 35 23 35 26 C30 23 21 23 16 26 Z" fill="#dcae86"/>
+    <path d="M16 26 C15 30 16 33 18 35 M35 26 C35 29 34 31 32 33" fill="none" stroke-width="1.4"/>
+    <!-- spade cut and shine -->
+    <path d="M23 34 L31 36" fill="none" stroke="#8a573d" stroke-width="2.2"/>
+    <path d="M22 19 C23 17.5 25 17 26 17" fill="none" stroke="#f1e4c6" stroke-width="1.8"/>
+  </g>
+</svg>

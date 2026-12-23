@@ -3,7 +3,7 @@
 // milestone of each chapter with a screen that closes it.
 
 import type { MilestoneDefinition, MilestoneId } from '../../game-data';
-import { chapterStandingOf } from '../../simulation';
+import { chainOf, chapterStandingOf } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { button, element, iconImage } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
@@ -34,7 +34,9 @@ export class MilestoneCelebration {
   }
 
   showChapterEnding(milestoneId: MilestoneId): void {
-    const ending = chapterEndingFor(milestoneId);
+    const { state, gameData } = this.context.session;
+    const isLastGoal = chainOf(state, gameData).at(-1)?.id === milestoneId;
+    const ending = chapterEndingFor(milestoneId, isLastGoal);
     const modals = this.context.modals;
     modals.open({
       className: 'completion-screen',

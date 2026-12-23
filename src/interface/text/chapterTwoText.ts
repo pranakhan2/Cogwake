@@ -21,6 +21,10 @@ export const chapterTwoText = {
   loadCoal: (goods: string) => `Tap to have the ship bring ${goods} home instead of ballast.`,
   waitForCoal: (stored: number, required: number) => `${Math.floor(stored)} of ${required} coal in the stores at home. The ship is slow, but it is a very good ship.`,
 
+  /** Said of either island over the sea: the ship has nothing to load. */
+  homeHarbourCutOff: (goods: string, store: string) =>
+    `The ship calls for ${goods} and finds none. It is all in ${store}, and not a cart that can get it to the harbour. A line of track with a station by each would do it, or a road with a bridge.`,
+
   // First steel
   buildSteelworks: 'Iron here, coal there, and nobody has introduced them. A steelworks on this island, within the carts’ reach of both, would make a splendid chaperone.',
   loadIron: (goods: string) => `There is ${goods} sitting overseas with nothing to do. Tap to have the ship bring it home.`,

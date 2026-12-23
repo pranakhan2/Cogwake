@@ -17,6 +17,7 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   smelter: 'Turns iron ore and wood into iron. Hot work.',
   coalMine: 'Digs coal out of the dark seams. Goes on a coal seam.',
   steelworks: 'Blows iron and coal into steel, with sparks. Steel makes locomotives that pull longer trains.',
+  clayPit: 'Scoops clay out of the wet beds. Goes on a clay bed.',
 };
 
 /**
@@ -37,4 +38,5 @@ export const buildingPlacementHints: Readonly<Record<BuildingKind, (cartRangeSec
   smelter: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the store that holds the ore and wood.`,
   coalMine: (cartRangeSeconds) => `Tap a coal seam, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
   steelworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the iron and coal.`,
+  clayPit: (cartRangeSeconds) => `Tap a clay bed, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
 };

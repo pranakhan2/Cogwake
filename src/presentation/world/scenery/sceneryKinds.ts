@@ -11,6 +11,7 @@ export type SceneryKind =
   | { readonly category: 'rock'; readonly variant: RockVariant }
   | { readonly category: 'oreOutcrop' }
   | { readonly category: 'coalOutcrop' }
+  | { readonly category: 'clayOutcrop' }
   | { readonly category: 'crops'; readonly variant: CropVariant }
   | { readonly category: 'plant'; readonly variant: PlantVariant }
   | { readonly category: 'shore'; readonly variant: ShoreVariant }
@@ -45,9 +46,14 @@ export function isDecoration(kind: SceneryKind): boolean {
   return kind.category === 'plant' || kind.category === 'shore';
 }
 
+/** Ore, coal or clay at the surface: what a mine or pit digs. */
+export function isOutcrop(kind: SceneryKind): boolean {
+  return kind.category === 'oreOutcrop' || kind.category === 'coalOutcrop' || kind.category === 'clayOutcrop';
+}
+
 /** Whether a kind is ever thinned at all: crops and ore show what the ground is good for, so they always stay. */
 export function isThinnable(kind: SceneryKind): boolean {
-  return kind.category !== 'crops' && kind.category !== 'oreOutcrop' && kind.category !== 'coalOutcrop';
+  return kind.category !== 'crops' && !isOutcrop(kind);
 }
 
 /** Low, flat things whose shadows would cost more than they add. */

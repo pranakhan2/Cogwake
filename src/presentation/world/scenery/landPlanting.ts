@@ -6,7 +6,7 @@
 
 import type { TerrainKind } from '../../../game-data';
 import type { LandPart } from './landScenery';
-import type { SceneryItem } from './sceneryKinds';
+import { isOutcrop, type SceneryItem } from './sceneryKinds';
 
 /** An item as scattered, before it is given its part on worked land. */
 export type ScatteredItem = Omit<SceneryItem, 'landPart'>;
@@ -22,6 +22,7 @@ export function withLandParts(terrain: TerrainKind, tileItems: readonly Scattere
     case 'rock':
     case 'ironOreDeposit':
     case 'coalSeam':
+    case 'clayBed':
       return stoneItems(tileItems);
     case 'fertileSoil':
       return tileItems.map((item) => ({ ...item, landPart: item.kind.category === 'crops' ? { role: 'field' } : null }));
@@ -46,7 +47,7 @@ function forestItems(tileItems: readonly ScatteredItem[]): SceneryItem[] {
 }
 
 function stoneItems(tileItems: readonly ScatteredItem[]): SceneryItem[] {
-  const isStone = (item: ScatteredItem) => item.kind.category === 'rock' || item.kind.category === 'oreOutcrop' || item.kind.category === 'coalOutcrop';
+  const isStone = (item: ScatteredItem) => item.kind.category === 'rock' || isOutcrop(item.kind);
   const stoneCount = tileItems.filter(isStone).length;
   const items: SceneryItem[] = [];
   let rank = 0;
@@ -58,7 +59,10 @@ function stoneItems(tileItems: readonly ScatteredItem[]): SceneryItem[] {
     const threshold = boulderThreshold(rank, stoneCount);
     const boulder: LandPart = { role: 'boulder', threshold };
     items.push({ ...item, landPart: boulder });
-    items.push({ ...item, kind: { category: 'cutStone' }, landPart: { role: 'cutFace', threshold } });
+    // Clay is dug out soft and leaves no squared face behind.
+    if (item.kind.category !== 'clayOutcrop') {
+      items.push({ ...item, kind: { category: 'cutStone' }, landPart: { role: 'cutFace', threshold } });
+    }
     rank += 1;
   }
   return items;

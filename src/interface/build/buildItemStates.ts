@@ -52,7 +52,7 @@ export function describeBuildCategories(situation: BuildSituation): BuildCategor
   });
 }
 
-/** An older save's world without the coal island has no use for a coal mine, and no goal to open one. */
+/** An older save's world without the coal island or the clay shoals has no use for a coal mine or a clay pit, and no goal to open one. */
 function belongsToThisWorld({ state, data }: BuildSituation, item: BuildItem): boolean {
   return item.kind !== 'building' || canEverBeUnlocked(state, data, item.buildingKind);
 }

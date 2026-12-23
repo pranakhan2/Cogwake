@@ -61,31 +61,54 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
     title: 'First steel',
     description: (required) => `Put ${required} steel in the home stores. Iron and coal get on famously, given a roof and a great deal of heat.`,
   },
+  reedShoals: {
+    title: 'The reed shoals',
+    description: () => 'South-west of home the sea gets shallow and the chart gets vague. Put a harbour on the shoals before the herons object.',
+  },
+  clayHome: {
+    title: 'Clay comes home',
+    description: (required) => `Put ${required} clay in the home stores. It is only mud with prospects, but I have a feeling about it.`,
+  },
 };
 
-/** The screen that closes a chapter, by the goal that ended it. */
+/** The screen that closes a chapter. */
 export interface ChapterEnding {
   readonly title: string;
   readonly body: string;
 }
 
+/** By the goal that ended the chapter. */
 const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   firstPour: {
     title: 'The first pour',
     body: 'Molten iron, made on your own islands. I have checked the figures twice, and the company is very proud of you. That is the end of chapter one. Put the kettle on; the sea has more to say.',
   },
+  firstSteel: {
+    title: 'First steel',
+    body: 'Hold it up to the light: that is the black isle and the iron island, shaking hands. Tap a train and we can give it a steel locomotive, which pulls eight wagons and does not sulk on hills. So ends chapter two. There is a damp patch on my chart, off to the south-west, and I did not spill anything.',
+  },
+  clayHome: {
+    title: 'Clay comes home',
+    body: 'A whole hold of the best mud in the islands, and only one boot lost getting it. So far, so sticky: chapter three is not done with us. I am drawing up something with a very tall chimney, and until it is ready the islands are yours to tidy.',
+  },
+};
+
+/** Where a chart from before the newer islands were found runs out: a new game has farther to go. */
+const olderChartEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   castANet: {
     title: 'A full table',
     body: 'Fish and grain on every plate, and iron in the stores. This older chart of yours ends here: a new island comes with a wider sea and a dark smudge to the south.',
   },
   firstSteel: {
     title: 'First steel',
-    body: 'Hold it up to the light: that is the black isle and the iron island, shaking hands. Tap a train and we can give it a steel locomotive, which pulls eight wagons and does not sulk on hills. So ends chapter two. I have begun to notice how much sky there is.',
+    body: 'Hold it up to the light: that is the black isle and the iron island, shaking hands. Tap a train and we can give it a steel locomotive, which pulls eight wagons and does not sulk on hills. This older chart of yours ends here, with everything on it still yours: a new island comes with reedy shoals to the south-west.',
   },
 };
 
-export function chapterEndingFor(milestoneId: MilestoneId): ChapterEnding {
-  return chapterEndings[milestoneId] ?? { title: milestoneWords[milestoneId].title, body: milestoneText.nothingUnlocked };
+/** `isLastGoal`: this world's story has no goal after it. */
+export function chapterEndingFor(milestoneId: MilestoneId, isLastGoal: boolean): ChapterEnding {
+  const olderChartEnding = isLastGoal ? olderChartEndings[milestoneId] : undefined;
+  return olderChartEnding ?? chapterEndings[milestoneId] ?? { title: milestoneWords[milestoneId].title, body: milestoneText.nothingUnlocked };
 }
 
 export const milestoneText = {

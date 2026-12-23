@@ -32,6 +32,8 @@ export interface WaterwaySettings {
 
 export interface IslandHeightSettings {
   readonly role: IslandRole;
+  /** A low island: its land away from hills stops at this level instead of the world's highestLevelAwayFromHills. */
+  readonly highestLevelAwayFromHills?: number;
   readonly hills: HillSettings;
   readonly waterway: WaterwaySettings;
 }
@@ -92,6 +94,19 @@ export const terrainHeightSettings: TerrainHeightSettings = {
         crestMinimumTilesFromWater: 3,
       },
       waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 7 },
+    },
+    {
+      // Flats, level with the sea: only its few rocks stand up at all.
+      role: 'clay',
+      highestLevelAwayFromHills: 0,
+      hills: {
+        hillCount: 0,
+        crestRiseLevels: 0,
+        gentleSideReachTiles: 1,
+        steepSideReachTiles: 1,
+        crestMinimumTilesFromWater: 3,
+      },
+      waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 8 },
     },
   ],
 };

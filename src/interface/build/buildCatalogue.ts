@@ -1,18 +1,19 @@
 // The build dock's catalogue: its categories and what each holds. Buildings
-// are sorted by what their game data says they do (a shore building is sea,
-// a farm, like homes and storehouses, is town, any other producer is industry), so a new
-// building finds its tray without touching the interface. The railway and
+// are sorted by what their game data says they do: a shore building is sea, a
+// producer that needs no goods takes from the land and is harvest, one that
+// turns goods into goods is works, and homes and storehouses are town. So a
+// new building finds its tray without touching the interface. The railway and
 // road tools are two short lists here, the one place to add or remove a tool.
 // Track is taken up with the dock's Remove button, like everything else.
 
-import type { BuildingDefinition, BuildingKind, GameData, ResourceKind } from '../../game-data';
+import type { BuildingDefinition, BuildingKind, GameData } from '../../game-data';
 import type { GuidanceAction } from '../guidance/adviceTypes';
 import type { OfferedTransportTool } from '../text';
 
-export type BuildCategoryId = 'rails' | 'roads' | 'industry' | 'town' | 'sea';
+export type BuildCategoryId = 'rails' | 'roads' | 'harvest' | 'works' | 'town' | 'sea';
 
 /** The dock's buttons, left to right (top to bottom on a landscape phone). */
-export const buildCategoryIds: readonly BuildCategoryId[] = ['rails', 'roads', 'industry', 'town', 'sea'];
+export const buildCategoryIds: readonly BuildCategoryId[] = ['rails', 'roads', 'harvest', 'works', 'town', 'sea'];
 
 export type BuildItem =
   | { readonly kind: 'building'; readonly buildingKind: BuildingKind }
@@ -32,26 +33,28 @@ export interface BuildCategory {
 }
 
 /** Where a building belongs, from what its definition says it does. */
-export function categoryOfBuilding(definition: BuildingDefinition, data: GameData): BuildCategoryId {
+export function categoryOfBuilding(definition: BuildingDefinition): BuildCategoryId {
   if (definition.mustTouchOcean) {
     return 'sea';
   }
-  const makes = Object.keys(definition.production?.outputs ?? {}) as ResourceKind[];
-  const feedsPeople = makes.some((resource) => data.resources[resource].isEaten);
-  return makes.length === 0 || feedsPeople ? 'town' : 'industry';
+  if (definition.production === null) {
+    return 'town';
+  }
+  return Object.keys(definition.production.inputs).length === 0 ? 'harvest' : 'works';
 }
 
 /** Every category with its items, buildings in the game data's menu order. */
 export function buildCategories(data: GameData): BuildCategory[] {
   const buildingsIn = (category: BuildCategoryId): BuildItem[] =>
     data.buildingKinds
-      .filter((buildingKind) => categoryOfBuilding(data.buildings[buildingKind], data) === category)
+      .filter((buildingKind) => categoryOfBuilding(data.buildings[buildingKind]) === category)
       .map((buildingKind) => ({ kind: 'building', buildingKind }));
   const toolsAmong = (tools: readonly OfferedTransportTool[]): BuildItem[] => tools.map((tool) => ({ kind: 'transportTool', tool }));
   const itemsByCategory: Readonly<Record<BuildCategoryId, readonly BuildItem[]>> = {
     rails: toolsAmong(railwayTools),
     roads: toolsAmong(roadTools),
-    industry: buildingsIn('industry'),
+    harvest: buildingsIn('harvest'),
+    works: buildingsIn('works'),
     town: buildingsIn('town'),
     sea: [...buildingsIn('sea'), { kind: 'seaRoute' }],
   };

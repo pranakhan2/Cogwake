@@ -97,10 +97,14 @@ const nearHomeDepotTiles = 3;
  */
 const firstRockNearHomeDepotTiles = 5;
 
-/** The map's height in tiles, and the row the home and iron islands' centres lie on; the coal island lies south of both. */
-const mapHeightTiles = 118;
+/**
+ * The map's height in tiles, and the row the home and iron islands' centres
+ * lie on; the coal island and the clay shoals lie south of both.
+ */
+const mapHeightTiles = 128;
 const northernIslandsRow = 48;
 const coalIslandRow = 94;
+const clayShoalsRow = 106;
 
 /**
  * The islands are large (about 52 tiles across at home): each terrain comes
@@ -170,6 +174,25 @@ export const worldGenerationSettings: WorldGenerationSettings = {
         { terrain: 'coalSeam', minimumTiles: 48, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
         { terrain: 'rock', minimumTiles: 36, spareTiles: 10, patchCount: 5, firstPatchWithinTilesOfCentre: null },
         { terrain: 'forest', minimumTiles: 8, spareTiles: 6, patchCount: 2, firstPatchWithinTilesOfCentre: null },
+      ],
+    },
+    {
+      // Reeds, mud and clay: a copse and a few rocks, not enough to build on, so it lives by its ships.
+      role: 'clay',
+      hasOwnRandomStream: true,
+      centreFractionOfMapWidth: 0.25,
+      centreFractionOfMapHeight: clayShoalsRow / mapHeightTiles,
+      centreJitterTiles: 3,
+      averageRadiusTiles: 13,
+      coastlineRoughness: 0.25,
+      clearRadiusAroundCentreTiles: 1,
+      minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'home',
+      buildingsWithinHarbourCartReach: ['clayPit'],
+      terrainPatches: [
+        { terrain: 'clayBed', minimumTiles: 48, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'rock', minimumTiles: 5, spareTiles: 3, patchCount: 1, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'forest', minimumTiles: 6, spareTiles: 4, patchCount: 2, firstPatchWithinTilesOfCentre: null },
       ],
     },
   ],
