@@ -3,8 +3,8 @@
 // wanted, unless the advice for settling it is itself asking for more wood
 // or stone, or waiting for the ship that brings them: a second cottage, say,
 // where the first is too far from the diggings. Taking them off the ship
-// then would only have them asked for again, by turns, for ever. The iron
-// island, the coal island and the clay shoals all ask here.
+// then would only have them asked for again, by turns, for ever. Every
+// island settled by ship asks here.
 
 import type { BuildingKind, GameData } from '../../game-data';
 import { findConstructionPayer, type GameState, type IslandId } from '../../simulation';

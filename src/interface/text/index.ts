@@ -8,6 +8,7 @@ export * from './generalText';
 export * from './goalText';
 export * from './chapterTwoText';
 export * from './chapterThreeText';
+export * from './chapterFourText';
 export * from './inspectionText';
 export * from './landStockText';
 export * from './refusalMessages';

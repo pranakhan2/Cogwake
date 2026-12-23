@@ -13,6 +13,7 @@ import { adviseOnCoalHome } from './coalGoalAdvice';
 import { adviseOnFirstPour } from './firstPourAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { buildingsOfKind, homeIslandId, ironIslandId, storedOnIsland, storehousesOf } from './islandFacts';
+import { withARoadBetween } from './roadBetween';
 import { adviseOnFoothold } from './seaGoalAdvice';
 import { adviceToLoad, voyageToIronIsland } from './seaVoyage';
 import { canSupply } from './supplyReach';
@@ -46,7 +47,8 @@ function adviceForIronCutOff(state: GameState, data: GameData, steelworks: Build
   if (store === undefined || buildingsOfKind(state, ironIslandId, 'ironMine').length > 0) {
     return null;
   }
-  return problem('ironCutOff', chapterTwoText.ironCutOff(buildingName(state, data, store.id), buildingName(state, data, steelworks.id)), null, store.id);
+  const cutOff = problem('ironCutOff', chapterTwoText.ironCutOff(buildingName(state, data, store.id), buildingName(state, data, steelworks.id)), null, store.id);
+  return withARoadBetween(state, data, cutOff, store, steelworks);
 }
 
 /** Iron poured overseas comes home by ship; otherwise the ore does, to a smelter here. */

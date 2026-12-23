@@ -18,7 +18,8 @@ export type BuildingKind =
   | 'steelworks'
   | 'clayPit'
   | 'brickworks'
-  | 'townhouse';
+  | 'townhouse'
+  | 'copperMine';
 
 /** One production cycle: consumes the inputs at the start, yields the outputs at the end. */
 export interface ProductionRecipe {
@@ -277,6 +278,20 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     production: null,
     housing: { residentCount: 8, foodEatenPerMinute: 4 },
   },
+  copperMine: {
+    kind: 'copperMine',
+    displayName: 'Copper mine',
+    constructionCost: { wood: 20, stone: 10 },
+    constructionWorkSeconds: 75,
+    allowedTerrain: ['copperLode'],
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: false,
+    workerPosts: 3,
+    storageCapacityPerResource: 10,
+    production: { inputs: {}, outputs: { copper: 3 }, cycleSeconds: 14 },
+    housing: null,
+  },
 };
 
 /** Every building kind, in the order the build menu should list them. */
@@ -295,4 +310,5 @@ export const buildingKinds: readonly BuildingKind[] = [
   'clayPit',
   'brickworks',
   'townhouse',
+  'copperMine',
 ];

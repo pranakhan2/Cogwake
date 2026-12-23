@@ -225,7 +225,7 @@ async function dragAlongFramedTiles(page, tiles, beforeLifting) {
  * the dock and Escape closes the tray, and leaves the Rails tray open.
  */
 async function openTheBuildMenu(page, steps) {
-  const categories = ['rails', 'roads', 'harvest', 'works', 'town', 'sea'];
+  const categories = ['rails', 'roads', 'harvest', 'mines', 'works', 'town', 'sea'];
   const buildingKinds = new Set();
   const tools = [];
   for (const category of categories) {

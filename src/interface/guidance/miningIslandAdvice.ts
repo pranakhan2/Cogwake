@@ -2,8 +2,8 @@
 // a harbour on its shore by the diggings, a sea route from home, a cottage
 // and a mine or pit raised from what the ship brings, hands and food for
 // the crew, and the good itself on the ship's load for the way back. The
-// coal island (chapter 2) and the clay shoals (chapter 3) are both settled
-// this way; each brings its own words.
+// coal island (chapter 2), the clay shoals (chapter 3) and the copper island
+// (chapter 4) are all settled this way; each brings its own words.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import { isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
@@ -19,6 +19,7 @@ import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, hasWorkedOutItsLand, homeIslandId, homesOn, storehousesOf } from './islandFacts';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
+import { withARoadBetween } from './roadBetween';
 import { adviceToReachTheHarbour } from './seaGoalAdvice';
 import { adviceOnceSupplied } from './overseasMaterials';
 import { adviceToLoad, adviceToShipWhatIsShort, hasMaterialsOverseas, voyageTo, type Voyage } from './seaVoyage';
@@ -71,16 +72,14 @@ export function adviseOnBringingGoodsHome(state: GameState, data: GameData, isla
   if (voyage === null) {
     return step('chartSeaRoute', words.chartSeaRoute, { kind: 'chartSeaRoute', fromHarbourId: homeHarbour.id, toHarbourId: farHarbour.id }, homeHarbour.id);
   }
-  const settling = adviceToSettle(state, data, island, farHarbour);
-  const advice =
-    adviceOnSupplies(state, data, island, voyage, settling) ??
-    adviceToReachTheHarbour(state, data, homeHarbour) ??
-    settling ??
+  // Worked out before the supplies, for whatever it asks the ship to bring must not be taken off the load again.
+  const onceSupplied =
+    adviceToSettle(state, data, island, farHarbour) ??
     adviceToLoad(data, voyage, voyage.homeward, [island.good], 'loadShipReturn', words.loadGoods) ??
     adviceOnFood(state, data, islandId) ??
     adviceOnFood(state, data, homeIslandId) ??
-    adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, islandId)) ??
-    wait;
+    adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, islandId));
+  const advice = adviceOnSupplies(state, data, island, voyage, onceSupplied) ?? adviceToReachTheHarbour(state, data, homeHarbour) ?? onceSupplied ?? wait;
   return advice.id === 'shipBringsSupplies' ? (adviceIfHomeHarbourIsCutOff(state, data, voyage, homeHarbour) ?? adviceToFillTheHold(state, data, voyage, homeHarbour) ?? advice) : advice;
 }
 
@@ -95,9 +94,11 @@ function adviceIfHomeHarbourIsCutOff(state: GameState, data: GameData, voyage: V
   const cannotReachTheHarbour = (store: Building) => store.id !== homeHarbour.id && !canSupply(state, data, store, homeHarbour);
   const cutOff = voyage.route.manifests[voyage.outward].filter((resource) => holdersOf(resource).length > 0 && holdersOf(resource).every(cannotReachTheHarbour));
   const store = cutOff.flatMap(holdersOf)[0];
-  return store === undefined
-    ? null
-    : problem('homeHarbourCutOff', chapterTwoText.homeHarbourCutOff(resourceListWords(data, cutOff), buildingName(state, data, store.id)), null, homeHarbour.id);
+  if (store === undefined) {
+    return null;
+  }
+  const words = chapterTwoText.homeHarbourCutOff(resourceListWords(data, cutOff), buildingName(state, data, store.id));
+  return withARoadBetween(state, data, problem('homeHarbourCutOff', words, null, homeHarbour.id), store, homeHarbour);
 }
 
 /**
@@ -122,9 +123,11 @@ function adviceToFillTheHold(state: GameState, data: GameData, voyage: Voyage, h
     return makersBesideTheHarbour.map((maker) => adviceForProducer(state, data, maker)).find((advice) => advice !== null) ?? null;
   }
   const farStore = storehousesOf(state, data, homeIslandId).find((store) => lacking.some((resource) => (store.storage[resource] ?? 0) >= 1));
-  return farStore === undefined
-    ? null
-    : problem('homeHarbourFarFromStores', chapterTwoText.homeHarbourFarFromStores(resourceListWords(data, lacking), buildingName(state, data, farStore.id)), null, homeHarbour.id);
+  if (farStore === undefined) {
+    return null;
+  }
+  const words = chapterTwoText.homeHarbourFarFromStores(resourceListWords(data, lacking), buildingName(state, data, farStore.id));
+  return withARoadBetween(state, data, problem('homeHarbourFarFromStores', words, null, homeHarbour.id), farStore, homeHarbour);
 }
 
 /** A finished harbour on each shore: build whichever is missing, wait for whichever is rising; null once both stand. */

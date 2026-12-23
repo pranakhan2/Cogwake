@@ -77,6 +77,14 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
     title: 'A street of townhouses',
     description: (required) => `See ${required} townhouses stand on the home island. Tap a cottage to rebuild it where it is; the residents need not so much as put their hats on.`,
   },
+  greenIsle: {
+    title: 'The green isle',
+    description: () => 'Far to the south-east there is an island the colour of an old church roof. Nobody has painted it. Put a harbour there and find out who is responsible.',
+  },
+  copperHome: {
+    title: 'Copper comes home',
+    description: (required) => `Put ${required} copper in the home stores. It is the long way round, so pack the ship a lunch.`,
+  },
 };
 
 /** The screen that closes a chapter. */
@@ -97,7 +105,11 @@ const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   },
   brickStreet: {
     title: 'A street of townhouses',
-    body: 'Look at it: brick fronts, brass knockers, and somebody has already put out a geranium. That was a mudbank once, and we carried it home by the shipload. So ends chapter three. My chart is quite full now, which has never stopped me from buying a bigger one; until it comes, the islands are yours to build as you please.',
+    body: 'Look at it: brick fronts, brass knockers, and somebody has already put out a geranium. That was a mudbank once, and we carried it home by the shipload. So ends chapter three. And the bigger chart I ordered has arrived. There is something green on it, far to the south-east, and it is not a forest.',
+  },
+  copperHome: {
+    title: 'Copper comes home',
+    body: 'Listen to that: a good clear ring, all the way down to the bottom of the hold. I have been wanting copper since before you had a harbour, and I shall tell you what for as soon as I have finished sketching it. Until then, the islands are yours to build as you please.',
   },
 };
 
@@ -110,6 +122,10 @@ const olderChartEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   firstSteel: {
     title: 'First steel',
     body: 'Hold it up to the light: that is the black isle and the iron island, shaking hands. Tap a train and we can give it a steel locomotive, which pulls eight wagons and does not sulk on hills. This older chart of yours ends here, with everything on it still yours: a new island comes with reedy shoals to the south-west.',
+  },
+  brickStreet: {
+    title: 'A street of townhouses',
+    body: 'Look at it: brick fronts, brass knockers, and somebody has already put out a geranium. That was a mudbank once, and we carried it home by the shipload. This older chart of yours ends here, quite full, and the islands on it are yours to build as you please.',
   },
 };
 

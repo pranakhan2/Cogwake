@@ -13,9 +13,9 @@
 // count on the same goods or the same room.
 
 import type { ResourceKind } from '../../game-data';
-import { stockOf, wantOf, type CartPlace } from './cartPlaces';
+import { stockOf, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
-import { clearingStorehouse, comingTo, fetchingHub, platformSurplus, promisedFrom, roomFor, spareForConsumersAt, stillWanted, supplyingHub, willMakeNoMore } from './cartService';
+import { clearingStorehouse, comingTo, fetchingHub, platformSurplus, promisedFrom, roomFor, shortestFirst, spareForConsumersAt, stillWanted, supplyingHub, willMakeNoMore } from './cartService';
 import type { CartFleet, CartJob } from './cartState';
 
 export interface JobOffer {
@@ -97,16 +97,6 @@ function clearOffer(view: CartView, fleet: CartFleet, station: CartPlace, resour
 
 function offer(kind: CartJob['kind'], servedPlaceId: string, pickupPlaceId: string, dropoffPlaceId: string, resource: ResourceKind, amount: number, hubId: string): JobOffer {
   return { job: { kind, servedPlaceId, pickupPlaceId, dropoffPlaceId, resource, amount }, hubId };
-}
-
-/**
- * The goods a place wants, the one it is shortest of (for its want) first, so
- * a good that keeps arriving never crowds out another the place also needs.
- * Ties go in name order, so the choice is stable.
- */
-function shortestFirst(fleet: CartFleet, place: CartPlace): ResourceKind[] {
-  const filledShare = (resource: ResourceKind) => (stockOf(place, resource) + comingTo(fleet, place.id, resource)) / Math.max(wantOf(place, resource), 1);
-  return resourcesIn(place.wants).sort((first, second) => filledShare(first) - filledShare(second));
 }
 
 function resourcesIn(amounts: Partial<Record<ResourceKind, number>>): ResourceKind[] {

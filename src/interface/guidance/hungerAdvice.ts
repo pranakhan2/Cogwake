@@ -14,6 +14,7 @@ import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
 import { adviceToFreeHandsForTheFarm } from './farmHands';
 import { bedsIn, buildingsOfKind, canGetFoodByCart, hasWorkersAssigned, homeIslandId, homesOn, isHungryWithNoFoodInReach, foodStoredOn, storehousesOf, workingProducers } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
+import { withARoadBetween } from './roadBetween';
 import { adviceWhenCartsCannotKeepUp } from './storesAdvice';
 import { canSupply } from './supplyReach';
 import { isLinkedToStoresByTrain } from './trainFreight';
@@ -132,7 +133,8 @@ function adviceIfFoodIsCutOff(state: GameState, data: GameData, emptyStore: Buil
   if (larder === undefined || larders.some((store) => canSupply(state, data, store, emptyStore))) {
     return null;
   }
-  return problem('foodCutOff', populationText.foodCutOff(buildingName(state, data, larder.id), buildingName(state, data, emptyStore.id)), null, emptyStore.id);
+  const cutOff = problem('foodCutOff', populationText.foodCutOff(buildingName(state, data, larder.id), buildingName(state, data, emptyStore.id)), null, emptyStore.id);
+  return withARoadBetween(state, data, cutOff, larder, emptyStore);
 }
 
 /** The stores hold no food at all: a farm at home (or hands for one), food on the ship overseas. */

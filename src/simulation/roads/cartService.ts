@@ -103,6 +103,17 @@ export function stillWanted(fleet: CartFleet, consumer: CartPlace, resource: Res
 }
 
 /**
+ * The goods a place wants, the one it is shortest of (for its want) first, so
+ * a good that keeps arriving never crowds out another the place also needs.
+ * Ties go in name order, so the choice is stable.
+ */
+export function shortestFirst(fleet: CartFleet, place: CartPlace): ResourceKind[] {
+  const filledShare = (resource: ResourceKind) => (stockOf(place, resource) + comingTo(fleet, place.id, resource)) / Math.max(wantOf(place, resource), 1);
+  const wanted = (Object.keys(place.wants) as ResourceKind[]).filter((resource) => wantOf(place, resource) > 0).sort();
+  return wanted.sort((first, second) => filledShare(first) - filledShare(second));
+}
+
+/**
  * True when a producer has stopped and nobody in reach has what it lacks,
  * nor is any on its way: what it has made will not grow into a full load, so
  * it is worth fetching as it is.

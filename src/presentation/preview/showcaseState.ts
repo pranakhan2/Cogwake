@@ -50,6 +50,10 @@ export function createShowcase(seed: number, data: GameData): Showcase {
   const clayPit = place('clayPit', clay, state.islands[clay]?.centreTile ?? homeCentre);
   place('cottage', clay, clayPit.tile, 2);
   place('harbour', clay, homeHarbour.tile);
+  const copper = islandIdFor('copper');
+  const copperMine = place('copperMine', copper, state.islands[copper]?.centreTile ?? homeCentre);
+  place('cottage', copper, copperMine.tile, 2);
+  place('harbour', copper, homeHarbour.tile);
 
   addSeaRoute(state, homeHarbour, ironHarbour);
   const walkingPaths = addWorkers(state, data, cottages, [lumberCamp, quarry, depot], depot);

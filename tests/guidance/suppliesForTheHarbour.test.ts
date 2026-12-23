@@ -1,6 +1,7 @@
 // When no carts reach the home harbour, waiting for the ship is not advice:
 // Ada has the harbour's own camp staffed, or says that the stores are a long
-// push away, or that a river cuts them off. Played on prepared starts, whose
+// push away, or that a river cuts them off, and offers the road or bridge
+// that would mend it. Played on prepared starts, whose
 // harbour stands apart from the depot with no track between.
 
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,8 @@ import { cottageToStaff } from '../../src/interface/guidance/producerAdvice';
 import type { Advice } from '../../src/interface/guidance/adviceTypes';
 import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 import { suggestedSites } from '../../src/interface/guidance/siteSuggestions';
-import { islandIdFor, type Building, type GameState } from '../../src/simulation';
+import { canSupply } from '../../src/interface/guidance/supplyReach';
+import { islandIdFor, previewRoad, type Building, type GameState } from '../../src/simulation';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
 import { moveResidentsIn } from '../../src/simulation/population/housing';
 import { Simulation } from '../../src/simulation/Simulation';
@@ -20,6 +22,7 @@ const seedWithACampByTheHarbour = 3;
 const seedWithNoneByTheHarbour = 4;
 const seedCutInTwoByARiver = 1;
 const secondsToFindWork = 20;
+const longestRoadBuildingSeconds = 10 * 60;
 
 function startOn(seed: number, goal: MilestoneId): GameState {
   const state = startOfChapterThree(seed);
@@ -53,12 +56,12 @@ describe('a ship waiting for wood at a harbour no carts reach', () => {
   });
 
   it('without a camp there, says the stores are a long push away', () => {
-    expect(adviceWithNoWoodAtTheHarbour(seedWithNoneByTheHarbour)).toMatchObject({ id: 'homeHarbourFarFromStores', tone: 'problem' });
+    expect(adviceWithNoWoodAtTheHarbour(seedWithNoneByTheHarbour)).toMatchObject({ id: 'homeHarbourFarFromStores', tone: 'problem', action: { kind: 'layRoad' } });
   });
 });
 
 describe('beds by a harbour that a river parts from all the food', () => {
-  it('says the food is cut off instead of waiting for newcomers', () => {
+  it('says the food is cut off, and a tap lays a road with a bridge that lets the carts through', () => {
     const state = startOn(seedCutInTwoByARiver, 'firstBricks');
     homeDepot(state).storage.food = 100;
     // Everyone by the depot has moved in: the only spare beds will be those by the harbour.
@@ -75,6 +78,22 @@ describe('beds by a harbour that a river parts from all the food', () => {
     for (let second = 0; second < secondsToFindWork; second += 1) {
       simulation.advance(1);
     }
-    expect(adviseOnCurrentGoal(simulation.state, gameData)).toMatchObject({ id: 'foodCutOff', tone: 'problem' });
+    const advice = adviseOnCurrentGoal(simulation.state, gameData);
+    expect(advice).toMatchObject({ id: 'foodCutOff', tone: 'problem' });
+    if (advice.action?.kind !== 'layRoad') {
+      throw new Error('expected a road to tap');
+    }
+    const { plan } = previewRoad(simulation.state, gameData, advice.action.drawnTiles);
+    expect(plan.isBuildable).toBe(true);
+    expect(plan.bridges.length).toBeGreaterThan(0);
+    const depot = homeDepot(simulation.state);
+    const harbourNow = homeHarbourOf(simulation.state);
+    expect(canSupply(simulation.state, gameData, depot, harbourNow)).toBe(false);
+    simulation.submit({ kind: 'layRoad', drawnTiles: advice.action.drawnTiles });
+    expect(adviseOnCurrentGoal(simulation.state, gameData)).toMatchObject({ id: 'waitForRoadGoods', tone: 'waiting' });
+    for (let second = 0; second < longestRoadBuildingSeconds && Object.keys(simulation.state.works).length > 0; second += 1) {
+      simulation.advance(1);
+    }
+    expect(canSupply(simulation.state, gameData, depot, harbourNow)).toBe(true);
   });
 });

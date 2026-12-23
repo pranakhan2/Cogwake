@@ -1,7 +1,7 @@
 // Wood and stone are not taken off the ship while the island being settled
 // still waits for them, or the goal card would have them taken off and put
-// back on by turns for ever. The same rule serves the iron island, the coal
-// island and the clay shoals.
+// back on by turns for ever. The same rule serves every island
+// settled by ship.
 
 import { describe, expect, it } from 'vitest';
 import { gameData, type ResourceAmounts } from '../../src/game-data';
@@ -37,7 +37,7 @@ function askingForWood(voyage: Voyage): Advice {
   return step('loadShipOutbound', 'More wood, please.', { kind: 'loadShip', seaRouteId: voyage.route.id, direction: voyage.outward, resources: [...everything] });
 }
 
-describe.each(['iron', 'coal', 'clay'] as const)('the ship to the %s island', (role) => {
+describe.each(['iron', 'coal', 'clay', 'copper'] as const)('the ship to the %s island', (role) => {
   const islandId = islandIdFor(role);
 
   it('keeps its wood and stone while the island is asking for them', () => {

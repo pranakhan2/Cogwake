@@ -6,7 +6,7 @@
 
 import type { GameData, MilestoneId, ResourceKind } from '../../game-data';
 import type { GameState, IslandId } from '../../simulation';
-import { clayShoalsId, coalIslandId, homeIslandId, ironIslandId } from './islandFacts';
+import { clayShoalsId, coalIslandId, copperIslandId, homeIslandId, ironIslandId } from './islandFacts';
 import { ironIslandHasMaterials } from './seaVoyage';
 
 export interface GoalNeeds {
@@ -44,6 +44,9 @@ const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   // Bricks from clay and coal, all at home, as with the steel.
   firstBricks: { goods: ['bricks', 'clay', 'coal'], islandIds: home },
   brickStreet: { goods: ['bricks', 'clay', 'coal'], islandIds: home },
+  greenIsle: { goods: buildingGoods, islandIds: home },
+  // As with the coal and the clay.
+  copperHome: { goods: ['copper', 'wood', 'stone'], islandIds: [homeIslandId, copperIslandId] },
 };
 
 export function goalNeedsOf(state: GameState, data: GameData, milestoneId: MilestoneId): GoalNeeds {

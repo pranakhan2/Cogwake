@@ -44,22 +44,15 @@
 /* A phone held upright: two narrower cards a row. */
 @media (orientation: portrait) and (max-width: 600px) {
   .game-interface {
-    /* Six categories and Remove side by side: on narrow phones the buttons give a little, but never less than a fingertip. */
-    --dock-button: max(var(--touch), min(3.3em, calc((100vw - var(--edge-left) - var(--edge-right) - 2.6em) / 7)));
+    --dock-button: max(var(--touch), 3em);
   }
 
-  /* Should the row still be too wide, it scrolls sideways. */
+  /* Eight buttons a fingertip wide do not fit side by side: seven categories and Remove, in two rows of four. */
   .build-dock {
-    gap: 0.12em;
-    padding-inline: 0.35em;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .build-dock__category {
-    flex-shrink: 0;
-    min-width: var(--touch);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(var(--touch), 1fr));
+    gap: 0.3em 0.5em;
+    padding: 0.4em 0.7em;
   }
 
   .build-dock__label {
@@ -67,14 +60,31 @@
   }
 
   .build-dock__remove {
-    margin-inline-start: 0.1em;
-    padding-inline-start: 0.2em;
+    margin-inline-start: 0;
+    padding-inline-start: 0;
+    border-inline-start: none;
   }
 
   .build-tray,
   .build-tray__note {
     width: 100%;
     max-width: none;
+  }
+
+  /* On the shortest phones the tray scrolls rather than run off the top; 5em is the dock's labels and the gaps. */
+  .build-tray {
+    max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 2 * var(--dock-button) - 5em);
+    overflow-y: auto;
+  }
+
+  /* Room for the longer names beside the padlock. */
+  .build-card__name {
+    font-size: 0.94em;
+  }
+
+  .build-card__lock {
+    top: 0.15em;
+    right: 0.15em;
   }
 
   .build-tray__cards {
@@ -179,9 +189,16 @@
   }
 }
 
-/* Too short for seven buttons a fingertip high: the categories pair up, with Remove across the foot. */
+/* Too short for eight buttons a fingertip high: they pair up, and Remove takes the last place beside a category. */
 @media (orientation: landscape) and (max-height: 520px) {
   .game-interface {
     --dock-columns: 2;
+  }
+
+  .build-dock__remove {
+    margin-block-start: 0;
+    padding-block-start: 0;
+    grid-column: auto;
+    border-block-start: none;
   }
 }

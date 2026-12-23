@@ -16,7 +16,7 @@ import { followTheGoalCard } from './guidedPlayer';
 
 const goalsBefore: readonly MilestoneId[] = gameData.milestones.filter((milestone) => milestone.id !== 'firstSteel').map((milestone) => milestone.id);
 
-const secondsToRaiseAndStaffTheWorks = 300;
+const secondsToPourAcrossTheRiver = 30 * 60;
 
 function readyForSteel(): GameState {
   const state = startOfChapterTwo(testSeed);
@@ -78,15 +78,17 @@ describe('advice for First steel', () => {
     expect(adviseOnCurrentGoal(state, gameData).id).toBe('buildHarbourOverseas');
   });
 
-  it('with the iron across a river and nothing to carry it, says so instead of promising carts', () => {
+  it('with the iron across a river and nothing to carry it, says so, and the road it offers brings the iron over', () => {
     const seedWithARiverBetween = 6;
     const state = startOfChapterTwo(seedWithARiverBetween, 'depot');
     state.progression.completedMilestoneIds = [...goalsBefore];
     const harbour = requireValue(Object.values(state.buildings).find((building) => building.kind === 'harbour'), 'the harbour');
     harbour.storage = { wood: 80, stone: 80, food: 60, coal: 60 };
     const game = new PlaythroughGame(seedWithARiverBetween, state);
-    followTheGoalCard(game, secondsToRaiseAndStaffTheWorks, 'firstSteel');
-    expect(adviseOnCurrentGoal(game.state, gameData)).toMatchObject({ id: 'ironCutOff', tone: 'problem' });
+    const record = followTheGoalCard(game, secondsToPourAcrossTheRiver, 'firstSteel');
+    const story = record.log.join('\n');
+    expect(story).toMatch(/ironCutOff: staked out \d+ tiles of road/);
+    expect(record.completedAtSeconds.get('firstSteel'), story).toBeDefined();
   });
 
   it('with coal running out, brings the coal route back', () => {

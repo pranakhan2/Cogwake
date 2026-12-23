@@ -16,6 +16,7 @@ const longRunningTests = [
   'tests/guidance/followingTheGoalCard.test.ts',
   'tests/guidance/followingChapterTwo.test.ts',
   'tests/guidance/followingChapterThree.test.ts',
+  'tests/guidance/followingChapterFour.test.ts',
   'tests/guidance/farClayDiggings.test.ts',
   'tests/playthrough/playthroughDeterminism.test.ts',
   'tests/roads/cartSafety.test.ts',

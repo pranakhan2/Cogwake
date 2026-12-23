@@ -16,6 +16,7 @@ import { adviceWhileUnderConstruction } from './constructionAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, homeIslandId, mainStorehouseOf, storedOnIsland } from './islandFacts';
+import { withARoadBetween } from './roadBetween';
 import { adviseOnWorksGoal, storeCutOffFrom, type WorksGoal } from './worksGoalAdvice';
 
 const words = chapterThreeText.bricks;
@@ -40,9 +41,11 @@ export function adviseOnFirstBricks(state: GameState, data: GameData, progress: 
 /** What there is lies in a store no cart or train can fetch it from: say so, and what would carry it. */
 function adviceIfCutOff(state: GameState, data: GameData, brickworks: Building, resource: ResourceKind): Advice | null {
   const store = storeCutOffFrom(state, data, brickworks, resource);
-  return store === null
-    ? null
-    : problem('brickworksCutOff', words.cutOff(resourceWords(data, resource), buildingName(state, data, store.id), buildingName(state, data, brickworks.id)), null, store.id);
+  if (store === null) {
+    return null;
+  }
+  const text = words.cutOff(resourceWords(data, resource), buildingName(state, data, store.id), buildingName(state, data, brickworks.id));
+  return withARoadBetween(state, data, problem('brickworksCutOff', text, null, store.id), store, brickworks);
 }
 
 export function adviseOnBrickStreet(state: GameState, data: GameData, progress: GoalProgress): Advice {

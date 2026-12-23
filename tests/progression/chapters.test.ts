@@ -1,8 +1,9 @@
 // The story in chapters: goals are numbered within their chapter, a world
-// from before the coal island or the clay shoals plays on without their
+// from before a newer island plays on without their
 // goals, chapter 2's goals count fish eaten, a harbour on the coal island,
 // and coal and then steel at home, and chapter 3's a harbour on the shoals,
-// clay and then bricks at home, and a street of townhouses there.
+// clay and then bricks at home, and a street of townhouses there, and
+// chapter 4's a harbour on the copper island and copper at home.
 
 import { describe, expect, it } from 'vitest';
 import { gameData, type MilestoneId } from '../../src/game-data';
@@ -10,7 +11,7 @@ import { canEverBeUnlocked, chainOf, chapterStandingOf, createNewGame, currentMi
 import { checkMilestones } from '../../src/simulation/progression/milestoneSystem';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
 import { chapterEndingFor } from '../../src/interface/text';
-import { threeIslandData, twoIslandData } from '../helpers/twoIslandWorld';
+import { fourIslandData, threeIslandData, twoIslandData } from '../helpers/twoIslandWorld';
 import { findFreeTileOfTerrain, homeDepot, homeIsland, ironIsland, requireValue, testSeed } from '../helpers/testWorld';
 
 /** A new world whose chain is complete up to `milestoneId`. */
@@ -59,6 +60,15 @@ describe('chapters', () => {
     expect(canEverBeUnlocked(state, gameData, 'clayPit')).toBe(false);
     expect(chapterEndingFor('firstSteel', true).body).toMatch(/new island/);
     expect(chapterEndingFor('firstSteel', false).body).not.toMatch(/older chart/);
+  });
+
+  it('a world without the copper island ends its story at the street of townhouses', () => {
+    const state = createNewGame(testSeed, fourIslandData);
+    const chain = chainOf(state, gameData).map((milestone) => milestone.id);
+    expect(chain.at(-1)).toBe('brickStreet');
+    expect(canEverBeUnlocked(state, gameData, 'copperMine')).toBe(false);
+    expect(chapterEndingFor('brickStreet', true).body).toMatch(/older chart/);
+    expect(chapterEndingFor('brickStreet', false).body).not.toMatch(/older chart/);
   });
 });
 
@@ -132,7 +142,7 @@ describe('chapter 3', () => {
     expect(isBuildingUnlocked(state, gameData, 'townhouse')).toBe(true);
   });
 
-  it('A street of townhouses counts finished townhouses on the home island, and ends the story', () => {
+  it('A street of townhouses counts finished townhouses on the home island, and the copper island comes next', () => {
     const state = worldAt('brickStreet');
     const raise = (island: Island) => constructBuilding(state, gameData, 'townhouse', findFreeTileOfTerrain(state, island, 'grass'));
     raise(ironIsland(state));
@@ -141,7 +151,30 @@ describe('chapter 3', () => {
     expect(isReached(state, 'brickStreet')).toBe(false);
     raise(homeIsland(state));
     expect(isReached(state, 'brickStreet')).toBe(true);
-    expect(currentMilestone(state, gameData)).toBeNull();
+    expect(currentMilestone(state, gameData)?.id).toBe('greenIsle');
     expect(chapterEndingFor('brickStreet', false).body).toMatch(/chapter three/);
+  });
+});
+
+describe('chapter 4', () => {
+  it('The green isle asks for a finished harbour there and opens the copper mine', () => {
+    const state = worldAt('greenIsle');
+    expect(isReached(state, 'greenIsle')).toBe(false);
+    expect(isBuildingUnlocked(state, gameData, 'copperMine')).toBe(false);
+    const isle = requireValue(state.islands[islandIdFor('copper')], 'copper island');
+    constructBuilding(state, gameData, 'harbour', findFreeTileOfTerrain(state, isle, 'shore'));
+    expect(isReached(state, 'greenIsle')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'copperMine')).toBe(true);
+  });
+
+  it('Copper comes home counts copper in the home stores only, and ends the story', () => {
+    const state = worldAt('copperHome');
+    const isle = requireValue(state.islands[islandIdFor('copper')], 'copper island');
+    const harbour = constructBuilding(state, gameData, 'harbour', findFreeTileOfTerrain(state, isle, 'shore'));
+    harbour.storage = { copper: amountAsked('copperHome') };
+    expect(isReached(state, 'copperHome')).toBe(false);
+    homeDepot(state).storage = { copper: amountAsked('copperHome') };
+    expect(isReached(state, 'copperHome')).toBe(true);
+    expect(currentMilestone(state, gameData)).toBeNull();
   });
 });

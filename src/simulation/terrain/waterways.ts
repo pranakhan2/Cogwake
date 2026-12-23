@@ -48,6 +48,7 @@ const entryPriceByTerrain: Readonly<Record<TerrainKind, number>> = {
   ironOreDeposit: 12,
   coalSeam: 12,
   clayBed: 12,
+  copperLode: 12,
 };
 /** Random extra price per tile, so waterways wander a little instead of running dead straight. */
 const meanderPrice = 1.5;

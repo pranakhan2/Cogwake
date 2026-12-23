@@ -11,6 +11,7 @@ import { couplingClunk, trainBrakeHiss, trainChuff, trainClatter, trainWhistle }
 import { axeChop, chiselTap, hammerStrike, mineCartRoll, pickStrike, sawStroke, scytheSwish, smelterPour } from './recipes/workRecipes';
 import { brickClink, kilnRoar } from './recipes/brickworksRecipes';
 import { bucketWheel, claySlap } from './recipes/clayPitRecipes';
+import { beamEngine, copperRing } from './recipes/copperMineRecipes';
 import { coalTumble, windingEngine } from './recipes/coalMineRecipes';
 import { converterBlow, steamHammer } from './recipes/steelworksRecipes';
 import { netSplash, winchRatchet } from './recipes/fisheryRecipes';
@@ -60,6 +61,8 @@ export const soundCatalogue = {
   steamHammer: world(steamHammer, 2, 0.5, 'The steam hammer coming down on a hot billet'),
   bucketWheel: world(bucketWheel, 2, 1, 'A bucket wheel groaning round through wet clay'),
   claySlap: world(claySlap, 2, 0.4, 'A spadeful of wet clay slapped down'),
+  beamEngine: world(beamEngine, 2, 1, 'A beam engine: a long sigh of steam, a clank and the pump rod going down'),
+  copperRing: world(copperRing, 2, 0.4, 'A pick ringing on copper-bearing rock'),
   kilnRoar: world(kilnRoar, 1, 1, 'A brick kiln drawing, with a crackle of coal'),
   brickClink: world(brickClink, 2, 0.5, 'Dry bricks clinked down one upon another'),
   hammerStrike: world(hammerStrike, 4, 0.12, 'A mallet driving a peg into a beam'),

@@ -28,6 +28,8 @@ export const palette = {
   steelBlue: new Color('#8fa3b5'),
   clay: new Color('#c08a63'),
   clayWet: new Color('#8a573d'),
+  copperGreen: new Color('#3f9a80'),
+  rustRock: new Color('#9a6048'),
 
   // Supporting shades, mixed from the guide's colours.
   timberDark: new Color('#5e3b22'),

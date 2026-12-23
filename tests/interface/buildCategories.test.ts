@@ -1,4 +1,4 @@
-// The build dock sorts everything the player can build into six trays from
+// The build dock sorts everything the player can build into seven trays from
 // the game data (docs/GAME_DESIGN.md, "Controls"): every buildable thing in
 // exactly one tray, locked buildings still listed with the goal that opens
 // them, and the tray holding the goal card's next step marked so the dock
@@ -50,11 +50,12 @@ describe('the build dock categories', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('sort buildings by what they do: what takes from the land is harvest, what turns goods into goods works, homes and storehouses town, shore buildings sea', () => {
+  it('sort buildings by what they do: what grows is harvest, what is dug mines, what turns goods into goods works, homes and storehouses town, shore buildings sea', () => {
     const keysIn = (id: BuildCategoryId) => categories.find((category) => category.id === id)?.items.map(buildItemKey);
     expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
-    expect(keysIn('harvest')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'coalMine', 'clayPit']);
+    expect(keysIn('harvest')).toEqual(['lumberCamp', 'farm']);
+    expect(keysIn('mines')).toEqual(['quarry', 'ironMine', 'coalMine', 'clayPit', 'copperMine']);
     expect(keysIn('works')).toEqual(['smelter', 'steelworks', 'brickworks']);
     expect(keysIn('town')).toEqual(['depot', 'cottage', 'townhouse']);
     expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
@@ -62,9 +63,11 @@ describe('the build dock categories', () => {
 
   it('place a building it has never seen by its game data alone', () => {
     const orchard: BuildingDefinition = { ...gameData.buildings.farm, displayName: 'Orchard' };
+    const saltMine: BuildingDefinition = { ...gameData.buildings.coalMine, displayName: 'Salt mine', allowedTerrain: ['rock'] };
     const sawmill: BuildingDefinition = { ...gameData.buildings.smelter, displayName: 'Sawmill' };
     const boathouse: BuildingDefinition = { ...gameData.buildings.depot, mustTouchOcean: true };
     expect(categoryOfBuilding(orchard)).toBe('harvest');
+    expect(categoryOfBuilding(saltMine)).toBe('mines');
     expect(categoryOfBuilding(sawmill)).toBe('works');
     expect(categoryOfBuilding(boathouse)).toBe('sea');
   });

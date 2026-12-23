@@ -11,11 +11,12 @@ import type { BuildCategoryId, BuildItem } from './buildCatalogue';
 
 const line = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
 
-/** Rails: a little tank engine on its rail. Roads: a cart wheel. Harvest: an ear of grain. Works: a works with a smoking stack. Town: two gabled houses. Sea: a steamship on the waves. */
+/** Rails: a little tank engine on its rail. Roads: a cart wheel. Harvest: an ear of grain. Mines: a pick over a heap. Works: a works with a smoking stack. Town: two gabled houses. Sea: a steamship on the waves. */
 const categoryDrawings: Readonly<Record<BuildCategoryId, string>> = {
   rails: `<path ${line} d="M4 22V14h13v8M17 22V8h9v14M15.5 8h12M7.5 14V9h4v5M2 28h28M3 22h25"/><circle cx="9" cy="24.5" r="2.6" fill="currentColor"/><circle cx="21.5" cy="24.5" r="2.6" fill="currentColor"/><rect x="20" y="11" width="4" height="4" rx="0.8" fill="currentColor"/>`,
   roads: `<circle ${line} cx="16" cy="16" r="11.5"/><circle cx="16" cy="16" r="3" fill="currentColor"/><path ${line} d="M16 4.5v8M16 19.5v8M4.5 16h8M19.5 16h8M7.9 7.9l5.6 5.6M18.5 18.5l5.6 5.6M24.1 7.9l-5.6 5.6M13.5 18.5l-5.6 5.6"/>`,
   harvest: `<path ${line} d="M16 29V9"/><path d="M16 2c2.6 2.2 2.6 5.3 0 7.5-2.6-2.2-2.6-5.3 0-7.5zM17.2 15.5c.2-3.2 2.5-5.2 5.8-5.2-.1 3.4-2.3 5.3-5.8 5.2zM14.8 15.5c-.2-3.2-2.5-5.2-5.8-5.2.1 3.4 2.3 5.3 5.8 5.2zM17.2 22.5c.2-3.2 2.5-5.2 5.8-5.2-.1 3.4-2.3 5.3-5.8 5.2zM14.8 22.5c-.2-3.2-2.5-5.2-5.8-5.2.1 3.4 2.3 5.3 5.8 5.2z" fill="currentColor"/><path ${line} d="M8 29h16"/>`,
+  mines: `<path ${line} d="M4 11.5C9.5 4.5 21 3 28.5 9.5M17.5 7 8 24"/><path d="M3 29l4-6 4 2.5 4.5-5.5 5 4 3.5-2.5 5.5 7.5z" fill="currentColor"/>`,
   works: `<path ${line} d="M3 28V17l6-4v4l6-4v4l6-4v15zM21 28V6h5v22M2 28h28"/><path ${line} d="M7 22h3M13 22h3"/><circle cx="25" cy="3.2" r="1.6" fill="currentColor"/>`,
   town: `<path ${line} d="M2.5 27.5V17L8.5 11l6 6v10.5M13 27.5V14.5L20.5 7l8 7.5v13M1.5 27.5h29M18.5 27.5v-5h4v5"/><rect x="6.6" y="19" width="3.8" height="3.8" rx="0.6" fill="currentColor"/><rect x="18.6" y="15" width="3.8" height="3.8" rx="0.6" fill="currentColor"/>`,
   sea: `<path ${line} d="M4 19h24l-4 6H8zM12 19v-5h9v5M14.5 14V8h4v6M2 29.5c2.3-1.8 4.7-1.8 7 0s4.7 1.8 7 0 4.7-1.8 7 0 4.7 1.8 7 0"/><circle cx="19" cy="4" r="1.6" fill="currentColor"/>`,

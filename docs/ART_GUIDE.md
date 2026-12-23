@@ -77,6 +77,12 @@ interface GameModel {
 - The clay pit is a wet hollow banked with clay, a brass bucket wheel with
   copper buckets turning through it on a timber trestle, a small copper boiler
   and an open drying shed with a teal tin roof.
+- The copper island is rust-red rock with verdigris washing over it, thickest
+  on the lodes, where red outcrops are crusted green; it has few trees, so it
+  is the one red and green island from far out.
+- The copper mine is a tall, narrow stone engine house under a verdigris roof
+  with a brick stack; a copper beam nods out of its gable and works the pump
+  rod in the shaft before it, beside a chute and a heap of green ore.
 - The brickworks is a domed brick kiln banded in iron, fire holes glowing round
   its foot, under the tallest chimney on the island; clay blocks dry in a
   teal-roofed shed and finished bricks wait on pallets in front.

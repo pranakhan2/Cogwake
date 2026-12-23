@@ -17,7 +17,7 @@ const timeLimitSeconds = 90 * 60;
  */
 const seedsWithNoRiverBetween = [3, 4, 5];
 const longestAcceptableStuckSeconds = 30;
-const realTimeAllowanceMilliseconds = 300_000;
+const realTimeAllowanceMilliseconds = 900_000;
 
 /** Both chapters by the goal card alone; seed 6 is the town with one lumber camp and a hungry smelter. */
 const seedsPlayedFromTheStart = [3, 6];

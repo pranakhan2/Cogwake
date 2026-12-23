@@ -76,6 +76,8 @@ export const guidanceText = {
   // Road inland
   buildProducerForRoad: (producerName: string) =>
     `Carts only get so far over rough ground. ${capitalised(withArticle(producerName))} a little beyond their reach, where a road could bring it in, would show what roads are for.`,
+  /** Added to what is cut off from what, where a road can be offered. */
+  tapForTheRoad: 'A road would help. Tap and I will stake it out.',
   waitForRoad: (secondsToGo: number) => `The road gang is at it: about ${secondsToGo} seconds to go.`,
   waitForRoadGoods: (brought: number, required: number) =>
     `The carts are rattling down the new road: ${Math.floor(brought)} of ${required} loads in. Not bad at all.`,

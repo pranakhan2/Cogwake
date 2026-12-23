@@ -13,6 +13,7 @@ import type { Advice } from './adviceTypes';
 import { adviseOnBrickStreet, adviseOnFirstBricks } from './brickGoalAdvice';
 import { adviseOnClayHome, adviseOnReedShoals } from './clayGoalAdvice';
 import { adviseOnBlackIsle, adviseOnCoalHome } from './coalGoalAdvice';
+import { adviseOnCopperHome, adviseOnGreenIsle } from './copperGoalAdvice';
 import { adviseOnCastANet } from './fishingAdvice';
 import { adviseOnFirstLine } from './firstLineAdvice';
 import { adviseOnIronHorse, adviseOnRoadInland, type GoalProgress } from './homeGoalAdvice';
@@ -39,6 +40,8 @@ const adviceForMilestone: Readonly<Record<MilestoneId, (state: GameState, data: 
   clayHome: adviseOnClayHome,
   firstBricks: adviseOnFirstBricks,
   brickStreet: adviseOnBrickStreet,
+  greenIsle: adviseOnGreenIsle,
+  copperHome: adviseOnCopperHome,
 };
 
 export function adviseOnCurrentGoal(state: GameState, data: GameData): Advice {

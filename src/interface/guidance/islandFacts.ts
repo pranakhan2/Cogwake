@@ -27,9 +27,15 @@ export const homeIslandId = islandIdFor('home');
 export const ironIslandId = islandIdFor('iron');
 export const coalIslandId = islandIdFor('coal');
 export const clayShoalsId = islandIdFor('clay');
+export const copperIslandId = islandIdFor('copper');
 
 /** The mine or pit each island is settled for; none on the home island, which makes a bit of everything. */
-const mineByIslandId: Readonly<Record<IslandId, BuildingKind>> = { [ironIslandId]: 'ironMine', [coalIslandId]: 'coalMine', [clayShoalsId]: 'clayPit' };
+const mineByIslandId: Readonly<Record<IslandId, BuildingKind>> = {
+  [ironIslandId]: 'ironMine',
+  [coalIslandId]: 'coalMine',
+  [clayShoalsId]: 'clayPit',
+  [copperIslandId]: 'copperMine',
+};
 
 export function mineKindFor(islandId: IslandId): BuildingKind | null {
   return mineByIslandId[islandId] ?? null;

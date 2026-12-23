@@ -16,7 +16,7 @@
 import type { ResourceKind } from '../../game-data';
 import { stockOf, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
-import { comingTo, fetchingHub, promisedFrom, roomFor, spareAt, stillWanted, supplyingHub, willMakeNoMore, type HubInReach } from './cartService';
+import { comingTo, fetchingHub, promisedFrom, roomFor, shortestFirst, spareAt, stillWanted, supplyingHub, willMakeNoMore, type HubInReach } from './cartService';
 import type { CartFleet, CartJob } from './cartState';
 
 export interface LongHaulOffer {
@@ -96,7 +96,7 @@ export function longHaulOfferFor(view: CartView, fleet: CartFleet, place: CartPl
   // Hubs are stocked by trains, ships and their own carts; long hauls bring supplies to buildings,
   // and to a harbour whose ship wants goods no storehouse in range can send it.
   const takesSupplies = place.role === 'workplace' || place.role === 'other' || place.role === 'storehouse';
-  for (const resource of takesSupplies ? (Object.keys(place.wants) as ResourceKind[]).sort() : []) {
+  for (const resource of takesSupplies ? shortestFirst(fleet, place) : []) {
     const wanted = stillWanted(fleet, place, resource);
     const hub = wanted > 0 ? longHaulSupplier(view, fleet, place, resource) : null;
     const amount = hub === null ? 0 : Math.min(wanted, loadUnits, spareAt(fleet, hub.hub, resource));

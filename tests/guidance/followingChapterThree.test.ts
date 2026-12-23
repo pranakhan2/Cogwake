@@ -5,25 +5,16 @@
 // PRINT_GUIDANCE=1 to see what the player did.
 
 import { describe, expect, it } from 'vitest';
-import { gameData } from '../../src/game-data';
-import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 import { PlaythroughGame } from '../playthrough/playthroughGame';
 import { startOfChapterThree } from './chapterThreeStart';
 import { followTheGoalCard, type GuidedRecord } from './guidedPlayer';
 
 /**
- * Not seed 2: there a river parts the depot from the harbour, this start has
- * none of the track chapter 1 leaves across it, and the harbour's own wood
- * runs out. farClayDiggings.test.ts checks what Ada says then.
+ * On seeds 1, 2 and 6 a river parts the depot from the harbour, and this
+ * start has none of the track chapter 1 leaves across it: the street stands
+ * only because Ada offers a road with a bridge.
  */
-const seeds = [3, 4, 5];
-/**
- * There, too, a river parts the depot from the harbour, but the clay still
- * comes home. A brickworks by the harbour then has beds and no grain, until
- * the player lays track across: Ada has to say so, not wait.
- */
-const seedsCutInTwo = [1, 6];
-const secondsUntilTheBedsStandEmpty = 20 * 60;
+const seeds = [1, 2, 3, 4, 5, 6];
 const chapterThreeLimitSeconds = 120 * 60;
 const seedPlayedStraightThrough = 3;
 const wholeStoryLimitSeconds = 240 * 60;
@@ -43,15 +34,6 @@ describe('following the goal card through chapter 3', () => {
   it.each(seeds)('raises a street of townhouses (seed %i)', (seed) => {
     const record = followTheGoalCard(new PlaythroughGame(seed, startOfChapterThree(seed)), chapterThreeLimitSeconds, 'brickStreet');
     expectTownhousesWithoutSticking(record, `chapter 3, seed ${seed}`);
-  }, realTimeAllowanceMilliseconds);
-});
-
-describe('with a river between the depot and the harbour, and no track yet', () => {
-  it.each(seedsCutInTwo)('brings clay home, then says that food is cut off from the brickworks (seed %i)', (seed) => {
-    const game = new PlaythroughGame(seed, startOfChapterThree(seed));
-    const record = followTheGoalCard(game, secondsUntilTheBedsStandEmpty, 'firstBricks');
-    expect(record.completedAtSeconds.get('clayHome')).toBeDefined();
-    expect(adviseOnCurrentGoal(game.state, gameData)).toMatchObject({ id: 'foodCutOff', tone: 'problem' });
   }, realTimeAllowanceMilliseconds);
 });
 

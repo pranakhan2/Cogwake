@@ -4,7 +4,7 @@
 // does, so trees and flowers gather in natural clusters instead of being
 // sprinkled evenly; rock carries boulders and scrub; beaches collect
 // driftwood, pebbles, dune grass and reeds at the water's edge; marsh is thick
-// with reeds; fertile soil is laid out in crop fields.
+// with reeds; red rock is strewn with stones and hardly grows a thing; fertile soil is laid out in crop fields.
 
 import type { TerrainKind } from '../../../game-data';
 import { rockVariants, type PlantVariant, type RockVariant, type TreeVariant } from '../../models';
@@ -83,6 +83,11 @@ export function plantingsFor(tile: TileSurroundings): Planting[] {
         ...maybe(tile.random() < 0.6, { kind: { category: 'clayOutcrop' }, spot: 'anywhere' }),
         ...maybe(tile.random() < 0.2, plant('reedBed')),
       ];
+    case 'copperLode':
+      return [
+        { kind: { category: 'copperOutcrop' }, spot: 'anywhere' },
+        ...maybe(tile.random() < 0.7, { kind: { category: 'copperOutcrop' }, spot: 'anywhere' }),
+      ];
     case 'fertileSoil':
       return [fieldPlanting(tile)];
     case 'shore':
@@ -109,6 +114,8 @@ function openGroundPlantings(tile: TileSurroundings): Planting[] {
       return scrubPlantings(tile.random);
     case 'marsh':
       return marshPlantings(tile);
+    case 'redRock':
+      return redRockPlantings(tile.random);
   }
 }
 
@@ -148,6 +155,15 @@ function marshPlantings(tile: TileSurroundings): Planting[] {
     ...maybe(random() < 0.4, plant('reeds')),
     ...maybe(random() < 0.6, plant('tallGrass')),
     ...maybe(random() < 0.06, plant('roundBush')),
+  ];
+}
+
+/** Stones, a tuft in a crack, and a bent little pine where one has found a foothold. */
+function redRockPlantings(random: () => number): Planting[] {
+  return [
+    ...maybe(random() < 0.03, tree('youngConifer')),
+    ...maybe(random() < 0.22, plant('tallGrass')),
+    ...maybe(random() < 0.16, rock(pickRock(random()))),
   ];
 }
 

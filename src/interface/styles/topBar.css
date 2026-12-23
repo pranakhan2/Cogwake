@@ -250,14 +250,20 @@ button.worker-chip:hover {
   }
 }
 
-/* A small phone: the goods stand shoulder to shoulder, so all ten show at once. */
+/* A small phone: smaller counts, and the workers' two figures one under the
+   other, so all eleven goods show at once, however full the stores. */
 @media (max-width: 700px) {
   .storage-bar__chips {
-    gap: 0;
+    gap: 0.09em;
   }
 
   .storage-bar .storage-bar__chips .resource-chip {
-    min-width: 1.75em;
+    min-width: 1.6em;
     padding: 0;
+    font-size: 0.7em;
+  }
+
+  .worker-chip__building {
+    display: block;
   }
 }

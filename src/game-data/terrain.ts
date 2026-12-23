@@ -9,7 +9,8 @@ export type TerrainKind =
   | 'fertileSoil'
   | 'ironOreDeposit'
   | 'coalSeam'
-  | 'clayBed';
+  | 'clayBed'
+  | 'copperLode';
 
 export interface TerrainDefinition {
   readonly kind: TerrainKind;
@@ -21,6 +22,8 @@ export interface TerrainDefinition {
    * this further with its own `allowedTerrain`.
    */
   readonly isBuildable: boolean;
+  /** Stone, ore or clay to be dug, rather than something that grows. */
+  readonly isDug?: true;
 }
 
 export const terrainDefinitions: Readonly<Record<TerrainKind, TerrainDefinition>> = {
@@ -28,14 +31,16 @@ export const terrainDefinitions: Readonly<Record<TerrainKind, TerrainDefinition>
   shore: { kind: 'shore', displayName: 'Shore', isLand: true, isBuildable: true },
   grass: { kind: 'grass', displayName: 'Grass', isLand: true, isBuildable: true },
   forest: { kind: 'forest', displayName: 'Forest', isLand: true, isBuildable: true },
-  rock: { kind: 'rock', displayName: 'Rock', isLand: true, isBuildable: true },
+  rock: { kind: 'rock', displayName: 'Rock', isLand: true, isBuildable: true, isDug: true },
   fertileSoil: { kind: 'fertileSoil', displayName: 'Fertile soil', isLand: true, isBuildable: true },
   ironOreDeposit: {
     kind: 'ironOreDeposit',
     displayName: 'Iron ore deposit',
     isLand: true,
     isBuildable: true,
+    isDug: true,
   },
-  coalSeam: { kind: 'coalSeam', displayName: 'Coal seam', isLand: true, isBuildable: true },
-  clayBed: { kind: 'clayBed', displayName: 'Clay bed', isLand: true, isBuildable: true },
+  coalSeam: { kind: 'coalSeam', displayName: 'Coal seam', isLand: true, isBuildable: true, isDug: true },
+  clayBed: { kind: 'clayBed', displayName: 'Clay bed', isLand: true, isBuildable: true, isDug: true },
+  copperLode: { kind: 'copperLode', displayName: 'Copper lode', isLand: true, isBuildable: true, isDug: true },
 };

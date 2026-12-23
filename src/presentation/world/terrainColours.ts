@@ -1,5 +1,5 @@
-// The colour of the ground at every sample: grass, scrub, marsh, forest floor,
-// rock, soil, ore, coal and clay blended by their weights, sand along the coast, darker wet sand at
+// The colour of the ground at every sample: grass, scrub, marsh, red
+// rock, forest floor, rock, soil, ore, coal, clay and copper blended by their weights, sand along the coast, darker wet sand at
 // the waterline, bare rock on steep slopes, and a little noise so no two
 // patches of grass are quite the same green. Steep banks too steep for track
 // show layered rock, so a cliff reads as a cliff. Hollows are shaded a touch
@@ -37,6 +37,12 @@ const groundPalette = {
   /** Slick clay, warm where it has dried and dark where it is wet. */
   clay: new Color('#b9805a'),
   wetClay: new Color('#8d5a40'),
+  /** Bare rust-red rock, and the verdigris that streaks it. */
+  redRock: new Color('#a4664a'),
+  verdigris: new Color('#6fa38c'),
+  /** Copper lodes at the surface: green crust over raw metal. */
+  copper: new Color('#4a9580'),
+  rawCopper: new Color('#b06a43'),
   sand: new Color('#e3cf9b'),
   wetSand: new Color('#b9a476'),
   seabed: new Color('#6f8a72'),
@@ -46,6 +52,10 @@ const groundPalette = {
 const sandInlandReachTiles = 0.75;
 /** Share of the pools' colour that shows in the wettest hollows of a marsh. */
 const marshPoolStrength = 0.75;
+/** Share of the verdigris that shows in the greenest streaks of red rock. */
+const verdigrisStrength = 0.6;
+/** Share of raw metal that shows through the crust of a copper lode. */
+const rawCopperStrength = 0.55;
 /** Ground steeper than this rise per tile shows bare rock. */
 const bareRockSlope = 0.55;
 /** Most grass that rocky ground lets through, in its greenest hollows. */
@@ -89,6 +99,8 @@ export function recolourSamples(field: GroundField, seed: number, changedIndices
 const sampleColour = new Color();
 const marshColour = new Color();
 const clayColour = new Color();
+const redRockColour = new Color();
+const copperColour = new Color();
 
 function writeSampleColour(field: GroundField, seed: number, index: number, x: number, z: number, colours: Float32Array): void {
   const colour = sampleColour;
@@ -114,6 +126,9 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   // One slow noise wets both the marsh and the clay beds, so pools run on from one into the other.
   const wetness = smoothStep(0.05, 0.45, layeredNoise(seed + 1409, x, z, 1.7));
   colour.lerp(marshColour.copy(groundPalette.marsh).lerp(groundPalette.marshPool, wetness * marshPoolStrength), (weights.marsh[index] ?? 0) * 0.85);
+  // Green streaks gather along slow bands, as rain runs down the rock, and thicken over the lodes.
+  const greenness = smoothStep(0.1, 0.5, layeredNoise(seed + 1511, x, z, 1.5));
+  colour.lerp(redRockColour.copy(groundPalette.redRock).lerp(groundPalette.verdigris, greenness * verdigrisStrength), (weights.redRock[index] ?? 0) * 0.9);
   colour.lerp(groundPalette.forestFloor, weights.forestFloor[index] ?? 0);
   colour.lerp(groundPalette.soil, weights.soil[index] ?? 0);
   const rockShade = smoothStep(-0.5, 0.5, layeredNoise(seed + 907, x, z, 1.2));
@@ -125,6 +140,7 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   colour.lerp(groundPalette.ore, (weights.ore[index] ?? 0) * 0.85);
   colour.lerp(groundPalette.coal, (weights.coal[index] ?? 0) * 0.9);
   colour.lerp(clayColour.copy(groundPalette.clay).lerp(groundPalette.wetClay, wetness), (weights.clay[index] ?? 0) * 0.9);
+  colour.lerp(copperColour.copy(groundPalette.copper).lerp(groundPalette.rawCopper, (1 - greenness) * rawCopperStrength), (weights.copper[index] ?? 0) * 0.9);
 
   const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
   const sandiness = 1 - smoothStep(sandInlandReachTiles - 0.15, sandInlandReachTiles + 0.15, coastDistance + sandEdgeWobble);

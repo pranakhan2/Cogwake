@@ -108,5 +108,17 @@ export const terrainHeightSettings: TerrainHeightSettings = {
       },
       waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 8 },
     },
+    {
+      // Crags: the most hills for its size of any island.
+      role: 'copper',
+      hills: {
+        hillCount: 3,
+        crestRiseLevels: 2.4,
+        gentleSideReachTiles: 5,
+        steepSideReachTiles: 2,
+        crestMinimumTilesFromWater: 3,
+      },
+      waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 6 },
+    },
   ],
 };

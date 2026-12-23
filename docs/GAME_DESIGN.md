@@ -40,8 +40,8 @@ only slows you down.
 - A tile grid, mostly ocean, with islands. The rules live on the grid; the
   world is drawn in full 3D with rolling terrain, so the grid is not visible
   except while building.
-- Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit, coal seam, clay bed.
-- A new game has four islands, generated from a seed:
+- Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit, coal seam, clay bed, copper lode.
+- A new game has five islands, generated from a seed:
   - **Home island** — forest, rock and fertile soil. No iron.
   - **Iron island** — iron ore deposits, some rock, little forest, no fertile soil.
   - **Coal island** — dark coal seams under thin scrub, some rock, hardly a
@@ -49,21 +49,24 @@ only slows you down.
   - **Clay shoals** — flats level with the sea, thick with reeds and standing
     pools, with beds of clay; a copse, a few rocks, no fertile soil. They lie
     south-west, below the home island, and live by their ships.
+  - **Copper island** — red rock stained green, with copper lodes, crags and
+    a copse or two, no fertile soil. It lies in the far south-east.
 - The islands are declared in game data (`src/game-data/worldGeneration.ts`):
   what terrain each offers, how large it is, where it sits and which island
   its harbour looks towards. The rules name no island: stores, people and
   railways belong to each island alike, and a sea route joins any two
   harbours on different islands.
-- The islands are large: the map is 128 by 128 tiles, the home island about
+- The islands are large: the map is 128 tiles wide and 148 deep, the home island about
   52 tiles across (some 2,000 land tiles) and the iron island about 32
-  (some 800), and the coal island and the clay shoals a little smaller. Each terrain comes in many patches spread over the island
+  (some 800), and the other three a little smaller. Each terrain comes in many patches spread over the island
   (at home about 11 of forest, 8 of rock and 8 of fertile soil), so the far
   patches are reached by branch lines and stations rather than carts. The
   first forest, soil and rock lie close to the depot, so the first loop can
   stay near the landing. Carts, storehouses and stations keep their reach;
   only the land grew.
-- The coal island and the clay shoals each draw their own random numbers, so
-  a seed's older islands are the same with them or without.
+- Each later island draws its own random numbers, so a seed's older islands
+  are the same with it or without. To keep that so, the map grows only by rows
+  at the bottom: a wider map would redraw every river.
 - Saves keep the world they were made with: a game begun with two islands
   or three keeps them, and its story leaves out the goals that need the
   others (see section 9); a game begun on the smaller
@@ -84,6 +87,7 @@ only slows you down.
 | Steel | Steelworks | Iron (2) + coal (1) | Steel locomotives, final milestone of chapter 2 |
 | Clay | Clay pit (on a clay bed) | — | Bricks |
 | Bricks | Brickworks | Clay (2) + coal (1) | Townhouses, last two goals of chapter 3 |
+| Copper | Copper mine (on a copper lode) | — | Chapter 4's opening goals; brass, in a later version |
 
 Later versions extend the tree: brass, glass, machine parts.
 
@@ -120,7 +124,7 @@ producer running thin wears a small plaque in the world.
 | Harbour | Coastal storehouse and ship dock. Also counts as island storage. |
 | Station | Not a building: a platform placed on a straight piece of track (section 8). Its carts serve the buildings they can reach. |
 | Cottage | Houses workers. Consumes food. |
-| Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine, Clay pit | Producers. Need workers present to produce. |
+| Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine, Clay pit, Copper mine | Producers. Need workers present to produce. |
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
 | Steelworks | Converts iron and coal into steel. Needs three workers. |
 | Brickworks | Converts clay and coal into bricks, two at a time. Needs two workers. |
@@ -221,7 +225,7 @@ beat a short steep one.
   lumber camp, a farm and a quarry over the real land; that on each island a harbour
   site facing the other island has carts that reach a site for the building
   that island's harbour must serve (an iron mine on the iron island, a
-  coal mine on the coal island, a clay pit on the clay shoals, a smelter at home); and that on every island a loop of track can be built
+  coal mine on the coal island, a clay pit on the clay shoals, a copper mine on the copper island, a smelter at home); and that on every island a loop of track can be built
   that passes near each terrain (and the depot, or a harbour site facing
   home).
 
@@ -361,7 +365,8 @@ beat a short steep one.
   storehouse on the island (by cart, however far) fetches it anyway by a
   long haul at the usual off-road pace; buildings nothing in range can
   supply (an empty cottage pantry, a harbour whose ship wants goods no
-  storehouse in range can send) are long-hauled to the same way. A producer
+  storehouse in range can send) are long-hauled to the same way, the good they
+  are shortest of first. A producer
   that has run out of inputs with no more in reach has its last goods
   fetched even when they do not fill a cart. Long hauls only go to carts left
   idle once every job in range has been handed out, so they never take a
@@ -497,19 +502,30 @@ seed 6, whose town is short of wood.
 The shoals are settled just as the coal island was, and share its advice
 (`src/interface/guidance/miningIslandAdvice.ts`). The brickworks
 is raised as the steelworks was (`worksGoalAdvice.ts`): near the stores that
-hold the clay and the coal, with more of each sent for as it runs low. If the ship's goods lie where neither cart nor train can
-bring them to the home harbour, the guide says so instead of promising a ship.
+hold the clay and the coal, with more of each sent for as it runs low. If
+goods or food lie where neither cart nor train can bring them, the guide says
+so and offers to stake out a road, over a bridge if a river is in the way
+(`roadBetween.ts`).
 
 From a settled home island a scripted player who only obeys the goal card
-brings clay home in 8 to 11 minutes on the five seeds measured, and has its
-street of townhouses after 22 and 25 minutes on seeds 3 and 5 and 59 on seed
-4, where nothing but a very long push by handcart brings wood to the harbour.
-On seeds 1 and 6 a river parts that start's depot from its harbour, with no
-track across: the clay comes home, and then the guide says that food is cut
-off from the brickworks. Straight through from a new game, on seed 3 (the
-only one measured), chapter 1 closes after 35 minutes, chapter 2 after 53,
-the clay is home after 63 and the street stands after 69
+brings clay home in 8 to 17 minutes on the six seeds measured, and has its
+street of townhouses after 22 to 35. On seeds 1, 2 and 6 a river parts that
+start's depot from its harbour, and the road the guide offers is what brings
+the goods across. The straight run from a new game is checked on seed 3
 (tests/guidance/followingChapterThree.test.ts).
+
+### Chapter 4: the green isle (its opening)
+
+| # | Goal | Asks for | Unlocks |
+|---|---|---|---|
+| 1 | *The green isle* (`greenIsle`) | a finished harbour on the copper island | Copper mine |
+| 2 | *Copper comes home* (`copperHome`) | 30 copper in the home island's stores | — (celebrated) |
+
+The copper island is settled as the coal island and the shoals were, with the
+same advice. From a home island with chapter 3 done, a scripted player who only
+obeys the goal card has the copper home in 10 to 16 minutes on the six seeds
+measured (tests/guidance/followingChapterFour.test.ts); playing on from the
+start of chapter 3, it takes 13 to 25 minutes after the street stands.
 
 ### How goals work
 
@@ -648,8 +664,8 @@ loop out there if the track has no such place.
 - Works under way can be tapped and cancelled; what is not yet built is
   refunded.
 - The build dock sorts what can be built by what the player is doing: Rails,
-  Roads, Harvest (what takes from the land: camps, quarry, farm, mines, clay
-  pit), Works (what turns goods into goods), Town (homes and storehouses) and
+  Roads, Harvest (what is grown or gathered: lumber camp and farm), Mines (what
+  is dug: quarry, mines, clay pit), Works (what turns goods into goods), Town (homes and storehouses) and
   Sea (what stands on the shore, the fishery among them). A tray holds six
   cards at most, so none scrolls away; the sorting follows from game data.
 - Remove: the build dock's last button, one tap from anywhere. Drag along

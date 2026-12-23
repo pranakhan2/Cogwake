@@ -19,3 +19,6 @@ export const twoIslandData = dataWithIslands(['home', 'iron']);
 
 /** After the coal island and before the clay shoals. */
 export const threeIslandData = dataWithIslands(['home', 'iron', 'coal']);
+
+/** After the clay shoals and before the copper island. */
+export const fourIslandData = dataWithIslands(['home', 'iron', 'coal', 'clay']);

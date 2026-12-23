@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles building picture: copper mine (engine house, nodding beam, pump rod and green ore). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- stack -->
+    <path d="M4 42 L5 7 L11 7 L12 42 Z" fill="#a0573a"/>
+    <path d="M4 12 L12 12" fill="none" stroke="#c8a04a" stroke-width="2"/>
+    <!-- engine house -->
+    <path d="M9 45 L9 20 L27 20 L27 45 Z" fill="#8c8679"/>
+    <path d="M6 21 L18 9 L30 21 Z" fill="#4fa39a"/>
+    <path d="M13 45 L13 36 Q16 32 19 36 L19 45 Z" fill="#2e3238"/>
+    <!-- shaft -->
+    <path d="M34 45 L35 38 L45 38 L46 45 Z" fill="#b3ab9a"/>
+    <!-- beam and rod -->
+    <path d="M40 21 L40 38" fill="none" stroke-width="3.4"/>
+    <path d="M40 21 L40 38" fill="none" stroke="#c8a04a" stroke-width="1.4"/>
+    <path d="M14 29 L14 25 L26 22 L42 17 L43 21 L27 30 Z" fill="#b5653a"/>
+    <circle cx="26" cy="26" r="2.4" fill="#e6c878" stroke-width="1.4"/>
+    <!-- green ore -->
+    <path d="M21 45 L23 39 L28 37 L33 40 L35 45 Z" fill="#3f9a80"/>
+    <path d="M1 46 L47 46" fill="none" stroke-width="2"/>
+  </g>
+</svg>

@@ -26,6 +26,7 @@ export type { TreeVariant } from './scenery/trees';
 export { createRockScenery, createCoalOutcropScenery, createIronOreOutcropScenery, rockVariants } from './scenery/rocks';
 export type { RockVariant } from './scenery/rocks';
 export { createClayOutcropScenery } from './scenery/clayOutcrop';
+export { createCopperOutcropScenery } from './scenery/copperOutcrop';
 /** What working the land leaves: stumps of felled trees, cut faces of quarried stone. */
 export { createStumpScenery, createCutStoneScenery } from './scenery/harvestMarks';
 export { createCropFieldScenery, cropFieldSize, cropVariants } from './scenery/cropField';

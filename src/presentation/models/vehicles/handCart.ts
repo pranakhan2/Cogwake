@@ -1,7 +1,7 @@
 // Hand carts, drawn instanced: one mesh for every cart with its pusher and
 // one for every load, each load tinted by what it carries (timber brown,
 // stone grey, wheat gold, fish silver, ore rust, clay tan, brick red,
-// iron blue-black). Both read one shared
+// copper-ore green, iron blue-black). Both read one shared
 // per-cart pose, so each pusher strides, leans and turns the wheels at its
 // own pace without costing a draw call per cart. The shape is in
 // handCartGeometry, the movement in cartPoseMaterial.
@@ -23,6 +23,7 @@ export const cartLoadColours: Readonly<Record<ResourceKind, Color>> = {
   steel: palette.steelBlue,
   clay: palette.clay,
   bricks: palette.brick,
+  copper: palette.copperGreen,
   iron: palette.iron,
 };
 

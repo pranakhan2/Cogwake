@@ -99,12 +99,16 @@ const firstRockNearHomeDepotTiles = 5;
 
 /**
  * The map's height in tiles, and the row the home and iron islands' centres
- * lie on; the coal island and the clay shoals lie south of both.
+ * lie on; the coal island and the clay shoals lie south of both, and the
+ * copper island far out in the south-east. Rows are only ever added at the
+ * bottom: that leaves every other island of a seed exactly as it was, where a
+ * wider map would draw their rivers anew.
  */
-const mapHeightTiles = 128;
+const mapHeightTiles = 148;
 const northernIslandsRow = 48;
 const coalIslandRow = 94;
 const clayShoalsRow = 106;
+const copperIslandRow = 128;
 
 /**
  * The islands are large (about 52 tiles across at home): each terrain comes
@@ -192,6 +196,25 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       terrainPatches: [
         { terrain: 'clayBed', minimumTiles: 48, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
         { terrain: 'rock', minimumTiles: 5, spareTiles: 3, patchCount: 1, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'forest', minimumTiles: 6, spareTiles: 4, patchCount: 2, firstPatchWithinTilesOfCentre: null },
+      ],
+    },
+    {
+      // Rust-red rock run through with green: a few bent pines and no soil, so it too lives by its ships.
+      role: 'copper',
+      hasOwnRandomStream: true,
+      centreFractionOfMapWidth: 0.84,
+      centreFractionOfMapHeight: copperIslandRow / mapHeightTiles,
+      centreJitterTiles: 3,
+      averageRadiusTiles: 12,
+      coastlineRoughness: 0.25,
+      clearRadiusAroundCentreTiles: 1,
+      minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'home',
+      buildingsWithinHarbourCartReach: ['copperMine'],
+      terrainPatches: [
+        { terrain: 'copperLode', minimumTiles: 44, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'rock', minimumTiles: 28, spareTiles: 8, patchCount: 4, firstPatchWithinTilesOfCentre: null },
         { terrain: 'forest', minimumTiles: 6, spareTiles: 4, patchCount: 2, firstPatchWithinTilesOfCentre: null },
       ],
     },

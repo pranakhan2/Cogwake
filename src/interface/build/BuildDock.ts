@@ -1,5 +1,5 @@
-// The build dock: a dark, riveted plate of six round brass buttons (Rails,
-// Roads, Harvest, Works, Town, Sea), each opening a small tray of that category's
+// The build dock: a dark, riveted plate of seven round brass buttons (Rails,
+// Roads, Harvest, Mines, Works, Town, Sea), each opening a small tray of that category's
 // cards (see BuildTray). One tray is open at a time; tapping its button
 // again, tapping the map or pressing Escape closes it. The button whose tray
 // holds the goal card's next step glints. Each tray remembers the item last

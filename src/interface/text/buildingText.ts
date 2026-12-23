@@ -20,6 +20,7 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   clayPit: 'Scoops clay out of the wet beds. Goes on a clay bed.',
   brickworks: 'Bakes clay into bricks over a coal fire. Bricks turn cottages into townhouses.',
   townhouse: 'Beds for 8 settlers on a cottage’s plot. A cottage can be rebuilt as one from its panel, and nobody has to move out.',
+  copperMine: 'Raises copper from under the red rock with a nodding beam engine. Goes on a copper lode.',
 };
 
 /**
@@ -43,4 +44,5 @@ export const buildingPlacementHints: Readonly<Record<BuildingKind, (cartRangeSec
   clayPit: (cartRangeSeconds) => `Tap a clay bed, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
   brickworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the clay and coal.`,
   townhouse: () => 'Tap a highlighted tile a short walk from work and food, or tap a cottage to rebuild it instead.',
+  copperMine: (cartRangeSeconds) => `Tap a green copper lode, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
 };
