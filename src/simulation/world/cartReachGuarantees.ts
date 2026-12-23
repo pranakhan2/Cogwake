@@ -28,7 +28,7 @@ import type { Island, TileCoordinate, TileMap } from './worldState';
 export function depotCartsReachSiteFor(land: FinishedLand, data: GameData, kind: BuildingKind): boolean {
   const grid = travelGridFor(land, land.homeIslandId);
   const rangeSeconds = data.roads.carts.rangeSeconds - data.worldGeneration.firstSitesMarginSeconds;
-  return cartsFromReachSiteFor(land, data, grid, land.homeDepotTile, kind, rangeSeconds);
+  return cartsReachOneOf(land.map, data, grid, land.homeDepotTile, sitesFor(land.map, data, grid, kind), rangeSeconds);
 }
 
 /** Some harbour site facing the island this one trades with reaches a site for each building its settings name. */
@@ -42,9 +42,10 @@ export function harbourCartsReachNeededSites(land: FinishedLand, data: GameData,
   const grid = travelGridFor(land, island.id);
   const islandTiles = allCoordinatesOf(land.map).filter((tile) => tileAt(land.map, tile)?.islandId === island.id);
   const terrainAt = (tile: TileCoordinate) => tileAt(land.map, tile)?.terrain ?? 'ocean';
+  const sitesByNeed = needed.map((kind) => sitesFor(land.map, data, grid, kind));
   return harbourSitesFacing(land.map, islandTiles, island.centreTile, partner.centreTile, terrainAt)
     .filter((harbour) => couldStandOn(land.map, data, 'harbour', harbour))
-    .some((harbour) => needed.every((kind) => cartsFromReachSiteFor(land, data, grid, harbour, kind, data.roads.carts.rangeSeconds)));
+    .some((harbour) => sitesByNeed.every((sites) => cartsReachOneOf(land.map, data, grid, harbour, sites, data.roads.carts.rangeSeconds)));
 }
 
 /** The terrain rules of placing a building, without anything placed yet. */
@@ -65,16 +66,21 @@ function travelGridFor(land: FinishedLand, islandId: string): TravelGrid {
   return buildTravelGrid({ map: land.map, heights: land.heights, roads: createEmptyRoadNetwork(), railway: null }, islandId);
 }
 
-/** Carts from `from` reach, within `rangeSeconds`, some tile where the building could stand, entering it across an edge as carts do. */
-function cartsFromReachSiteFor(land: FinishedLand, data: GameData, grid: TravelGrid, from: TileCoordinate, kind: BuildingKind, rangeSeconds: number): boolean {
+/** Every tile of the grid's island where the building could stand; worked out once, however many harbours are tried. */
+function sitesFor(map: TileMap, data: GameData, grid: TravelGrid, kind: BuildingKind): TileCoordinate[] {
+  return allCoordinatesOf(map).filter((site) => {
+    const siteIndex = indexOfTile(grid, site);
+    return siteIndex !== null && grid.cells[siteIndex] === 'ground' && couldStandOn(map, data, kind, site);
+  });
+}
+
+/** Carts from `from` reach one of the sites within `rangeSeconds`, entering it across an edge as carts do. */
+function cartsReachOneOf(map: TileMap, data: GameData, grid: TravelGrid, from: TileCoordinate, sites: readonly TileCoordinate[], rangeSeconds: number): boolean {
   const { pace } = data.roads.carts;
   const reach = travelReachFrom(grid, from, pace, rangeSeconds);
-  return allCoordinatesOf(land.map).some((site) => {
+  return sites.some((site) => {
     const siteIndex = indexOfTile(grid, site);
-    if (siteIndex === null || grid.cells[siteIndex] !== 'ground' || !couldStandOn(land.map, data, kind, site)) {
-      return false;
-    }
-    return edgeNeighboursOf(land.map, site).some((neighbour) => {
+    return siteIndex !== null && edgeNeighboursOf(map, site).some((neighbour) => {
       const neighbourIndex = indexOfTile(grid, neighbour);
       const toNeighbour = secondsTo(reach, neighbour);
       const lastStep = neighbourIndex === null ? null : stepSeconds(grid, pace, neighbourIndex, siteIndex);

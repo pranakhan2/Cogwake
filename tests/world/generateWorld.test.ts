@@ -12,9 +12,10 @@ import {
   tileAt,
 } from '../../src/simulation/world/tileMap';
 import { findPlacementRefusal, secondsTo, travelGridOf, travelReachFrom } from '../../src/simulation';
+import { generatedGame, seedsForThisRun } from '../helpers/generatedWorlds';
 import { terrainAt } from '../helpers/testWorld';
 
-const seedsToCheck = Array.from({ length: 15 }, (_, index) => index * 7919 + 1);
+const seedsToCheck = seedsForThisRun(Array.from({ length: 15 }, (_, index) => index * 7919 + 1));
 
 function tilesOfIsland(state: GameState, role: IslandRole): TileCoordinate[] {
   return allCoordinatesOf(state.map).filter((coordinate) => tileAt(state.map, coordinate)?.islandId === islandIdFor(role));
@@ -43,12 +44,12 @@ describe('world generation', () => {
   });
 
   it.each(seedsToCheck)('has a home, an iron, a coal and a clay island (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     expect(Object.values(state.islands).map((island) => island.role).sort()).toEqual(['clay', 'coal', 'home', 'iron']);
   });
 
   it.each(seedsToCheck)('guarantees the minimum amount of each required terrain (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     for (const islandSettings of gameData.worldGeneration.islands) {
       for (const patch of islandSettings.terrainPatches) {
         expect(countTerrain(state, islandSettings.role, patch.terrain)).toBeGreaterThanOrEqual(patch.minimumTiles);
@@ -57,7 +58,7 @@ describe('world generation', () => {
   });
 
   it.each(seedsToCheck)('puts a lumber camp site and a farm site within the home depot\'s cart reach (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     const depot = Object.values(state.buildings).find((building) => building.kind === 'depot');
     expect(depot).toBeDefined();
     const homeId = islandIdFor('home');
@@ -69,20 +70,20 @@ describe('world generation', () => {
   });
 
   it.each(seedsToCheck.slice(0, 5))('stores a height for every tile and the waterways it carved (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     expect(state.heights.widthTiles).toBe(state.map.widthTiles);
     expect(state.heights.levels).toHaveLength(state.map.widthTiles * state.map.heightTiles);
     expect(Array.isArray(state.waterways)).toBe(true);
   });
 
   it.each(seedsToCheck)('puts no iron on the home island and no fertile soil on the iron island (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     expect(countTerrain(state, 'home', 'ironOreDeposit')).toBe(0);
     expect(countTerrain(state, 'iron', 'fertileSoil')).toBe(0);
   });
 
   it.each(seedsToCheck)('separates the islands by open ocean (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     const homeTiles = tilesOfIsland(state, 'home');
     const ironTiles = tilesOfIsland(state, 'iron');
     // A loop, not Math.min(...all pairs): the large islands make over a million pairs.
@@ -96,7 +97,7 @@ describe('world generation', () => {
   });
 
   it.each(seedsToCheck)('makes each island one connected landmass, its waterways aside (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     for (const role of ['home', 'iron'] as const) {
       const islandTiles = tilesOfIsland(state, role);
       const key = (coordinate: TileCoordinate) => `${coordinate.column},${coordinate.row}`;
@@ -116,21 +117,21 @@ describe('world generation', () => {
   });
 
   it.each(seedsToCheck)('rings every island with shore, and only the coast is shore; waterway banks keep their land (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     const waterwayKeys = new Set(state.waterways.flatMap((waterway) => waterway.waterTiles.map((tile) => `${tile.column},${tile.row}`)));
-    for (const coordinate of allCoordinatesOf(state.map)) {
+    // Gathered and checked once: an expectation for every tile of the map is slow.
+    const misplaced = allCoordinatesOf(state.map).filter((coordinate) => {
       const terrain = terrainAt(state, coordinate);
       const neighbours = allNeighboursOf(state.map, coordinate);
       const touchesOcean = neighbours.some((neighbour) => terrainAt(state, neighbour) === 'ocean');
       const onABank = neighbours.some((neighbour) => waterwayKeys.has(`${neighbour.column},${neighbour.row}`));
-      if (terrain !== 'ocean' && !onABank) {
-        expect(terrain === 'shore').toBe(touchesOcean);
-      }
-    }
+      return terrain !== 'ocean' && !onABank && (terrain === 'shore') !== touchesOcean;
+    });
+    expect(misplaced).toEqual([]);
   });
 
   it.each(seedsToCheck)('keeps the map edge as ocean (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     const edgeTiles = allCoordinatesOf(state.map).filter(
       (coordinate) =>
         coordinate.column === 0 ||
@@ -142,7 +143,7 @@ describe('world generation', () => {
   });
 
   it.each(seedsToCheck)('offers harbour sites on each island facing the other (seed %i)', (seed) => {
-    const state = createNewGame(seed);
+    const state = generatedGame(seed);
     const home = state.islands[islandIdFor('home')];
     const iron = state.islands[islandIdFor('iron')];
     if (home === undefined || iron === undefined) {

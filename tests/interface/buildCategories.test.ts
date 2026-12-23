@@ -55,8 +55,8 @@ describe('the build dock categories', () => {
     expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
     expect(keysIn('harvest')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'coalMine', 'clayPit']);
-    expect(keysIn('works')).toEqual(['smelter', 'steelworks']);
-    expect(keysIn('town')).toEqual(['depot', 'cottage']);
+    expect(keysIn('works')).toEqual(['smelter', 'steelworks', 'brickworks']);
+    expect(keysIn('town')).toEqual(['depot', 'cottage', 'townhouse']);
     expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
   });
 

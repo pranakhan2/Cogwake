@@ -54,6 +54,8 @@ export type GuidanceAction =
       readonly direction: SeaRouteDirection;
       readonly resources: readonly ResourceKind[];
     }
+  /** Rebuild a cottage in place as the better home, and show it. */
+  | { readonly kind: 'rebuild'; readonly buildingId: BuildingId; readonly buildingKind: BuildingKind }
   /** Show the building, so its panel can explain. */
   | { readonly kind: 'inspect'; readonly buildingId: BuildingId }
   /** Offer to demolish the building (a full refund) so it can be built somewhere better. */
@@ -133,11 +135,20 @@ export type AdviceId =
   | 'waitForCoal'
   | 'waitForClay'
   | 'homeHarbourCutOff'
+  | 'homeHarbourFarFromStores'
   | 'buildSteelworks'
   | 'steelworksWaitingForInputs'
   | 'ironCutOff'
   | 'buildAnotherLumberCamp'
   | 'waitForSteel'
+  | 'buildBrickworks'
+  | 'brickworksWaitingForInputs'
+  | 'brickworksCutOff'
+  | 'foodCutOff'
+  | 'waitForBricks'
+  | 'rebuildCottage'
+  | 'buildTownhouse'
+  | 'waitForTownhouses'
   | 'goalStalled'
   | 'allGoalsReached';
 

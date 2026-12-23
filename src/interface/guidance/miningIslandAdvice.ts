@@ -6,8 +6,9 @@
 // this way; each brings its own words.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
-import { findConstructionPayer, isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
+import { isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
 import { buildingName } from '../queries/names';
+import { hubsServing } from '../queries/cartService';
 import { populationFiguresOf } from '../queries/population';
 import { chapterTwoText, resourceListWords } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
@@ -15,13 +16,15 @@ import type { Advice, AdviceId } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
-import { buildingsOfKind, hasWorkedOutItsLand, homeIslandId, storehousesOf } from './islandFacts';
+import { buildingsOfKind, hasWorkedOutItsLand, homeIslandId, homesOn, storehousesOf } from './islandFacts';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
 import { adviceToReachTheHarbour } from './seaGoalAdvice';
-import { adviceToLoad, adviceToShipOnlyFood, adviceToShipWhatIsShort, hasMaterialsOverseas, voyageTo, type Voyage } from './seaVoyage';
+import { adviceOnceSupplied } from './overseasMaterials';
+import { adviceToLoad, adviceToShipWhatIsShort, hasMaterialsOverseas, voyageTo, type Voyage } from './seaVoyage';
 import { suggestedSites } from './siteSuggestions';
 import { canSupply } from './supplyReach';
+import { isInCartReach } from './travelReach';
 
 export interface MiningIslandWords {
   readonly harbourAtHomeAgain: string;
@@ -69,11 +72,8 @@ export function adviseOnBringingGoodsHome(state: GameState, data: GameData, isla
     return step('chartSeaRoute', words.chartSeaRoute, { kind: 'chartSeaRoute', fromHarbourId: homeHarbour.id, toHarbourId: farHarbour.id }, homeHarbour.id);
   }
   const settling = adviceToSettle(state, data, island, farHarbour);
-  // Before the island is told to do with grain alone, it must have nothing left to build that wood or stone is on its way for.
-  const isStillBuilding = hasMaterialsOverseas(state, data, islandId) && isWaitingForMaterials(state, data, island, settling);
-  const supplies = isStillBuilding ? settling : adviceOnSupplies(state, data, island, voyage);
   const advice =
-    supplies ??
+    adviceOnSupplies(state, data, island, voyage, settling) ??
     adviceToReachTheHarbour(state, data, homeHarbour) ??
     settling ??
     adviceToLoad(data, voyage, voyage.homeward, [island.good], 'loadShipReturn', words.loadGoods) ??
@@ -81,7 +81,7 @@ export function adviseOnBringingGoodsHome(state: GameState, data: GameData, isla
     adviceOnFood(state, data, homeIslandId) ??
     adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, islandId)) ??
     wait;
-  return advice.id === 'shipBringsSupplies' ? (adviceIfHomeHarbourIsCutOff(state, data, voyage, homeHarbour) ?? advice) : advice;
+  return advice.id === 'shipBringsSupplies' ? (adviceIfHomeHarbourIsCutOff(state, data, voyage, homeHarbour) ?? adviceToFillTheHold(state, data, voyage, homeHarbour) ?? advice) : advice;
 }
 
 /**
@@ -98,6 +98,33 @@ function adviceIfHomeHarbourIsCutOff(state: GameState, data: GameData, voyage: V
   return store === undefined
     ? null
     : problem('homeHarbourCutOff', chapterTwoText.homeHarbourCutOff(resourceListWords(data, cutOff), buildingName(state, data, store.id)), null, homeHarbour.id);
+}
+
+/**
+ * No hub's carts reach the home harbour, so what the ship is to bring must
+ * be made beside it (a long haul from the depot comes only when its carts
+ * have nothing nearer to do): whatever keeps the harbour's own camp or
+ * quarry from making the goods it has run out of. With no camp of its own,
+ * what would carry the goods from the stores sooner.
+ */
+function adviceToFillTheHold(state: GameState, data: GameData, voyage: Voyage, homeHarbour: Building): Advice | null {
+  if (hubsServing(state, data, homeHarbour.id).length > 0) {
+    return null;
+  }
+  const lacking = voyage.route.manifests[voyage.outward].filter((resource) => (homeHarbour.storage[resource] ?? 0) < 1);
+  const makersBesideTheHarbour = Object.values(state.buildings).filter(
+    (building) =>
+      building.islandId === homeIslandId &&
+      lacking.some((resource) => (data.buildings[building.kind].production?.outputs[resource] ?? 0) > 0) &&
+      isInCartReach(state, data, homeHarbour.tile, building.tile),
+  );
+  if (makersBesideTheHarbour.length > 0) {
+    return makersBesideTheHarbour.map((maker) => adviceForProducer(state, data, maker)).find((advice) => advice !== null) ?? null;
+  }
+  const farStore = storehousesOf(state, data, homeIslandId).find((store) => lacking.some((resource) => (store.storage[resource] ?? 0) >= 1));
+  return farStore === undefined
+    ? null
+    : problem('homeHarbourFarFromStores', chapterTwoText.homeHarbourFarFromStores(resourceListWords(data, lacking), buildingName(state, data, farStore.id)), null, homeHarbour.id);
 }
 
 /** A finished harbour on each shore: build whichever is missing, wait for whichever is rising; null once both stand. */
@@ -120,29 +147,16 @@ function adviceToRaiseHarbours(state: GameState, data: GameData, { islandId, wor
 }
 
 /** Wood and stone (and grain) while the island still has to build with them, then only grain. */
-function adviceOnSupplies(state: GameState, data: GameData, { islandId, words }: MiningIsland, voyage: Voyage): Advice | null {
+function adviceOnSupplies(state: GameState, data: GameData, { islandId, words }: MiningIsland, voyage: Voyage, settling: Advice | null): Advice | null {
   if (!hasMaterialsOverseas(state, data, islandId)) {
     return adviceToShipWhatIsShort(state, data, voyage, islandId);
   }
-  return adviceToShipOnlyFood(voyage, words.shipOnlyFood) ?? adviceToLoad(data, voyage, voyage.outward, ['food'], 'loadShipOutbound', () => words.shipFood);
-}
-
-/**
- * Whether the settling advice, its first buildings raised, is to ship wood or
- * stone or to wait for the ship bringing them: a second cottage, say, where
- * the first is too far from the diggings. Taking them off the ship then would only have them asked for again.
- */
-function isWaitingForMaterials(state: GameState, data: GameData, { islandId, mineKind }: MiningIsland, settling: Advice | null): boolean {
-  if (settling?.action?.kind === 'loadShip') {
-    return settling.action.resources.some((resource) => resource === 'wood' || resource === 'stone');
-  }
-  const cannotPayFor = (kind: BuildingKind) => !findConstructionPayer(state, data, kind, islandId).canPay;
-  return settling?.id === 'shipBringsSupplies' && (cannotPayFor('cottage') || cannotPayFor(mineKind));
+  return adviceOnceSupplied(state, data, voyage, islandId, settling, words.shipOnlyFood) ?? adviceToLoad(data, voyage, voyage.outward, ['food'], 'loadShipOutbound', () => words.shipFood);
 }
 
 /** Beds first, so the crew can settle while the mine rises; then the mine, and whatever stops it delivering. */
 function adviceToSettle(state: GameState, data: GameData, { islandId, mineKind, buildMineAdviceId, words }: MiningIsland, harbour: Building): Advice | null {
-  if (buildingsOfKind(state, islandId, 'cottage').length === 0) {
+  if (homesOn(state, islandId).length === 0) {
     const action: BuildAction = { kind: 'build', buildingKind: 'cottage', islandId, purpose: { kind: 'withinWalkOf', placeIds: [harbour.id] } };
     return buildOrSaveUp(state, data, step('buildCottageOverseas', words.buildCottage, action));
   }

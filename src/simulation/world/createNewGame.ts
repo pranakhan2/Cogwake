@@ -11,11 +11,15 @@ import { createUntouchedNaturalResources } from '../naturalResources/naturalReso
 import { createEmptyCartFleet } from '../roads/cartState';
 import { createEmptyRoadNetwork } from '../roads/roadState';
 import { emptyStatistics } from '../statistics';
-import { generateWorld } from './generateWorld';
+import { generateWorld, type GeneratedWorld } from './generateWorld';
 import { SeededRandom } from './SeededRandom';
 
 export function createNewGame(seed: number, data: GameData = defaultGameData): GameState {
-  const world = generateWorld(seed, data);
+  return startGameOn(generateWorld(seed, data), seed, data);
+}
+
+/** A new game on a world already generated from the seed. */
+export function startGameOn(world: GeneratedWorld, seed: number, data: GameData): GameState {
   const state: GameState = {
     seed,
     tick: 0,

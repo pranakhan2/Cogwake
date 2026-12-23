@@ -22,6 +22,8 @@ export const chapterTwoText = {
   waitForCoal: (stored: number, required: number) => `${Math.floor(stored)} of ${required} coal in the stores at home. The ship is slow, but it is a very good ship.`,
 
   /** Said of either island over the sea: the ship has nothing to load. */
+  homeHarbourFarFromStores: (goods: string, store: string) =>
+    `The ship is waiting for ${goods}, and ${store} is a very long push for a handcart with nearer things to do. It will come, in its own time. A line of track with a station by each would bring it in ours.`,
   homeHarbourCutOff: (goods: string, store: string) =>
     `The ship calls for ${goods} and finds none. It is all in ${store}, and not a cart that can get it to the harbour. A line of track with a station by each would do it, or a road with a bridge.`,
 

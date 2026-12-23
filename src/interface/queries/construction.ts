@@ -46,6 +46,12 @@ export function siteReportOf(state: GameState, data: GameData, site: Building): 
   };
 }
 
+/** Seconds the company's crew still needs to rebuild a home in place; 0 when it is not being rebuilt. */
+export function secondsToFinishRebuilding(state: GameState, data: GameData, building: Building): number {
+  const { rebuild } = building;
+  return rebuild === undefined ? 0 : Math.max(0, rebuild.workRequiredSeconds - rebuild.workDoneSeconds) / companyCrewWorkPerSecond(state, data, building.islandId);
+}
+
 /** Rounds a time up to the next five seconds, so the figure does not flicker as it counts down. */
 export function roundedUpToFiveSeconds(seconds: number): number {
   const step = 5;

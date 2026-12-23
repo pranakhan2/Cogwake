@@ -26,7 +26,7 @@ export interface ProductionState {
   stall: ProductionStall | null;
 }
 
-/** Cottages only. */
+/** Homes only: cottages and townhouses. */
 export interface HousingState {
   residentWorkerIds: WorkerId[];
   /**
@@ -54,6 +54,17 @@ export interface ConstructionState {
   builderWorkerIds: WorkerId[];
 }
 
+/**
+ * A finished building being rebuilt in place as another kind. It goes on
+ * being what it was, its residents at home and its stores in use, until the
+ * work is done (see rebuilding).
+ */
+export interface RebuildState {
+  readonly toKind: BuildingKind;
+  workDoneSeconds: number;
+  readonly workRequiredSeconds: number;
+}
+
 export interface Building {
   readonly id: BuildingId;
   readonly kind: BuildingKind;
@@ -71,8 +82,10 @@ export interface Building {
   assignedWorkerIds: WorkerId[];
   /** Present on buildings whose kind has a production recipe; otherwise null. */
   production: ProductionState | null;
-  /** Present on cottages; otherwise null. */
+  /** Present on homes; otherwise null. */
   housing: HousingState | null;
   /** Null once the building is complete; while it is a construction site, the work still to do. */
   construction: ConstructionState | null;
+  /** Present only while the building is being rebuilt as another kind. */
+  rebuild?: RebuildState;
 }

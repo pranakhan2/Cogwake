@@ -148,6 +148,11 @@ export class GoalGuide {
         });
         interaction.select({ kind: 'ship', seaRouteId: action.seaRouteId });
         return;
+      case 'rebuild':
+        this.showBuilding(action.buildingId);
+        session.submit({ kind: 'rebuildBuilding', buildingId: action.buildingId, buildingKind: action.buildingKind });
+        interaction.select({ kind: 'building', buildingId: action.buildingId });
+        return;
       case 'inspect':
         this.showBuilding(action.buildingId);
         interaction.select({ kind: 'building', buildingId: action.buildingId });

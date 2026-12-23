@@ -56,9 +56,10 @@ function removeFromMap(state: GameState, building: Building): void {
   delete state.buildings[building.id];
 }
 
-/** What demolishing gives back: the whole construction cost and every good held inside. */
+/** What demolishing gives back: the whole construction cost (of the kind it is being rebuilt as, if it is) and every good held inside. */
 export function demolitionRefund(data: GameData, building: Building): ResourceAmounts {
-  return addAmounts(data.buildings[building.kind].constructionCost, building.storage);
+  const paidForKind = building.rebuild?.toKind ?? building.kind;
+  return addAmounts(data.buildings[paidForKind].constructionCost, building.storage);
 }
 
 function refundToIsland(state: GameState, data: GameData, building: Building): void {

@@ -1,17 +1,31 @@
 // A cheap way to notice, every frame, that buildings or sea routes were
-// added or removed, without the simulation having to announce it. Any new
+// added or removed, or a building was rebuilt as another kind, without the simulation having to announce it. Any new
 // entity takes a fresh id number and any removal lowers a count, so the
 // fingerprint changes whenever the structure of the world does. Railways and
 // roads are watched by the TransportLayer, which knows their layout.
 
+import { buildingDefinitions } from '../game-data';
 import type { GameState, TileCoordinate } from '../simulation';
 
 export function structureFingerprint(state: GameState): string {
   return [
     state.nextEntityNumber,
     countKeys(state.buildings),
+    countRebuilt(state),
     countKeys(state.seaRoutes),
   ].join(':');
+}
+
+/** Buildings of a kind others are rebuilt as: finishing one adds to them without a new id. */
+function countRebuilt(state: GameState): number {
+  let count = 0;
+  for (const id in state.buildings) {
+    const building = state.buildings[id];
+    if (building !== undefined && buildingDefinitions[building.kind].rebuiltFrom !== undefined) {
+      count += 1;
+    }
+  }
+  return count;
 }
 
 function countKeys(record: Readonly<Record<string, unknown>>): number {

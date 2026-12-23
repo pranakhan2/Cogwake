@@ -77,6 +77,12 @@ interface GameModel {
 - The clay pit is a wet hollow banked with clay, a brass bucket wheel with
   copper buckets turning through it on a timber trestle, a small copper boiler
   and an open drying shed with a teal tin roof.
+- The brickworks is a domed brick kiln banded in iron, fire holes glowing round
+  its foot, under the tallest chimney on the island; clay blocks dry in a
+  teal-roofed shed and finished bricks wait on pallets in front.
+- The townhouse stands three brick floors high on a cottage's plot: cream bands,
+  arched gaslit windows, a blue door, a slate roof, two chimneys and the
+  cottage's brass cog, so a rebuilt home still looks like the same family's.
 - A locomotive or wagon is about 0.8 long and rides with its origin on the
   rail top at its centre. A steamship is about 1.6 long with its origin at the
   waterline.

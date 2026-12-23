@@ -12,7 +12,8 @@
 // the first pour. Track, stations, trains and roads are never locked; the
 // buildings below are. Chapter 2 goes back to sea: fish for the table, then
 // the coal island, its first cargo home, and steel poured from iron and coal.
-// Chapter 3 finds the clay shoals and brings the first clay home.
+// Chapter 3 finds the clay shoals, brings the first clay home, fires it with
+// coal into bricks and rebuilds cottages as a street of townhouses.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -32,7 +33,9 @@ export type MilestoneId =
   | 'coalHome'
   | 'firstSteel'
   | 'reedShoals'
-  | 'clayHome';
+  | 'clayHome'
+  | 'firstBricks'
+  | 'brickStreet';
 
 /**
  * What must be true for a milestone to complete. Each condition has a
@@ -58,6 +61,8 @@ export type MilestoneCondition =
   | { readonly kind: 'branchOrBridgeTrack'; readonly tiles: number }
   /** A finished building of `building` kind stands on `island`. */
   | { readonly kind: 'finishedBuildingOnIsland'; readonly building: BuildingKind; readonly island: IslandRole }
+  /** At least `count` finished buildings of `building` kind stand on `island`. */
+  | { readonly kind: 'finishedBuildingsOnIsland'; readonly building: BuildingKind; readonly island: IslandRole; readonly count: number }
   /** Ships land at least `amount` goods at harbours on `island`, counted. */
   | { readonly kind: 'goodsLandedOnIsland'; readonly island: IslandRole; readonly amount: number }
   /** A building of `building` kind on `island` has completed a production cycle. */
@@ -205,6 +210,23 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     chapter: 3,
     needsIsland: 'clay',
     condition: { kind: 'resourceStoredOnIsland', resource: 'clay', island: 'home', amount: 30 },
+    unlocksBuildings: ['brickworks'],
+    isCelebrated: false,
+  },
+  {
+    id: 'firstBricks',
+    chapter: 3,
+    needsIsland: 'clay',
+    // Enough to rebuild the three cottages the next goal asks for.
+    condition: { kind: 'resourceStoredOnIsland', resource: 'bricks', island: 'home', amount: 24 },
+    unlocksBuildings: ['townhouse'],
+    isCelebrated: false,
+  },
+  {
+    id: 'brickStreet',
+    chapter: 3,
+    needsIsland: 'clay',
+    condition: { kind: 'finishedBuildingsOnIsland', building: 'townhouse', island: 'home', count: 3 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

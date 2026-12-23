@@ -21,7 +21,7 @@ import type { Advice } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceWhenSettlersCannotEat } from './hungerAdvice';
 import { adviceForLongHaul } from './longHaulAdvice';
-import { buildingsOfKind, hasWorkedOutItsLand, hasWorkersAssigned, isCollected, stationsOn, storehousesOf } from './islandFacts';
+import { bedsIn, hasWorkedOutItsLand, hasWorkersAssigned, homesOn, isCollected, stationsOn, storehousesOf } from './islandFacts';
 import { isRoadKeepingClear, roadGroundKeepingClear } from './keptClear';
 import { adviceToLayRoad, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { sitesWithinWalkOfAll, suggestedSites } from './siteSuggestions';
@@ -147,11 +147,10 @@ export function cottageToStaff(state: GameState, data: GameData, workplace: Buil
  * back for want of beds or work (a cottage or workplace is then the step).
  */
 function adviceOnSettlersFor(state: GameState, data: GameData, workplace: Building): Advice | null {
-  const residentCount = data.buildings.cottage.housing?.residentCount ?? 0;
-  const cottageWithSpareBeds = buildingsOfKind(state, workplace.islandId, 'cottage').find(
+  const cottageWithSpareBeds = homesOn(state, workplace.islandId).find(
     (cottage) =>
       !isUnderConstruction(cottage) &&
-      (cottage.housing?.residentWorkerIds.length ?? residentCount) < residentCount &&
+      (cottage.housing?.residentWorkerIds.length ?? 0) < bedsIn(data, cottage) &&
       shortWalkSeconds(state, data, workplace.tile, cottage.tile) !== null,
   );
   if (cottageWithSpareBeds === undefined) {
@@ -185,7 +184,7 @@ function crewCanStaff(data: GameData, site: Building): boolean {
 /** A cottage under construction whose residents will be able to walk to the workplace. */
 function risingCottageWithinWalkOf(state: GameState, data: GameData, workplace: Building): Building | null {
   return (
-    buildingsOfKind(state, workplace.islandId, 'cottage').find(
+    homesOn(state, workplace.islandId).find(
       (cottage) => isUnderConstruction(cottage) && shortWalkSeconds(state, data, workplace.tile, cottage.tile) !== null,
     ) ?? null
   );

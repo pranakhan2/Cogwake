@@ -27,7 +27,9 @@ export function measureMilestoneCondition(state: GameState, data: GameData, cond
     case 'branchOrBridgeTrack':
       return { achieved: sinceBegan(state, (totals) => totals.branchAndBridgeTrackTilesBuilt), required: condition.tiles };
     case 'finishedBuildingOnIsland':
-      return yesOrNo(hasFinishedBuildingOn(state, condition.building, condition.island));
+      return yesOrNo(finishedBuildingsOn(state, condition.building, condition.island) > 0);
+    case 'finishedBuildingsOnIsland':
+      return { achieved: finishedBuildingsOn(state, condition.building, condition.island), required: condition.count };
     case 'goodsLandedOnIsland':
       return { achieved: landedSinceBegan(state, islandIdsWithRole(state, condition.island)), required: condition.amount };
     case 'buildingProducedOnIsland':
@@ -72,10 +74,10 @@ function largestIslandStock(state: GameState, data: GameData, resource: Resource
   return Math.max(0, ...Object.keys(state.islands).map((islandId) => amountOf(islandStorageTotals(state, data, islandId), resource)));
 }
 
-function hasFinishedBuildingOn(state: GameState, buildingKind: BuildingKind, island: IslandRole): boolean {
-  return Object.values(state.buildings).some(
+function finishedBuildingsOn(state: GameState, buildingKind: BuildingKind, island: IslandRole): number {
+  return Object.values(state.buildings).filter(
     (building) => building.kind === buildingKind && isComplete(building) && state.islands[building.islandId]?.role === island,
-  );
+  ).length;
 }
 
 function hasProducedOnIsland(state: GameState, buildingKind: BuildingKind, island: IslandRole): boolean {

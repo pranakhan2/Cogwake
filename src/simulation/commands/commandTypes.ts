@@ -30,6 +30,13 @@ export interface DemolishBuildingCommand {
   readonly buildingId: BuildingId;
 }
 
+/** Rebuild a finished building in place as the better kind made from it, for the difference in cost. Nobody moves out. */
+export interface RebuildBuildingCommand {
+  readonly kind: 'rebuildBuilding';
+  readonly buildingId: BuildingId;
+  readonly buildingKind: BuildingKind;
+}
+
 /**
  * Lay a hand-drawn stretch of track as works: the line the router offered
  * while the player drew (StretchPlan.lineTiles), handed back unchanged. It
@@ -135,6 +142,7 @@ export interface SetSeaRouteManifestCommand {
 export type Command =
   | PlaceBuildingCommand
   | DemolishBuildingCommand
+  | RebuildBuildingCommand
   | LayStretchCommand
   | RemoveTrackCommand
   | PlaceStationCommand
@@ -168,6 +176,9 @@ export type SimpleRefusalReason =
   | 'buildingNotFound'
   | 'harbourServesSeaRoute' // Remove the sea route first.
   | 'lastStorehouseOnIsland' // An island must keep at least one depot or harbour.
+  // Rebuilding
+  | 'cannotBeRebuilt' // Not a finished building this kind is made from.
+  | 'alreadyBeingRebuilt'
   // Railway and roads
   | 'noRailwayOnIsland'
   | 'noTrackHere'

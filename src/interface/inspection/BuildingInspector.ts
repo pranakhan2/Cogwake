@@ -1,21 +1,22 @@
 // The inspector for one building: what it stores, who works or lives there,
 // how its production is going, what its carts reach or which carts reach it,
-// and the actions it offers (chart a sea route, demolish). A producer that
+// and the actions it offers (chart a sea route, rebuild a home, demolish). A producer that
 // cannot deliver says what to do about it first.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
-import { foodKinds, groundHarvestedBy, seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
+import { foodKinds, groundHarvestedBy, rebuildKindFor, seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { element, iconImage } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName, buildingNameWithIsland } from '../queries/names';
-import { buildingPurposes, inspectionLabels } from '../text';
+import { buildingPurposes, inspectionLabels, rebuildText } from '../text';
 import { confirmDemolition } from './demolition';
 import { CartServiceSection } from './cartServiceSection';
 import { FixSection } from './guidanceSections';
 import { HarbourCargoSection } from './harbourCargoSection';
 import { LandStockSection } from './landStockSection';
 import { ProductionSection, TransportLinksSection, WorkforceSection, type BuildingSection } from './buildingSections';
+import { RebuildSection, rebuildStageOf, type RebuildStage } from './rebuildSection';
 import { ResidentsSection } from './residentsSection';
 import { inspectorActions, inspectorSection, InspectorHeading, type Inspector, type InspectorAction } from './Inspector';
 import { StorageRows, type StorageRow } from './StorageRows';
@@ -26,6 +27,8 @@ export class BuildingInspector implements Inspector {
   private readonly heading: InspectorHeading;
   private readonly storage: StorageRows;
   private readonly sections: BuildingSection[];
+  private readonly kind: BuildingKind;
+  private readonly rebuildStage: RebuildStage;
 
   constructor(
     private readonly context: InterfaceContext,
@@ -33,6 +36,8 @@ export class BuildingInspector implements Inspector {
     building: Building,
   ) {
     const data = context.session.gameData;
+    this.kind = building.kind;
+    this.rebuildStage = rebuildStageOf(context.session.state, data, building);
     this.heading = new InspectorHeading(iconImage(buildingPictureUrl(building.kind), 'inspector-heading__image'));
     this.storage = new StorageRows(data, inspectionLabels.emptyStorage);
     this.sections = this.sectionsFor(building, data);
@@ -41,7 +46,7 @@ export class BuildingInspector implements Inspector {
       'inspector building-inspector',
       this.heading.element,
       ...this.sections.map((section) => section.element),
-      inspectorSection(storageLabelFor(building.kind), this.storage.element),
+      inspectorSection(hasBeds(data, building.kind) ? inspectionLabels.pantry : inspectionLabels.storage, this.storage.element),
     );
     this.actions = inspectorActions(this.actionsFor(building.kind));
   }
@@ -58,6 +63,13 @@ export class BuildingInspector implements Inspector {
       section.update(building, state);
     }
     return true;
+  }
+
+  /** A rebuilt home is another kind of building, and one that can be rebuilt has more to offer. */
+  needsRebuilding(): boolean {
+    const { state, gameData } = this.context.session;
+    const building = state.buildings[this.buildingId];
+    return building !== undefined && (building.kind !== this.kind || rebuildStageOf(state, gameData, building) !== this.rebuildStage);
   }
 
   private sectionsFor(building: Building, data: GameData): BuildingSection[] {
@@ -78,6 +90,9 @@ export class BuildingInspector implements Inspector {
     }
     if (definition.housing !== null) {
       sections.push(new ResidentsSection(data));
+    }
+    if (this.rebuildStage !== 'none') {
+      sections.push(new RebuildSection(data));
     }
     if (definition.housing === null) {
       sections.push(new CartServiceSection(this.context));
@@ -104,6 +119,17 @@ export class BuildingInspector implements Inspector {
   private actionsFor(kind: BuildingKind): InspectorAction[] {
     const interaction = this.context.session.interaction;
     const actions: InspectorAction[] = [];
+    const { gameData } = this.context.session;
+    const newKind = rebuildKindFor(gameData, kind);
+    if (newKind !== null && this.rebuildStage === 'offered') {
+      actions.push({
+        label: rebuildText.button(gameData.buildings[newKind].displayName),
+        glyph: 'build',
+        style: 'primary',
+        testId: 'rebuild',
+        onPress: () => this.context.session.submit({ kind: 'rebuildBuilding', buildingId: this.buildingId, buildingKind: newKind }),
+      });
+    }
     if (kind === 'harbour') {
       actions.push({
         label: inspectionLabels.chartSeaRoute,
@@ -124,8 +150,8 @@ export class BuildingInspector implements Inspector {
   }
 }
 
-function storageLabelFor(kind: BuildingKind): string {
-  return kind === 'cottage' ? inspectionLabels.pantry : inspectionLabels.storage;
+function hasBeds(data: GameData, kind: BuildingKind): boolean {
+  return data.buildings[kind].housing !== null;
 }
 
 /**

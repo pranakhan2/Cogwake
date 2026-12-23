@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles resource icon: bricks (three, stacked). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- lower pair -->
+    <path d="M3 30 L7 26 L25 26 L25 38 L21 42 L3 42 Z" fill="#a0573a"/>
+    <path d="M25 30 L29 26 L45 26 L45 38 L41 42 L25 42 Z" fill="#a0573a"/>
+    <path d="M3 30 L21 30 L21 42 L3 42 Z" fill="#c1704c"/>
+    <path d="M25 30 L41 30 L41 42 L25 42 Z" fill="#c1704c"/>
+    <!-- upper brick -->
+    <path d="M12 13 L17 8 L37 8 L37 21 L32 26 L12 26 Z" fill="#a0573a"/>
+    <path d="M12 13 L32 13 L32 26 L12 26 Z" fill="#d68a62"/>
+    <path d="M12 13 L17 8 L37 8 L32 13 Z" fill="#e8ab86"/>
+    <!-- maker's stamp and shine -->
+    <path d="M18 19.500 L26 19.500" fill="none" stroke="#8a4630" stroke-width="2.400"/>
+    <path d="M19 10.500 L25 10.500" fill="none" stroke="#f1e4c6" stroke-width="1.600"/>
+  </g>
+</svg>

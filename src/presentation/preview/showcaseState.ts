@@ -35,6 +35,9 @@ export function createShowcase(seed: number, data: GameData): Showcase {
   place('farm', home, depot.tile, 2);
   place('smelter', home, depot.tile, 3);
   place('steelworks', home, depot.tile, 3);
+  place('brickworks', home, depot.tile, 3);
+  place('townhouse', home, depot.tile, 2);
+  place('townhouse', home, depot.tile, 2);
   const homeHarbour = place('harbour', home, ironCentre);
   place('fishery', home, homeHarbour.tile, 4);
   const ironHarbour = place('harbour', iron, homeCentre);

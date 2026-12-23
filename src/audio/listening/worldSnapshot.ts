@@ -73,7 +73,7 @@ export function takeWorldSnapshot(state: GameState): WorldSnapshot {
         {
           kind: building.kind,
           position: building.tile,
-          constructionWorkSeconds: building.construction?.workDoneSeconds ?? null,
+          constructionWorkSeconds: building.construction?.workDoneSeconds ?? building.rebuild?.workDoneSeconds ?? null,
           productionProgressSeconds: building.production?.progressSeconds ?? 0,
           completedCycles: building.production?.completedCycles ?? 0,
         },

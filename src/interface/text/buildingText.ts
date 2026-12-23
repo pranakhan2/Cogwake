@@ -18,6 +18,8 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   coalMine: 'Digs coal out of the dark seams. Goes on a coal seam.',
   steelworks: 'Blows iron and coal into steel, with sparks. Steel makes locomotives that pull longer trains.',
   clayPit: 'Scoops clay out of the wet beds. Goes on a clay bed.',
+  brickworks: 'Bakes clay into bricks over a coal fire. Bricks turn cottages into townhouses.',
+  townhouse: 'Beds for 8 settlers on a cottage’s plot. A cottage can be rebuilt as one from its panel, and nobody has to move out.',
 };
 
 /**
@@ -39,4 +41,6 @@ export const buildingPlacementHints: Readonly<Record<BuildingKind, (cartRangeSec
   coalMine: (cartRangeSeconds) => `Tap a coal seam, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
   steelworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the iron and coal.`,
   clayPit: (cartRangeSeconds) => `Tap a clay bed, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
+  brickworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the clay and coal.`,
+  townhouse: () => 'Tap a highlighted tile a short walk from work and food, or tap a cottage to rebuild it instead.',
 };

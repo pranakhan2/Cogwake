@@ -82,9 +82,10 @@ only slows you down.
 | Iron | Smelter | Iron ore + wood | Construction, final milestone of chapter 1 |
 | Coal | Coal mine (on a coal seam) | — | Steelmaking |
 | Steel | Steelworks | Iron (2) + coal (1) | Steel locomotives, final milestone of chapter 2 |
-| Clay | Clay pit (on a clay bed) | — | Bricks, once there is a brickworks; nothing yet |
+| Clay | Clay pit (on a clay bed) | — | Bricks |
+| Bricks | Brickworks | Clay (2) + coal (1) | Townhouses, last two goals of chapter 3 |
 
-Later versions extend the tree: bricks, brass, glass, machine parts.
+Later versions extend the tree: brass, glass, machine parts.
 
 ### The land is used up, slowly, and grows back
 
@@ -122,6 +123,8 @@ producer running thin wears a small plaque in the world.
 | Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine, Clay pit | Producers. Need workers present to produce. |
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
 | Steelworks | Converts iron and coal into steel. Needs three workers. |
+| Brickworks | Converts clay and coal into bricks, two at a time. Needs two workers. |
+| Townhouse | Houses 8 workers on a cottage's plot, and eats twice what a cottage does. |
 
 **Island storage rule:** the resources available for construction on an island
 are the combined contents of that island's depots and harbours. Track,
@@ -137,6 +140,13 @@ puts up scaffolding; the building is raised by the island's people and
 provides nothing (no storage, homes, work, food, carts or service) until
 it is finished. A cottage goes up in roughly 25–40 seconds with a crew, an
 iron mine in under a minute, a harbour or smelter in about a minute. The rules are in section 13.
+
+**A cottage can be rebuilt as a townhouse where it stands**, from its panel,
+once townhouses are unlocked. It costs what a townhouse costs beyond the
+cottage already there (8 bricks). The company's own crew does the work, in
+about a minute, and the residents stay at home, fed and at their jobs, all
+the while. Nothing else changes until the work is done; demolishing it part
+way gives back the cottage and the bricks (`src/simulation/economy/rebuilding.ts`).
 
 ## 7. Workers
 
@@ -475,22 +485,30 @@ seeds measured, with the iron in the harbour (tests/guidance/followingChapterTwo
 way, the first steel comes after 53 to 71 minutes on seeds 1 to 5 and 106 on
 seed 6, whose town is short of wood.
 
-### Chapter 3: the reed shoals (so far)
+### Chapter 3: the reed shoals
 
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *The reed shoals* (`reedShoals`) | a finished harbour on the clay shoals | Clay pit |
-| 2 | *Clay comes home* (`clayHome`) | 30 clay in the home island's stores | — (celebrated; closes the story for now) |
+| 2 | *Clay comes home* (`clayHome`) | 30 clay in the home island's stores | Brickworks |
+| 3 | *First bricks* (`firstBricks`) | 24 bricks in the home island's stores | Townhouse |
+| 4 | *A street of townhouses* (`brickStreet`) | 3 townhouses finished on the home island | — (celebrated; closes chapter 3) |
 
 The shoals are settled just as the coal island was, and share its advice
-(`src/interface/guidance/miningIslandAdvice.ts`). Bricks and what is built
-with them come next. If the ship's goods lie where neither cart nor train can
+(`src/interface/guidance/miningIslandAdvice.ts`). The brickworks
+is raised as the steelworks was (`worksGoalAdvice.ts`): near the stores that
+hold the clay and the coal, with more of each sent for as it runs low. If the ship's goods lie where neither cart nor train can
 bring them to the home harbour, the guide says so instead of promising a ship.
 
 From a settled home island a scripted player who only obeys the goal card
-brings clay home in 8 to 11 minutes on the five seeds measured. Straight
-through from a new game, on seed 3 (the only one measured), chapter 1 closes
-after 35 minutes, chapter 2 after 53 and the clay is home after 63
+brings clay home in 8 to 11 minutes on the five seeds measured, and has its
+street of townhouses after 22 and 25 minutes on seeds 3 and 5 and 59 on seed
+4, where nothing but a very long push by handcart brings wood to the harbour.
+On seeds 1 and 6 a river parts that start's depot from its harbour, with no
+track across: the clay comes home, and then the guide says that food is cut
+off from the brickworks. Straight through from a new game, on seed 3 (the
+only one measured), chapter 1 closes after 35 minutes, chapter 2 after 53,
+the clay is home after 63 and the street stands after 69
 (tests/guidance/followingChapterThree.test.ts).
 
 ### How goals work

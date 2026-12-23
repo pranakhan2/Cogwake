@@ -66,6 +66,15 @@ export const inspectionLabels = {
   chartSeaRoute: 'Chart sea route from here',
 } as const;
 
+/** Words for rebuilding a home in place as a better one. */
+export const rebuildText = {
+  section: 'Rebuilding',
+  button: (newName: string) => `Rebuild as a ${newName.toLowerCase()}`,
+  /** Before the work: what it takes and what it gives. */
+  offer: (cost: string, newName: string, beds: number) => `${cost} would make this a ${newName.toLowerCase()}: beds for ${beds}, on the same plot. Everyone stays at home while the bricklayers work round them.`,
+  underWay: (newName: string, seconds: number) => `Becoming a ${newName.toLowerCase()}, with everyone still at home. About ${seconds} seconds to go.`,
+} as const;
+
 export const confirmationText = {
   demolishTitle: (name: string) => `Demolish this ${name.toLowerCase()}?`,
   demolishBody: 'You get back everything it cost, plus its stored goods if the island has room. No hard feelings.',

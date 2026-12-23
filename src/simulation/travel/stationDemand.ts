@@ -39,7 +39,7 @@ export function consumerTargetAt(state: GameState, data: GameData, view: CartVie
     .filter((place) => place.role === 'workplace' || place.role === 'storehouse')
     .filter((place) => view.tripSeconds(station, place) !== null && !storehouseSupplies(view, place, resource))
     .reduce((total, place) => total + wantOf(place, resource), 0);
-  const servedOnFoot = data.resources[resource].isEaten ? cottagesFedOnlyFrom(state, data, view, station).length * cottagePantry(data) : 0;
+  const servedOnFoot = data.resources[resource].isEaten ? cottagesFedOnlyFrom(state, data, view, station).reduce((total, home) => total + pantryOf(state, data, home), 0) : 0;
   return Math.min(servedByCart + servedOnFoot, station.capacityPerResource);
 }
 
@@ -86,8 +86,9 @@ function storehouseSupplies(view: CartView, place: CartPlace, resource: Resource
   return hubsInReach(view, place).some((entry) => entry.hub.role === 'storehouse' && stockOf(entry.hub, resource) > wantOf(entry.hub, resource));
 }
 
-function cottagePantry(data: GameData): number {
-  return data.buildings.cottage.storageCapacityPerResource;
+function pantryOf(state: GameState, data: GameData, home: CartPlace): number {
+  const building = state.buildings[home.id];
+  return building === undefined ? 0 : data.buildings[building.kind].storageCapacityPerResource;
 }
 
 /** Finished cottages whose residents can walk to the station but to no storehouse. */

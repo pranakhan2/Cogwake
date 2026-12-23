@@ -9,10 +9,12 @@ import { cartViewOf, createNewGame, findPlacementRefusal, type GameState, type T
 import { advanceCartSystem } from '../../src/simulation/economy/cartSystem';
 import { secondsTo } from '../../src/simulation/roads/travelSearch';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
+import { seedsForThisRun } from '../helpers/generatedWorlds';
 import { addStation, layFinishedLoop, loopAlong, removeAllTrains } from '../helpers/railwayWorld';
 import { build, createSmallWorld, runUntil, ticksIn } from '../helpers/smallWorld';
 import { homeDepot } from '../helpers/testWorld';
 
+const seeds = seedsForThisRun(Array.from({ length: 20 }, (_, index) => index + 1));
 const cartRangeTiles = Math.floor(gameData.roads.carts.rangeSeconds * gameData.roads.carts.pace.offRoadTilesPerSecond);
 /** However far the long haul, a full store is fetched within this many game seconds. */
 const longHaulAllowanceSeconds = 900;
@@ -47,7 +49,7 @@ function reachableSitesFarthestFirst(state: GameState, kind: BuildingKind): Tile
 }
 
 describe('goods are never stranded', () => {
-  for (let seed = 1; seed <= 20; seed += 1) {
+  for (const seed of seeds) {
     it(`every good the home island makes reaches the depot from its farthest site (seed ${seed})`, () => {
       const state = createNewGame(seed);
       state.progression.completedMilestoneIds = gameData.milestones.map((milestone) => milestone.id);

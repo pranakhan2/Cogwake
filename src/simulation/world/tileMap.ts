@@ -43,9 +43,15 @@ function neighboursAt(
   coordinate: TileCoordinate,
   offsets: readonly TileCoordinate[],
 ): TileCoordinate[] {
-  return offsets
-    .map((offset) => ({ column: coordinate.column + offset.column, row: coordinate.row + offset.row }))
-    .filter((neighbour) => isInsideMap(map, neighbour));
+  // A plain loop: this runs for every tile of the map many times over while a world is generated.
+  const neighbours: TileCoordinate[] = [];
+  for (const offset of offsets) {
+    const neighbour = { column: coordinate.column + offset.column, row: coordinate.row + offset.row };
+    if (isInsideMap(map, neighbour)) {
+      neighbours.push(neighbour);
+    }
+  }
+  return neighbours;
 }
 
 /** Neighbours sharing an edge (north, east, south, west) that lie on the map. */

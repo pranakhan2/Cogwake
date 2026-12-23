@@ -35,6 +35,8 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   coalMine: 'Digs coal. Goes on a coal seam.',
   steelworks: 'Turns iron and coal into steel.',
   clayPit: 'Digs clay. Goes on a clay bed.',
+  brickworks: 'Bakes clay with coal into bricks.',
+  townhouse: 'Twice the beds of a cottage.',
 };
 
 /** The sea route card: charting a route from this island's harbour, as its panel also offers. */

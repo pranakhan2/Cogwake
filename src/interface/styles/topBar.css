@@ -249,3 +249,15 @@ button.worker-chip:hover {
     padding: 0 0.25em 0 0.35em;
   }
 }
+
+/* A small phone: the goods stand shoulder to shoulder, so all ten show at once. */
+@media (max-width: 700px) {
+  .storage-bar__chips {
+    gap: 0;
+  }
+
+  .storage-bar .storage-bar__chips .resource-chip {
+    min-width: 1.75em;
+    padding: 0;
+  }
+}

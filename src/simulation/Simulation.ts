@@ -7,6 +7,7 @@ import type { Command, CommandResult } from './commands/commandTypes';
 import { executeCommand } from './commands/executeCommand';
 import { advanceCartSystem } from './economy/cartSystem';
 import { advanceConstruction } from './economy/constructionSystem';
+import { advanceRebuilding } from './economy/rebuilding';
 import { advanceProduction } from './economy/productionSystem';
 import type { GameState } from './GameState';
 import { advanceNaturalResources } from './naturalResources/naturalResourceSystem';
@@ -28,6 +29,7 @@ import { advanceWorks } from './works/worksSystem';
  *    a construction site or works to build.
  * 3. Commuting — workers rest, work shifts, walk and wait for trains.
  * 4. Construction — sites rise; finished ones become working buildings.
+ *    Homes being rebuilt move on too, with their residents still in them.
  * 5. Works — track, roads and stations are built step by step. A road or
  *    station goes into the world as each step is finished; a circuit of
  *    track joins the railway when its last step is, and the island's first
@@ -53,6 +55,7 @@ export const simulationSystemsInOrder: readonly SimulationSystem[] = [
   assignJobs,
   advanceCommuting,
   advanceConstruction,
+  advanceRebuilding,
   advanceWorks,
   advanceProduction,
   advanceNaturalResources,

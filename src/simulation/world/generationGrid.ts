@@ -1,7 +1,6 @@
 // The scratch grid world generation paints on before it becomes a TileMap.
 
 import type { IslandRole, TerrainKind } from '../../game-data';
-import { allCoordinatesOf } from './tileMap';
 import type { MapDimensions, TileCoordinate } from './worldState';
 
 export interface GenerationGrid extends MapDimensions {
@@ -44,6 +43,13 @@ export function setTile(
   grid.islandRole[index] = islandRole;
 }
 
+/** The island's tiles, row by row. Asked for before every patch grown, so it makes coordinates only for the tiles it returns. */
 export function coordinatesOfIsland(grid: GenerationGrid, role: IslandRole): TileCoordinate[] {
-  return allCoordinatesOf(grid).filter((coordinate) => islandRoleAt(grid, coordinate) === role);
+  const coordinates: TileCoordinate[] = [];
+  grid.islandRole.forEach((roleHere, index) => {
+    if (roleHere === role) {
+      coordinates.push({ column: index % grid.widthTiles, row: Math.floor(index / grid.widthTiles) });
+    }
+  });
+  return coordinates;
 }

@@ -1,5 +1,5 @@
 // Chapter 3's words: the guide's advice for its goals (the reed shoals, clay
-// home).
+// home, first bricks, a street of townhouses).
 
 export const chapterThreeText = {
   settlingTheShoals: {
@@ -13,5 +13,16 @@ export const chapterThreeText = {
     buildMine: 'All that lovely mud, and nobody making a mess of it. A clay pit on one of the beds, in the harbour’s cart reach.',
     loadGoods: (goods: string) => `Tap to have the ship bring ${goods} home. I have put down newspaper.`,
     waitForGoods: (stored: number, required: number) => `${Math.floor(stored)} of ${required} clay in the stores at home. It is on its way, and so are its footprints.`,
+  },
+  bricks: {
+    build: 'Clay here, coal there, and I have been patient. A brickworks within the carts’ reach of both, please, with the tallest chimney they will let us have.',
+    buildAnotherLumberCamp: 'A chimney that tall wants scaffolding, and scaffolding wants wood. A second lumber camp, and we shall have our brickworks yet.',
+    waitingForInputs: (name: string) => `${name} has a hot kiln and nothing to put in it. It wants clay and coal together, and the carts are on their way.`,
+    waitForOutput: (stored: number, required: number) => `${Math.floor(stored)} of ${required} bricks in the stores at home. I count each one. It is very soothing.`,
+    cutOff: (goods: string, store: string, works: string) =>
+      `There is ${goods} in ${store}, and not a cart that can get it to ${works}. A line of track with a station by each would do it, or a road with a bridge.`,
+    rebuildCottage: (cottage: string) => `Bricks at last. Tap to rebuild ${cottage} as a townhouse. Nobody need move out; they may even be brought tea.`,
+    buildTownhouse: 'We have run out of cottages to improve, which is a fine thing to run out of. Build a townhouse from the ground up, near the stores.',
+    waitForTownhouses: (standing: number, required: number) => `${Math.floor(standing)} of ${required} townhouses standing, and the rest are up to their eyebrows in mortar.`,
   },
 } as const;

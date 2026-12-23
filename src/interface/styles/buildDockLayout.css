@@ -2,8 +2,8 @@
    along the bottom, centred in the open map right of the goal card (with
    room for the guide leaning over its edge), the tray rising above it.
    Portrait: along the bottom, full width, the tray above. Landscape phone:
-   a slim column on the right edge below the time controls, the tray sliding
-   out to its left, clear of the goal card. While a drawing tool is in use
+   one or two slim columns on the right edge below the time controls, the tray
+   sliding out to their left, clear of the goal card. While a drawing tool is in use
    its chip sits just above the drawing bar. Hidden while inspecting, where
    the inspection panel takes that side of the screen. */
 
@@ -44,17 +44,22 @@
 /* A phone held upright: two narrower cards a row. */
 @media (orientation: portrait) and (max-width: 600px) {
   .game-interface {
-    /* Six categories and Remove side by side: on the narrowest phones the buttons give a little. */
-    --dock-button: min(max(var(--touch), 3.3em), calc((100vw - var(--edge-left) - var(--edge-right) - 2.6em) / 7));
+    /* Six categories and Remove side by side: on narrow phones the buttons give a little, but never less than a fingertip. */
+    --dock-button: max(var(--touch), min(3.3em, calc((100vw - var(--edge-left) - var(--edge-right) - 2.6em) / 7)));
   }
 
+  /* Should the row still be too wide, it scrolls sideways. */
   .build-dock {
     gap: 0.12em;
     padding-inline: 0.35em;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .build-dock__category {
-    min-width: 0;
+    flex-shrink: 0;
+    min-width: var(--touch);
   }
 
   .build-dock__label {
@@ -95,16 +100,15 @@
     bottom: var(--edge-bottom);
   }
 
-  /* Tight enough that all six categories and Remove fit a phone's short side. */
   .game-interface {
-    --dock-button: min(
-      max(var(--touch), 3.3em),
-      calc((100dvh - var(--edge-top) - var(--top-row-height) - var(--gap) - var(--edge-bottom) - 2.2em) / 7)
-    );
+    --dock-button: max(var(--touch), 3em);
+    --dock-columns: 1;
+    --dock-width: calc(var(--dock-columns) * var(--dock-button) + 0.9em);
   }
 
   .build-dock {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(var(--dock-columns), auto);
     gap: 0.05em;
     padding: 0.35em 0.45em;
   }
@@ -125,6 +129,7 @@
     border-inline-start: none;
     margin-block-start: 0.1em;
     padding-block-start: 0.25em;
+    grid-column: 1 / -1;
     border-block-start: 2px solid rgba(255, 240, 200, 0.18);
   }
 
@@ -171,5 +176,12 @@
   /* A building's key figure says more at this size than its line, which the placing hint repeats. */
   .build-card.has-figure .build-card__line {
     display: none;
+  }
+}
+
+/* Too short for seven buttons a fingertip high: the categories pair up, with Remove across the foot. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .game-interface {
+    --dock-columns: 2;
   }
 }

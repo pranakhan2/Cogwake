@@ -45,6 +45,16 @@ export function buildingsOfKind(state: GameState, islandId: IslandId, kind: Buil
   return Object.values(state.buildings).filter((building) => building.kind === kind && building.islandId === islandId);
 }
 
+/** The island's homes, cottages and townhouses, finished or not, oldest first. */
+export function homesOn(state: GameState, islandId: IslandId): Building[] {
+  return Object.values(state.buildings).filter((building) => building.housing !== null && building.islandId === islandId);
+}
+
+/** Beds in a home, taken or not. */
+export function bedsIn(data: GameData, home: Building): number {
+  return data.buildings[home.kind].housing?.residentCount ?? 0;
+}
+
 export function storehousesOf(state: GameState, data: GameData, islandId: IslandId): Building[] {
   return storehousesOnIsland(state, data, islandId);
 }

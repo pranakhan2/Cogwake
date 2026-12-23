@@ -41,6 +41,9 @@ const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   reedShoals: { goods: buildingGoods, islandIds: home },
   // As with the coal: the clay, and what its island is built with.
   clayHome: { goods: ['clay', 'wood', 'stone'], islandIds: [homeIslandId, clayShoalsId] },
+  // Bricks from clay and coal, all at home, as with the steel.
+  firstBricks: { goods: ['bricks', 'clay', 'coal'], islandIds: home },
+  brickStreet: { goods: ['bricks', 'clay', 'coal'], islandIds: home },
 };
 
 export function goalNeedsOf(state: GameState, data: GameData, milestoneId: MilestoneId): GoalNeeds {

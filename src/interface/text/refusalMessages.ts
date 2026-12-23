@@ -17,6 +17,8 @@ export const refusalMessages: Readonly<Record<RefusalReason, string>> = {
   requiredTerrainNotNearby: 'Wrong neighbourhood: it needs the right ground on or next to its tile.',
   mustTouchOcean: 'A harbour belongs on the shore, with open sea beside it.',
   cannotAfford: 'The stores are a little short for that.',
+  cannotBeRebuilt: 'Only a finished cottage can be rebuilt as that.',
+  alreadyBeingRebuilt: 'The bricklayers are at it already. Mind the ladder.',
   buildingNotFound: 'That building is no longer there.',
   harbourServesSeaRoute: 'A ship still calls here. Close the sea route first.',
   lastStorehouseOnIsland: 'Every island needs at least one depot or harbour, so this one stays.',

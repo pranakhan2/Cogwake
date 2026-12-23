@@ -15,7 +15,8 @@ import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, homeIslandId, ironIslandId, servedStationFor } from './islandFacts';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
-import { adviceToLoad, adviceToShipOnlyFood, voyageToIronIsland } from './seaVoyage';
+import { adviceOnceSupplied } from './overseasMaterials';
+import { adviceToLoad, voyageToIronIsland } from './seaVoyage';
 
 export function adviseOnFirstPour(state: GameState, data: GameData, progress: GoalProgress): Advice {
   const voyage = voyageToIronIsland(state);
@@ -26,7 +27,9 @@ export function adviseOnFirstPour(state: GameState, data: GameData, progress: Go
     if (oreHome !== null) {
       return oreHome;
     }
-    const keepMaterialsHome = adviceToShipOnlyFood(voyage);
+    const [mine] = buildingsOfKind(state, ironIslandId, 'ironMine');
+    const settling = mine === undefined ? null : adviceForProducer(state, data, mine);
+    const keepMaterialsHome = adviceOnceSupplied(state, data, voyage, ironIslandId, settling);
     if (keepMaterialsHome !== null) {
       return keepMaterialsHome;
     }

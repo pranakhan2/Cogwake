@@ -47,7 +47,7 @@ function isCompleted(state: GameState, milestoneId: MilestoneId): boolean {
 
 
 describe('milestoneSystem', () => {
-  it('the chain teaches in order: track, the loop and its free train, a road, a branch or bridge, then the sea; then fish, coal and steel; then clay', () => {
+  it('the chain teaches in order: track, the loop and its free train, a road, a branch or bridge, then the sea; then fish, coal and steel; then clay, bricks and townhouses', () => {
     expect(gameData.milestones.map((milestone) => milestone.id)).toEqual([
       'firstLine',
       'ironHorse',
@@ -63,8 +63,10 @@ describe('milestoneSystem', () => {
       'firstSteel',
       'reedShoals',
       'clayHome',
+      'firstBricks',
+      'brickStreet',
     ]);
-    expect(gameData.milestones.filter((milestone) => milestone.isCelebrated).map((milestone) => milestone.id)).toEqual(['ironHorse', 'firstPour', 'firstSteel', 'clayHome']);
+    expect(gameData.milestones.filter((milestone) => milestone.isCelebrated).map((milestone) => milestone.id)).toEqual(['ironHorse', 'firstPour', 'firstSteel', 'brickStreet']);
   });
 
   it('no goal is complete in a new world', () => {

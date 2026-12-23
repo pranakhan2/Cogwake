@@ -8,6 +8,7 @@ import { setSeaRouteManifest } from '../shipping/setSeaRouteManifest';
 import type { Command, CommandResult } from './commandTypes';
 import { demolishBuilding } from './demolishBuilding';
 import { placeBuilding } from './placeBuilding';
+import { rebuildBuilding } from './rebuildBuilding';
 import { cancelWorksCommand, layRoadCommand, removeRoadCommand } from './roadCommands';
 import { placeStationCommand, removeStationCommand } from './stationCommands';
 import { layStretchCommand, removeTrackCommand } from './trackCommands';
@@ -24,6 +25,8 @@ export function executeCommand(state: GameState, data: GameData, command: Comman
       return placeBuilding(state, data, command);
     case 'demolishBuilding':
       return demolishBuilding(state, data, command);
+    case 'rebuildBuilding':
+      return rebuildBuilding(state, data, command);
     case 'layStretch':
       return layStretchCommand(state, data, command);
     case 'removeTrack':

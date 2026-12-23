@@ -9,7 +9,7 @@ import { isUnderConstruction, seaRoutesUsingHarbour, type GameState } from '../.
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { buildingsOfKind, homeIslandId, mainStorehouseOf, foodStoredOn } from './islandFacts';
+import { buildingsOfKind, homeIslandId, homesOn, mainStorehouseOf, foodStoredOn } from './islandFacts';
 
 /**
  * Farms should grow twice what the island eats: farmhands walk to work,
@@ -22,7 +22,7 @@ const lowFoodPerCottage = 4;
 /** Another farm when the home island's food runs short and its farms cannot keep up; null otherwise. */
 export function adviceWhenFoodRunsShort(state: GameState, data: GameData): Advice | null {
   const farms = buildingsOfKind(state, homeIslandId, 'farm');
-  const cottages = buildingsOfKind(state, homeIslandId, 'cottage');
+  const cottages = homesOn(state, homeIslandId);
   const depot = mainStorehouseOf(state, data, homeIslandId);
   const isRunningShort =
     foodStoredOn(state, data, homeIslandId) < lowFoodPerCottage * cottages.length ||
@@ -45,12 +45,12 @@ function farmFoodPerMinute(data: GameData): number {
   return production === null ? 0 : ((production.outputs.food ?? 0) * 60) / production.cycleSeconds;
 }
 
-/** What the home cottages eat, plus a cottage's worth for each ship carrying food away, with plenty to spare. */
+/** What everyone at home eats, plus a cottage's worth for each ship carrying food away, with plenty to spare. */
 function foodWantedPerMinute(state: GameState, data: GameData): number {
   const eatenPerCottage = data.buildings.cottage.housing?.foodEatenPerMinute ?? 0;
-  const cottageCount = buildingsOfKind(state, homeIslandId, 'cottage').length;
+  const eatenAtHome = homesOn(state, homeIslandId).reduce((total, home) => total + (data.buildings[home.kind].housing?.foodEatenPerMinute ?? 0), 0);
   const shipCount = buildingsOfKind(state, homeIslandId, 'harbour').flatMap((harbour) => seaRoutesUsingHarbour(state, harbour.id)).length;
-  return (cottageCount + shipCount * shipFoodInCottages) * eatenPerCottage * foodToSpareFactor;
+  return (eatenAtHome + shipCount * shipFoodInCottages * eatenPerCottage) * foodToSpareFactor;
 }
 
 /** A ship feeding an overseas island carries off about as much food as this many cottages eat. */

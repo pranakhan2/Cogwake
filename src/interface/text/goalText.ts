@@ -69,6 +69,14 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
     title: 'Clay comes home',
     description: (required) => `Put ${required} clay in the home stores. It is only mud with prospects, but I have a feeling about it.`,
   },
+  firstBricks: {
+    title: 'First bricks',
+    description: (required) => `Put ${required} bricks in the home stores. Take one lump of mud, add coal, and wait until it is a building.`,
+  },
+  brickStreet: {
+    title: 'A street of townhouses',
+    description: (required) => `See ${required} townhouses stand on the home island. Tap a cottage to rebuild it where it is; the residents need not so much as put their hats on.`,
+  },
 };
 
 /** The screen that closes a chapter. */
@@ -87,9 +95,9 @@ const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
     title: 'First steel',
     body: 'Hold it up to the light: that is the black isle and the iron island, shaking hands. Tap a train and we can give it a steel locomotive, which pulls eight wagons and does not sulk on hills. So ends chapter two. There is a damp patch on my chart, off to the south-west, and I did not spill anything.',
   },
-  clayHome: {
-    title: 'Clay comes home',
-    body: 'A whole hold of the best mud in the islands, and only one boot lost getting it. So far, so sticky: chapter three is not done with us. I am drawing up something with a very tall chimney, and until it is ready the islands are yours to tidy.',
+  brickStreet: {
+    title: 'A street of townhouses',
+    body: 'Look at it: brick fronts, brass knockers, and somebody has already put out a geranium. That was a mudbank once, and we carried it home by the shipload. So ends chapter three. My chart is quite full now, which has never stopped me from buying a bigger one; until it comes, the islands are yours to build as you please.',
   },
 };
 

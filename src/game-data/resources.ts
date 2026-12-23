@@ -1,9 +1,9 @@
 // The goods that exist in the game, which of them people eat, and the shape used to count them.
 
-export type ResourceKind = 'wood' | 'stone' | 'food' | 'fish' | 'ironOre' | 'iron' | 'coal' | 'steel' | 'clay';
+export type ResourceKind = 'wood' | 'stone' | 'food' | 'fish' | 'ironOre' | 'iron' | 'coal' | 'steel' | 'clay' | 'bricks';
 
 /** Every resource kind, in the order the interface should list them. */
-export const resourceKinds: readonly ResourceKind[] = ['wood', 'stone', 'food', 'fish', 'ironOre', 'iron', 'coal', 'steel', 'clay'];
+export const resourceKinds: readonly ResourceKind[] = ['wood', 'stone', 'food', 'fish', 'ironOre', 'iron', 'coal', 'steel', 'clay', 'bricks'];
 
 /**
  * An amount of each resource. A missing entry means zero.
@@ -29,4 +29,5 @@ export const resourceDefinitions: Readonly<Record<ResourceKind, ResourceDefiniti
   coal: { kind: 'coal', displayName: 'Coal', isEaten: false },
   steel: { kind: 'steel', displayName: 'Steel', isEaten: false },
   clay: { kind: 'clay', displayName: 'Clay', isEaten: false },
+  bricks: { kind: 'bricks', displayName: 'Bricks', isEaten: false },
 };

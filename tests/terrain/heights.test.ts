@@ -22,25 +22,25 @@ describe('land heights', () => {
 
   it.each(seeds)('keep water and the tiles beside it at level 0, and stay within the top level (seed %i)', (seed) => {
     const { map, heights } = generatedLand(seed);
-    for (const coordinate of allCoordinatesOf(map)) {
+    // Gathered and checked once: an expectation for every tile of the map is slow.
+    const wrong = allCoordinatesOf(map).filter((coordinate) => {
       const level = heightLevelAt(heights, coordinate);
-      expect(level).toBeGreaterThanOrEqual(0);
-      expect(level).toBeLessThanOrEqual(terrainHeightSettings.highestLevel);
-      if (isWaterTile(map, coordinate) || edgeNeighboursOf(map, coordinate).some((neighbour) => isWaterTile(map, neighbour))) {
-        expect(level).toBe(0);
-      }
-    }
+      const besideWater = [coordinate, ...edgeNeighboursOf(map, coordinate)].some((tile) => isWaterTile(map, tile));
+      const isWithinLevels = level >= 0 && level <= terrainHeightSettings.highestLevel;
+      return !isWithinLevels || (besideWater && level !== 0);
+    });
+    expect(wrong).toEqual([]);
   });
 
   it.each(seeds)('never step more than two levels between neighbours, diagonals included (seed %i)', (seed) => {
     const { map, heights } = generatedLand(seed);
-    for (const coordinate of allCoordinatesOf(map)) {
-      for (const neighbour of allNeighboursOf(map, coordinate)) {
-        expect(Math.abs(heightLevelAt(heights, coordinate) - heightLevelAt(heights, neighbour))).toBeLessThanOrEqual(
-          terrainHeightSettings.largestStepBetweenNeighboursLevels,
-        );
-      }
-    }
+    const tooSteep = allCoordinatesOf(map).filter((coordinate) =>
+      allNeighboursOf(map, coordinate).some(
+        (neighbour) =>
+          Math.abs(heightLevelAt(heights, coordinate) - heightLevelAt(heights, neighbour)) > terrainHeightSettings.largestStepBetweenNeighboursLevels,
+      ),
+    );
+    expect(tooSteep).toEqual([]);
   });
 
   it('give every island hills of level 3 or more, steep faces somewhere, and mostly gentle land', () => {

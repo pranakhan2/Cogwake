@@ -5,12 +5,13 @@
 // with a brass progress ring over it; a site placed during play springs up
 // with a puff of dust, and when the work is done the scaffolding comes down
 // and the finished building settles with another. Buildings placed already
-// finished drop onto their plot; those standing when the world loads simply appear.
+// finished drop onto their plot, as does the new home when a cottage has been
+// rebuilt (while that goes on, the cottage stands under a progress ring); those standing when the world loads simply appear.
 
 import { Group, type Object3D } from 'three';
 import { buildingDefinitions, type BuildingKind } from '../../game-data';
 import type { Building, GameState, TileCoordinate, TileMap } from '../../simulation';
-import { constructionProgress, edgeNeighboursOf, tileAt } from '../../simulation';
+import { constructionProgress, edgeNeighboursOf, isBeingRebuilt, rebuildProgress, tileAt } from '../../simulation';
 import { createBuildingModel, type GameModel } from '../models';
 import { ConstructionSite } from './construction/ConstructionSite';
 import { ProgressRings } from './construction/ProgressRings';
@@ -23,14 +24,18 @@ import { markSelectable, synchroniseViews, disposeAll, type EntityView } from '.
 const footprintHalfWidthTiles = 0.4;
 /** A construction site's earth is levelled to the highest ground under it, but never raised more than this. */
 const highestLevelledGroundTiles = 0.08;
+/** Clear of a cottage's chimney and weather cog. */
+const rebuildRingHeightTiles = 0.85;
 
 interface BuildingView extends EntityView {
+  readonly kind: BuildingKind;
   readonly model: GameModel;
   /** Where the model stands once settled. */
   restingHeight: number;
   settle: PlacementSettle | null;
   /** Present while the building is under construction, and while its scaffolding comes down. */
   site: ConstructionSite | null;
+  isBeingRebuilt: boolean;
 }
 
 export class BuildingViews {
@@ -50,7 +55,7 @@ export class BuildingViews {
 
   /** Adds and removes models, and stands every model on the ground as it is now (it may have been graded since). */
   synchronise(state: GameState): void {
-    synchroniseViews(this.views, state.buildings, (building) => this.createView(state, building), this.object);
+    synchroniseViews(this.views, state.buildings, (building) => this.createView(state, building), this.object, (view, building) => view.kind === building.kind);
     for (const [buildingId, view] of this.views) {
       const building = state.buildings[buildingId];
       if (building !== undefined) {
@@ -78,6 +83,7 @@ export class BuildingViews {
         this.advanceSite(building, view, view.site, deltaSeconds);
       } else if (building !== undefined) {
         view.model.advanceAnimation(deltaSeconds, isBuildingActive(state, building));
+        this.showRebuilding(building, view);
       }
       if (view.settle !== null) {
         view.settle.apply(view.model.object, view.restingHeight, deltaSeconds);
@@ -98,8 +104,9 @@ export class BuildingViews {
    * clear its progress ring; 0 for a building that has none.
    */
   progressRingTopOf(buildingId: string): number {
-    const site = this.views.get(buildingId)?.site ?? null;
-    return site === null ? 0 : site.ringHeight + this.progressRings.diameterTiles;
+    const view = this.views.get(buildingId);
+    const ringHeight = view?.site?.ringHeight ?? (view?.isBeingRebuilt === true ? rebuildRingHeightTiles : null);
+    return ringHeight === null ? 0 : ringHeight + this.progressRings.diameterTiles;
   }
 
   /** The construction site of a building still being built, or null. */
@@ -127,6 +134,8 @@ export class BuildingViews {
     }
     const settle = this.hasLoadedWorld && !isUnderConstruction ? new PlacementSettle(raiseDust) : null;
     const view: BuildingView = {
+      kind: building.kind,
+      isBeingRebuilt: isBeingRebuilt(building),
       object: model.object,
       model,
       restingHeight,
@@ -162,6 +171,15 @@ export class BuildingViews {
       site.dispose();
       view.site = null;
       view.settle = new PlacementSettle(() => this.dust.burstAt(x, view.restingHeight, z), true);
+    }
+  }
+
+  /** A home being rebuilt stays as it is, its residents inside, under a ring that fills as the work goes on. */
+  private showRebuilding(building: Building, view: BuildingView): void {
+    view.isBeingRebuilt = isBeingRebuilt(building);
+    if (view.isBeingRebuilt) {
+      const { x, y, z } = view.model.object.position;
+      this.progressRings.add(x, y + rebuildRingHeightTiles, z, rebuildProgress(building), 1);
     }
   }
 

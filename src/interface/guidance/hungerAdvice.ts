@@ -3,7 +3,7 @@
 // Each names the building, so a tap brings the camera to it.
 
 import type { GameData } from '../../game-data';
-import { hasFoodInReach, isUnderConstruction, type Building, type GameState } from '../../simulation';
+import { foodHeldIn, hasFoodInReach, isUnderConstruction, type Building, type GameState } from '../../simulation';
 import { foodSourcesWithinWalk, isStorehouseSource } from '../queries/foodSupply';
 import { buildingName } from '../queries/names';
 import { guidanceText, populationText } from '../text';
@@ -12,14 +12,15 @@ import type { Advice } from './adviceTypes';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
 import { adviceToFreeHandsForTheFarm } from './farmHands';
-import { buildingsOfKind, canGetFoodByCart, hasWorkersAssigned, homeIslandId, isHungryWithNoFoodInReach, foodStoredOn, storehousesOf, workingProducers } from './islandFacts';
+import { bedsIn, buildingsOfKind, canGetFoodByCart, hasWorkersAssigned, homeIslandId, homesOn, isHungryWithNoFoodInReach, foodStoredOn, storehousesOf, workingProducers } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp } from './storesAdvice';
+import { canSupply } from './supplyReach';
 import { isLinkedToStoresByTrain } from './trainFreight';
 
 /** A cottage nobody can feed, or an island whose stores have run dry. Null when everyone can eat. */
 export function adviceOnFood(state: GameState, data: GameData, islandId: string): Advice | null {
-  const unreachable = buildingsOfKind(state, islandId, 'cottage').find((cottage) =>
+  const unreachable = homesOn(state, islandId).find((cottage) =>
     isHungryWithNoFoodInReach(state, data, cottage),
   );
   if (unreachable !== undefined) {
@@ -30,7 +31,7 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
       unreachable.id,
     );
   }
-  const someoneHungry = buildingsOfKind(state, islandId, 'cottage').some(
+  const someoneHungry = homesOn(state, islandId).some(
     (cottage) => (cottage.housing?.residentWorkerIds.length ?? 0) > 0 && cottage.housing?.residentsAreFed === false,
   );
   const isOutOfFood = foodStoredOn(state, data, islandId) < 1;
@@ -85,18 +86,18 @@ function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: s
   if (foodFix !== null) {
     return foodFix;
   }
-  const residentCount = data.buildings.cottage.housing?.residentCount ?? 0;
-  const hungryForSettlers = buildingsOfKind(state, islandId, 'cottage').filter(
+  const hungryForSettlers = homesOn(state, islandId).filter(
     (cottage) =>
       !isUnderConstruction(cottage) &&
-      (cottage.housing?.residentWorkerIds.length ?? residentCount) < residentCount &&
+      (cottage.housing?.residentWorkerIds.length ?? 0) < bedsIn(data, cottage) &&
       !hasFoodInReach(state, data, cottage),
   );
   for (const cottage of hungryForSettlers) {
     const [emptyStore] = foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').filter((source) => isStorehouseSource(state, source));
     const farmFix = emptyStore === undefined ? null : adviceToStockFoodAt(state, data, emptyStore, populationText.emptyStoreByTheBeds(buildingName(state, data, emptyStore.id)));
-    if (farmFix !== null) {
-      return farmFix;
+    const fix = farmFix ?? (emptyStore === undefined ? null : adviceIfFoodIsCutOff(state, data, emptyStore));
+    if (fix !== null) {
+      return fix;
     }
   }
   // A platform feeds walkers only once trains bring food to it: a cottage with neither a storehouse nor such a platform in walking range is stranded.
@@ -122,6 +123,16 @@ function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: s
     { kind: 'demolish', buildingId: strandedCottage.id },
     strandedCottage.id,
   );
+}
+
+/** All the island's food lies in stores nothing can carry it from to the one by the beds, across a river say: waiting would be waiting forever. */
+function adviceIfFoodIsCutOff(state: GameState, data: GameData, emptyStore: Building): Advice | null {
+  const larders = storehousesOf(state, data, emptyStore.islandId).filter((store) => store.id !== emptyStore.id && foodHeldIn(store.storage, data) >= 1);
+  const [larder] = larders;
+  if (larder === undefined || larders.some((store) => canSupply(state, data, store, emptyStore))) {
+    return null;
+  }
+  return problem('foodCutOff', populationText.foodCutOff(buildingName(state, data, larder.id), buildingName(state, data, emptyStore.id)), null, emptyStore.id);
 }
 
 /** The stores hold no food at all: a farm at home (or hands for one), food on the ship overseas. */

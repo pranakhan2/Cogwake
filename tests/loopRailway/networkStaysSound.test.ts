@@ -15,13 +15,15 @@ import { removeTrackStretch } from '../../src/simulation/loopRailway/trackRemova
 import { createNewGame } from '../../src/simulation/world/createNewGame';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { trackGroundOf } from '../../src/simulation/works/worksGround';
+import { seedsForThisRun } from '../helpers/generatedWorlds';
 import { landTilesOf, routeRequestsOn } from '../helpers/routeRequests';
 import { drawFirstLoopThrough, drawSideLoopThrough, idIssuer, layFinishedStretch, seededRandom, settings, tilesHeldTwice } from './loopTestGround';
 
+const seeds = seedsForThisRun(Array.from({ length: 20 }, (_, index) => index + 1));
 const changesPerWorld = 14;
 
 describe('the network on generated worlds', () => {
-  for (let seed = 1; seed <= 20; seed += 1) {
+  for (const seed of seeds) {
     it(`keeps every piece on a circuit through random changes on seed ${seed}`, () => {
       const state = createNewGame(seed);
       const ground = trackGroundOf(state);

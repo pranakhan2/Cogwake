@@ -6,8 +6,8 @@
 // to where it says to bring the line (the player's own drag, joined up by a
 // route helper as the drawing tool would), roads are laid along the routes
 // the advice names, stations, trains and sea routes are
-// made as named, the ship is loaded as asked, and a building offered for
-// demolition is demolished. Advice with no action is waited out.
+// made as named, the ship is loaded as asked, a building offered for
+// demolition is demolished, and a cottage offered for rebuilding rebuilt. Advice with no action is waited out.
 //
 // If this player gets stuck, a new player following the goal card would too.
 
@@ -113,6 +113,7 @@ const actionHandlers: Handlers = {
       `loaded ${action.resources.join(', ')} ${action.direction}`,
     ),
   demolish: (game, action) => submitted(game, { kind: 'demolishBuilding', buildingId: action.buildingId }, `demolished ${action.buildingId}`),
+  rebuild: (game, action) => submitted(game, { kind: 'rebuildBuilding', buildingId: action.buildingId, buildingKind: action.buildingKind }, `began to rebuild ${action.buildingId} as a ${action.buildingKind}`),
   inspect: () => null,
 };
 

@@ -7,7 +7,7 @@ import { islandStorageTotals, seaRoutesUsingHarbour, type GameState, type Island
 import { guidanceText, resourceListWords } from '../text';
 import { step } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { buildingsOfKind, homeIslandId, ironIslandId, mineKindFor, theIslandWords } from './islandFacts';
+import { buildingsOfKind, homeIslandId, homesOn, ironIslandId, mineKindFor, theIslandWords } from './islandFacts';
 
 /**
  * Once the iron island has the wood and stone for what it must still build,
@@ -69,7 +69,7 @@ export function hasMaterialsOverseas(state: GameState, data: GameData, islandId:
 
 /** The wood and stone the island's first buildings still to be raised cost between them. */
 function materialsStillNeededOverseas(state: GameState, data: GameData, islandId: IslandId): Partial<Record<ResourceKind, number>> {
-  const stillToBuild = firstBuildingsOn(islandId).filter((kind) => buildingsOfKind(state, islandId, kind).length === 0);
+  const stillToBuild = firstBuildingsOn(islandId).filter((kind) => (kind === 'cottage' ? homesOn(state, islandId) : buildingsOfKind(state, islandId, kind)).length === 0);
   const needed: Partial<Record<ResourceKind, number>> = {};
   for (const kind of stillToBuild) {
     for (const [resource, quantity] of Object.entries(data.buildings[kind].constructionCost) as [ResourceKind, number][]) {

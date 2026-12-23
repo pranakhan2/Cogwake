@@ -77,6 +77,8 @@ export const populationText = {
     `The trains are bringing food to the platform by ${cottageName}. Settlers will move in once the first loaf lands.`,
   foodComingByCart: (cottageName: string) =>
     `A cart is on its way from the stores with food for the pantry at ${cottageName}. Settlers will move in once it is stocked.`,
+  foodCutOff: (larder: string, emptyStore: string) =>
+    `There is plenty to eat in ${larder} and not a crumb in ${emptyStore}, where the newcomers' beds are, and no cart can get from one to the other. A line of track with a station by each would do it, or a road with a bridge.`,
   noFoodForNewcomers: 'Newcomers wait until there is food within a short walk of a spare bed.',
   freeHandsForTheFarm: (buildingName: string, farmName: string) =>
     `Nobody new will settle without food, and ${farmName} has nobody to work it. Knock down ${buildingName} (you get back all it cost): its hands will take up the farm.`,

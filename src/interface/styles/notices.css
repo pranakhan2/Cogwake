@@ -203,7 +203,7 @@
 @media (orientation: landscape) and (max-height: 600px) {
   .first-run-hint--buildButton {
     left: auto;
-    right: calc(var(--edge-right) + var(--dock-button) + 1.8em);
+    right: calc(var(--edge-right) + var(--dock-width) + 0.9em);
     top: calc(var(--edge-top) + var(--top-row-height) + var(--gap));
     bottom: auto;
   }

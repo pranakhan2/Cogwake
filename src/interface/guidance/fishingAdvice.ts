@@ -12,7 +12,7 @@ import type { Advice } from './adviceTypes';
 import { hasSoundLand } from './buildingSites';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
-import { buildingsOfKind, hasWorkedOutItsLand, hasWorkersAssigned, homeIslandId, storehousesOf } from './islandFacts';
+import { buildingsOfKind, hasWorkedOutItsLand, hasWorkersAssigned, homeIslandId, homesOn, storehousesOf } from './islandFacts';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
 import { sitesWithinWalkOfAll, suggestedSites } from './siteSuggestions';
@@ -45,7 +45,7 @@ function canHaveHands(state: GameState, data: GameData, fishery: Building): bool
 function canBeLivedNear(state: GameState, data: GameData, place: Building): boolean {
   const cottageNearby: BuildAction = { kind: 'build', buildingKind: 'cottage', islandId: place.islandId, purpose: { kind: 'withinWalkOf', placeIds: [place.id] } };
   return (
-    buildingsOfKind(state, place.islandId, 'cottage').some((cottage) => shortWalkSeconds(state, data, place.tile, cottage.tile) !== null) ||
+    homesOn(state, place.islandId).some((cottage) => shortWalkSeconds(state, data, place.tile, cottage.tile) !== null) ||
     sitesWithinWalkOfAll(state, data, cottageNearby).length > 0
   );
 }
@@ -76,7 +76,7 @@ function adviceToBuildFishery(state: GameState, data: GameData): Advice {
 function adviceToLiveByTheFish(state: GameState, data: GameData): Advice | null {
   const storesWithFish = storehousesOf(state, data, homeIslandId).filter((store) => (store.storage.fish ?? 0) >= 1);
   const [nearest] = storesWithFish;
-  const cottages = buildingsOfKind(state, homeIslandId, 'cottage');
+  const cottages = homesOn(state, homeIslandId);
   const eatsFrom = (cottage: Building) => new Set(foodSourcesWithinWalk(state, data, cottage, 'evenIfUnfinished').map((source) => source.id));
   if (nearest === undefined || cottages.some((cottage) => storesWithFish.some((store) => eatsFrom(cottage).has(store.id)))) {
     return null;

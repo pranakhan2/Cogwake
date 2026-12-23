@@ -95,6 +95,7 @@ function scaledCondition(condition: MilestoneCondition, factor: number): Milesto
       return { ...condition, tiles: scaledAmount(condition.tiles, factor) };
     case 'stationsOnRailway':
     case 'finishedBuildingOnIsland':
+    case 'finishedBuildingsOnIsland':
     case 'buildingProducedOnIsland':
       return condition;
   }

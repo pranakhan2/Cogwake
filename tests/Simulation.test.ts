@@ -109,6 +109,7 @@ describe('Simulation system order', () => {
       'assignJobs',
       'advanceCommuting',
       'advanceConstruction',
+      'advanceRebuilding',
       'advanceWorks',
       'advanceProduction',
       'advanceNaturalResources',

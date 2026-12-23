@@ -23,8 +23,9 @@ import {
 } from '../../src/simulation';
 import { harbourSitesFacing } from '../../src/simulation/world/harbourSites';
 import { allCoordinatesOf } from '../../src/simulation/world/tileMap';
+import { seedsForThisRun } from '../helpers/generatedWorlds';
 
-const seeds = Array.from({ length: 60 }, (_, index) => index + 1);
+const seeds = seedsForThisRun(Array.from({ length: 60 }, (_, index) => index + 1));
 const everythingUnlocked: GameData = { ...gameData, initiallyUnlockedBuildings: Object.keys(gameData.buildings) as BuildingKind[] };
 
 function islandTiles(state: GameState, role: IslandRole): TileCoordinate[] {

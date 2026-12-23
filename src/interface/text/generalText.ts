@@ -57,6 +57,7 @@ export const modeHintText = {
 
 export const successText = {
   built: (buildingName: string) => `${buildingName} staked out. The crew is on its way.`,
+  rebuilding: 'The bricklayers have arrived, and have been offered tea. Nobody need move out.',
   demolished: 'Down it comes. Every scrap went back into store.',
   trackStaked: 'Track staked out. The builders lay it from the end nearest the railway.',
   roadStaked: 'Road staked out. Shovels at the ready.',

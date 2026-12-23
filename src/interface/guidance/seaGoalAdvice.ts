@@ -16,10 +16,11 @@ import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
-import { buildingsOfKind, hasWorkersAssigned, homeIslandId, ironIslandId } from './islandFacts';
+import { buildingsOfKind, hasWorkersAssigned, homeIslandId, homesOn, ironIslandId } from './islandFacts';
+import { adviceOnceSupplied } from './overseasMaterials';
 import { adviceToStaff, roadsThatBringIn } from './producerAdvice';
 import { adviceToLayRoad } from './railwaySteps';
-import { adviceToLoad, adviceToShipOnlyFood, adviceToShipWhatIsShort, ironIslandHasMaterials, voyageToIronIsland } from './seaVoyage';
+import { adviceToLoad, adviceToShipWhatIsShort, ironIslandHasMaterials, voyageToIronIsland } from './seaVoyage';
 import { suggestedSites } from './siteSuggestions';
 
 /** What the iron island needs from home to get started: food for its workers, wood and stone to build. */
@@ -84,20 +85,22 @@ export function adviseOnFoothold(state: GameState, data: GameData, progress: Goa
   if (voyage === null || ironHarbour === undefined) {
     return adviseOnSetSail(state, data, progress);
   }
-  const materialsOverseas = ironIslandHasMaterials(state, data);
-  const keepMaterialsHome = materialsOverseas ? adviceToShipOnlyFood(voyage, guidanceText.shipOnlyFoodOverseas) : null;
-  if (keepMaterialsHome !== null) {
-    return keepMaterialsHome;
-  }
-  if (!materialsOverseas) {
-    const resupply = adviceToShipWhatIsShort(state, data, voyage);
-    if (resupply !== null) {
-      return resupply;
-    }
-  }
-  // Beds before the mine, so miners can settle while it rises.
-  const cottage = buildingsOfKind(state, ironIslandId, 'cottage')[0];
-  if (cottage === undefined) {
+  const settling = adviceToSettleTheIronIsland(state, data, ironHarbour);
+  const supplies = ironIslandHasMaterials(state, data)
+    ? adviceOnceSupplied(state, data, voyage, ironIslandId, settling, guidanceText.shipOnlyFoodOverseas)
+    : adviceToShipWhatIsShort(state, data, voyage);
+  return (
+    supplies ??
+    settling ??
+    adviceOnFood(state, data, ironIslandId) ??
+    adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, ironIslandId)) ??
+    waiting('waitForOre', guidanceText.waitForOre, buildingsOfKind(state, ironIslandId, 'ironMine')[0]?.id ?? null)
+  );
+}
+
+/** Beds before the mine, so miners can settle while it rises; then the mine, and hands for it. */
+function adviceToSettleTheIronIsland(state: GameState, data: GameData, ironHarbour: Building): Advice | null {
+  if (homesOn(state, ironIslandId).length === 0) {
     const action: BuildAction = { kind: 'build', buildingKind: 'cottage', islandId: ironIslandId, purpose: { kind: 'withinWalkOf', placeIds: [ironHarbour.id] } };
     return buildOrSaveUp(state, data, step('buildCottageOverseas', guidanceText.buildCottageOverseas, action));
   }
@@ -105,14 +108,7 @@ export function adviseOnFoothold(state: GameState, data: GameData, progress: Goa
   if (mine === undefined) {
     return adviceToBuildMine(state, data, ironHarbour);
   }
-  if (!hasWorkersAssigned(mine)) {
-    return adviceToStaff(state, data, mine);
-  }
-  return (
-    adviceOnFood(state, data, ironIslandId) ??
-    adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, ironIslandId)) ??
-    waiting('waitForOre', guidanceText.waitForOre, mine.id)
-  );
+  return hasWorkersAssigned(mine) ? null : adviceToStaff(state, data, mine);
 }
 
 /** An iron mine inside the iron harbour's reach if the ore allows, otherwise as near the harbour as it can go. */

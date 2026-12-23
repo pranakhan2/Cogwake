@@ -1,17 +1,17 @@
 // The story in chapters: goals are numbered within their chapter, a world
 // from before the coal island or the clay shoals plays on without their
 // goals, chapter 2's goals count fish eaten, a harbour on the coal island,
-// and coal and then steel at home, and chapter 3's a harbour on the shoals
-// and clay at home.
+// and coal and then steel at home, and chapter 3's a harbour on the shoals,
+// clay and then bricks at home, and a street of townhouses there.
 
 import { describe, expect, it } from 'vitest';
 import { gameData, type MilestoneId } from '../../src/game-data';
-import { canEverBeUnlocked, chainOf, chapterStandingOf, createNewGame, currentMilestone, isBuildingUnlocked, islandIdFor, type GameState } from '../../src/simulation';
+import { canEverBeUnlocked, chainOf, chapterStandingOf, createNewGame, currentMilestone, isBuildingUnlocked, islandIdFor, type GameState, type Island } from '../../src/simulation';
 import { checkMilestones } from '../../src/simulation/progression/milestoneSystem';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
 import { chapterEndingFor } from '../../src/interface/text';
 import { threeIslandData, twoIslandData } from '../helpers/twoIslandWorld';
-import { findFreeTileOfTerrain, homeDepot, requireValue, testSeed } from '../helpers/testWorld';
+import { findFreeTileOfTerrain, homeDepot, homeIsland, ironIsland, requireValue, testSeed } from '../helpers/testWorld';
 
 /** A new world whose chain is complete up to `milestoneId`. */
 function worldAt(milestoneId: MilestoneId): GameState {
@@ -121,6 +121,27 @@ describe('chapter 3', () => {
     expect(isReached(state, 'clayHome')).toBe(false);
     homeDepot(state).storage = { clay: amountAsked('clayHome') };
     expect(isReached(state, 'clayHome')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'brickworks')).toBe(true);
+  });
+
+  it('First bricks asks for bricks in the home stores and opens the townhouse', () => {
+    const state = worldAt('firstBricks');
+    expect(isBuildingUnlocked(state, gameData, 'townhouse')).toBe(false);
+    homeDepot(state).storage = { bricks: amountAsked('firstBricks') };
+    expect(isReached(state, 'firstBricks')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'townhouse')).toBe(true);
+  });
+
+  it('A street of townhouses counts finished townhouses on the home island, and ends the story', () => {
+    const state = worldAt('brickStreet');
+    const raise = (island: Island) => constructBuilding(state, gameData, 'townhouse', findFreeTileOfTerrain(state, island, 'grass'));
+    raise(ironIsland(state));
+    raise(homeIsland(state));
+    raise(homeIsland(state));
+    expect(isReached(state, 'brickStreet')).toBe(false);
+    raise(homeIsland(state));
+    expect(isReached(state, 'brickStreet')).toBe(true);
     expect(currentMilestone(state, gameData)).toBeNull();
+    expect(chapterEndingFor('brickStreet', false).body).toMatch(/chapter three/);
   });
 });

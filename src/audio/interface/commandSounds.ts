@@ -16,6 +16,7 @@ export interface InterfaceCue {
 export function cueForSuccess(command: Command, createdId: string | null, state: GameState): InterfaceCue | null {
   switch (command.kind) {
     case 'placeBuilding':
+    case 'rebuildBuilding':
     case 'placeStation':
     case 'buyTrain':
     case 'fitSteelLocomotive':

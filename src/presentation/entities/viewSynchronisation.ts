@@ -14,9 +14,12 @@ export function synchroniseViews<Entity, View extends EntityView>(
   entities: Readonly<Record<string, Entity>>,
   createView: (entity: Entity) => View,
   parent: Group,
+  /** False for a view that no longer shows what the entity has become: it is replaced. */
+  stillShows: (view: View, entity: Entity) => boolean = () => true,
 ): void {
   for (const [id, view] of views) {
-    if (entities[id] === undefined) {
+    const entity = entities[id];
+    if (entity === undefined || !stillShows(view, entity)) {
       parent.remove(view.object);
       view.dispose();
       views.delete(id);

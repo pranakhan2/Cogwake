@@ -14,14 +14,16 @@ import { routeRoad } from '../../src/simulation/roads/roadRouting';
 import { roadGroundOf, trackGroundOf } from '../../src/simulation/works/worksGround';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
+import { seedsForThisRun } from '../helpers/generatedWorlds';
 import { landTilesOf, routeRequestsOn } from '../helpers/routeRequests';
 import { idIssuer } from './roadTestGround';
 
+const seeds = seedsForThisRun(Array.from({ length: 20 }, (_, index) => index + 1));
 const trackRoutesFirst = 4;
 const roadsPerWorld = 12;
 
 describe('routed roads on generated worlds', () => {
-  for (let seed = 1; seed <= 20; seed += 1) {
+  for (const seed of seeds) {
     it(`are laid unchanged on seed ${seed}`, () => {
       const state = createNewGame(seed);
       const land = landTilesOf(state, islandIdFor('home'));

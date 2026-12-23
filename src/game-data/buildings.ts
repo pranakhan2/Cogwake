@@ -16,7 +16,9 @@ export type BuildingKind =
   | 'smelter'
   | 'coalMine'
   | 'steelworks'
-  | 'clayPit';
+  | 'clayPit'
+  | 'brickworks'
+  | 'townhouse';
 
 /** One production cycle: consumes the inputs at the start, yields the outputs at the end. */
 export interface ProductionRecipe {
@@ -27,7 +29,7 @@ export interface ProductionRecipe {
 }
 
 export interface HousingDefinition {
-  /** Beds: how many settlers the finished cottage takes in (it starts empty; see settlement). */
+  /** Beds: how many settlers the finished home takes in (it starts empty; see settlement). */
   readonly residentCount: number;
   /** Food the whole cottage eats per minute; food is a pooled need per cottage. */
   readonly foodEatenPerMinute: number;
@@ -37,6 +39,12 @@ export interface BuildingDefinition {
   readonly kind: BuildingKind;
   readonly displayName: string;
   readonly constructionCost: ResourceAmounts;
+  /**
+   * If set, a finished building of this kind can be rebuilt in place as this
+   * one, for the difference in cost and work between the two (see
+   * economy/rebuilding). Those who live there stay throughout.
+   */
+  readonly rebuiltFrom?: BuildingKind;
   /**
    * Building work needed to finish a construction site, in builder-seconds:
    * one fed builder on site does one second of it each second. Bigger
@@ -239,6 +247,36 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     production: { inputs: {}, outputs: { clay: 3 }, cycleSeconds: 14 },
     housing: null,
   },
+  brickworks: {
+    kind: 'brickworks',
+    displayName: 'Brickworks',
+    constructionCost: { wood: 20, stone: 25 },
+    constructionWorkSeconds: 120,
+    allowedTerrain: ['grass', 'rock'],
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: false,
+    workerPosts: 2,
+    storageCapacityPerResource: 10,
+    production: { inputs: { clay: 2, coal: 1 }, outputs: { bricks: 2 }, cycleSeconds: 10 },
+    housing: null,
+  },
+  // Twice a cottage's beds on the same plot. Its cost includes the cottage's wood, so demolishing it gives both back.
+  townhouse: {
+    kind: 'townhouse',
+    displayName: 'Townhouse',
+    constructionCost: { wood: 10, bricks: 8 },
+    rebuiltFrom: 'cottage',
+    constructionWorkSeconds: 140,
+    allowedTerrain: ordinaryLand,
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: false,
+    workerPosts: 0,
+    storageCapacityPerResource: 12,
+    production: null,
+    housing: { residentCount: 8, foodEatenPerMinute: 4 },
+  },
 };
 
 /** Every building kind, in the order the build menu should list them. */
@@ -255,4 +293,6 @@ export const buildingKinds: readonly BuildingKind[] = [
   'coalMine',
   'steelworks',
   'clayPit',
+  'brickworks',
+  'townhouse',
 ];

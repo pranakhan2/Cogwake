@@ -28,6 +28,8 @@ function successMessage(context: InterfaceContext, command: Command): string | n
   switch (command.kind) {
     case 'placeBuilding':
       return successText.built(context.session.gameData.buildings[command.buildingKind].displayName);
+    case 'rebuildBuilding':
+      return successText.rebuilding;
     case 'demolishBuilding':
       return successText.demolished;
     case 'layStretch':
@@ -87,6 +89,7 @@ function followUpAfterSuccess(context: InterfaceContext, command: Command, resul
     case 'cancelWorks':
       interaction.select(null);
       return;
+    case 'rebuildBuilding':
     case 'layStretch':
     case 'removeTrack':
     case 'placeStation':
