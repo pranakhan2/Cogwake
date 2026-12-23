@@ -41,4 +41,9 @@ describe('what is busy', () => {
     const keys = describeActivity(snapshot, { ...snapshot, tick: 2 }, fullSpeedTilesPerTick).map((activity) => activity.key);
     expect(keys).toEqual(['rolling', 'sailing']);
   });
+
+  it('an airship under way purrs rather than creaks', () => {
+    const snapshot = withShip(emptySnapshot(1), 'flying', { vessel: 'airship' });
+    expect(describeActivity(snapshot, { ...snapshot, tick: 2 }, fullSpeedTilesPerTick)).toMatchObject([{ key: 'flying', kind: 'airship' }]);
+  });
 });

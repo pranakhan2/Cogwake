@@ -77,27 +77,32 @@ export const clockText = {
 } as const;
 
 export const harbourText = {
-  loadsOnlyFromHere: 'Ships load only what is stored in this harbour itself.',
+  loadsOnlyFromHere: (dock: string) => `Ships load only what is stored in this ${dock} itself.`,
   shipsLoadHere: (resources: string) => `Ships leaving here load ${resources}.`,
   leavesEmpty: (destinationName: string) =>
-    `The ship to ${destinationName} leaves with an empty hold. Open the sea route and choose its cargo.`,
-  trainsSupply: (stationNames: string) => `Trains fill this harbour with those goods at ${stationNames}.`,
-  noTrainSupply:
-    'No train brings goods here yet. Run a branch to a station by this harbour, within its carts’ reach.',
-  manifestHelp:
-    'Tap a good to load it. The ship takes only what is in the harbour it leaves from; chosen goods share the hold.',
+    `The ship to ${destinationName} leaves with an empty hold. Open the route and choose its cargo.`,
+  trainsSupply: (dock: string, stationNames: string) => `Trains fill this ${dock} with those goods at ${stationNames}.`,
+  noTrainSupply: (dock: string) =>
+    `No train brings goods here yet. Run a branch to a station by this ${dock}, within its carts’ reach.`,
+  manifestHelp: (dock: string) =>
+    `Tap a good to load it. The ship takes only what is in the ${dock} it leaves from; chosen goods share the hold.`,
   sailsEmpty: (fromName: string) => `Nothing chosen: the ship leaves ${fromName} with an empty hold.`,
-  chooseCargoNow: 'Choose what the ship carries, or it sails with an empty hold.',
+  chooseCargoNow: 'Choose what the ship carries, or it leaves with an empty hold.',
   goingBothWays: (resourceName: string) => `${resourceName} is going both ways — the ship will bring it straight back.`,
   keepOneWay: (resourceName: string, from: string, to: string) => `Carry ${resourceName.toLowerCase()} only ${from} → ${to}`,
   goingBothWaysHitch: (resourceName: string, from: string, to: string) =>
     `${resourceName} is going both ways, so the ship brings it straight back and ${to} keeps none. Tap to carry it only ${from} → ${to}.`,
 } as const;
 
+/** "a harbour", "an airship dock"; `article` 'A' to open a sentence. */
+function withArticle(name: string, article: 'a' | 'A' = 'a'): string {
+  return `${/^[aeiou]/.test(name) ? `${article}n` : article} ${name}`;
+}
+
 export const placementText = {
-  harbourPayment: (islandName: string) =>
-    `Paid from ${islandName}’s stores. Any island can pay for a harbour, which is how new islands get started.`,
-  harbourPaymentUnknown: 'A harbour may be paid for from any island’s stores, its own first.',
+  dockPayment: (dockName: string, islandName: string) =>
+    `Paid from ${islandName}’s stores. Any island can pay for ${withArticle(dockName)}, which is how new islands get started.`,
+  dockPaymentUnknown: (dockName: string) => `${withArticle(dockName, 'A')} may be paid for from any island’s stores, its own first.`,
   remoteIsland: (islandName: string) =>
     `Paid from ${islandName}’s own stores. Everything there, food included, arrives by ship.`,
   noStoresYet: (islandName: string) =>

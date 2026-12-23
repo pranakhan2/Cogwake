@@ -266,7 +266,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     chapter: 4,
     needsIsland: 'copper',
     condition: { kind: 'finishedBuildingOnIsland', building: 'clockTower', island: 'home' },
-    unlocksBuildings: [],
+    unlocksBuildings: ['airshipDock'],
     isCelebrated: true,
   },
 ];

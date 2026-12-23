@@ -14,6 +14,8 @@ export type WorldEventKind =
   | 'trainLoaded'
   | 'shipDeparted'
   | 'shipArrived'
+  | 'airshipDeparted'
+  | 'airshipArrived'
   | 'cartLoaded'
   | 'cartUnloaded'
   | 'buildingFinished'
@@ -53,9 +55,9 @@ export function detectWorldEvents(previous: WorldSnapshot, next: WorldSnapshot, 
   for (const [id, ship] of next.ships) {
     const before = previous.ships.get(id);
     if (before !== undefined && before.dockedAtHarbourId !== null && ship.dockedAtHarbourId === null) {
-      add('shipDeparted', ship.position);
+      add(ship.vessel === 'airship' ? 'airshipDeparted' : 'shipDeparted', ship.position);
     } else if (before !== undefined && before.dockedAtHarbourId === null && ship.dockedAtHarbourId !== null) {
-      add('shipArrived', ship.position);
+      add(ship.vessel === 'airship' ? 'airshipArrived' : 'shipArrived', ship.position);
     }
   }
   for (const [id, cart] of next.carts) {

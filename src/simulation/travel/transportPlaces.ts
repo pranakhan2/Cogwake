@@ -48,7 +48,7 @@ function placeForBuilding(state: GameState, data: GameData, building: Building):
     return { ...base, role: 'other', offers: [], wants: {} };
   }
   if (definition.isStorehouse) {
-    return { ...base, role: 'storehouse', offers: [], wants: harbourWants(state, data, building) };
+    return { ...base, role: 'storehouse', offers: [], wants: dockWants(state, data, building) };
   }
   if (definition.housing !== null) {
     return { ...base, role: 'other', offers: [], wants: {}, longHaulWants: fullPantry(data, definition.storageCapacityPerResource) };
@@ -69,13 +69,14 @@ function fullPantry(data: GameData, unitsOfEach: number): ResourceAmounts {
   return Object.fromEntries(foodKinds(data).map((kind) => [kind, unitsOfEach]));
 }
 
-/** A hold load of each good the harbour's ships load there, as far as the harbour holds. */
-function harbourWants(state: GameState, data: GameData, building: Building): ResourceAmounts {
+/** A hold load of each good the vessels that dock here load, as far as the dock holds. */
+function dockWants(state: GameState, data: GameData, building: Building): ResourceAmounts {
   const wants: ResourceAmounts = {};
-  if (building.kind !== 'harbour') {
+  const { berths, storageCapacityPerResource } = data.buildings[building.kind];
+  if (berths === undefined) {
     return wants;
   }
-  const holdLoad = Math.min(data.vehicles.steamship.cargoCapacityUnits, data.buildings.harbour.storageCapacityPerResource);
+  const holdLoad = Math.min(data.vehicles[berths].cargoCapacityUnits, storageCapacityPerResource);
   for (const resource of resourcesShippedFrom(state, building.id)) {
     wants[resource] = holdLoad;
   }

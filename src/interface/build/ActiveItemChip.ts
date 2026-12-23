@@ -4,6 +4,7 @@
 // opens its tray again, to switch to something else. While the drawing bar
 // is up it carries its own Done, so the chip leaves Done to it.
 
+import { berthOf } from '../../simulation';
 import { button, element, replaceChildrenIfChanged, setAttributeIfChanged, setTextIfChanged, setVisible } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
@@ -60,7 +61,8 @@ export function itemInHand(context: InterfaceContext): BuildItem | null {
     return { kind: 'building', buildingKind: mode.buildingKind };
   }
   if (mode.kind === 'chartingSeaRoute') {
-    return { kind: 'seaRoute' };
+    const { state, gameData } = context.session;
+    return { kind: 'seaRoute', vessel: berthOf(gameData, state.buildings[mode.fromHarbourId]) ?? 'steamship' };
   }
   const tool = context.transport.activeTool;
   return tool === null ? null : { kind: 'transportTool', tool };

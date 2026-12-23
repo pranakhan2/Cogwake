@@ -21,7 +21,7 @@ export class EntityLayer {
   readonly object = new Group();
   private readonly buildings: BuildingViews;
   readonly transport: TransportLayer;
-  private readonly ships = new ShipViews();
+  private readonly ships: ShipViews;
   private readonly workers: WorkerViews;
   private readonly attentionMarkers = new AttentionMarkers();
   private readonly thinLandMarkers = new ThinLandMarkers();
@@ -36,6 +36,7 @@ export class EntityLayer {
     this.object.name = 'entities';
     this.buildings = new BuildingViews(groundHeightAt);
     this.transport = new TransportLayer(ground);
+    this.ships = new ShipViews(groundHeightAt);
     this.workers = new WorkerViews(groundHeightAt, (buildingId) => this.buildings.constructionSiteOf(buildingId));
     this.object.add(this.buildings.object, this.buildings.effects, this.transport.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object, this.thinLandMarkers.object, this.fishShoals.object);
   }

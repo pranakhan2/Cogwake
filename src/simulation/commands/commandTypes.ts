@@ -118,7 +118,7 @@ export interface CancelWorksCommand {
   readonly worksId: WorksId;
 }
 
-/** The player dragged from one harbour to another. Creates a sea route with one ship; succeeds with its id. */
+/** The player dragged from one harbour (or airship dock) to another. Creates a route with one vessel, paid for by the origin's island; succeeds with its id. */
 export interface CreateSeaRouteCommand {
   readonly kind: 'createSeaRoute';
   readonly originHarbourId: BuildingId;
@@ -189,7 +189,7 @@ export type SimpleRefusalReason =
   | 'noRoadHere'
   | 'worksNotFound'
   // Sea routes
-  | 'notAHarbour'
+  | 'notAHarbour' // Both ends must be docks for the same kind of vessel.
   | 'harboursOnSameIsland'
   | 'stillUnderConstruction' // A harbour that is still a construction site cannot be linked yet.
   | 'seaRouteAlreadyExists' // These two harbours are already linked.

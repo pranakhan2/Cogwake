@@ -3,10 +3,11 @@
 // finished action (a placed building ends placing mode, a new train or sea
 // route is selected so its wagons or cargo can be chosen straight away).
 
-import type { Command, CommandResult, Refusal } from '../simulation';
+import type { VesselKind } from '../game-data';
+import { berthOf, type BuildingId, type Command, type CommandResult, type Refusal } from '../simulation';
 import { refusalWords } from './feedback/refusalWords';
 import type { InterfaceContext } from './InterfaceContext';
-import { successText } from './text';
+import { successText, vesselWords } from './text';
 
 export function listenForCommandOutcomes(context: InterfaceContext): void {
   const { session, toasts } = context;
@@ -54,7 +55,7 @@ function successMessage(context: InterfaceContext, command: Command): string | n
     case 'cancelWorks':
       return successText.worksCancelled;
     case 'createSeaRoute':
-      return successText.seaRouteOpened;
+      return vesselWords[vesselSailingFrom(context, command.originHarbourId)].opened;
     case 'removeSeaRoute':
       return successText.seaRouteRemoved;
     case 'setTrainWagons':
@@ -62,6 +63,10 @@ function successMessage(context: InterfaceContext, command: Command): string | n
       // The panel's own controls show the change.
       return null;
   }
+}
+
+function vesselSailingFrom({ session }: InterfaceContext, dockId: BuildingId): VesselKind {
+  return berthOf(session.gameData, session.state.buildings[dockId]) ?? 'steamship';
 }
 
 function followUpAfterSuccess(context: InterfaceContext, command: Command, result: CommandResult): void {

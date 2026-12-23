@@ -124,12 +124,12 @@ export function secondsBetweenSettlersOn(state: GameState, data: GameData, islan
   return secondsAsFed * (1 - hurryFromVariedFood * shareEatingVaried);
 }
 
-/** Where settlers come ashore: the island's first finished harbour, else its first storehouse. */
+/** Where settlers come ashore: the island's first finished dock (harbour or airship dock), else its first storehouse. */
 export function landingPlaceOn(state: GameState, data: GameData, islandId: IslandId): Building | null {
   const storehouses = Object.values(state.buildings).filter(
     (building) => building.islandId === islandId && isComplete(building) && data.buildings[building.kind].isStorehouse,
   );
-  return storehouses.find((storehouse) => storehouse.kind === 'harbour') ?? storehouses[0] ?? null;
+  return storehouses.find((storehouse) => data.buildings[storehouse.kind].berths !== undefined) ?? storehouses[0] ?? null;
 }
 
 /** The cottage with a spare bed and food in reach nearest the landing place; null if there is none. */

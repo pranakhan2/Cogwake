@@ -1,14 +1,14 @@
-// The inspector for a sea route: where its ship is, what is in the hold,
+// The inspector for a sea or air route: where its ship is, what is in the hold,
 // the cargo manifest for each direction, and removing the route.
 
-import type { GameData } from '../../game-data';
-import type { SeaRoute, SeaRouteId } from '../../simulation';
+import type { GameData, VesselKind } from '../../game-data';
+import { vesselKindOf, type SeaRoute, type SeaRouteId } from '../../simulation';
 import { element, setTextIfChanged } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import type { InterfaceContext } from '../InterfaceContext';
 import { amountsAsList } from '../queries/affordability';
 import { buildingNameWithIsland } from '../queries/names';
-import { confirmationText, harbourText, inspectionLabels } from '../text';
+import { confirmationText, harbourText, inspectionLabels, vesselWords } from '../text';
 import { inspectorActions, inspectorSection, InspectorHeading, StatusLine, type Inspector } from './Inspector';
 import { ManifestEditor } from './ManifestEditor';
 import { StorageRows, type StorageRow } from './StorageRows';
@@ -16,7 +16,8 @@ import { StorageRows, type StorageRow } from './StorageRows';
 export class SeaRouteInspector implements Inspector {
   readonly element: HTMLElement;
   readonly actions: HTMLElement;
-  private readonly heading = new InspectorHeading(glyph('anchor'));
+  private readonly heading: InspectorHeading;
+  private readonly vessel: VesselKind;
   private readonly hold: StorageRows;
   private readonly holdTotal = element('p', 'inspector-footnote');
   private readonly manifest: ManifestEditor;
@@ -27,6 +28,9 @@ export class SeaRouteInspector implements Inspector {
     private readonly seaRouteId: SeaRouteId,
   ) {
     const session = context.session;
+    const route = session.state.seaRoutes[seaRouteId];
+    this.vessel = route === undefined ? 'steamship' : vesselKindOf(session.state, session.gameData, route);
+    this.heading = new InspectorHeading(glyph(this.vessel === 'airship' ? 'airship' : 'anchor'));
     this.hold = new StorageRows(session.gameData, inspectionLabels.noCargo);
     this.manifest = new ManifestEditor(session, seaRouteId);
     this.element = element(
@@ -35,7 +39,7 @@ export class SeaRouteInspector implements Inspector {
       this.heading.element,
       inspectorSection(
         inspectionLabels.manifest,
-        element('p', 'inspector-footnote', harbourText.manifestHelp),
+        element('p', 'inspector-footnote', harbourText.manifestHelp(vesselWords[this.vessel].dock)),
         this.emptyWarning.element,
         this.manifest.element,
       ),
@@ -62,12 +66,12 @@ export class SeaRouteInspector implements Inspector {
     const destinationId = ship.travelDirection === 'outbound' ? route.destinationHarbourId : route.originHarbourId;
     const status =
       ship.dockedAt === null
-        ? inspectionLabels.shipStatusSailing(buildingNameWithIsland(state, gameData, destinationId))
+        ? vesselWords[this.vessel].underWayTo(buildingNameWithIsland(state, gameData, destinationId))
         : inspectionLabels.shipStatusDocked(buildingNameWithIsland(state, gameData, ship.dockedAt.harbourId));
-    this.heading.set(inspectionLabels.seaRouteTitle, status);
+    this.heading.set(vesselWords[this.vessel].routeTitle, status);
     this.hold.update(holdRows(route, gameData));
     const holdUnits = amountsAsList(ship.cargo, gameData).reduce((total, entry) => total + entry.amount, 0);
-    setTextIfChanged(this.holdTotal, inspectionLabels.holdLoad(holdUnits, gameData.vehicles.steamship.cargoCapacityUnits));
+    setTextIfChanged(this.holdTotal, inspectionLabels.holdLoad(holdUnits, gameData.vehicles[this.vessel].cargoCapacityUnits));
     this.manifest.update(route);
     this.updateEmptyWarning(route);
     return true;
@@ -91,8 +95,8 @@ export class SeaRouteInspector implements Inspector {
   private async confirmRemoval(): Promise<void> {
     const { session, modals } = this.context;
     const confirmed = await modals.confirm({
-      title: confirmationText.removeSeaRouteTitle,
-      body: confirmationText.removeSeaRouteBody,
+      title: vesselWords[this.vessel].removeTitle,
+      body: vesselWords[this.vessel].removeBody,
       confirmLabel: confirmationText.removeSeaRouteConfirm,
       cancelLabel: confirmationText.cancel,
       isDestructive: true,

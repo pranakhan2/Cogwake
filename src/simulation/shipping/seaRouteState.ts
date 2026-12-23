@@ -1,6 +1,9 @@
 // GameState types for sea routes and their ships (GAME_DESIGN.md section 8,
 // "Ships"). A sea route joins two harbours on different islands; its one
-// ship sails back and forth carrying the goods the player chose.
+// ship sails back and forth carrying the goods the player chose. A route
+// between two airship docks is the same thing in the air, with an airship for
+// its ship: which it is follows from the docks it joins (see vessels.ts), so
+// "harbour" below means either kind of dock.
 
 import type { ResourceAmounts, ResourceKind } from '../../game-data';
 import type { BuildingId, SeaRouteId } from '../entityIds';
@@ -31,8 +34,10 @@ export interface SeaRoute {
   readonly originHarbourId: BuildingId;
   readonly destinationHarbourId: BuildingId;
   /**
-   * Ocean tiles from the one beside the origin harbour to the one beside the
-   * destination harbour inclusive; consecutive tiles are neighbours.
+   * By sea, ocean tiles from the one beside the origin harbour to the one
+   * beside the destination harbour inclusive; consecutive tiles are neighbours.
+   * By air, evenly spaced points about a tile apart on the straight line from
+   * dock to dock, which need not fall on tile centres (see airPath.ts).
    */
   readonly waterPath: readonly TileCoordinate[];
   /** Which goods the ship loads when leaving in each direction, chosen by the player. */

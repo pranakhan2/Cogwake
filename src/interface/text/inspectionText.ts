@@ -42,14 +42,10 @@ export const inspectionLabels = {
   carts: 'Carts',
   residentCount: (count: number) => (count === 0 ? 'Nobody lives here yet' : count === 1 ? '1 worker lives here' : `${count} workers live here`),
   seaRouteLink: (otherHarbourName: string) => `⇄ ${otherHarbourName}`,
-  seaRoutes: 'Sea routes',
-  noSeaRoute: 'No ship calls here yet.',
-  seaRouteTitle: 'Sea route',
   openSea: 'Open sea',
   buildHere: 'Build here',
   nothingFitsHere: 'Nothing you can build fits on this spot yet.',
   workerTitle: 'Worker',
-  shipStatusSailing: (harbourName: string) => `Sailing to ${harbourName}`,
   shipStatusDocked: (harbourName: string) => `Docked at ${harbourName}`,
   holdLoad: (units: number, capacity: number) => `${units} of ${capacity} in the hold`,
   manifest: 'What the ship carries',
@@ -63,7 +59,6 @@ export const inspectionLabels = {
   removeSeaRoute: 'Remove route',
   demolish: 'Demolish',
   fixTitle: 'How to fix it',
-  chartSeaRoute: 'Chart sea route from here',
 } as const;
 
 /** Words for rebuilding a home in place as a better one. */
@@ -79,8 +74,6 @@ export const confirmationText = {
   demolishTitle: (name: string) => `Demolish this ${name.toLowerCase()}?`,
   demolishBody: 'You get back everything it cost, plus its stored goods if the island has room. No hard feelings.',
   demolishConfirm: 'Demolish',
-  removeSeaRouteTitle: 'Remove this sea route?',
-  removeSeaRouteBody: 'The ship retires, and anything in its hold goes overboard.',
   removeSeaRouteConfirm: 'Remove route',
   cancel: 'Keep it',
 } as const;

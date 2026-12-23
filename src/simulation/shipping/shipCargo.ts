@@ -31,8 +31,8 @@ export function unloadShipInto(state: GameState, data: GameData, ship: Ship, har
   ship.cargo = leftOver;
 }
 
-export function loadShipFrom(data: GameData, ship: Ship, harbour: Building, manifest: readonly ResourceKind[]): void {
-  let spaceInHold = data.vehicles.steamship.cargoCapacityUnits - holdUnits(ship);
+export function loadShipFrom(holdCapacityUnits: number, ship: Ship, harbour: Building, manifest: readonly ResourceKind[]): void {
+  let spaceInHold = holdCapacityUnits - holdUnits(ship);
   let loadedThisRound = true;
   while (spaceInHold > 0 && loadedThisRound) {
     loadedThisRound = false;

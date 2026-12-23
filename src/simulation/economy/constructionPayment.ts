@@ -1,8 +1,8 @@
 // Who pays for a new building.
 //
 // Construction is paid from the island storage of the island it is built on.
-// Harbours are the exception: their materials are shipped in, so a harbour
-// may be paid from any one island's storage (its own island first, then the
+// Docks (harbours and airship docks) are the exception: their materials are
+// brought in from outside, so a dock may be paid from any one island's storage (its own island first, then the
 // others oldest first). This is how the player gains a foothold on an island
 // that has no storehouse yet.
 
@@ -16,8 +16,8 @@ export type ConstructionPayer =
   | { readonly canPay: true; readonly payingIslandId: IslandId }
   /**
    * `shortfall` is what the island nearest to paying still lacks: the island
-   * the building would stand on, or for a harbour whichever island that may
-   * pay lacks least (its own island on a tie). A harbour on an island with no
+   * the building would stand on, or for a dock whichever island that may
+   * pay lacks least (its own island on a tie). A dock on an island with no
    * storehouse yet would otherwise always report its whole cost as missing.
    */
   | { readonly canPay: false; readonly shortfall: ResourceAmounts };
@@ -29,7 +29,7 @@ export function findConstructionPayer(
   buildingIslandId: IslandId,
 ): ConstructionPayer {
   const cost = data.buildings[buildingKind].constructionCost;
-  const candidateIslandIds = islandsThatMayPay(state, buildingKind, buildingIslandId);
+  const candidateIslandIds = islandsThatMayPay(state, data, buildingKind, buildingIslandId);
   const payingIslandId = candidateIslandIds.find((islandId) =>
     covers(islandStorageTotals(state, data, islandId), cost),
   );
@@ -59,8 +59,8 @@ function totalUnits(amounts: ResourceAmounts): number {
   return positiveEntriesOf(amounts).reduce((total, [, quantity]) => total + quantity, 0);
 }
 
-function islandsThatMayPay(state: GameState, buildingKind: BuildingKind, buildingIslandId: IslandId): IslandId[] {
-  if (buildingKind !== 'harbour') {
+function islandsThatMayPay(state: GameState, data: GameData, buildingKind: BuildingKind, buildingIslandId: IslandId): IslandId[] {
+  if (data.buildings[buildingKind].berths === undefined) {
     return [buildingIslandId];
   }
   const otherIslandIds = Object.keys(state.islands).filter((islandId) => islandId !== buildingIslandId);

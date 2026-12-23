@@ -23,6 +23,7 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   copperMine: 'Raises copper from under the red rock with a nodding beam engine. Goes on a copper lode.',
   brassworks: 'Melts copper over coal into brass, for clocks and other things that must not be late.',
   clockTower: 'Tells the whole town the time. Everyone who lives within hearing works a little quicker. One to an island.',
+  airshipDock: 'A storehouse under a high deck where airships tie up. It needs no shore, only level ground and nerve. Any island can pay for one.',
 };
 
 /**
@@ -49,4 +50,5 @@ export const buildingPlacementHints: Readonly<Record<BuildingKind, (cartRangeSec
   copperMine: (cartRangeSeconds) => `Tap a green copper lode, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
   brassworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the copper and coal.`,
   clockTower: () => 'Tap a highlighted tile in the middle of town, where the most homes will hear it.',
+  airshipDock: () => 'Tap a highlighted tile on open land. Its carts serve what they reach, like a harbour’s.',
 };

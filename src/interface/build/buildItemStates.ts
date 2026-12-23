@@ -4,13 +4,13 @@
 // it, and whether it is the goal card's next step. A pure function of the
 // game state, so the grouping and its marks can be tested without a page.
 
-import type { GameData, ResourceAmounts } from '../../game-data';
-import { canEverBeUnlocked, hasItsLandmark, isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
+import type { BuildingKind, GameData, ResourceAmounts, VesselKind } from '../../game-data';
+import { berthOf, canEverBeUnlocked, dockKindFor, hasItsLandmark, isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
 import type { GuidanceAction } from '../guidance/adviceTypes';
 import { amountsAsList, missingForConstruction, type MissingResource } from '../queries/affordability';
 import { hasTrack, railwayOf } from '../queries/railwayFigures';
 import { lockedNoteFor } from '../queries/unlocks';
-import { buildDockText, seaRouteCardWords, toolCardText, type OfferedTransportTool } from '../text';
+import { buildDockText, toolCardText, vesselWords, type OfferedTransportTool } from '../text';
 import { buildCategories, buildItemKey, itemKeySuggestedBy, type BuildCategoryId, type BuildItem } from './buildCatalogue';
 
 export interface BuildItemState {
@@ -54,12 +54,25 @@ export function describeBuildCategories(situation: BuildSituation): BuildCategor
 
 /** An older save's world without the coal island or the clay shoals has no use for a coal mine or a clay pit, and no goal to open one. */
 function belongsToThisWorld({ state, data }: BuildSituation, item: BuildItem): boolean {
-  return item.kind !== 'building' || canEverBeUnlocked(state, data, item.buildingKind);
+  const unlockedAs = buildingThatUnlocks(data, item);
+  return unlockedAs === null || canEverBeUnlocked(state, data, unlockedAs);
 }
 
-/** The first finished harbour on the island, where a sea route charted from the dock sets out. */
-export function finishedHarbourOn(state: GameState, islandId: IslandId): Building | null {
-  return finishedHarbours(state).find((harbour) => harbour.islandId === islandId) ?? null;
+/** A building opens with itself, a route with the dock its vessel calls at; the tools are never locked. */
+function buildingThatUnlocks(data: GameData, item: BuildItem): BuildingKind | null {
+  switch (item.kind) {
+    case 'building':
+      return item.buildingKind;
+    case 'seaRoute':
+      return dockKindFor(data, item.vessel);
+    case 'transportTool':
+      return null;
+  }
+}
+
+/** The first finished dock for the vessel on the island, where a route charted from the build dock sets out. */
+export function finishedDockOn(state: GameState, data: GameData, islandId: IslandId, vessel: VesselKind): Building | null {
+  return finishedDocks(state, data, vessel).find((dock) => dock.islandId === islandId) ?? null;
 }
 
 function describeItem(situation: BuildSituation, item: BuildItem, suggestedKey: string | null): BuildItemState {
@@ -79,7 +92,7 @@ function suggestedKeyFor({ suggestion, islandId }: BuildSituation): string | nul
 }
 
 function lockedNoteOf({ state, data }: BuildSituation, item: BuildItem): string | null {
-  const lockingBuilding = item.kind === 'building' ? item.buildingKind : item.kind === 'seaRoute' ? 'harbour' : null;
+  const lockingBuilding = buildingThatUnlocks(data, item);
   if (lockingBuilding === null || unlockedBuildingKinds(state, data).includes(lockingBuilding)) {
     return null;
   }
@@ -88,11 +101,11 @@ function lockedNoteOf({ state, data }: BuildSituation, item: BuildItem): string 
 
 function unavailableNoteOf({ state, data, islandId, canDrawOnMap }: BuildSituation, item: BuildItem): string | null {
   if (item.kind === 'seaRoute') {
-    if (finishedHarbourOn(state, islandId) === null) {
-      return seaRouteCardWords.needsHarbourHere;
+    if (finishedDockOn(state, data, islandId, item.vessel) === null) {
+      return vesselWords[item.vessel].card.needsDockHere;
     }
-    const harbourElsewhere = finishedHarbours(state).some((harbour) => harbour.islandId !== islandId);
-    return harbourElsewhere ? null : seaRouteCardWords.needsHarbourElsewhere;
+    const dockElsewhere = finishedDocks(state, data, item.vessel).some((dock) => dock.islandId !== islandId);
+    return dockElsewhere ? null : vesselWords[item.vessel].card.needsDockElsewhere;
   }
   if (item.kind === 'building') {
     return hasItsLandmark(state, data, item.buildingKind, islandId) ? buildDockText.oneIsEnough : null;
@@ -111,7 +124,7 @@ function missingFor({ state, data, islandId }: BuildSituation, item: BuildItem):
   if (item.kind === 'building') {
     return missingForConstruction(state, data, item.buildingKind, islandId);
   }
-  const cost = item.kind === 'transportTool' ? toolCost(item.tool, data) : {};
+  const cost = item.kind === 'transportTool' ? toolCost(item.tool, data) : data.vehicles[item.vessel].cost;
   const stored = islandStorageTotals(state, data, islandId);
   const shortfall = Object.fromEntries(
     data.resourceKinds.map((resource) => [resource, Math.max(0, (cost[resource] ?? 0) - (stored[resource] ?? 0))]),
@@ -136,6 +149,6 @@ export function toolCost(tool: OfferedTransportTool, data: GameData): ResourceAm
   }
 }
 
-function finishedHarbours(state: GameState): Building[] {
-  return Object.values(state.buildings).filter((building) => building.kind === 'harbour' && !isUnderConstruction(building));
+function finishedDocks(state: GameState, data: GameData, vessel: VesselKind): Building[] {
+  return Object.values(state.buildings).filter((building) => berthOf(data, building) === vessel && !isUnderConstruction(building));
 }

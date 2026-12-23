@@ -1,14 +1,14 @@
 // What is busy making a sound right now, from two snapshots a tick or more
 // apart: trains running (and how fast, and whether climbing), carts rolling,
 // producers actually working (their progress grew), building sites and works
-// whose crews are at it, ships under way, and the town clock. Things that stand idle make no
+// whose crews are at it, ships and airships under way, and the town clock. Things that stand idle make no
 // sound. A pure comparison; the rhythms (see ActivityRhythms) play it.
 
 import type { BuildingKind } from '../../game-data';
 import type { WorldPosition } from '../../simulation';
 import type { WorldSnapshot } from './worldSnapshot';
 
-export type ActivityKind = 'train' | 'cart' | 'lumberCamp' | 'quarry' | 'ironMine' | 'smelter' | 'farm' | 'fishery' | 'coalMine' | 'steelworks' | 'clayPit' | 'copperMine' | 'brickworks' | 'brassworks' | 'clockTower' | 'construction' | 'ship';
+export type ActivityKind = 'train' | 'cart' | 'lumberCamp' | 'quarry' | 'ironMine' | 'smelter' | 'farm' | 'fishery' | 'coalMine' | 'steelworks' | 'clayPit' | 'copperMine' | 'brickworks' | 'brassworks' | 'clockTower' | 'construction' | 'ship' | 'airship';
 
 export interface Activity {
   /** Stable from tick to tick, so each source keeps its own rhythm. */
@@ -80,7 +80,7 @@ export function describeActivity(previous: WorldSnapshot, next: WorldSnapshot, f
   }
   for (const [id, ship] of next.ships) {
     if (ship.dockedAtHarbourId === null) {
-      activities.push({ key: id, kind: 'ship', position: ship.position, intensity: 1, heavy: false });
+      activities.push({ key: id, kind: ship.vessel === 'airship' ? 'airship' : 'ship', position: ship.position, intensity: 1, heavy: false });
     }
   }
   return activities;

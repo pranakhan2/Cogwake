@@ -1,28 +1,40 @@
-// One steamship per sea route, sailing a smooth course along the route's
-// water path, bobbing and rolling gently on the swell, and turning round at
-// each harbour. Also draws each route as a faint dotted line on the water.
+// One vessel per route: a steamship sailing a smooth course along the route's
+// water path, or an airship flying straight between its docks. Each bobs and
+// rolls gently, on the swell or on the air, and turns round at each end. Also
+// draws each route as a faint dotted line, on the water or along the flight.
 
 import { CircleGeometry, Group, Mesh, MeshBasicMaterial, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { GameState, SeaRoute } from '../../simulation';
-import { createSteamshipModel, type GameModel } from '../models';
+import { gameData, type VesselKind } from '../../game-data';
+import { vesselKindOf, type GameState, type SeaRoute } from '../../simulation';
+import { createAirshipModel, createSteamshipModel, type GameModel } from '../models';
 import { MotionSmoother, yawFacing } from './MotionSmoother';
-import { SmoothedPath } from './SmoothedPath';
 import { DistanceBlender } from './tickBlending';
 import { disposeAll, markSelectable, synchroniseViews, type EntityView } from './viewSynchronisation';
+import { airCourse, seaCourse, type VesselCourse } from './vesselCourse';
 
-const bobHeightTiles = 0.025;
-const bobCyclesPerSecond = 0.45;
-const rollRadians = 0.04;
+/** How a vessel and its route are drawn: the sea lifts a ship quickly and rolls it; the air lets an airship drift up and down. */
+interface Ride {
+  readonly bobHeightTiles: number;
+  readonly bobCyclesPerSecond: number;
+  readonly rollRadians: number;
+  /** The dots of an air route hang nearer the camera, so they are smaller. */
+  readonly routeDotRadiusTiles: number;
+}
+
+const rides: Readonly<Record<VesselKind, Ride>> = {
+  steamship: { bobHeightTiles: 0.025, bobCyclesPerSecond: 0.45, rollRadians: 0.04, routeDotRadiusTiles: 0.045 },
+  airship: { bobHeightTiles: 0.05, bobCyclesPerSecond: 0.14, rollRadians: 0.02, routeDotRadiusTiles: 0.028 },
+};
 const routeDotSpacingTiles = 0.45;
-const routeDotRadiusTiles = 0.045;
 /** Dots float just above the water so the sea's ripples never cover them. */
 const routeDotHeight = 0.02;
 
 interface ShipView extends EntityView {
   readonly ship: GameModel;
   readonly routeLine: Mesh;
-  readonly path: SmoothedPath;
+  readonly course: VesselCourse;
+  readonly ride: Ride;
   readonly distance: DistanceBlender;
   readonly smoother: MotionSmoother;
   /** Each ship bobs to its own rhythm. */
@@ -40,12 +52,12 @@ export class ShipViews {
   });
   private elapsedSeconds = 0;
 
-  constructor() {
+  constructor(private readonly groundHeightAt: (x: number, z: number) => number) {
     this.object.name = 'ships';
   }
 
   synchronise(state: GameState): void {
-    synchroniseViews(this.views, state.seaRoutes, (route) => this.createView(route), this.object);
+    synchroniseViews(this.views, state.seaRoutes, (route) => this.createView(route, vesselKindOf(state, gameData, route)), this.object);
   }
 
   update(state: GameState, tickProgress: number, deltaSeconds: number): void {
@@ -63,20 +75,21 @@ export class ShipViews {
     this.routeDotMaterial.dispose();
   }
 
-  private createView(route: SeaRoute): ShipView {
+  private createView(route: SeaRoute, vessel: VesselKind): ShipView {
     const object = new Group();
     object.name = `sea route ${route.id}`;
-    const path = new SmoothedPath(route.waterPath);
-    const ship = createSteamshipModel();
+    const course = vessel === 'airship' ? airCourse(route, this.groundHeightAt) : seaCourse(route);
+    const ship = vessel === 'airship' ? createAirshipModel() : createSteamshipModel();
     markSelectable(ship.object, { kind: 'ship', seaRouteId: route.id });
-    const routeLine = new Mesh(buildRouteDots(path), this.routeDotMaterial);
+    const routeLine = new Mesh(buildRouteDots(course, rides[vessel].routeDotRadiusTiles), this.routeDotMaterial);
     routeLine.renderOrder = 2;
     object.add(ship.object, routeLine);
     return {
       object,
       ship,
       routeLine,
-      path,
+      course,
+      ride: rides[vessel],
       distance: new DistanceBlender(),
       smoother: new MotionSmoother(),
       swellPhase: route.waterPath.length * 1.7,
@@ -90,10 +103,11 @@ export class ShipViews {
   private placeShip(state: GameState, route: SeaRoute, view: ShipView, tickProgress: number, deltaSeconds: number): void {
     const ship = route.ship;
     const distance = view.distance.blend(ship.distanceAlongPathTiles, state.tick, tickProgress);
-    const point = view.path.pointAt(distance);
+    const point = view.course.pointAt(distance);
     const travelSign = ship.travelDirection === 'outbound' ? 1 : -1;
+    const { bobHeightTiles, bobCyclesPerSecond, rollRadians } = view.ride;
     const swell = (this.elapsedSeconds * bobCyclesPerSecond + view.swellPhase) * Math.PI * 2;
-    const target = new Vector3(point.x, Math.sin(swell) * bobHeightTiles, point.z);
+    const target = new Vector3(point.x, view.course.heightAt(distance) + Math.sin(swell) * bobHeightTiles, point.z);
     view.ship.object.position.copy(view.smoother.smoothPosition(target, deltaSeconds));
     const yaw = view.smoother.smoothYaw(yawFacing(point.headingX * travelSign, point.headingZ * travelSign), deltaSeconds);
     view.ship.object.rotation.set(Math.sin(swell * 0.7) * rollRadians * 0.5, yaw, Math.sin(swell + 1) * rollRadians, 'YXZ');
@@ -101,13 +115,13 @@ export class ShipViews {
   }
 }
 
-function buildRouteDots(path: SmoothedPath): ReturnType<typeof mergeGeometries> {
+function buildRouteDots(course: VesselCourse, routeDotRadiusTiles: number): ReturnType<typeof mergeGeometries> {
   const dots = [];
-  for (let distance = routeDotSpacingTiles; distance < path.lengthTiles; distance += routeDotSpacingTiles) {
-    const point = path.pointAt(distance);
+  for (let distance = routeDotSpacingTiles; distance < course.lengthTiles; distance += routeDotSpacingTiles) {
+    const point = course.pointAt(distance);
     const dot = new CircleGeometry(routeDotRadiusTiles, 8);
     dot.rotateX(-Math.PI / 2);
-    dot.translate(point.x, routeDotHeight, point.z);
+    dot.translate(point.x, course.heightAt(distance) + routeDotHeight, point.z);
     dots.push(dot);
   }
   const merged = dots.length > 0 ? mergeGeometries(dots) : new CircleGeometry(0, 3);

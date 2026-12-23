@@ -1,6 +1,6 @@
 // The continuous sounds of busy things: the roll of the nearest running
 // train, the rumble of the nearest cart, the roar of a working smelter's
-// furnace and the water round a ship under way. One bed each, following the
+// furnace, the water round a ship under way and an airship's engine. One bed each, following the
 // loudest source of its kind; silent (and released) when there is none.
 
 import type { AudioGraph } from '../engine/AudioGraph';
@@ -22,6 +22,7 @@ const bedsForActivities: readonly BedForActivity[] = [
   { kind: 'cart', bed: 'cartRumble', level: 0.35 },
   { kind: 'smelter', bed: 'furnaceRoar', level: 0.6 },
   { kind: 'ship', bed: 'shipWater', level: 0.6 },
+  { kind: 'airship', bed: 'airshipHum', level: 0.5 },
 ];
 
 export class ActivityBeds {

@@ -19,6 +19,8 @@ export const worldEventSounds: Readonly<Record<WorldEventKind, EventSound>> = {
   trainLoaded: { sound: 'couplingClunk', level: 0.6, isPlaced: true },
   shipDeparted: { sound: 'shipHorn', level: 0.7, isPlaced: true },
   shipArrived: { sound: 'shipBell', level: 0.75, isPlaced: true },
+  airshipDeparted: { sound: 'airshipHorn', level: 0.6, isPlaced: true },
+  airshipArrived: { sound: 'shipBell', level: 0.6, isPlaced: true },
   cartLoaded: { sound: 'cartThud', level: 0.5, isPlaced: true },
   cartUnloaded: { sound: 'cartThud', level: 0.55, isPlaced: true },
   buildingFinished: { sound: 'buildingDone', level: 0.85, isPlaced: true },

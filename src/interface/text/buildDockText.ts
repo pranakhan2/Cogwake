@@ -19,7 +19,7 @@ export const buildCategoryWords: Readonly<Record<BuildCategoryId, BuildCategoryW
   mines: { name: 'Mines', holds: 'Quarries, pits and mines that dig' },
   works: { name: 'Works', holds: 'Furnaces and works that turn goods into goods' },
   town: { name: 'Town', holds: 'Homes, storehouses and the town clock' },
-  sea: { name: 'Sea', holds: 'Harbours, fisheries and sea routes' },
+  sea: { name: 'Sea', holds: 'Harbours, fisheries, airship docks and the routes between them' },
 };
 
 /** One short line per building for its card; the inspection panel has the longer `buildingPurposes`. */
@@ -41,15 +41,8 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   copperMine: 'Digs copper. Goes on a lode.',
   brassworks: 'Melts copper with coal into brass.',
   clockTower: 'Homes in earshot work quicker.',
+  airshipDock: 'A high deck for airships. Needs no shore.',
 };
-
-/** The sea route card: charting a route from this island's harbour, as its panel also offers. */
-export const seaRouteCardWords = {
-  name: 'Sea route',
-  line: 'Tap a harbour across the water; a ship sails between.',
-  needsHarbourHere: 'Finish a harbour on this island first',
-  needsHarbourElsewhere: 'Needs a finished harbour on another island too',
-} as const;
 
 export const buildDockText = {
   /** The collapsed dock's way back to looking around, while placing a building or charting a route. */
@@ -70,5 +63,7 @@ export const buildDockText = {
   oneIsEnough: 'This island has one already',
   hurriesWork: (percent: number, hearingTiles: number) => `${percent}% quicker within ${hearingTiles} tiles`,
   houses: (count: number) => `Houses ${count} settlers`,
+  /** On a route's card: how much its vessel takes at a time. */
+  carries: (units: number) => `Carries ${units} at a time`,
   holdsEach: (count: number) => `Holds ${count} of each good`,
 } as const;

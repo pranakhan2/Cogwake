@@ -26,3 +26,4 @@ export * from './railwayPanelText';
 export * from './frontEndText';
 export * from './gameName';
 export * from './soundText';
+export * from './vesselText';

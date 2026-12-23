@@ -1,4 +1,4 @@
-// Charting a sea route from a harbour. The harbours on other islands it
+// Charting a sea route from a harbour, or an air route from an airship dock. The docks on other islands it
 // could connect to pulse on the ground; a dashed band stretches from the
 // starting harbour to the pointer and snaps to a candidate when it comes
 // near. Tapping a candidate, or dragging from the start and letting go over
@@ -6,7 +6,8 @@
 // returns to browsing. (Railways are drawn with the transport tools.)
 
 import { Vector3, type Vector2 } from 'three';
-import type { Building, BuildingId, GameState } from '../../simulation';
+import type { GameData } from '../../game-data';
+import { berthOf, type Building, type BuildingId, type GameState } from '../../simulation';
 import type { InteractionContext, InteractionModeHandler } from './interactionContext';
 import { RubberBand } from './RubberBand';
 
@@ -22,7 +23,7 @@ export class ConnectionMode implements InteractionModeHandler {
     private readonly originId: BuildingId,
   ) {
     this.band = new RubberBand(context.markerParent, context.groundHeightAt);
-    const candidates = findCandidates(context.session.state, originId);
+    const candidates = findCandidates(context.session.state, context.session.gameData, originId);
     this.candidateIds = new Set(candidates.map((candidate) => candidate.id));
     context.overlay.showTiles([], candidates.map((candidate) => candidate.tile));
   }
@@ -113,8 +114,8 @@ export class ConnectionMode implements InteractionModeHandler {
   }
 }
 
-/** Harbours on other islands. */
-function findCandidates(state: GameState, originId: BuildingId): Building[] {
+/** Docks for the same kind of vessel on other islands. */
+function findCandidates(state: GameState, data: GameData, originId: BuildingId): Building[] {
   const origin = state.buildings[originId];
   if (origin === undefined) {
     return [];
@@ -123,7 +124,7 @@ function findCandidates(state: GameState, originId: BuildingId): Building[] {
     if (building.id === originId) {
       return false;
     }
-    return building.kind === 'harbour' && building.islandId !== origin.islandId;
+    return berthOf(data, building) === berthOf(data, origin) && building.islandId !== origin.islandId;
   });
 }
 

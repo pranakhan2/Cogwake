@@ -1,12 +1,12 @@
 // The build dock's catalogue: its categories and what each holds. Buildings
-// are sorted by what their game data says they do: a shore building is sea, a
+// are sorted by what their game data says they do: a shore building or a dock is sea, a
 // producer that needs no goods is a mine if it digs its ground and harvest if
 // that ground grows, one that turns goods into goods is works, and homes and storehouses are town. So a
 // new building finds its tray without touching the interface. The railway and
 // road tools are two short lists here, the one place to add or remove a tool.
 // Track is taken up with the dock's Remove button, like everything else.
 
-import { terrainDefinitions, type BuildingDefinition, type BuildingKind, type GameData } from '../../game-data';
+import { terrainDefinitions, type BuildingDefinition, type BuildingKind, type GameData, type VesselKind } from '../../game-data';
 import type { GuidanceAction } from '../guidance/adviceTypes';
 import type { OfferedTransportTool } from '../text';
 
@@ -18,8 +18,8 @@ export const buildCategoryIds: readonly BuildCategoryId[] = ['rails', 'roads', '
 export type BuildItem =
   | { readonly kind: 'building'; readonly buildingKind: BuildingKind }
   | { readonly kind: 'transportTool'; readonly tool: OfferedTransportTool }
-  /** Charting a sea route from the viewed island's harbour, as the harbour's panel also offers. */
-  | { readonly kind: 'seaRoute' };
+  /** Charting a route for a vessel from the viewed island's harbour or airship dock, as the dock's panel also offers. */
+  | { readonly kind: 'seaRoute'; readonly vessel: VesselKind };
 
 /** The Rails tray, in order. */
 export const railwayTools: readonly OfferedTransportTool[] = ['drawTrack', 'placeStation', 'buyTrain'];
@@ -34,7 +34,7 @@ export interface BuildCategory {
 
 /** Where a building belongs, from what its definition says it does. */
 export function categoryOfBuilding(definition: BuildingDefinition): BuildCategoryId {
-  if (definition.mustTouchOcean) {
+  if (definition.mustTouchOcean || definition.berths !== undefined) {
     return 'sea';
   }
   if (definition.production === null) {
@@ -66,12 +66,22 @@ export function buildCategories(data: GameData): BuildCategory[] {
     mines: buildingsIn('mines'),
     works: buildingsIn('works'),
     town: buildingsIn('town'),
-    sea: [...buildingsIn('sea'), { kind: 'seaRoute' }],
+    sea: docksWithTheirRoutesFirst(buildingsIn('sea'), data),
   };
   return buildCategoryIds.map((id) => ({ id, items: itemsByCategory[id] }));
 }
 
-/** A name for the item that is unique across the dock: the building kind, the tool, or 'seaRoute'. */
+/** Each dock with the route that sets out from it beside it, then whatever else stands by the sea. */
+function docksWithTheirRoutesFirst(buildings: readonly BuildItem[], data: GameData): BuildItem[] {
+  const vesselAt = (item: BuildItem) => (item.kind === 'building' ? data.buildings[item.buildingKind].berths : undefined);
+  const docks = buildings.flatMap((dock): BuildItem[] => {
+    const vessel = vesselAt(dock);
+    return vessel === undefined ? [] : [dock, { kind: 'seaRoute', vessel }];
+  });
+  return [...docks, ...buildings.filter((building) => vesselAt(building) === undefined)];
+}
+
+/** A name for the item that is unique across the dock: the building kind, the tool, 'seaRoute' or 'airRoute'. */
 export function buildItemKey(item: BuildItem): string {
   switch (item.kind) {
     case 'building':
@@ -79,7 +89,7 @@ export function buildItemKey(item: BuildItem): string {
     case 'transportTool':
       return item.tool;
     case 'seaRoute':
-      return 'seaRoute';
+      return item.vessel === 'airship' ? 'airRoute' : 'seaRoute';
   }
 }
 

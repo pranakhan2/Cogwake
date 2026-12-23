@@ -9,11 +9,11 @@ import { glyph } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import type { BuildingKind } from '../../game-data';
-import { startingIslandId } from '../../simulation';
+import { berthOf, startingIslandId } from '../../simulation';
 import { payingIslandFor } from '../queries/affordability';
 import { islandName, viewedIslandId } from '../queries/islandOverview';
 import { buildingName } from '../queries/names';
-import { buildingPlacementHints, modeHintText, placementText } from '../text';
+import { buildingPlacementHints, modeHintText, placementText, vesselWords } from '../text';
 
 interface HintContent {
   /** Identifies the picture, so it is only rebuilt when the mode changes. */
@@ -69,13 +69,16 @@ export class ModeHintBar implements LivePart {
             this.paymentNote(mode.buildingKind),
           ),
         };
-      case 'chartingSeaRoute':
+      case 'chartingSeaRoute': {
+        const vessel = berthOf(gameData, state.buildings[mode.fromHarbourId]) ?? 'steamship';
+        const picture = vessel === 'airship' ? 'airship' : 'anchor';
         return {
-          pictureKey: 'anchor',
-          picture: () => glyph('anchor'),
-          title: `${modeHintText.chartingSeaRoute} · ${buildingName(state, gameData, mode.fromHarbourId)}`,
-          hint: modeHintText.chartingSeaRouteHint,
+          pictureKey: picture,
+          picture: () => glyph(picture),
+          title: `${vesselWords[vessel].charting} · ${buildingName(state, gameData, mode.fromHarbourId)}`,
+          hint: vesselWords[vessel].chartingHint,
         };
+      }
     }
   }
 
@@ -83,11 +86,12 @@ export class ModeHintBar implements LivePart {
   private paymentNote(kind: BuildingKind): string {
     const { session } = this.context;
     const islandId = viewedIslandId(session);
-    if (kind === 'harbour') {
+    if (session.gameData.buildings[kind].berths !== undefined) {
+      const dockName = session.gameData.buildings[kind].displayName.toLowerCase();
       const payingIslandId = payingIslandFor(session.state, session.gameData, kind, islandId);
       return payingIslandId === null
-        ? placementText.harbourPaymentUnknown
-        : placementText.harbourPayment(islandName(session.state, payingIslandId));
+        ? placementText.dockPaymentUnknown(dockName)
+        : placementText.dockPayment(dockName, islandName(session.state, payingIslandId));
     }
     const isHomeIsland = islandId === startingIslandId;
     return isHomeIsland ? '' : placementText.remoteIsland(islandName(session.state, islandId));

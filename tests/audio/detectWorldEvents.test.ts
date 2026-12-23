@@ -44,6 +44,13 @@ describe('world events from snapshots', () => {
     expect(kindsBetween(sailing, docked)).toEqual(['shipArrived']);
   });
 
+  it('hears an airship leave and come in, with a horn of its own', () => {
+    const docked = withShip(emptySnapshot(1), 'route-1', { vessel: 'airship', dockedAtHarbourId: 'dock-1' });
+    const flying = withShip(emptySnapshot(2), 'route-1', { vessel: 'airship', dockedAtHarbourId: null });
+    expect(kindsBetween(docked, flying)).toEqual(['airshipDeparted']);
+    expect(kindsBetween(flying, docked)).toEqual(['airshipArrived']);
+  });
+
   it('hears a cart loaded and emptied', () => {
     const empty = withCart(emptySnapshot(1), 'cart-1', { isLoaded: false });
     const loaded = withCart(emptySnapshot(2), 'cart-1', { isLoaded: true });

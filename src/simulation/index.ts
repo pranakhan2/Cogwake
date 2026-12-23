@@ -79,6 +79,8 @@ export { landInReachOfSite, workedTilesOf, type WorkedTile } from './naturalReso
 export { stockOutlookOf, type StockOutlook } from './naturalResources/stockOutlook';
 
 // Sea routes.
+export { straightAirPath } from './shipping/airPath';
+export { berthOf, dockKindFor, vesselKindOf, vesselOf } from './shipping/vessels';
 export { seaRoutesUsingHarbour, resourcesShippedFrom } from './shipping/seaRouteQueries';
 export { shipPlacement, placementAlongPath, type MapHeading, type RoutePlacement } from './shipping/shipPlacement';
 

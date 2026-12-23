@@ -1,7 +1,7 @@
 // What choosing a card does. A building puts the map into placing mode; a
 // drawing tool is handed to the map; "Train" opens the railway panel, where
-// the player picks wagons and buys; "Sea route" starts charting from this
-// island's harbour. Nothing here changes the game: the map and the panels
+// the player picks wagons and buys; "Sea route" and "Air route" start charting
+// from this island's harbour or airship dock. Nothing here changes the game: the map and the panels
 // send the commands. A card that cannot be used says why instead.
 
 import type { InterfaceContext } from '../InterfaceContext';
@@ -9,7 +9,7 @@ import { describeAmounts } from '../queries/affordability';
 import { viewedIslandId } from '../queries/islandOverview';
 import { railwayOf, railwayPanelTile } from '../queries/railwayFigures';
 import { buildMenuText } from '../text';
-import { finishedHarbourOn, type BuildItemState } from './buildItemStates';
+import { finishedDockOn, type BuildItemState } from './buildItemStates';
 
 /** True when the item was taken up; false when the card only explained why it cannot be. */
 export function takeUpBuildItem(context: InterfaceContext, itemState: BuildItemState): boolean {
@@ -38,12 +38,12 @@ export function takeUpBuildItem(context: InterfaceContext, itemState: BuildItemS
       }
       return true;
     case 'seaRoute': {
-      const harbour = finishedHarbourOn(session.state, viewedIslandId(session));
-      if (harbour !== null) {
+      const dock = finishedDockOn(session.state, session.gameData, viewedIslandId(session), item.vessel);
+      if (dock !== null) {
         interaction.select(null);
-        interaction.setMode({ kind: 'chartingSeaRoute', fromHarbourId: harbour.id });
+        interaction.setMode({ kind: 'chartingSeaRoute', fromHarbourId: dock.id });
       }
-      return harbour !== null;
+      return dock !== null;
     }
   }
 }

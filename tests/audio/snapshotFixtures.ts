@@ -14,7 +14,7 @@ export function withTrain(snapshot: WorldSnapshot, train: Partial<TrainReading> 
 }
 
 export function withShip(snapshot: WorldSnapshot, id: string, ship: Partial<ShipReading>): WorldSnapshot {
-  return { ...snapshot, ships: new Map([...snapshot.ships, [id, { position: { column: 1, row: 1 }, dockedAtHarbourId: null, ...ship }]]) };
+  return { ...snapshot, ships: new Map([...snapshot.ships, [id, { vessel: 'steamship', position: { column: 1, row: 1 }, dockedAtHarbourId: null, ...ship }]]) };
 }
 
 export function withCart(snapshot: WorldSnapshot, id: string, cart: Partial<CartReading>): WorldSnapshot {

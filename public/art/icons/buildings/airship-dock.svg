@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles building picture: airship dock (goods shed under a high deck, an airship tied up on it). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- airship -->
+    <path d="M16 15 L17 21 L31 21 L32 15" fill="#8a5a34"/>
+    <path d="M3 10 Q9 2 24 2 Q39 2 45 10 Q39 17 24 17 Q9 17 3 10 Z" fill="#f1e4c6"/>
+    <path d="M13 3.6 Q9.5 10 13 15.8 M24 2 L24 17 M35 3.6 Q38.5 10 35 15.8 M3 10 L45 10" fill="none" stroke="#c8a04a" stroke-width="1.6"/>
+    <path d="M3 10 Q9 2 24 2 Q39 2 45 10 Q39 17 24 17 Q9 17 3 10 Z" fill="none"/>
+    <!-- deck on steel legs -->
+    <path d="M8 27 L8 45 M40 27 L40 45" fill="none" stroke-width="4.4"/>
+    <path d="M8 27 L8 45 M40 27 L40 45" fill="none" stroke="#8fa3b5" stroke-width="2"/>
+    <path d="M4 23 L44 23 L44 27 L4 27 Z" fill="#b07c4c"/>
+    <!-- goods shed -->
+    <path d="M13 45 L13 32 L35 32 L35 45 Z" fill="#a0573a"/>
+    <path d="M20.5 45 L20.5 36 L27.5 36 L27.5 45 Z" fill="#4fa39a" stroke-width="1.6"/>
+    <path d="M15.5 36 L18 36 L18 39 L15.5 39 Z M30 36 L32.5 36 L32.5 39 L30 39 Z" fill="#ffd27a" stroke-width="1.2"/>
+    <path d="M4 46 L44 46" fill="none"/>
+  </g>
+</svg>

@@ -3,6 +3,7 @@
 // The limits keep a busy railway a pleasant hum: twenty carts thudding at
 // once play as two or three thuds, not twenty.
 
+import { airshipHorn, gasValve, propellerBeat } from './recipes/airshipRecipes';
 import { cartCreak, cartThud } from './recipes/cartRecipes';
 import { buildingDone, goalFanfare, roadLaid, trackLaid, trackWakes, worksDone } from './recipes/celebrationRecipes';
 import * as interfaceRecipes from './recipes/interfaceRecipes';
@@ -77,6 +78,9 @@ export const soundCatalogue = {
   shipHorn: world(shipHorn, 1, 4, 'A low steam horn, leaving harbour'),
   shipBell: world(shipBell, 1, 3, "The ship's bell, arriving"),
   shipCreak: world(shipCreak, 1, 2.5, 'A wooden hull creaking in the swell'),
+  propellerBeat: world(propellerBeat, 1, 1.2, "An airship's slow propellers beating the air"),
+  gasValve: world(gasValve, 1, 3, 'Gas sighing out of the top of the envelope'),
+  airshipHorn: world(airshipHorn, 1, 4, 'A small, polite horn, leaving the airship dock'),
   birdSong: { recipe: birdSong, bus: 'ambience', maxVoices: 2, cooldownSeconds: 2.5, description: 'A small songbird' },
   tap: interfaceSound(interfaceRecipes.tap, 0.05, 'A soft wooden tick under the finger'),
   panelOpen: interfaceSound(interfaceRecipes.panelOpen, 0.15, 'A panel sliding open'),

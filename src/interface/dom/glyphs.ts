@@ -10,6 +10,7 @@ export type GlyphName =
   | 'build'
   | 'track'
   | 'anchor'
+  | 'airship'
   | 'demolish'
   | 'check'
   | 'star'
@@ -33,6 +34,8 @@ const glyphPaths: Readonly<Record<GlyphName, string>> = {
     '<path d="M7 3l-2 18M17 3l2 18M5.6 7h12.8M5.1 12h13.8M4.6 17h14.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   anchor:
     '<circle cx="12" cy="5" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.2V21M8 11h8M4.5 14.5Q5 21 12 21q7 0 7.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  airship:
+    '<path d="M2 9.5c3.5-6 14.5-7 20 0-5.5 7-16.5 6-20 0zM2.5 9.5h19M9 14.5v4h6v-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
   demolish:
     '<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',

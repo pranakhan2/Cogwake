@@ -36,6 +36,7 @@ const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
   townhouse: 'townhouse.svg',
   brassworks: 'brassworks.svg',
   clockTower: 'clock-tower.svg',
+  airshipDock: 'airship-dock.svg',
 };
 
 const iconFolder = `${import.meta.env.BASE_URL}art/icons/`;

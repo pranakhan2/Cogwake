@@ -3,13 +3,13 @@
 // and the actions it offers (chart a sea route, rebuild a home, demolish). A producer that
 // cannot deliver says what to do about it first.
 
-import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
+import type { BuildingKind, GameData, ResourceKind, VesselKind } from '../../game-data';
 import { foodKinds, groundHarvestedBy, rebuildKindFor, seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { element, iconImage } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
 import { buildingName, buildingNameWithIsland } from '../queries/names';
-import { buildingPurposes, inspectionLabels, rebuildText } from '../text';
+import { buildingPurposes, inspectionLabels, rebuildText, vesselWords } from '../text';
 import { confirmDemolition } from './demolition';
 import { CartServiceSection } from './cartServiceSection';
 import { FixSection } from './guidanceSections';
@@ -97,17 +97,17 @@ export class BuildingInspector implements Inspector {
     } else if (definition.housing === null) {
       sections.push(new CartServiceSection(this.context));
     }
-    if (building.kind === 'harbour') {
-      sections.push(new HarbourCargoSection(data), this.seaRouteLinksSection());
+    if (definition.berths !== undefined) {
+      sections.push(new HarbourCargoSection(data, definition.berths), this.seaRouteLinksSection(definition.berths));
     }
     return sections;
   }
 
-  private seaRouteLinksSection(): BuildingSection {
+  private seaRouteLinksSection(vessel: VesselKind): BuildingSection {
     const { session } = this.context;
     const otherEnd = (state: GameState, harbourId: BuildingId, originId: BuildingId, destinationId: BuildingId) =>
       buildingNameWithIsland(state, session.gameData, harbourId === originId ? destinationId : originId);
-    return new TransportLinksSection(inspectionLabels.seaRoutes, inspectionLabels.noSeaRoute, (building, state) =>
+    return new TransportLinksSection(vesselWords[vessel].routes, vesselWords[vessel].noRoutes, (building, state) =>
       seaRoutesUsingHarbour(state, building.id).map((route) => ({
         id: route.id,
         label: inspectionLabels.seaRouteLink(otherEnd(state, building.id, route.originHarbourId, route.destinationHarbourId)),
@@ -130,10 +130,11 @@ export class BuildingInspector implements Inspector {
         onPress: () => this.context.session.submit({ kind: 'rebuildBuilding', buildingId: this.buildingId, buildingKind: newKind }),
       });
     }
-    if (kind === 'harbour') {
+    const { berths } = gameData.buildings[kind];
+    if (berths !== undefined) {
       actions.push({
-        label: inspectionLabels.chartSeaRoute,
-        glyph: 'anchor',
+        label: vesselWords[berths].chartFromHere,
+        glyph: berths === 'airship' ? 'airship' : 'anchor',
         style: 'primary',
         testId: 'chart-sea-route',
         onPress: () => interaction.setMode({ kind: 'chartingSeaRoute', fromHarbourId: this.buildingId }),

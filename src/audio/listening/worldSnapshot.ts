@@ -5,13 +5,14 @@
 // Two snapshots a tick apart are compared to hear what happened (see
 // detectWorldEvents and worldActivity). Taking one only reads the state.
 
-import type { BuildingKind } from '../../game-data';
-import type { GameState, WorldPosition } from '../../simulation';
+import { gameData, type BuildingKind, type VesselKind } from '../../game-data';
+import { vesselKindOf, type GameState, type WorldPosition } from '../../simulation';
 import { pointAtSeconds } from '../../simulation/roads';
 import { readTrains, type TrainReading } from './trainReadings';
 
 export interface ShipReading {
   readonly position: WorldPosition;
+  readonly vessel: VesselKind;
   readonly dockedAtHarbourId: string | null;
 }
 
@@ -56,7 +57,7 @@ export function takeWorldSnapshot(state: GameState): WorldSnapshot {
   return {
     tick: state.tick,
     trains: new Map(readTrains(state).map((train) => [train.id, train])),
-    ships: new Map(Object.values(state.seaRoutes).map((route) => [route.id, { position: route.ship.position, dockedAtHarbourId: route.ship.dockedAt?.harbourId ?? null }])),
+    ships: new Map(Object.values(state.seaRoutes).map((route) => [route.id, { vessel: vesselKindOf(state, gameData, route), position: route.ship.position, dockedAtHarbourId: route.ship.dockedAt?.harbourId ?? null }])),
     carts: new Map(
       Object.values(state.carts.carts).map((cart) => [
         cart.id,

@@ -12,6 +12,7 @@ import { describeBuildCategories, type BuildCategoryState, type BuildSituation }
 import type { GuidanceAction } from '../../src/interface/guidance/adviceTypes';
 import { transportToolWords } from '../../src/interface/text';
 import type { GameState } from '../../src/simulation/GameState';
+import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
 import { build, createSmallWorld, homeIslandId, ironIslandId } from '../helpers/smallWorld';
 import { createGameWithEverythingUnlocked, homeDepot, testSeed } from '../helpers/testWorld';
@@ -43,14 +44,14 @@ describe('the build dock categories', () => {
   const categories = buildCategories(gameData);
   const keys = categories.flatMap((category) => category.items.map(buildItemKey));
 
-  it('put every building, every railway and road tool and the sea route in exactly one tray (Remove has its own button)', () => {
+  it('put every building, every railway and road tool and the sea and air routes in exactly one tray (Remove has its own button)', () => {
     const toolsInTrays = Object.keys(transportToolWords).filter((tool) => tool !== 'remove');
-    const buildable = [...gameData.buildingKinds, ...toolsInTrays, 'seaRoute'];
+    const buildable = [...gameData.buildingKinds, ...toolsInTrays, 'seaRoute', 'airRoute'];
     expect([...keys].sort()).toEqual([...buildable].sort());
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('sort buildings by what they do: what grows is harvest, what is dug mines, what turns goods into goods works, homes, storehouses and landmarks town, shore buildings sea', () => {
+  it('sort buildings by what they do: what grows is harvest, what is dug mines, what turns goods into goods works, homes, storehouses and landmarks town, shore buildings and docks sea', () => {
     const keysIn = (id: BuildCategoryId) => categories.find((category) => category.id === id)?.items.map(buildItemKey);
     expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
@@ -58,7 +59,7 @@ describe('the build dock categories', () => {
     expect(keysIn('mines')).toEqual(['quarry', 'ironMine', 'coalMine', 'clayPit', 'copperMine']);
     expect(keysIn('works')).toEqual(['smelter', 'steelworks', 'brickworks', 'brassworks']);
     expect(keysIn('town')).toEqual(['depot', 'cottage', 'townhouse', 'clockTower']);
-    expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
+    expect(keysIn('sea')).toEqual(['harbour', 'seaRoute', 'airshipDock', 'airRoute', 'fishery']);
   });
 
   it('place a building it has never seen by its game data alone', () => {
@@ -119,6 +120,24 @@ describe('the build dock items', () => {
     expect(itemIn(describeBuildCategories(situation(state)), 'seaRoute').unavailableNote).toMatch(/another island/);
     build(state, 'harbour', 21, 4);
     expect(itemIn(describeBuildCategories(situation(state)), 'seaRoute').unavailableNote).toBeNull();
+  });
+
+  it('chart an air route only between finished airship docks, at the price of an airship', () => {
+    const state = createSmallWorld({ oceanColumn: 20 });
+    state.progression.completedMilestoneIds = gameData.milestones.map((milestone) => milestone.id);
+    // The dock opens with the town clock, a goal only worlds with the copper island have.
+    const copperIslandId = islandIdFor('copper');
+    state.islands[copperIslandId] = { id: copperIslandId, role: 'copper', name: 'Copper island', centreTile: { column: 0, row: 0 }, settlerArrivalProgress: 0 };
+    const airRoute = () => itemIn(describeBuildCategories(situation(state)), 'airRoute');
+    build(state, 'harbour', 19, 4);
+    build(state, 'harbour', 21, 4);
+    expect(airRoute().unavailableNote).toMatch(/airship dock here/);
+    build(state, 'airshipDock', 15, 4);
+    build(state, 'airshipDock', 25, 4);
+    build(state, 'depot', 4, 4, { ...gameData.vehicles.airship.cost, brass: 0 });
+    expect(airRoute()).toMatchObject({ unavailableNote: null, missing: [{ resource: 'brass', amount: gameData.vehicles.airship.cost.brass }] });
+    expect(priceOf({ kind: 'seaRoute', vessel: 'airship' }, gameData)).toEqual({ amounts: gameData.vehicles.airship.cost, unit: 'once' });
+    expect(priceOf({ kind: 'seaRoute', vessel: 'steamship' }, gameData).unit).toBe('free');
   });
 
   it('read their key figures from the game data', () => {

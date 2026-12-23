@@ -12,7 +12,7 @@ import { varied, type SoundCanvas } from '../synthesis/soundRecipe';
 /** How far a sway's rate may stray from its nominal rate, as a share of it. */
 const swayRateSpread = 0.15;
 
-export type BedName = 'seaWash' | 'windInTrees' | 'furnaceRoar' | 'shipWater' | 'cartRumble' | 'trainRolling';
+export type BedName = 'seaWash' | 'windInTrees' | 'furnaceRoar' | 'shipWater' | 'airshipHum' | 'cartRumble' | 'trainRolling';
 
 export interface PlayingBed {
   /** Stops every source of the bed at `time` (the caller has faded it out by then). */
@@ -123,6 +123,20 @@ const shipWater = noiseBed({
   ],
 });
 
+/** An airship's engine: a low, even purr that comes and goes as the propellers beat, with no edge to it. */
+const airshipHum = noiseBed({
+  colour: 'brown',
+  filterType: 'bandpass',
+  frequency: 150,
+  quality: 2.2,
+  level: 0.5,
+  sways: [
+    { target: 'loudness', hertz: 2.1, depth: 0.3 },
+    { target: 'loudness', hertz: 0.11, depth: 0.2 },
+    { target: 'brightness', hertz: 0.09, depth: 20 },
+  ],
+});
+
 /** Cart wheels on a track: a low rumble that wobbles with the ruts. */
 const cartRumble = noiseBed({
   colour: 'brown',
@@ -143,7 +157,7 @@ const trainRolling = noiseBed({
   sways: [{ target: 'loudness', hertz: 1.7, depth: 0.15 }],
 });
 
-export const bedRecipes: Readonly<Record<BedName, BedRecipe>> = { seaWash, windInTrees, furnaceRoar, shipWater, cartRumble, trainRolling };
+export const bedRecipes: Readonly<Record<BedName, BedRecipe>> = { seaWash, windInTrees, furnaceRoar, shipWater, airshipHum, cartRumble, trainRolling };
 
 /** One line on what each bed imitates, for the debug window and the audio preview. */
 export const bedDescriptions: Readonly<Record<BedName, string>> = {
@@ -151,6 +165,7 @@ export const bedDescriptions: Readonly<Record<BedName, string>> = {
   windInTrees: 'Wind through the trees',
   furnaceRoar: "The smelter's furnace roaring",
   shipWater: "Water lapping a ship's hull",
+  airshipHum: "An airship's engine purring overhead",
   cartRumble: 'Cart wheels rumbling on the track',
   trainRolling: 'A train rolling on the rails',
 };

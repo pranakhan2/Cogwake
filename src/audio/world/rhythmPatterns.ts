@@ -62,6 +62,8 @@ export const workRhythms: Partial<Record<ActivityKind, readonly RhythmStep[]>> =
   ],
   cart: [step('cartCreak', 0.55, 1.9), step('cartCreak', 0.45, 2.6)],
   ship: [step('shipCreak', 0.6, 4.5), step('shipCreak', 0.5, 6)],
+  // Four soft beats, and now and then a sigh as the envelope is trimmed.
+  airship: [step('propellerBeat', 0.4, 1.9), step('propellerBeat', 0.36, 1.9), step('propellerBeat', 0.4, 1.9), step('gasValve', 0.3, 5)],
 };
 
 /** How many of each kind may be heard at once: the nearest few, so a busy island stays clear. */
@@ -83,6 +85,7 @@ export const loudestSourcesHeard: Readonly<Record<ActivityKind, number>> = {
   clockTower: 1,
   construction: 3,
   ship: 1,
+  airship: 1,
 };
 
 /** Train chuffs: about one a tile, as a small engine's four strokes a wheel turn would sound at this scale. */

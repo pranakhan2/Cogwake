@@ -1,12 +1,12 @@
 // Development only. A showcase GameState built directly as plain data on a
-// generated world: one building of every kind, a sea route between the
-// islands with its ship, and workers in every activity. It lets the whole
+// generated world: one building of every kind, a sea route and an
+// air route between the islands with their vessels, and workers in every activity. It lets the whole
 // world be seen without playing. (Railways and roads have a scenario of
 // their own, railwayScenario.ts.)
 
 import type { BuildingKind, GameData } from '../../game-data';
 import type { Building, GameState, Journey, TileCoordinate, TimedPath, Worker, WorkerActivity } from '../../simulation';
-import { createNewGame, islandIdFor, tileAt, shipPlacement } from '../../simulation';
+import { createNewGame, islandIdFor, tileAt, shipPlacement, straightAirPath } from '../../simulation';
 import { findEdgePath, findSite, isOcean, oceanBeside } from './showcaseSites';
 
 export interface Showcase {
@@ -56,8 +56,11 @@ export function createShowcase(seed: number, data: GameData): Showcase {
   place('harbour', copper, homeHarbour.tile);
   place('brassworks', home, depot.tile, 5);
   place('clockTower', home, depot.tile, 2);
+  const homeAirshipDock = place('airshipDock', home, homeHarbour.tile, 9);
+  const coalAirshipDock = place('airshipDock', coal, coalMine.tile, 3);
 
   addSeaRoute(state, homeHarbour, ironHarbour);
+  addAirRoute(state, homeAirshipDock, coalAirshipDock);
   const walkingPaths = addWorkers(state, data, cottages, [lumberCamp, quarry, depot], depot);
   return { state, walkingPaths };
 }
@@ -89,6 +92,15 @@ function addSeaRoute(state: GameState, origin: Building, destination: Building):
   if (waterPath === null) {
     throw new Error('The showcase harbours have no sea path between them');
   }
+  openRoute(state, origin, destination, waterPath);
+}
+
+function addAirRoute(state: GameState, origin: Building, destination: Building): void {
+  openRoute(state, origin, destination, straightAirPath(origin.tile, destination.tile));
+}
+
+/** A route with its vessel well on its way and something in the hold. */
+function openRoute(state: GameState, origin: Building, destination: Building, waterPath: readonly TileCoordinate[]): void {
   const start = waterPath[0] ?? origin.tile;
   const routeId = `seaRoute-${state.nextEntityNumber++}`;
   state.seaRoutes[routeId] = {

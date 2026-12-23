@@ -2,6 +2,7 @@
 
 import type { BuildingKind } from '../../../game-data/buildings';
 import type { GameModel } from '../GameModel';
+import { createAirshipDockModel } from './airshipDock';
 import { createBrassworksModel } from './brassworks';
 import { createBrickworksModel } from './brickworks';
 import { createClayPitModel } from './clayPit';
@@ -38,6 +39,7 @@ const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
   townhouse: createTownhouseModel,
   brassworks: createBrassworksModel,
   clockTower: createClockTowerModel,
+  airshipDock: createAirshipDockModel,
 };
 
 export function createBuildingModel(kind: BuildingKind): GameModel {

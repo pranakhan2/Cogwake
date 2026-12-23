@@ -7,7 +7,7 @@
 
 import type { GameData } from '../../game-data';
 import type { Command, CommandResult, GameState, SeaRoute } from '../../simulation';
-import { Simulation, pointAtSeconds, shipPlacement, totalSeconds } from '../../simulation';
+import { Simulation, pointAtSeconds, shipPlacement, totalSeconds, vesselOf } from '../../simulation';
 import type { WorldDriver } from '../../session/WorldDriver';
 import type { Showcase } from './showcaseState';
 
@@ -56,10 +56,11 @@ export class ShowcaseDriver implements WorldDriver {
 
   private moveShip(route: SeaRoute, tickSeconds: number): void {
     const ship = route.ship;
+    const vessel = vesselOf(this.state, this.gameData, route);
     ship.previousPosition = ship.position;
     const shuttle = shuttleAlong(ship.distanceAlongPathTiles, ship.travelDirection === 'outbound', route.waterPath.length - 1,
-      this.gameData.vehicles.steamship.speedTilesPerSecond * tickSeconds, ship.dockedAt?.secondsUntilDeparture ?? null,
-      this.gameData.vehicles.steamship.dockDurationSeconds, tickSeconds);
+      vessel.speedTilesPerSecond * tickSeconds, ship.dockedAt?.secondsUntilDeparture ?? null,
+      vessel.dockDurationSeconds, tickSeconds);
     ship.distanceAlongPathTiles = shuttle.distance;
     ship.travelDirection = shuttle.forwards ? 'outbound' : 'return';
     const harbourId = shuttle.forwards ? route.originHarbourId : route.destinationHarbourId;

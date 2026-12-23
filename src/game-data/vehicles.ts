@@ -1,22 +1,41 @@
-// Speeds and capacities of ships. Trains and their wagons are set out with
-// the railway (railway.ts), hand carts with roads (roads.ts).
+// Speeds, capacities and prices of the vessels that ply between islands:
+// steamships on the water and airships over everything. Which dock a vessel
+// calls at is the building's business (`berths` in buildings.ts). Trains and
+// their wagons are set out with the railway (railway.ts), hand carts with
+// roads (roads.ts).
 
-export interface SteamshipDefinition {
+import type { ResourceAmounts } from './resources';
+
+export type VesselKind = 'steamship' | 'airship';
+
+export interface VesselDefinition {
+  /** Water: the gentlest way round by sea. Air: a straight line over land and sea. */
+  readonly travelsBy: 'water' | 'air';
+  /** What the vessel costs when its route is opened; all of it comes back when the route closes. */
+  readonly cost: ResourceAmounts;
   readonly speedTilesPerSecond: number;
-  /** Total units of goods the hold carries, across all resources. Ships carry no passengers. */
+  /** Total units of goods the hold carries, across all resources. Vessels carry no passengers. */
   readonly cargoCapacityUnits: number;
-  /** How long the ship stays at a harbour to load and unload. */
+  /** How long the vessel stays at a dock to load and unload. */
   readonly dockDurationSeconds: number;
 }
 
-export interface VehicleDefinitions {
-  readonly steamship: SteamshipDefinition;
-}
+export type VehicleDefinitions = Readonly<Record<VesselKind, VesselDefinition>>;
 
 export const vehicleDefinitions: VehicleDefinitions = {
   steamship: {
+    travelsBy: 'water',
+    cost: {},
     speedTilesPerSecond: 1.5,
     cargoCapacityUnits: 60,
     dockDurationSeconds: 6,
+  },
+  // Less than half a ship's hold and twice as long at the dock: worth it where no ship can go, or where the sea way winds.
+  airship: {
+    travelsBy: 'air',
+    cost: { wood: 12, steel: 6, brass: 8 },
+    speedTilesPerSecond: 1.5,
+    cargoCapacityUnits: 24,
+    dockDurationSeconds: 14,
   },
 };

@@ -6,7 +6,7 @@
 
 You run a small railway company on an island in a brass-and-steam ocean world.
 You gather basic resources, house and feed the workers who produce them, and
-build trains, ships and (later) airships to carry goods and people to where
+build trains, ships and airships to carry goods and people to where
 they are needed. Each new island offers resources the last one lacked.
 
 The tone is relaxed. There is no money, no bankruptcy and no timer. A mistake
@@ -123,6 +123,7 @@ producer running thin wears a small plaque in the world.
 |---|---|
 | Depot | Island storehouse. Its contents pay for construction on that island. Home island starts with one, pre-stocked. |
 | Harbour | Coastal storehouse and ship dock. Also counts as island storage. |
+| Airship dock | Inland storehouse and airship dock, for 100 of each good. Also counts as island storage. |
 | Station | Not a building: a platform placed on a straight piece of track (section 8). Its carts serve the buildings they can reach. |
 | Cottage | Houses workers. Consumes food. |
 | Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine, Clay pit, Copper mine | Producers. Need workers present to produce. |
@@ -445,9 +446,21 @@ those works, built once they are finished, and cancelled with them.
 - The player chooses the cargo manifest for each direction (for example:
   outbound food and wood, return iron ore). This is a deliberate decision.
 
-### Airships (after the vertical slice)
-- Unlock mid-game. Faster, smaller hold, dock at inland mooring towers, and
-  reach islands with no harbour site.
+### Airships
+- The **airship dock** (10 steel, 20 bricks, 10 brass) opens with *The town
+  clock*. It is a storehouse with a high deck, and stands on any ordinary
+  land: no shore needed. Like a harbour, any one island may pay for it, and
+  settlers land there where an island has no harbour.
+- Drag from one airship dock to another to open an **air route**. That builds
+  its airship (12 wood, 6 steel, 8 brass) from the stores of the island it
+  sets out from; closing the route gives all of it back. Sea routes stay free.
+- An airship flies a straight line over land and sea, as fast as a steamship
+  sails. Its hold is smaller (24 against 60) and it stays longer at the dock
+  (14 seconds against 6), so it is for places a ship cannot reach, or where
+  the way round by sea is long.
+- In every other way it is a ship: the same manifests, loading, unloading and
+  panel. A route keeps no vessel kind of its own; the docks it joins decide
+  (`berths` in `src/game-data/buildings.ts`, `src/simulation/shipping/vessels.ts`).
 
 ### Not in this round
 Signals, passing sidings, tunnels, terraforming, road vehicles, and railways
@@ -532,7 +545,7 @@ the goods across. The straight run from a new game is checked on seed 3
 | 1 | *The green isle* (`greenIsle`) | a finished harbour on the copper island | Copper mine |
 | 2 | *Copper comes home* (`copperHome`) | 30 copper in the home island's stores | Brassworks |
 | 3 | *First brass* (`firstBrass`) | 12 brass in the home island's stores | Clock tower |
-| 4 | *The town clock* (`townClock`) | a finished clock tower on the home island | — (celebrated; closes chapter 4) |
+| 4 | *The town clock* (`townClock`) | a finished clock tower on the home island | Airship dock (celebrated; closes chapter 4) |
 
 The copper island is settled as the coal island and the shoals were, with the
 same advice. From a home island with chapter 3 done, a scripted player who only
@@ -687,7 +700,8 @@ loop out there if the track has no such place.
 - The build dock sorts what can be built by what the player is doing: Rails,
   Roads, Harvest (what is grown or gathered: lumber camp and farm), Mines (what
   is dug: quarry, mines, clay pit), Works (what turns goods into goods), Town (homes, storehouses and the clock tower) and
-  Sea (what stands on the shore, the fishery among them). A tray holds six
+  Sea (what stands on the shore, the fishery among them, and every dock, the
+  airship's too, with the sea and air routes). A tray holds six
   cards at most, so none scrolls away; the sorting follows from game data.
 - Remove: the build dock's last button, one tap from anywhere. Drag along
   road to take a stretch up (a short one comes up as the finger lifts, a
@@ -695,13 +709,13 @@ loop out there if the track has no such place.
   to mark it, then tap it again (or "Remove it") to take it away. The
   tag beside it says exactly what comes back ("+10 wood"): the whole cost
   and any goods held. A removal the rules forbid says why in plain words.
-- Drag from harbour to harbour to open a sea route.
+- Drag from harbour to harbour to open a sea route, or from airship dock to
+  airship dock to open an air route.
 - Tap anything: an inspection panel shows what it has, needs and is waiting for.
 
 ## 12. Out of scope for the vertical slice
 
-Airships,
-save slots beyond a single autosave, localisation, monetisation, multiplayer.
+Save slots beyond a single autosave, localisation, monetisation, multiplayer.
 
 ## 13. Rules settled for the vertical slice
 
@@ -755,7 +769,8 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   down at the door where no walk leads there); they are
   ready for work on arrival. Arrivals are counted in whole settlers, so the
   rule is deterministic.
-- **Workers stay on their home island.** Ships carry goods, not people.
+- **Workers stay on their home island.** Ships and airships carry goods, not
+  people; new settlers simply arrive at an island's harbour or airship dock.
 - **Demolition** refunds the full cost plus the building's stored goods into
   the island's other storehouses; what does not fit piles above the oldest
   storehouse's limit, so a refund is never lost. An island

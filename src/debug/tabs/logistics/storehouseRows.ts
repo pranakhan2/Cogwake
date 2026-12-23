@@ -28,7 +28,7 @@ export function storehouseRows(state: GameState, data: GameData, islandFilter: s
     .map((storehouse) => {
       // A station is linked when the storehouse's carts reach it, so platform goods can come into storage and back out.
       const linked = stations.filter((station) => hubsInReach(view, station).some((entry) => entry.hub.id === storehouse.id));
-      const shipped = storehouse.kind === 'harbour' ? resourcesShippedFrom(state, storehouse.id) : [];
+      const shipped = data.buildings[storehouse.kind].berths !== undefined ? resourcesShippedFrom(state, storehouse.id) : [];
       return {
         buildingId: storehouse.id,
         storehouse: buildingLabel(storehouse),
@@ -36,7 +36,7 @@ export function storehouseRows(state: GameState, data: GameData, islandFilter: s
         contents: storageText(storageOf(storehouse), storageCapacityOf(data, storehouse)),
         carts: cartCountText(state, storehouse.id),
         stationsLinked: linked.length === 0 ? 'no station in cart reach' : linked.map((station) => placeLabel(state, station.id)).join(', '),
-        shipsLoadHere: storehouse.kind !== 'harbour' ? '—' : shipped.length === 0 ? 'nothing (no manifest from here)' : shipped.join(', '),
+        shipsLoadHere: data.buildings[storehouse.kind].berths === undefined ? '—' : shipped.length === 0 ? 'nothing (no manifest from here)' : shipped.join(', '),
       };
     });
 }

@@ -117,7 +117,7 @@ const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   },
   townClock: {
     title: 'The town clock',
-    body: 'There. It is exactly now, and for once everybody knows it. So ends chapter four. I kept back a little of the brass: valves, a wheel, a very small bell. They are fittings, and they are not for a ship that floats on water. Until I have finished sketching the rest, the islands are yours, and so is the time.',
+    body: 'There. It is exactly now, and for once everybody knows it. So ends chapter four. I kept back a little of the brass: valves, a wheel, a very small bell. They are fittings, and they are not for a ship that floats on water. You will find an airship dock in the Sea tray: raise two, and see what the air is good for. The islands are yours, and so is the time.',
   },
 };
 
@@ -153,7 +153,7 @@ export const milestoneText = {
   nothingUnlocked: 'Splendid work. On to the next one.',
   finaleKeepPlaying: 'Keep building',
   allComplete: 'Every goal reached',
-  allCompleteDescription: 'The islands are yours. Build as you please; the skies can wait.',
+  allCompleteDescription: 'The islands are yours. Build as you please.',
   /** Said on a locked build card: which goal opens it, with its chapter once that is not the one being played. */
   unlockedBy: (goalNumber: number, title: string, laterChapter: number | null) =>
     laterChapter === null ? `Unlocks with goal ${goalNumber}: ${title}` : `Unlocks in chapter ${laterChapter}: ${title}`,

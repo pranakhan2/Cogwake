@@ -86,7 +86,7 @@ function markItem(card: HTMLElement, item: BuildItem): void {
   } else if (item.kind === 'transportTool') {
     card.dataset.transportTool = item.tool;
   } else {
-    card.dataset.seaRoute = '';
+    card.dataset.seaRoute = item.vessel;
   }
 }
 

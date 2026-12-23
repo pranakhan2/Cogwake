@@ -3,6 +3,7 @@
 
 import type { ResourceAmounts } from './resources';
 import type { TerrainKind } from './terrain';
+import type { VesselKind } from './vehicles';
 
 export type BuildingKind =
   | 'depot'
@@ -21,7 +22,8 @@ export type BuildingKind =
   | 'townhouse'
   | 'copperMine'
   | 'brassworks'
-  | 'clockTower';
+  | 'clockTower'
+  | 'airshipDock';
 
 /** One production cycle: consumes the inputs at the start, yields the outputs at the end. */
 export interface ProductionRecipe {
@@ -75,7 +77,7 @@ export interface BuildingDefinition {
   /** If true, one of the tile's four edge neighbours must be ocean (harbours, fisheries). */
   readonly mustTouchOcean: boolean;
   /**
-   * Storehouses (depots, harbours) make up the island storage that pays for
+   * Storehouses (depots, harbours, airship docks) make up the island storage that pays for
    * construction, and keep hand carts that fetch and deliver goods (see roads).
    */
   readonly isStorehouse: boolean;
@@ -86,6 +88,12 @@ export interface BuildingDefinition {
   readonly production: ProductionRecipe | null;
   readonly housing: HousingDefinition | null;
   readonly landmark?: LandmarkDefinition;
+  /**
+   * If set, vessels of this kind dock here, and routes join it to other
+   * buildings that berth the same kind. Its materials come with the vessels,
+   * so any island may pay for it (see constructionPayment).
+   */
+  readonly berths?: VesselKind;
 }
 
 /** Land a general-purpose building can stand on. */
@@ -119,6 +127,7 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     storageCapacityPerResource: 200,
     production: null,
     housing: null,
+    berths: 'steamship',
   },
   cottage: {
     kind: 'cottage',
@@ -335,6 +344,22 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     housing: null,
     landmark: { hearingTiles: 10, workHurry: 0.1 },
   },
+  // A harbour for the air: it needs no shore, but its deck is dear and its sheds are small.
+  airshipDock: {
+    kind: 'airshipDock',
+    displayName: 'Airship dock',
+    constructionCost: { steel: 10, bricks: 20, brass: 10 },
+    constructionWorkSeconds: 150,
+    allowedTerrain: ordinaryLand,
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: true,
+    workerPosts: 0,
+    storageCapacityPerResource: 100,
+    production: null,
+    housing: null,
+    berths: 'airship',
+  },
 };
 
 /** Every building kind, in the order the build menu should list them. */
@@ -356,4 +381,5 @@ export const buildingKinds: readonly BuildingKind[] = [
   'copperMine',
   'brassworks',
   'clockTower',
+  'airshipDock',
 ];

@@ -6,7 +6,7 @@
 
 import type { BuildingKind, GameData, ResourceAmounts } from '../../game-data';
 import { amountsAsList } from '../queries/affordability';
-import { buildCardLines, buildDockText, percentOf, seaRouteCardWords, transportToolWords } from '../text';
+import { buildCardLines, buildDockText, percentOf, transportToolWords, vesselWords } from '../text';
 import type { BuildItem } from './buildCatalogue';
 import { toolCost } from './buildItemStates';
 
@@ -30,7 +30,7 @@ export function wordsFor(item: BuildItem, data: GameData): ItemWords {
     case 'transportTool':
       return { name: transportToolWords[item.tool].name, line: transportToolWords[item.tool].purpose };
     case 'seaRoute':
-      return { name: seaRouteCardWords.name, line: seaRouteCardWords.line };
+      return { name: vesselWords[item.vessel].card.name, line: vesselWords[item.vessel].card.line };
   }
 }
 
@@ -39,7 +39,8 @@ export function priceOf(item: BuildItem, data: GameData): ItemPrice {
     return { amounts: data.buildings[item.buildingKind].constructionCost, unit: 'once' };
   }
   if (item.kind === 'seaRoute') {
-    return { amounts: {}, unit: 'free' };
+    const { cost } = data.vehicles[item.vessel];
+    return { amounts: cost, unit: Object.keys(cost).length === 0 ? 'free' : 'once' };
   }
   const amounts = toolCost(item.tool, data);
   if (Object.keys(amounts).length === 0) {
@@ -52,10 +53,17 @@ export function priceOf(item: BuildItem, data: GameData): ItemPrice {
 
 /**
  * The building's key figures, most telling first: ["2 stone a batch", "2 workers"],
- * ["Houses 4 settlers"]; none for tools and routes. Kept apart so each wraps as a whole.
+ * ["Houses 4 settlers"], ["Carries 24"]; none for tools. Kept apart so each wraps as a whole.
  */
 export function keyFiguresOf(item: BuildItem, data: GameData): string[] {
-  return item.kind === 'building' ? buildingFigures(item.buildingKind, data) : [];
+  switch (item.kind) {
+    case 'building':
+      return buildingFigures(item.buildingKind, data);
+    case 'seaRoute':
+      return item.vessel === 'airship' ? [buildDockText.carries(data.vehicles.airship.cargoCapacityUnits)] : [];
+    case 'transportTool':
+      return [];
+  }
 }
 
 function buildingFigures(kind: BuildingKind, data: GameData): string[] {

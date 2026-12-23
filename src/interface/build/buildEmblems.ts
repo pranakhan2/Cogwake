@@ -1,13 +1,14 @@
 // The build dock's drawings, in code like the rest of the game's art: an
 // emblem for each category, one for each railway and road tool and for the
-// sea route (buildings use their pictures in public/art), and the brass cog
+// sea and air routes (buildings use their pictures in public/art), and the brass cog
 // that rims each category button. Line drawings in the text colour on a
 // 32-unit grid, so they stay crisp at any size and follow each button's state.
 
+import type { VesselKind } from '../../game-data';
 import { buildingPictureUrl } from '../art';
 import { iconImage } from '../dom/elements';
 import type { OfferedTransportTool } from '../text';
-import type { BuildCategoryId, BuildItem } from './buildCatalogue';
+import { buildItemKey, type BuildCategoryId, type BuildItem } from './buildCatalogue';
 
 const line = 'fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"';
 
@@ -36,6 +37,11 @@ const toolDrawings: Readonly<Record<OfferedTransportTool, string>> = {
 /** The sea route: a compass rose, for charting a course. */
 const seaRouteDrawing = `<circle ${line} cx="16" cy="16" r="12"/><path d="M16 5.5 19 16h-6z" fill="currentColor"/><path ${line} d="M16 26.5 19 16h-6zM16 2v2M16 28v2M2 16h2M28 16h2"/>`;
 
+/** The air route: an airship, nose to the right, over a dotted line. */
+const airRouteDrawing = `<path ${line} d="M3 12c4-6.5 17-8 25.5 0-8.5 8-21.5 6.5-25.5 0zM3.5 12h24.5M10 6.8c2.5 3 2.5 7.4 0 10.4M20 6.3c2 3.3 2 8.1 0 11.4M11.5 18v4h8v-4"/><path ${line} stroke-dasharray="0.1 5" d="M4 28h25"/>`;
+
+const routeDrawings: Readonly<Record<VesselKind, string>> = { steamship: seaRouteDrawing, airship: airRouteDrawing };
+
 export function categoryEmblem(category: BuildCategoryId): SVGSVGElement {
   return drawing(categoryDrawings[category], `build-emblem build-emblem--${category}`);
 }
@@ -48,7 +54,7 @@ export function itemPicture(item: BuildItem): Element {
     case 'transportTool':
       return drawing(toolDrawings[item.tool], `build-emblem build-emblem--${item.tool}`);
     case 'seaRoute':
-      return drawing(seaRouteDrawing, 'build-emblem build-emblem--seaRoute');
+      return drawing(routeDrawings[item.vessel], `build-emblem build-emblem--${buildItemKey(item)}`);
   }
 }
 

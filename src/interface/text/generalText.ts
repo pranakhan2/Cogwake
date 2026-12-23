@@ -50,8 +50,6 @@ export const buildMenuText = {
 
 export const modeHintText = {
   placing: (buildingName: string) => `Placing ${buildingName.toLowerCase()}`,
-  chartingSeaRoute: 'Charting a sea route',
-  chartingSeaRouteHint: 'Tap a harbour on another island and a ship will set off.',
   cancel: 'Cancel',
 } as const;
 
@@ -69,8 +67,7 @@ export const successText = {
   steelLocomotiveFitted: 'A steel locomotive, and the paint is barely dry. Give it some more wagons to pull.',
   trainRemoved: 'Train sent to the sheds. All it cost and its cargo went back into store.',
   worksCancelled: 'Works stopped. What was not built yet is refunded in full.',
-  seaRouteOpened: 'Sea route open. Tell the ship what to carry, or it sails with an empty hold.',
-  seaRouteRemoved: 'Route closed. The ship is off to a well-earned rest.',
+  seaRouteRemoved: 'Route closed. The crew is off to a well-earned rest, and anything the vessel cost is back in store.',
 } as const;
 
 /** One hint per step of the first-run sequence; each is dismissed with its button. */

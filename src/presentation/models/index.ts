@@ -17,6 +17,8 @@ export type { RailwayCarModel } from './vehicles/railwayCar';
 /** Centre-to-centre distance between a train's left and right wheels; rails should match it. */
 export { railwayWheelGauge } from './vehicles/railwayWheels';
 export { createSteamshipModel } from './vehicles/steamship';
+export { createAirshipModel } from './vehicles/airship';
+export { airshipDeckHeight } from './buildings/airshipDock';
 export { createWorkerModel, workerFigure } from './people/worker';
 export type { WorkerModel } from './people/worker';
 export type { ArmWork } from './animation/WorkingArms';
