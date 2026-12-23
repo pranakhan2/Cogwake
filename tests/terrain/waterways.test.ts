@@ -8,6 +8,7 @@ import { terrainHeightSettings } from '../../src/game-data/terrainHeights';
 import type { TerrainKind } from '../../src/game-data';
 import { carveWaterways } from '../../src/simulation/terrain/waterways';
 import { isWaterTile, stepsToWater } from '../../src/simulation/terrain/waterDistance';
+import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { allCoordinatesOf, edgeNeighboursOf, tileAt } from '../../src/simulation/world/tileMap';
 import type { TileCoordinate, TileMap } from '../../src/simulation/world/worldState';
 import { generatedLand, homeIslandId, ironIslandId, testSeeds } from './generatedLand';
@@ -84,10 +85,10 @@ describe('waterways', () => {
     expect(depot).toBeDefined();
     expect(tileAt(map, depot?.tile ?? { column: 0, row: 0 })?.buildingId).toBe(depot?.id);
     const terrainOn = (islandId: string) => new Set(allCoordinatesOf(map).map((tile) => tileAt(map, tile)).filter((tile) => tile?.islandId === islandId).map((tile) => tile?.terrain));
-    const needed: Record<string, TerrainKind[]> = { [homeIslandId]: ['forest', 'rock', 'fertileSoil', 'grass'], [ironIslandId]: ['ironOreDeposit', 'rock', 'forest'] };
+    const needed: Record<string, TerrainKind[]> = { [homeIslandId]: ['forest', 'rock', 'fertileSoil', 'grass'], [ironIslandId]: ['ironOreDeposit', 'rock', 'forest'], [islandIdFor('coal')]: ['coalSeam', 'rock', 'forest'] };
     for (const [islandId, kinds] of Object.entries(needed)) {
       kinds.forEach((kind) => expect(terrainOn(islandId).has(kind)).toBe(true));
     }
-    expect(terrainHeightSettings.islands.map((island) => island.waterway.widthTiles)).toEqual([1, 1]);
+    expect(terrainHeightSettings.islands.map((island) => island.waterway.widthTiles)).toEqual([1, 1, 1]);
   });
 });

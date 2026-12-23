@@ -47,7 +47,7 @@ src/
     works/         Track, roads and stations built piece by piece; refunds
                    on cancel.
     shipping/      Sea routes, manifests, ships.
-    progression/   Milestones and unlocks.
+    progression/   Goals in chapters, the chain each world plays, unlocks.
     commands/      Every player action, as a validated command, each with a
                    pure plan or preview and typed refusals.
     GameState.ts   The whole world as plain serialisable data.

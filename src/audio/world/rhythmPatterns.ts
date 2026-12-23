@@ -39,6 +39,8 @@ export const workRhythms: Partial<Record<ActivityKind, readonly RhythmStep[]>> =
   ironMine: [step('pickStrike', 0.6, 1.25, true), step('pickStrike', 0.55, 1.5, true), step('mineCartRoll', 0.7, 3.8)],
   farm: [step('scytheSwish', 0.7, 1.4), step('scytheSwish', 0.65, 1.6), step('scytheSwish', 0.7, 3)],
   fishery: [step('winchRatchet', 0.55, 2.6), step('netSplash', 0.7, 3.4), step('winchRatchet', 0.5, 4.2)],
+  // Deeper down than the iron mine: the winding engine heaves, then coal rattles down the screen.
+  coalMine: [step('windingEngine', 0.65, 3.1), step('coalTumble', 0.6, 2.4), step('pickStrike', 0.4, 1.4, true), step('pickStrike', 0.4, 2.6)],
   construction: [
     step('hammerStrike', 0.7, 0.38),
     step('hammerStrike', 0.7, 0.38),
@@ -60,6 +62,7 @@ export const loudestSourcesHeard: Readonly<Record<ActivityKind, number>> = {
   smelter: 1,
   farm: 2,
   fishery: 2,
+  coalMine: 2,
   construction: 3,
   ship: 1,
 };

@@ -96,6 +96,19 @@ describe('settlers', () => {
     expect(settler.activity).toEqual({ kind: 'atHome', restSecondsRemaining: 0 });
   });
 
+  it('a settler with a river between the harbour and the cottage is set down at the door, not left on the quay', () => {
+    const riverColumn = 16;
+    const state = createSmallWorld({ oceanColumn: 20, oceanTiles: Array.from({ length: 20 }, (_, row) => `${riverColumn},${row}`) });
+    build(state, 'depot', 2, 2, { food: 20 });
+    build(state, 'harbour', 19, 4);
+    const cottage = emptyCottage(state, 5, 4);
+    build(state, 'lumberCamp', 7, 4);
+    runTicks(state, ticksIn(slowest), [welcomeSettlers]);
+    const settler = requireValue(residentsOf(state, cottage)[0], 'settler');
+    expect(settler.position).toEqual(cottage.tile);
+    expect(settler.isSettlingIn).toBeUndefined();
+  });
+
   it('the first farmhands come to an island where nobody lives even with no food, so a starving island can recover', () => {
     const state = createSmallWorld();
     build(state, 'depot', 2, 2);

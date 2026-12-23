@@ -38,6 +38,7 @@ artist-made glTF files behind the same functions.
 | Soil | `#9a7446` | Fertile soil |
 | Sand | `#e3cf9b` | Shore |
 | Ore rust | `#a34a2c` | Iron ore |
+| Coal black | `#25262b` | Coal in outcrops, heaps, hoppers and carts |
 | Fish silver | `#9fb7bd` | Fish on racks, in nets, in carts and in the sea |
 
 ## Model contract
@@ -60,6 +61,12 @@ interface GameModel {
   depot 0.9, smelter chimney 1.6. A worker is 0.15 tall, true to scale beside a cottage door.
 - A shore building may reach past its tile over the water in front: the
   fishery's jetty and derrick end about half a tile out, where the sea begins.
+- The two mines read apart at a glance: the iron mine is a timbered mouth in
+  a hillside, the coal mine a tall headframe with a brass winding wheel, a
+  brick stack and a covered chute down to its hopper.
+- The coal island wears thin olive scrub (`#8f8a68`) with slate-dark ground
+  (`#3d3c40`) and black outcrops over the seams, and few bushes or trees, so
+  it looks unlike the green home island from far out.
 - A locomotive or wagon is about 0.8 long and rides with its origin on the
   rail top at its centre. A steamship is about 1.6 long with its origin at the
   waterline.
@@ -67,7 +74,7 @@ interface GameModel {
   worker is walking.
 - Meshes set `castShadow` and `receiveShadow`. Keep each model to a handful of
   draw calls: merge static parts into one geometry with vertex colours.
-- Scenery that appears in hundreds (trees, rocks, ore outcrops, crop rows) is
+- Scenery that appears in hundreds (trees, rocks, ore and coal outcrops, crop rows) is
   exported as a single merged geometry plus material, so the world can draw it
   with instancing.
 - Shared colours and materials live in `src/presentation/models/materials.ts`.

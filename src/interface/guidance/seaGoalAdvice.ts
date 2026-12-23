@@ -66,7 +66,7 @@ export function adviseOnSetSail(state: GameState, data: GameData, progress: Goal
 }
 
 /** A road to a home harbour that no cart reaches, so goods can get to the ship; null while carts reach it. */
-function adviceToReachTheHarbour(state: GameState, data: GameData, harbour: Building): Advice | null {
+export function adviceToReachTheHarbour(state: GameState, data: GameData, harbour: Building): Advice | null {
   if (hubsServing(state, data, harbour.id).length > 0) {
     return null;
   }
@@ -80,7 +80,7 @@ function adviceToReachTheHarbour(state: GameState, data: GameData, harbour: Buil
 
 export function adviseOnFoothold(state: GameState, data: GameData, progress: GoalProgress): Advice {
   const voyage = voyageToIronIsland(state);
-  const ironHarbour = voyage === null ? undefined : state.buildings[voyage.ironHarbourId];
+  const ironHarbour = voyage === null ? undefined : state.buildings[voyage.farHarbourId];
   if (voyage === null || ironHarbour === undefined) {
     return adviseOnSetSail(state, data, progress);
   }

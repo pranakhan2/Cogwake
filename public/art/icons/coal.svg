@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles resource icon: coal. Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- small lumps -->
+    <path d="M4 40 L6 32 L13 30 L18 35 L17 42 L8 43 Z" fill="#4a4f57"/>
+    <path d="M32 42 L31 34 L38 30 L45 35 L44 42 Z" fill="#4a4f57"/>
+    <!-- great lump -->
+    <path d="M10 33 L12 18 L22 8 L34 12 L40 23 L35 38 L19 41 Z" fill="#2e3238"/>
+    <path d="M12 18 L22 8 L34 12 L28 21 L18 22 Z" fill="#6b727c"/>
+    <path d="M34 12 L40 23 L35 38 L29 30 L28 21 Z" fill="#3b4048"/>
+    <path d="M18 22 L28 21 L29 30 L19 41 M29 30 L35 38" fill="none" stroke-width="1.25"/>
+    <!-- glints -->
+    <path d="M19 15 L23 12" fill="none" stroke="#f1e4c6" stroke-width="1.8"/>
+    <path d="M15 27 L16 32" fill="none" stroke="#8d95a0" stroke-width="1.6"/>
+  </g>
+</svg>

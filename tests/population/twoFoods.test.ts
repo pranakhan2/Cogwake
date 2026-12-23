@@ -23,7 +23,7 @@ describe('two foods', () => {
     expect(eaten).toBe(2 * eatenPerMinute);
   });
 
-  it('a pantry stocks both, and eating from the fuller keeps both on the table', () => {
+  it('a pantry stocks both, and eating them in turn keeps both on the table', () => {
     const state = createSmallWorld();
     const cottage = build(state, 'cottage', 7, 5, { food: pantryCapacity, fish: pantryCapacity });
     runTicks(state, ticksIn(60), [feedCottages]);
@@ -41,6 +41,16 @@ describe('two foods', () => {
     runTicks(state, 1, [feedCottages]);
     const hurried = gameData.settlement.secondsBetweenSettlersWhenWellFed * (1 - gameData.settlement.hurryFromVariedFood);
     expect(secondsBetweenSettlersOn(state, gameData, homeIslandId)).toBeCloseTo(hurried);
+  });
+
+  it('eats grain and fish in turn even while the depot keeps the pantry full of both', () => {
+    const state = createSmallWorld();
+    build(state, 'depot', 5, 5, { food: 100, fish: 100 });
+    build(state, 'cottage', 7, 5);
+    runTicks(state, ticksIn(4 * 60), [feedCottages]);
+    const { food = 0, fish = 0 } = state.statistics.foodEatenInCottages;
+    expect(fish).toBeGreaterThan(0);
+    expect(Math.abs(food - fish)).toBeLessThanOrEqual(1);
   });
 
   it('settlers come to a bed with only fish in reach', () => {

@@ -32,6 +32,10 @@ export function measureMilestoneCondition(state: GameState, data: GameData, cond
       return { achieved: landedSinceBegan(state, islandIdsWithRole(state, condition.island)), required: condition.amount };
     case 'buildingProducedOnIsland':
       return yesOrNo(hasProducedOnIsland(state, condition.building, condition.island));
+    case 'foodEaten':
+      return { achieved: sinceBegan(state, (totals) => amountOf(totals.foodEatenInCottages, condition.food)), required: condition.amount };
+    case 'resourceStoredOnIsland':
+      return { achieved: storedOnIslandsWithRole(state, data, condition.island, condition.resource), required: condition.amount };
     case 'resourceStoredOnOneIsland':
       return { achieved: largestIslandStock(state, data, condition.resource), required: condition.amount };
   }
@@ -58,6 +62,10 @@ function stationsOnIsland(state: GameState, role: IslandRole): number {
 
 function yesOrNo(isMet: boolean): MilestoneProgress {
   return { achieved: isMet ? 1 : 0, required: 1 };
+}
+
+function storedOnIslandsWithRole(state: GameState, data: GameData, role: IslandRole, resource: ResourceKind): number {
+  return islandIdsWithRole(state, role).reduce((total, islandId) => total + amountOf(islandStorageTotals(state, data, islandId), resource), 0);
 }
 
 function largestIslandStock(state: GameState, data: GameData, resource: ResourceKind): number {

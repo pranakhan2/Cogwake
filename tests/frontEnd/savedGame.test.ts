@@ -62,6 +62,6 @@ describe('save presence', () => {
     const state = createNewGame(seed);
     state.tick = 75 * 60 * gameData.simulation.ticksPerSecond;
     const homeIslandName = Object.values(state.islands).find((island) => island.role === 'home')?.name ?? '';
-    expect(describeSavedGame(state, gameData)).toBe(`${homeIslandName} · Goal 1 of ${gameData.milestones.length}: A first line · 1 h 15 min on the island`);
+    expect(describeSavedGame(state, gameData)).toBe(`${homeIslandName} · Chapter 1 · Goal 1 of ${gameData.milestones.filter((milestone) => milestone.chapter === 1).length}: A first line · 1 h 15 min on the island`);
   });
 });

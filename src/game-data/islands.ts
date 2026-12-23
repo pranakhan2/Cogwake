@@ -1,7 +1,7 @@
 // The roles an island can play in the world, one island of each. What an
 // island is made of, its size and where it lies are in worldGeneration.ts.
 
-export type IslandRole = 'home' | 'iron';
+export type IslandRole = 'home' | 'iron' | 'coal';
 
 export interface IslandDefinition {
   readonly role: IslandRole;
@@ -14,4 +14,5 @@ export const startingIslandRole: IslandRole = 'home';
 export const islandDefinitions: Readonly<Record<IslandRole, IslandDefinition>> = {
   home: { role: 'home', displayName: 'Home island' },
   iron: { role: 'iron', displayName: 'Iron island' },
+  coal: { role: 'coal', displayName: 'Coal island' },
 };

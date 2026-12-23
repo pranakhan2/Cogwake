@@ -12,6 +12,7 @@ export const testTimeoutMilliseconds = 120_000;
 /** Whole playthroughs and endurance runs: most of the suite's running time, kept for full releases. */
 const longRunningTests = [
   'tests/guidance/followingTheGoalCard.test.ts',
+  'tests/guidance/followingChapterTwo.test.ts',
   'tests/playthrough/shipOreHome.test.ts',
   'tests/playthrough/playthroughDeterminism.test.ts',
   'tests/roads/cartSafety.test.ts',

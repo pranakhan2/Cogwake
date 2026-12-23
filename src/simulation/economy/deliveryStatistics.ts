@@ -24,3 +24,10 @@ export function recordGoodsLanded(state: GameState, islandId: IslandId, quantity
   const landed = state.statistics.goodsLandedByShipsByIslandId;
   landed[islandId] = (landed[islandId] ?? 0) + quantity;
 }
+
+/** A cottage has eaten one unit of this food. */
+export function recordMealEaten(state: GameState, food: ResourceKind): void {
+  const eaten = state.statistics.foodEatenInCottages;
+  eaten[food] = amountOf(eaten, food) + 1;
+  state.statistics.mealsEatenInCottages += 1;
+}

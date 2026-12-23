@@ -45,6 +45,7 @@ export const smallIslandsWorldGenerationSettings: WorldGenerationSettings = {
   islands: [
     {
       role: 'home',
+      hasOwnRandomStream: false,
       centreFractionOfMapWidth: 0.3,
       centreFractionOfMapHeight: 0.5,
       centreJitterTiles: 2,
@@ -62,6 +63,7 @@ export const smallIslandsWorldGenerationSettings: WorldGenerationSettings = {
     },
     {
       role: 'iron',
+      hasOwnRandomStream: false,
       centreFractionOfMapWidth: 0.76,
       centreFractionOfMapHeight: 0.5,
       centreJitterTiles: 2,

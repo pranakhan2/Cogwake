@@ -123,6 +123,10 @@ export type AdviceId =
   | 'waitForBranch'
   | 'waitForOre'
   | 'waitForIron'
+  | 'buildFishery'
+  | 'waitForFish'
+  | 'buildCoalMine'
+  | 'waitForCoal'
   | 'goalStalled'
   | 'allGoalsReached';
 

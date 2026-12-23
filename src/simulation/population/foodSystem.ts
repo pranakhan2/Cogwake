@@ -11,9 +11,8 @@
 // a road brings food nearer, a hill pushes it away, and food is never
 // fetched across water except over a road bridge. The pantry is refilled
 // with each kind of food from the quickest source first. Food is eaten one
-// whole unit at a time, of whichever kind the pantry holds most, so a varied
-// pantry stays varied; a
-// unit lasts 60 ÷ foodEatenPerMinute seconds. Carts do not serve cottages,
+// whole unit at a time, the kinds in the pantry taking turns, so a varied
+// table really is eaten; a unit lasts 60 ÷ foodEatenPerMinute seconds. Carts do not serve cottages,
 // except that a long haul brings food to an empty pantry (roads/longHaul), so
 // a cottage out of walking reach of any food is still fed.
 
@@ -21,6 +20,7 @@ import type { GameData, HousingDefinition, ResourceAmounts, ResourceKind } from 
 import type { Building, HousingState } from '../economy/buildingState';
 import { freeSpaceFor, storeInBuilding, takeFromBuilding } from '../economy/buildingStorage';
 import { isComplete } from '../economy/constructionSites';
+import { recordMealEaten } from '../economy/deliveryStatistics';
 import { amountOf } from '../economy/resourceAmounts';
 import { foodHeldIn, foodKinds } from './foodKinds';
 import type { GameState } from '../GameState';
@@ -103,14 +103,22 @@ function eat(state: GameState, data: GameData, cottage: Building, housing: Housi
     return;
   }
   housing.fedSecondsRemaining = Math.max(0, housing.fedSecondsRemaining - secondsPerTick(data));
-  if (housing.fedSecondsRemaining === 0 && takeFromBuilding(cottage, mostPlentifulFood(cottage.storage, data), 1) === 1) {
+  const food = nextFoodToEat(cottage.storage, housing, data);
+  if (housing.fedSecondsRemaining === 0 && takeFromBuilding(cottage, food, 1) === 1) {
+    housing.lastFoodEaten = food;
     housing.fedSecondsRemaining = secondsPerMinute / definition.foodEatenPerMinute;
-    state.statistics.mealsEatenInCottages += 1;
+    recordMealEaten(state, food);
   }
   housing.residentsAreFed = housing.fedSecondsRemaining > 0;
 }
 
-/** The food the pantry holds most of; the first in the goods' order when level (or when there is none). */
-function mostPlentifulFood(pantry: ResourceAmounts, data: GameData): ResourceKind {
-  return foodKinds(data).reduce((most, kind) => (amountOf(pantry, kind) > amountOf(pantry, most) ? kind : most));
+/**
+ * Something other than the last meal while the pantry holds it (nobody
+ * wants the same supper twice), and of those, what it holds most of.
+ */
+function nextFoodToEat(pantry: ResourceAmounts, housing: HousingState, data: GameData): ResourceKind {
+  const inPantry = foodKinds(data).filter((kind) => amountOf(pantry, kind) >= 1);
+  const forAChange = inPantry.filter((kind) => kind !== housing.lastFoodEaten);
+  const choices = forAChange.length > 0 ? forAChange : inPantry.length > 0 ? inPantry : foodKinds(data);
+  return choices.reduce((most, kind) => (amountOf(pantry, kind) > amountOf(pantry, most) ? kind : most));
 }

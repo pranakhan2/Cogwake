@@ -3,11 +3,11 @@
 // ship loads each way.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
-import { islandStorageTotals, seaRoutesUsingHarbour, type GameState, type SeaRoute, type SeaRouteDirection } from '../../simulation';
+import { islandStorageTotals, seaRoutesUsingHarbour, type GameState, type IslandId, type SeaRoute, type SeaRouteDirection } from '../../simulation';
 import { guidanceText, resourceListWords } from '../text';
 import { step } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { buildingsOfKind, homeIslandId, ironIslandId } from './islandFacts';
+import { buildingsOfKind, homeIslandId, ironIslandId, mineKindFor, theIslandWords } from './islandFacts';
 
 /**
  * Once the iron island has the wood and stone for what it must still build,
@@ -34,16 +34,16 @@ export function adviceToShipOnlyFood(voyage: Voyage, text: string = guidanceText
  * harbour may have no room left for) does not keep out what it needs. Null
  * if the ship loads just that already.
  */
-export function adviceToShipWhatIsShort(state: GameState, data: GameData, voyage: Voyage): Advice | null {
-  const stored = islandStorageTotals(state, data, ironIslandId);
-  const needed = materialsStillNeededOverseas(state, data);
+export function adviceToShipWhatIsShort(state: GameState, data: GameData, voyage: Voyage, islandId: IslandId = ironIslandId): Advice | null {
+  const stored = islandStorageTotals(state, data, islandId);
+  const needed = materialsStillNeededOverseas(state, data, islandId);
   const short = (Object.keys(needed) as ResourceKind[]).filter((resource) => (stored[resource] ?? 0) < (needed[resource] ?? 0));
   const wanted: ResourceKind[] = ['food', ...short];
   const manifest = voyage.route.manifests[voyage.outward];
   if (manifest.length === wanted.length && wanted.every((resource) => manifest.includes(resource))) {
     return null;
   }
-  return step('loadShipOutbound', guidanceText.shipWhatIsShort(resourceListWords(data, wanted)), {
+  return step('loadShipOutbound', guidanceText.shipWhatIsShort(theIslandWords(state, islandId), resourceListWords(data, wanted)), {
     kind: 'loadShip',
     seaRouteId: voyage.route.id,
     direction: voyage.outward,
@@ -51,18 +51,25 @@ export function adviceToShipWhatIsShort(state: GameState, data: GameData, voyage
   });
 }
 
-/** The buildings the iron island raises from its own stores before it can dig: a cottage for the miners, then the mine. */
-const firstBuildingsOverseas: readonly BuildingKind[] = ['cottage', 'ironMine'];
-
-/** True when the iron island's stores hold the wood and stone for whichever of its first buildings it still lacks. */
-export function ironIslandHasMaterials(state: GameState, data: GameData): boolean {
-  const stored = islandStorageTotals(state, data, ironIslandId);
-  return (Object.entries(materialsStillNeededOverseas(state, data)) as [ResourceKind, number][]).every(([resource, quantity]) => (stored[resource] ?? 0) >= quantity);
+/** The buildings an island raises from its own stores before it can dig: a cottage for the miners, then the mine. */
+function firstBuildingsOn(islandId: IslandId): BuildingKind[] {
+  const mine = mineKindFor(islandId);
+  return mine === null ? ['cottage'] : ['cottage', mine];
 }
 
-/** The wood and stone the iron island's first buildings still to be raised cost between them. */
-function materialsStillNeededOverseas(state: GameState, data: GameData): Partial<Record<ResourceKind, number>> {
-  const stillToBuild = firstBuildingsOverseas.filter((kind) => buildingsOfKind(state, ironIslandId, kind).length === 0);
+export function ironIslandHasMaterials(state: GameState, data: GameData): boolean {
+  return hasMaterialsOverseas(state, data, ironIslandId);
+}
+
+/** True when the island's stores hold the wood and stone for whichever of its first buildings it still lacks. */
+export function hasMaterialsOverseas(state: GameState, data: GameData, islandId: IslandId): boolean {
+  const stored = islandStorageTotals(state, data, islandId);
+  return (Object.entries(materialsStillNeededOverseas(state, data, islandId)) as [ResourceKind, number][]).every(([resource, quantity]) => (stored[resource] ?? 0) >= quantity);
+}
+
+/** The wood and stone the island's first buildings still to be raised cost between them. */
+function materialsStillNeededOverseas(state: GameState, data: GameData, islandId: IslandId): Partial<Record<ResourceKind, number>> {
+  const stillToBuild = firstBuildingsOn(islandId).filter((kind) => buildingsOfKind(state, islandId, kind).length === 0);
   const needed: Partial<Record<ResourceKind, number>> = {};
   for (const kind of stillToBuild) {
     for (const [resource, quantity] of Object.entries(data.buildings[kind].constructionCost) as [ResourceKind, number][]) {
@@ -72,25 +79,30 @@ function materialsStillNeededOverseas(state: GameState, data: GameData): Partial
   return needed;
 }
 
-/** The sea route between the islands, and which direction sails each way. */
+/** The sea route from home to another island, and which direction sails each way. */
 export interface Voyage {
   readonly route: SeaRoute;
   readonly homeHarbourId: string;
-  readonly ironHarbourId: string;
+  /** The harbour on the other island. */
+  readonly farHarbourId: string;
   readonly outward: SeaRouteDirection;
   readonly homeward: SeaRouteDirection;
 }
 
 export function voyageToIronIsland(state: GameState): Voyage | null {
+  return voyageTo(state, ironIslandId);
+}
+
+export function voyageTo(state: GameState, islandId: IslandId): Voyage | null {
   for (const harbour of buildingsOfKind(state, homeIslandId, 'harbour')) {
     for (const route of seaRoutesUsingHarbour(state, harbour.id)) {
       const startsAtHome = route.originHarbourId === harbour.id;
       const otherEndId = startsAtHome ? route.destinationHarbourId : route.originHarbourId;
-      if (state.buildings[otherEndId]?.islandId === ironIslandId) {
+      if (state.buildings[otherEndId]?.islandId === islandId) {
         return {
           route,
           homeHarbourId: harbour.id,
-          ironHarbourId: otherEndId,
+          farHarbourId: otherEndId,
           outward: startsAtHome ? 'outbound' : 'return',
           homeward: startsAtHome ? 'return' : 'outbound',
         };

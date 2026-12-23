@@ -10,6 +10,7 @@ export type SceneryKind =
   | { readonly category: 'tree'; readonly variant: TreeVariant }
   | { readonly category: 'rock'; readonly variant: RockVariant }
   | { readonly category: 'oreOutcrop' }
+  | { readonly category: 'coalOutcrop' }
   | { readonly category: 'crops'; readonly variant: CropVariant }
   | { readonly category: 'plant'; readonly variant: PlantVariant }
   | { readonly category: 'shore'; readonly variant: ShoreVariant }
@@ -46,7 +47,7 @@ export function isDecoration(kind: SceneryKind): boolean {
 
 /** Whether a kind is ever thinned at all: crops and ore show what the ground is good for, so they always stay. */
 export function isThinnable(kind: SceneryKind): boolean {
-  return kind.category !== 'crops' && kind.category !== 'oreOutcrop';
+  return kind.category !== 'crops' && kind.category !== 'oreOutcrop' && kind.category !== 'coalOutcrop';
 }
 
 /** Low, flat things whose shadows would cost more than they add. */

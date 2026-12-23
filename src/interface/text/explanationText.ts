@@ -59,7 +59,7 @@ export const foodText = {
   fedVaried: 'Fed and happy, with bread and fish on the table: full speed, and word of it brings settlers quicker.',
   hungry: (speedWords: string) => `Hungry: residents work at ${speedWords} until food turns up.`,
   sources: (names: string) => `Fetches food from ${names}.`,
-  sourcesEmpty: (names: string) => `The larder at ${names} is empty for now. It refills as food from the farms and nets comes in.`,
+  sourcesEmpty: (names: string) => `The larder at ${names} is empty for now. It refills as grain and fish come in.`,
   noSourceInReach: (walkingRangeSeconds: number) =>
     `No store or station is within a ${walkingRangeSeconds}-second walk, so no food reaches this cottage. Rebuild it nearer one, or lay a road: demolishing refunds it all.`,
 } as const;

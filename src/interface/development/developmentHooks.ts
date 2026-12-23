@@ -100,7 +100,7 @@ export function installDevelopmentHooks(gameInterface: GameInterface, worldViewK
         session.milestoneCompleted.emit(milestone);
       }
     },
-    showCompletionScreen: () => gameInterface.celebration.showCompletionScreen(),
+    showCompletionScreen: () => gameInterface.celebration.showChapterEnding('firstPour'),
     showFirstRunHint: (step) => gameInterface.firstRunHints.show(step),
     showWelcome: () => gameInterface.firstRunHints.welcome(),
     lookAtIsland: (islandRole) => {

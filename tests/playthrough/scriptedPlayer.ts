@@ -66,6 +66,10 @@ const secondsBetweenLooks = 1;
 /** A player who has just built something often builds the next thing straight away. */
 const mostStepsPerLook = 3;
 
+/** The scripted plans play the first chapter, up to its last goal. */
+const lastGoalPlayed: MilestoneId = 'firstPour';
+const chapterPlayed = gameData.milestones.filter((milestone) => milestone.chapter === 1);
+
 export interface PlaythroughOptions {
   readonly timeLimitSeconds: number;
   /** If set, the player saves, closes and reopens the game at each of these game times. */
@@ -82,7 +86,7 @@ export function playThrough(game: PlaythroughGame, { steps: plan, chores }: Play
   let nextStepIndex = 0;
   let currentWait = 'nothing';
 
-  while (game.elapsedSeconds < timeLimitSeconds && game.currentMilestoneId() !== null) {
+  while (game.elapsedSeconds < timeLimitSeconds && !game.hasCompleted(lastGoalPlayed)) {
     for (const chore of chores) {
       if (chore.attempt(game).kind === 'done') {
         steps.push({ description: chore.description, doneAtSeconds: game.elapsedSeconds });
@@ -119,12 +123,12 @@ export function playThrough(game: PlaythroughGame, { steps: plan, chores }: Play
     }
   }
 
-  const milestones = gameData.milestones.map((milestone) => ({
+  const milestones = chapterPlayed.map((milestone) => ({
     milestoneId: milestone.id,
     completedAtSeconds: completedAt.get(milestone.id) ?? null,
     waits: longestFirst(waitsByMilestone.get(milestone.id)),
   }));
-  const finished = game.currentMilestoneId() === null;
+  const finished = game.hasCompleted(lastGoalPlayed);
   return {
     seed: game.state.seed,
     milestones,

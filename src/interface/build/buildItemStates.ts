@@ -5,7 +5,7 @@
 // game state, so the grouping and its marks can be tested without a page.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
-import { isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
+import { canEverBeUnlocked, isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
 import type { GuidanceAction } from '../guidance/adviceTypes';
 import { amountsAsList, missingForConstruction, type MissingResource } from '../queries/affordability';
 import { hasTrack, railwayOf } from '../queries/railwayFigures';
@@ -47,9 +47,14 @@ export interface BuildSituation {
 export function describeBuildCategories(situation: BuildSituation): BuildCategoryState[] {
   const suggestedKey = suggestedKeyFor(situation);
   return buildCategories(situation.data).map((category) => {
-    const items = category.items.map((item) => describeItem(situation, item, suggestedKey));
+    const items = category.items.filter((item) => belongsToThisWorld(situation, item)).map((item) => describeItem(situation, item, suggestedKey));
     return { id: category.id, items, holdsNextStep: items.some((item) => item.isNextStep) };
   });
+}
+
+/** An older save's world without the coal island has no use for a coal mine, and no goal to open one. */
+function belongsToThisWorld({ state, data }: BuildSituation, item: BuildItem): boolean {
+  return item.kind !== 'building' || canEverBeUnlocked(state, data, item.buildingKind);
 }
 
 /** The first finished harbour on the island, where a sea route charted from the dock sets out. */
@@ -78,7 +83,7 @@ function lockedNoteOf({ state, data }: BuildSituation, item: BuildItem): string 
   if (lockingBuilding === null || unlockedBuildingKinds(state, data).includes(lockingBuilding)) {
     return null;
   }
-  return lockedNoteFor(data, lockingBuilding);
+  return lockedNoteFor(state, data, lockingBuilding);
 }
 
 function unavailableNoteOf({ state, islandId, canDrawOnMap }: BuildSituation, item: BuildItem): string | null {

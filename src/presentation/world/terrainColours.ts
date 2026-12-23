@@ -1,5 +1,5 @@
-// The colour of the ground at every sample: grass, forest floor, rock, soil
-// and ore blended by their weights, sand along the coast, darker wet sand at
+// The colour of the ground at every sample: grass, scrub, forest floor, rock, soil,
+// ore and coal blended by their weights, sand along the coast, darker wet sand at
 // the waterline, bare rock on steep slopes, and a little noise so no two
 // patches of grass are quite the same green. Steep banks too steep for track
 // show layered rock, so a cliff reads as a cliff. Hollows are shaded a touch
@@ -27,6 +27,10 @@ const groundPalette = {
   /** Warm tilled earth, close in tone to ripe crops so fields read as one patch. */
   soil: new Color('#b49c62'),
   ore: new Color('#94583a'),
+  /** Slate-dark earth where the coal seams come to the surface. */
+  coal: new Color('#3d3c40'),
+  /** The thin, dry turf of a barren island. */
+  scrub: new Color('#8f8a68'),
   sand: new Color('#e3cf9b'),
   wetSand: new Color('#b9a476'),
   seabed: new Color('#6f8a72'),
@@ -96,6 +100,7 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   const lushness = smoothStep(-0.2, 0.6, layeredNoise(seed + 853, x, z, 2.5));
   const coolness = smoothStep(-0.4, 0.6, layeredNoise(seed + 877, x, z, 3.5));
   colour.copy(groundPalette.grass).lerp(groundPalette.lushGrass, lushness * 0.6).lerp(groundPalette.coolGrass, coolness * 0.5).lerp(groundPalette.drierGrass, dryness * 0.4);
+  colour.lerp(groundPalette.scrub, (weights.scrub[index] ?? 0) * 0.8);
   colour.lerp(groundPalette.forestFloor, weights.forestFloor[index] ?? 0);
   colour.lerp(groundPalette.soil, weights.soil[index] ?? 0);
   const rockShade = smoothStep(-0.5, 0.5, layeredNoise(seed + 907, x, z, 1.2));
@@ -105,6 +110,7 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   colour.lerp(rockColour, Math.max((weights.rock[index] ?? 0) * (1 - mossyHollow), steepness(field, x, z, bareRockSlope)));
   colour.lerp(cliffStrataColour(field, seed, x, z), steepness(field, x, z, cliffSlope) * 0.6);
   colour.lerp(groundPalette.ore, (weights.ore[index] ?? 0) * 0.85);
+  colour.lerp(groundPalette.coal, (weights.coal[index] ?? 0) * 0.9);
 
   const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
   const sandiness = 1 - smoothStep(sandInlandReachTiles - 0.15, sandInlandReachTiles + 0.15, coastDistance + sandEdgeWobble);

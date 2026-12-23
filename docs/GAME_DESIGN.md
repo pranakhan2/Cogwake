@@ -40,24 +40,30 @@ only slows you down.
 - A tile grid, mostly ocean, with islands. The rules live on the grid; the
   world is drawn in full 3D with rolling terrain, so the grid is not visible
   except while building.
-- Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit.
-- The vertical slice has two islands, generated from a seed:
+- Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit, coal seam.
+- A new game has three islands, generated from a seed:
   - **Home island** — forest, rock and fertile soil. No iron.
   - **Iron island** — iron ore deposits, some rock, little forest, no fertile soil.
+  - **Coal island** — dark coal seams under thin scrub, some rock, hardly a
+    tree, no fertile soil. It lies south of the other two.
 - The islands are declared in game data (`src/game-data/worldGeneration.ts`):
   what terrain each offers, how large it is, where it sits and which island
   its harbour looks towards. The rules name no island: stores, people and
   railways belong to each island alike, and a sea route joins any two
   harbours on different islands.
-- The islands are large: the map is 128 by 96 tiles, the home island about
+- The islands are large: the map is 128 by 118 tiles, the home island about
   52 tiles across (some 2,000 land tiles) and the iron island about 32
-  (some 800). Each terrain comes in many patches spread over the island
+  (some 800), and the coal island a little smaller. Each terrain comes in many patches spread over the island
   (at home about 11 of forest, 8 of rock and 8 of fertile soil), so the far
   patches are reached by branch lines and stations rather than carts. The
   first forest, soil and rock lie close to the depot, so the first loop can
   stay near the landing. Carts, storehouses and stations keep their reach;
   only the land grew.
-- Saves keep the world they were made with: a game begun on the smaller
+- The coal island draws its own random numbers, so a seed's home and iron
+  islands are the same with it or without.
+- Saves keep the world they were made with: a game begun with two islands
+  keeps two, and its story leaves out the goals that need the third (see
+  section 9); a game begun on the smaller
   islands (64 by 48 tiles) goes on with them, and the oldest saves, from
   before heights, are converted against the small islands' guarantees.
 
@@ -67,12 +73,13 @@ only slows you down.
 |---|---|---|---|
 | Wood | Lumber camp (on/next to forest) | — | Construction, smelter fuel |
 | Stone | Quarry (on/next to rock) | — | Construction |
-| Food | Farm (on fertile soil) | — | Feeding workers |
+| Grain (`food`) | Farm (on fertile soil) | — | Feeding workers |
 | Fish | Fishery (on the shore) | — | Feeding workers, on any island with a coast |
 | Iron ore | Iron mine (on ore deposit) | — | Smelting |
-| Iron | Smelter | Iron ore + wood | Construction, final milestone |
+| Iron | Smelter | Iron ore + wood | Construction, final milestone of chapter 1 |
+| Coal | Coal mine (on a coal seam) | — | The last goal of chapter 2; steelmaking, once there is a steelworks |
 
-Later versions extend the tree: coal, steel, brass, glass, machine parts.
+Later versions extend the tree: steel, clay and bricks, brass, glass, machine parts.
 
 ### The land is used up, slowly, and grows back
 
@@ -107,7 +114,7 @@ producer running thin wears a small plaque in the world.
 | Harbour | Coastal storehouse and ship dock. Also counts as island storage. |
 | Station | Not a building: a platform placed on a straight piece of track (section 8). Its carts serve the buildings they can reach. |
 | Cottage | Houses workers. Consumes food. |
-| Lumber camp, Quarry, Farm, Fishery, Iron mine | Producers. Need workers present to produce. |
+| Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine | Producers. Need workers present to produce. |
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
 
 **Island storage rule:** the resources available for construction on an island
@@ -138,9 +145,9 @@ iron mine in under a minute, a harbour or smelter in about a minute. The rules a
 - A building produces only while workers are on site, at a rate proportional
   to how many of its posts are filled.
 - **Food** is a pooled need per cottage: cottages draw food from a depot,
-  harbour or station platform within walking range. Farm food and fish feed
+  harbour or station platform within walking range. Grain and fish feed
   people equally well; a cottage keeps both in its pantry when it can and
-  eats whichever it has more of. Fed workers work at full speed; hungry
+  eats them in turn, so fish is eaten even where grain is plentiful. Fed workers work at full speed; hungry
   workers work at half speed. Nobody starves or leaves.
 - **Builders.** A worker with no job who can reach a construction site
   joins its crew and builds it, keeping the same daily rhythm, travel and
@@ -151,8 +158,9 @@ iron mine in under a minute, a harbour or smelter in about a minute. The rules a
   time on an island that has a spare bed, food within reach of it and work
   to do (free posts or building sites), sooner when the people already there
   are well fed, and up to a quarter sooner again when their tables have both
-  farm food and fish (the only thing variety does). They come ashore at the harbour, or at the depot on an
-  island without one, and walk to their new home.
+  grain and fish (the only thing variety does). They come ashore at the harbour, or at the depot on an
+  island without one, and walk to their new home; where no walk leads there
+  (a river in the way) the company's boat sets them down at the door.
 - **Pace.** Workers stroll: about 0.4 tiles a second, so passing a building
   takes a couple of seconds and a full 8-tile walk about 20 seconds. A train
   is roughly ten times faster, which is why a workplace beyond a short walk
@@ -188,7 +196,7 @@ beat a short steep one.
   inland to low hills of 3–4 levels; rock stands higher. Neighbouring tiles
   never differ by more than two levels.
 - The home island is cut from sea to sea by a river, leaving two pieces big
-  enough to build on; the iron island has an inlet reaching inland. Both are
+  enough to build on; the iron and coal islands have an inlet reaching inland. All are
   narrow enough to bridge and keep clear of the island centre and the depot.
 - Heights and waterways are part of the game state, generated from the seed
   (a seed whose land misses a guarantee is tried again with a derived seed).
@@ -197,7 +205,7 @@ beat a short steep one.
   lumber camp, a farm and a quarry over the real land; that on each island a harbour
   site facing the other island has carts that reach a site for the building
   that island's harbour must serve (an iron mine on the iron island, a
-  smelter at home); and that on every island a loop of track can be built
+  coal mine on the coal island, a smelter at home); and that on every island a loop of track can be built
   that passes near each terrain (and the depot, or a harbour site facing
   home).
 
@@ -405,7 +413,12 @@ those works, built once they are finished, and cancelled with them.
 Signals, passing sidings, tunnels, terraforming, road vehicles, and railways
 that join two islands.
 
-## 9. Progression (vertical slice milestone chain)
+## 9. Progression (the story in chapters)
+
+Goals come one at a time, in chapters; the goal card says which ("Chapter 2 ·
+Goal 2 of 3"). A chapter closes with a screen of its own, and play goes on.
+
+### Chapter 1: a railway and an iron island
 
 The chain teaches the railway one idea at a time: draw a first loop with
 two stations (the loop brings the free first train), let the train work, lay
@@ -421,7 +434,30 @@ player to buy a train.
 | 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | Fishery |
 | 6 | *Set sail* (`setSail`) | 55 goods landed on the iron island | Iron mine |
 | 7 | *A foothold* (`foothold`) | an iron mine on the iron island completes a batch | Smelter |
-| 8 | *The first pour* (`firstPour`) | 35 iron stored on one island | — (celebrated; teases airships) |
+| 8 | *The first pour* (`firstPour`) | 35 iron stored on one island | — (celebrated; closes chapter 1) |
+
+### Chapter 2: the black isle
+
+| # | Goal | Asks for | Unlocks |
+|---|---|---|---|
+| 1 | *Cast a net* (`castANet`) | 8 fish eaten in cottages | — |
+| 2 | *The black isle* (`blackIsle`) | a finished harbour on the coal island | Coal mine |
+| 3 | *Coal comes home* (`coalHome`) | 30 coal in the home island's stores | — (celebrated; closes chapter 2 for now) |
+
+The coal island is settled as the iron island was: home pays for the harbour,
+the ship brings wood, stone and food for a cottage and a mine, and coal comes
+back. It has no soil, so its people eat what is shipped or what a fishery there
+catches. A goal can need an island (`needsIsland` in
+`src/game-data/milestones.ts`); a world without that island leaves the goal
+out, along with any building only that goal opens, so a game begun with two
+islands plays *Cast a net* and then ends its story there with a word about
+starting a new one.
+
+From a settled home island with chapter 1 done, a scripted player who only
+obeys the goal card finishes chapter 2 in about 17 to 19 minutes on the seeds
+measured (tests/guidance/followingChapterTwo.test.ts).
+
+### How goals work
 
 *Close the loop* was a goal of its own while track could run as an open
 line; now that all track loops it is gone, and older saves drop it from
@@ -575,7 +611,7 @@ loop out there if the track has no such place.
 
 ## 12. Out of scope for the vertical slice
 
-Airships, procedural archipelagos with more than two islands, sound and music,
+Airships,
 save slots beyond a single autosave, localisation, monetisation, multiplayer.
 
 ## 13. Rules settled for the vertical slice
@@ -626,7 +662,8 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   works a farm or fishery, settlers come for its free posts even with no food,
   to a bed from which they could get to it (any bed where nobody lives
   at all); the first farmhands bring their own rations. They land
-  at a finished harbour, or else at a storehouse, and walk home; they are
+  at a finished harbour, or else at a storehouse, and walk home (or are set
+  down at the door where no walk leads there); they are
   ready for work on arrival. Arrivals are counted in whole settlers, so the
   rule is deterministic.
 - **Workers stay on their home island.** Ships carry goods, not people.
@@ -640,7 +677,7 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   dock's Remove tool (section 11).
 - **Unlocks:** depot, cottage, lumber camp, quarry and farm at the start,
   with track, stations, trains and roads; then harbour, fishery, iron
-  mine and smelter (see section 9). A producer out of the depot's reach is never a
+  mine, smelter and coal mine (see section 9). A producer out of the depot's reach is never a
   dead end: a road, a station or a second depot fixes it.
 - **Counted goals start from zero.** *The iron horse*, *A road inland*,
   *Reach farther* and *Set sail* count what happens after the goal came up,

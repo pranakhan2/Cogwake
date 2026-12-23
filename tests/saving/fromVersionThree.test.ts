@@ -9,7 +9,8 @@ import { chebyshevDistanceTiles, type GameState, islandStorageTotals, type TileC
 import { addAmounts } from '../../src/simulation/economy/resourceAmounts';
 import { loadGameFromJson } from '../../src/simulation/saving/saveGame';
 import { build, residentsOf } from '../helpers/smallWorld';
-import { createGameWithEverythingUnlocked, findFreeTileOfTerrain, homeDepot, homeIsland } from '../helpers/testWorld';
+import { createGameWithEverythingUnlocked, findFreeTileOfTerrain, homeDepot, homeIsland, testSeed } from '../helpers/testWorld';
+import { twoIslandData } from '../helpers/twoIslandWorld';
 import { addOldStation, oldMilestoneIds, versionThreeSave } from './versionThreeSaves';
 
 const oldTrackTiles = 4;
@@ -18,7 +19,7 @@ const trainCargo = { wood: 2 };
 
 /** A small version 3 game: one station holding food, four tiles of track, one train line with cargo, a worker riding it and one employed at the station. */
 function oldGame() {
-  const state = createGameWithEverythingUnlocked();
+  const state = createGameWithEverythingUnlocked(testSeed, twoIslandData);
   const island = homeIsland(state);
   const storageBefore = islandStorageTotals(state, gameData, island.id);
   const stationTile = findFreeTileOfTerrain(state, island, 'grass');

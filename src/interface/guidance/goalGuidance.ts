@@ -10,6 +10,8 @@ import { currentMilestone, type GameState } from '../../simulation';
 import { guidanceText } from '../text';
 import { waiting } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
+import { adviseOnBlackIsle, adviseOnCoalHome } from './coalGoalAdvice';
+import { adviseOnCastANet } from './fishingAdvice';
 import { adviseOnFirstLine } from './firstLineAdvice';
 import { adviseOnIronHorse, adviseOnRoadInland, type GoalProgress } from './homeGoalAdvice';
 import { adviseOnHarbourBuilt, adviseOnReachFarther } from './loopGoalAdvice';
@@ -26,6 +28,9 @@ const adviceForMilestone: Readonly<Record<MilestoneId, (state: GameState, data: 
   setSail: adviseOnSetSail,
   foothold: adviseOnFoothold,
   firstPour: adviseOnFirstPour,
+  castANet: adviseOnCastANet,
+  blackIsle: adviseOnBlackIsle,
+  coalHome: adviseOnCoalHome,
 };
 
 export function adviseOnCurrentGoal(state: GameState, data: GameData): Advice {

@@ -88,6 +88,7 @@ export const naturalResourceSettings: NaturalResourceSettings = {
     // Fields spread wider than a camp's or a quarry's reach, so a farm on a thin patch of soil still feeds itself.
     { terrain: 'fertileSoil', harvestedBy: 'farm', good: 'food', fullAmountPerTile: 34, workingRadiusTiles: 3, ...commonGrowth },
     { terrain: 'ironOreDeposit', harvestedBy: 'ironMine', good: 'ironOre', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
+    { terrain: 'coalSeam', harvestedBy: 'coalMine', good: 'coal', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
     // The sea belongs to no island: any shore may fish it. A fishery on a straight coast reaches about
     // twenty tiles, and shoals wander in from the open water beyond, so it settles fuller than a field;
     // a narrow river or inlet holds few fish.

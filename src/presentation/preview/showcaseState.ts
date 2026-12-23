@@ -38,6 +38,10 @@ export function createShowcase(seed: number, data: GameData): Showcase {
   place('fishery', home, homeHarbour.tile, 4);
   const ironHarbour = place('harbour', iron, homeCentre);
   place('ironMine', iron, ironCentre);
+  const coal = islandIdFor('coal');
+  const coalMine = place('coalMine', coal, state.islands[coal]?.centreTile ?? homeCentre);
+  place('cottage', coal, coalMine.tile, 2);
+  place('harbour', coal, homeHarbour.tile);
 
   addSeaRoute(state, homeHarbour, ironHarbour);
   const walkingPaths = addWorkers(state, data, cottages, [lumberCamp, quarry, depot], depot);

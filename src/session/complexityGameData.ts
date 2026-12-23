@@ -87,6 +87,8 @@ function scaledCondition(condition: MilestoneCondition, factor: number): Milesto
       return { ...condition, deliveries: scaledAmount(condition.deliveries, factor) };
     case 'goodsBroughtInByRoad':
     case 'goodsLandedOnIsland':
+    case 'foodEaten':
+    case 'resourceStoredOnIsland':
     case 'resourceStoredOnOneIsland':
       return { ...condition, amount: scaledAmount(condition.amount, factor) };
     case 'branchOrBridgeTrack':

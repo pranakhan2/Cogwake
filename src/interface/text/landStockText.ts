@@ -25,6 +25,7 @@ const wordsByGround: Partial<Record<TerrainKind, GroundWords>> = {
   forest: { title: 'Forest in reach', working: 'Felling', verb: 'fell', ground: 'the forest', growsBack: 'grows back', full: 'Thick with trees and nobody felling yet.', producers: 'camps' },
   rock: { title: 'Rock in reach', working: 'Quarrying', verb: 'quarry', ground: 'the rock', growsBack: 'weathers back', full: 'Solid rock, not a chisel mark on it yet.', producers: 'quarries' },
   ironOreDeposit: { title: 'Ore in reach', working: 'Mining', verb: 'dig', ground: 'the seam', growsBack: 'seeps back', full: 'A rich seam, untouched so far.', producers: 'mines' },
+  coalSeam: { title: 'Coal in reach', working: 'Mining', verb: 'dig', ground: 'the seam', growsBack: 'seeps back', full: 'A thick black seam, untouched so far.', producers: 'mines' },
   fertileSoil: { title: 'Soil in reach', working: 'Cropping', verb: 'crop', ground: 'the soil', growsBack: 'recovers', full: 'Fields in fine heart, nothing taken yet.', producers: 'farms' },
   ocean: { title: 'Fish in reach', working: 'Netting', verb: 'net', ground: 'the shoal', growsBack: 'gathers again', full: 'The water is silver with fish and not a net in it yet.', producers: 'fisheries' },
 };

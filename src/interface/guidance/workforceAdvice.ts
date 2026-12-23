@@ -11,7 +11,7 @@ import { guidanceText, populationText } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { areFarmsFallingBehind } from './farmingAdvice';
-import { homeIslandId, mainStorehouseOf, storedOnIsland } from './islandFacts';
+import { homeIslandId, mainStorehouseOf, mineKindFor, storedOnIsland } from './islandFacts';
 import { cottageToStaff } from './producerAdvice';
 
 /** Beyond a full walking range (about 20 seconds), a trip to work eats noticeably into the day. */
@@ -38,10 +38,11 @@ export function adviceForMorePeopleThanPosts(state: GameState, data: GameData, i
   return buildOrSaveUp(state, data, step('morePeopleThanPosts', guidanceText.morePeopleThanPosts(count, data.buildings[kind].displayName), action));
 }
 
-/** A farm while the farms fall behind; else wood, which pays for nearly everything, or stone once the stores hold less of it; ore on the iron island. */
+/** A farm while the farms fall behind; else wood, which pays for nearly everything, or stone once the stores hold less of it; overseas, the mine the island is settled for. */
 export function usefulWorkplaceFor(state: GameState, data: GameData, islandId: IslandId): BuildingKind | null {
   if (islandId !== homeIslandId) {
-    return isBuildingUnlocked(state, data, 'ironMine') ? 'ironMine' : null;
+    const mine = mineKindFor(islandId);
+    return mine !== null && isBuildingUnlocked(state, data, mine) ? mine : null;
   }
   if (areFarmsFallingBehind(state, data)) {
     return 'farm';

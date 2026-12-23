@@ -37,16 +37,17 @@ function growPatchesOfOneTerrain(
   islandSettings: IslandGenerationSettings,
   random: SeededRandom,
 ): void {
-  const tilesPerPatch = Math.ceil(patchSettings.minimumTiles / patchSettings.patchCount);
+  const tilesWanted = patchSettings.minimumTiles + (patchSettings.spareTiles ?? 0);
+  const tilesPerPatch = Math.ceil(tilesWanted / patchSettings.patchCount);
   const patchStartsAllowed = patchSettings.patchCount * patchStartsAllowedPerPlannedPatch;
   let tilesPlaced = 0;
-  for (let patchStarts = 0; tilesPlaced < patchSettings.minimumTiles && patchStarts < patchStartsAllowed; patchStarts += 1) {
+  for (let patchStarts = 0; tilesPlaced < tilesWanted && patchStarts < patchStartsAllowed; patchStarts += 1) {
     const isFirstPatch = patchStarts === 0;
     const candidates = patchStartCandidates(grid, patchSettings, canBecomePatch, centre, islandSettings, isFirstPatch);
     if (candidates.length === 0) {
       return;
     }
-    const patchSize = Math.min(tilesPerPatch, patchSettings.minimumTiles - tilesPlaced);
+    const patchSize = Math.min(tilesPerPatch, tilesWanted - tilesPlaced);
     tilesPlaced += growPatch(grid, random.pickFrom(candidates), patchSize, patchSettings.terrain, canBecomePatch, random);
   }
 }

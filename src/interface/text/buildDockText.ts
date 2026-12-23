@@ -27,10 +27,11 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   cottage: 'Beds for settlers near food and work.',
   lumberCamp: 'Fells trees. Goes beside forest.',
   quarry: 'Cuts stone. Goes beside rock.',
-  farm: 'Grows food. Goes on fertile soil.',
+  farm: 'Grows grain. Goes on fertile soil.',
   fishery: 'Nets fish to eat. Goes on the shore.',
   ironMine: 'Digs ore. Goes on an ore deposit.',
   smelter: 'Smelts ore with wood into iron.',
+  coalMine: 'Digs coal. Goes on a coal seam.',
 };
 
 /** The sea route card: charting a route from this island's harbour, as its panel also offers. */

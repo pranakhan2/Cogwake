@@ -2,21 +2,12 @@
 
 import type { BuildingKind, GameData, MilestoneDefinition } from '../../game-data';
 import type { GameState } from '../GameState';
+import { chainOf } from './chain';
 
 /** The first milestone in chain order not yet completed; null once the chain is complete. */
 export function currentMilestone(state: GameState, data: GameData): MilestoneDefinition | null {
   const completed = new Set(state.progression.completedMilestoneIds);
-  return data.milestones.find((milestone) => !completed.has(milestone.id)) ?? null;
-}
-
-/**
- * Goals of the current chain already reached. Not the length of the
- * completed list: a save may list a goal the chain has since dropped, which
- * would otherwise read as "goal 9 of 8".
- */
-export function completedGoalCount(state: GameState, data: GameData): number {
-  const completed = new Set(state.progression.completedMilestoneIds);
-  return data.milestones.filter((milestone) => completed.has(milestone.id)).length;
+  return chainOf(state, data).find((milestone) => !completed.has(milestone.id)) ?? null;
 }
 
 export function unlockedBuildingKinds(state: GameState, data: GameData): BuildingKind[] {

@@ -82,5 +82,16 @@ export const terrainHeightSettings: TerrainHeightSettings = {
       },
       waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 9 },
     },
+    {
+      role: 'coal',
+      hills: {
+        hillCount: 2,
+        crestRiseLevels: 2.4,
+        gentleSideReachTiles: 5,
+        steepSideReachTiles: 2,
+        crestMinimumTilesFromWater: 3,
+      },
+      waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 7 },
+    },
   ],
 };

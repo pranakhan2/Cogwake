@@ -73,7 +73,8 @@ function islandsAreSeparatedByOcean(
   placedIslands: readonly PlacedIsland[],
   minimumGapTiles: number,
 ): boolean {
-  const tilesByIsland = placedIslands.map((island) => coordinatesOfIsland(grid, island.settings.role));
+  // The closest points of two islands always lie on their coasts, so only shore tiles need comparing.
+  const tilesByIsland = placedIslands.map((island) => coordinatesOfIsland(grid, island.settings.role).filter((tile) => terrainAt(grid, tile) === 'shore'));
   return tilesByIsland.every((tiles, index) =>
     tilesByIsland.slice(index + 1).every((otherTiles) =>
       tiles.every((tile) => otherTiles.every((otherTile) => chebyshevDistanceTiles(tile, otherTile) > minimumGapTiles)),

@@ -1,14 +1,17 @@
-// The milestone chain of the vertical slice. One milestone is shown at a time,
-// in this order; completing it unlocks the listed buildings.
+// The milestone chain, told in chapters. One milestone is shown at a time,
+// in this order; completing it unlocks the listed buildings. A milestone
+// played on an island the world does not have (an older save's) is left out
+// of that world's chain (see simulation/progression/chain).
 //
-// The chain teaches the railway one idea at a time (GAME_DESIGN.md section 9):
+// Chapter 1 teaches the railway one idea at a time (GAME_DESIGN.md section 9):
 // draw the island's first loop of track and put two stations on it (the
 // company sends the island's first train free with the loop, so no early
 // goal asks the player to buy one), let the train run its rounds, lay a road
 // that brings a building into cart reach, reach farther with a side loop or
 // a bridge, then go overseas: a harbour, a sea route, the iron island and
 // the first pour. Track, stations, trains and roads are never locked; the
-// buildings below are.
+// buildings below are. Chapter 2 goes back to sea: fish for the table, then
+// the coal island and its first cargo home.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -22,7 +25,10 @@ export type MilestoneId =
   | 'harbourBuilt'
   | 'setSail'
   | 'foothold'
-  | 'firstPour';
+  | 'firstPour'
+  | 'castANet'
+  | 'blackIsle'
+  | 'coalHome';
 
 /**
  * What must be true for a milestone to complete. Each condition has a
@@ -30,9 +36,10 @@ export type MilestoneId =
  *
  * Counted conditions count only what happens while the milestone is the
  * current one, so nothing done earlier completes a milestone the moment it
- * appears. The two conditions that are not counted cannot be met early: the
- * first line is the first goal, and the harbour is locked until the goal
- * before it.
+ * appears. Conditions that are not counted either cannot be met early (the
+ * first line is the first goal, the harbour and the coal mine are locked
+ * until the goal before), or are no loss if they are: a player who already
+ * has a harbour on the coal island has found it.
  */
 export type MilestoneCondition =
   /** The island's railway has at least `stations` finished stations on finished track. */
@@ -51,11 +58,19 @@ export type MilestoneCondition =
   | { readonly kind: 'goodsLandedOnIsland'; readonly island: IslandRole; readonly amount: number }
   /** A building of `building` kind on `island` has completed a production cycle. */
   | { readonly kind: 'buildingProducedOnIsland'; readonly building: BuildingKind; readonly island: IslandRole }
+  /** Cottages eat at least `amount` units of `food`, counted. */
+  | { readonly kind: 'foodEaten'; readonly food: ResourceKind; readonly amount: number }
+  /** The storehouses of `island` hold `amount` of `resource` between them. */
+  | { readonly kind: 'resourceStoredOnIsland'; readonly resource: ResourceKind; readonly island: IslandRole; readonly amount: number }
   /** The combined storehouse contents of any one island reach `amount`. */
   | { readonly kind: 'resourceStoredOnOneIsland'; readonly resource: ResourceKind; readonly amount: number };
 
 export interface MilestoneDefinition {
   readonly id: MilestoneId;
+  /** The chapter of the story it belongs to, counted from 1; the goal card numbers goals within it. */
+  readonly chapter: number;
+  /** An island this goal is played on that older saves may not have; their chain leaves the goal out. Null: every world can play it. */
+  readonly needsIsland: IslandRole | null;
   /** Player-facing words (title and description) live in the interface's text catalogue. */
   readonly condition: MilestoneCondition;
   readonly unlocksBuildings: readonly BuildingKind[];
@@ -72,12 +87,16 @@ export const initiallyUnlockedBuildings: readonly BuildingKind[] = ['depot', 'co
 export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   {
     id: 'firstLine',
+    chapter: 1,
+    needsIsland: null,
     condition: { kind: 'stationsOnRailway', island: 'home', stations: 2 },
     unlocksBuildings: [],
     isCelebrated: false,
   },
   {
     id: 'ironHorse',
+    chapter: 1,
+    needsIsland: null,
     // The free train that comes with the first loop sets down goods or riders: trains run only
     // when there is something to carry, so the goal is what they do of their own accord. Two
     // wagon loads, or a load and some workers riding to work, so it stays short on a long loop.
@@ -87,6 +106,8 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'roadInland',
+    chapter: 1,
+    needsIsland: null,
     // Eight cart loads from a producer only a road brings within reach.
     condition: { kind: 'goodsBroughtInByRoad', amount: 40 },
     unlocksBuildings: [],
@@ -94,12 +115,16 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'reachFarther',
+    chapter: 1,
+    needsIsland: null,
     condition: { kind: 'branchOrBridgeTrack', tiles: 3 },
     unlocksBuildings: ['harbour'],
     isCelebrated: false,
   },
   {
     id: 'harbourBuilt',
+    chapter: 1,
+    needsIsland: null,
     condition: { kind: 'finishedBuildingOnIsland', building: 'harbour', island: 'home' },
     // The first goal by the sea: with fish, an island without soil can feed itself.
     unlocksBuildings: ['fishery'],
@@ -107,19 +132,50 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   },
   {
     id: 'setSail',
+    chapter: 1,
+    needsIsland: null,
     condition: { kind: 'goodsLandedOnIsland', island: 'iron', amount: 55 },
     unlocksBuildings: ['ironMine'],
     isCelebrated: false,
   },
   {
     id: 'foothold',
+    chapter: 1,
+    needsIsland: null,
     condition: { kind: 'buildingProducedOnIsland', building: 'ironMine', island: 'iron' },
     unlocksBuildings: ['smelter'],
     isCelebrated: false,
   },
   {
     id: 'firstPour',
+    chapter: 1,
+    needsIsland: null,
     condition: { kind: 'resourceStoredOnOneIsland', resource: 'iron', amount: 35 },
+    unlocksBuildings: [],
+    isCelebrated: true,
+  },
+  {
+    id: 'castANet',
+    chapter: 2,
+    needsIsland: null,
+    // A few minutes' meals for a town that eats from both its fields and the sea.
+    condition: { kind: 'foodEaten', food: 'fish', amount: 8 },
+    unlocksBuildings: [],
+    isCelebrated: false,
+  },
+  {
+    id: 'blackIsle',
+    chapter: 2,
+    needsIsland: 'coal',
+    condition: { kind: 'finishedBuildingOnIsland', building: 'harbour', island: 'coal' },
+    unlocksBuildings: ['coalMine'],
+    isCelebrated: false,
+  },
+  {
+    id: 'coalHome',
+    chapter: 2,
+    needsIsland: 'coal',
+    condition: { kind: 'resourceStoredOnIsland', resource: 'coal', island: 'home', amount: 30 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

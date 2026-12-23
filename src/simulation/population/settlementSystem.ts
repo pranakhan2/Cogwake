@@ -15,7 +15,8 @@
 // its next settler pauses (it is kept, not lost).
 //
 // A settler lands at the island's harbour if it has one, otherwise at a
-// storehouse, takes the bed (so no one else is promised it) and walks home.
+// storehouse, takes the bed (so no one else is promised it) and walks home,
+// or is set down at the door if no walk leads there.
 //
 // One exception keeps an island from being stuck: while nobody works a farm
 // or fishery there, a finished one with free posts counts as food in reach of the beds
@@ -153,15 +154,19 @@ export function hasFoodInReach(state: GameState, data: GameData, cottage: Buildi
   return foodHeldIn(cottage.storage, data) > 0 || foodSourcesInReach(state, data, cottage).length > 0;
 }
 
-/** A settler takes a bed and walks to it from where they came ashore. */
+/**
+ * A settler takes a bed and walks to it from where they came ashore. Where
+ * there is no way on foot (a river between the harbour and the cottage), the
+ * company's boat sets them down at the door instead.
+ */
 function settleOne(state: GameState, data: GameData, islandId: IslandId): void {
   const cottage = cottageForNextSettler(state, data, islandId);
   if (cottage === null) {
     return;
   }
   const landingTile = landingPlaceOn(state, data, islandId)?.tile ?? cottage.tile;
-  const settler = takeInResident(state, cottage, landingTile);
   const walk = new JourneyPlanner(state, data).planLongWalk(islandId, landingTile, 'toHome', cottage);
+  const settler = takeInResident(state, cottage, walk === null ? cottage.tile : landingTile);
   if (walk !== null) {
     settler.isSettlingIn = true;
     settler.activity = { kind: 'walking', journey: walk.journey, secondsAlongLeg: 0 };

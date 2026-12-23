@@ -24,6 +24,7 @@ export const palette = {
   soil: new Color('#9a7446'),
   sand: new Color('#e3cf9b'),
   oreRust: new Color('#a34a2c'),
+  coalBlack: new Color('#25262b'),
 
   // Supporting shades, mixed from the guide's colours.
   timberDark: new Color('#5e3b22'),

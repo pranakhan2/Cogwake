@@ -25,7 +25,7 @@ import type { GuidanceAction } from './adviceTypes';
 import { acceptableSites, hasLandToWork, nearestFirst, roomiestFirst, soundLandFirst, tileKeyOf, tilesOfIsland } from './buildingSites';
 import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
 import { withRoomForASmelter } from './harbourRoom';
-import { homeIslandId, stationsOn, storehousesOf } from './islandFacts';
+import { homeIslandId, mineKindFor, stationsOn, storehousesOf } from './islandFacts';
 import { withoutSitesThatCutOff } from './siteSafety';
 import { isBeyondCartReach, isInCartReach, isReachableByCart, shortWalkSeconds } from './travelReach';
 
@@ -189,7 +189,9 @@ function plannedProducer(data: GameData, action: BuildAction, site: TileCoordina
 /** Harbour sites with the most ore deposit in their carts' reach, so the mine can stand beside them. */
 function harbourSitesBesideOre(state: GameState, data: GameData, sites: readonly TileCoordinate[]): TileCoordinate[] {
   const islandId = sites[0] === undefined ? null : (tileAt(state.map, sites[0])?.islandId ?? null);
-  const oreTiles = (islandId === null ? [] : tilesOfIsland(state, islandId)).filter((tile) => tileAt(state.map, tile)?.terrain === 'ironOreDeposit');
+  const mine = islandId === null ? null : mineKindFor(islandId);
+  const deposits = mine === null ? [] : data.buildings[mine].allowedTerrain;
+  const oreTiles = (islandId === null ? [] : tilesOfIsland(state, islandId)).filter((tile) => deposits.includes(tileAt(state.map, tile)?.terrain ?? 'ocean'));
   const oreInReach = new Map(
     sites.map((site) => [tileKeyOf(site), oreTiles.filter((ore) => chebyshevDistanceTiles(site, ore) <= oreSearchTiles && isInCartReach(state, data, site, ore)).length]),
   );

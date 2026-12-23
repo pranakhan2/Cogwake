@@ -74,13 +74,14 @@ export function keptAttempt(seed: number, data: GameData): KeptAttempt {
  */
 export function paintAttempt(seed: number, attempt: number, data: GameData): PaintedWorld | null {
   const settings = data.worldGeneration;
-  const random = new SeededRandom(seedForAttempt(seed, attempt));
+  const attemptSeed = seedForAttempt(seed, attempt);
+  const sharedRandom = new SeededRandom(attemptSeed);
   const grid = createOceanGrid({ widthTiles: settings.mapWidthTiles, heightTiles: settings.mapHeightTiles });
-  const placedIslands = settings.islands.map((islandSettings) => ({
-    settings: islandSettings,
-    centre: chooseIslandCentre(islandSettings, settings, random),
-  }));
-  paintIslands(grid, placedIslands, random);
+  const placedIslands = settings.islands.map((islandSettings, islandIndex): IslandBeingPainted => {
+    const random = islandSettings.hasOwnRandomStream ? new SeededRandom((attemptSeed ^ ownStreamMixer) + islandIndex) : sharedRandom;
+    return { settings: islandSettings, centre: chooseIslandCentre(islandSettings, settings, random), random };
+  });
+  paintIslands(grid, placedIslands);
   return meetsPaintedGuarantees(grid, placedIslands, settings) ? toPaintedWorld(grid, placedIslands, data) : null;
 }
 
@@ -134,6 +135,14 @@ export function nearestTileWhereDepotFits(map: TileMap, island: Island, data: Ga
   return [...sites].sort((first, second) => distanceFromCentre(first) - distanceFromCentre(second))[0] ?? null;
 }
 
+/** Sets the streams of islands that draw their own apart from the shared one. */
+const ownStreamMixer = 0x5bd1e995;
+
+/** A placed island with the random stream its coast and patches are drawn from. */
+interface IslandBeingPainted extends PlacedIsland {
+  readonly random: SeededRandom;
+}
+
 /** Attempt 0 uses the seed itself, so a seed that works is never altered. */
 function seedForAttempt(seed: number, attempt: number): number {
   const goldenRatioStep = 0x9e3779b9;
@@ -152,14 +161,14 @@ function chooseIslandCentre(
   };
 }
 
-function paintIslands(grid: GenerationGrid, placedIslands: readonly PlacedIsland[], random: SeededRandom): void {
+function paintIslands(grid: GenerationGrid, placedIslands: readonly IslandBeingPainted[]): void {
   for (const island of placedIslands) {
-    raiseIsland(grid, island.settings, island.centre, random);
+    raiseIsland(grid, island.settings, island.centre, island.random);
   }
   fillEnclosedLakes(grid);
   markShores(grid);
   for (const island of placedIslands) {
-    growTerrainPatches(grid, island.settings, island.centre, random);
+    growTerrainPatches(grid, island.settings, island.centre, island.random);
   }
 }
 
