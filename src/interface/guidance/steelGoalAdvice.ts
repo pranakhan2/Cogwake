@@ -20,7 +20,7 @@ import { adviceForProducer } from './producerAdvice';
 import { adviseOnFoothold } from './seaGoalAdvice';
 import { adviceToLoad, voyageToIronIsland } from './seaVoyage';
 import { suggestedSites } from './siteSuggestions';
-import { isReachableByCart } from './travelReach';
+import { canSupply } from './supplyReach';
 
 /** Iron and coal for this many batches on hand is plenty for now; less, and more should be on its way. */
 const batchesKeptOnHand = 5;
@@ -131,14 +131,6 @@ function withinReachOf(state: GameState, data: GameData, steelworks: Building, r
     .filter((store) => canSupply(state, data, store, steelworks))
     .reduce((total, store) => total + (store.storage[resource] ?? 0), 0);
   return inStores + (steelworks.storage[resource] ?? 0) + goodsAboardCarts(state.carts, resource);
-}
-
-/** Carts can make the trip, however long, or trains call by both. */
-function canSupply(state: GameState, data: GameData, store: Building, steelworks: Building): boolean {
-  return (
-    isReachableByCart(state, data, store.tile, steelworks.tile) ||
-    (servedStationFor(state, data, steelworks) !== null && servedStationFor(state, data, store) !== null)
-  );
 }
 
 /** In the home island's buildings and on carts anywhere: what is on the road still arrives. */

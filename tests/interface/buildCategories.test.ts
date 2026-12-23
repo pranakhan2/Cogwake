@@ -1,4 +1,4 @@
-// The build dock sorts everything the player can build into five trays from
+// The build dock sorts everything the player can build into six trays from
 // the game data (docs/GAME_DESIGN.md, "Controls"): every buildable thing in
 // exactly one tray, locked buildings still listed with the goal that opens
 // them, and the tray holding the goal card's next step marked so the dock
@@ -50,22 +50,23 @@ describe('the build dock categories', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('sort buildings by what they do: producers are industry, homes, farms and storehouses town, shore buildings sea', () => {
+  it('sort buildings by what they do: what takes from the land is harvest, what turns goods into goods works, homes and storehouses town, shore buildings sea', () => {
     const keysIn = (id: BuildCategoryId) => categories.find((category) => category.id === id)?.items.map(buildItemKey);
     expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
-    expect(keysIn('industry')).toEqual(['lumberCamp', 'quarry', 'ironMine', 'smelter', 'coalMine', 'steelworks']);
-    expect(keysIn('town')).toEqual(['depot', 'cottage', 'farm']);
+    expect(keysIn('harvest')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'coalMine', 'clayPit']);
+    expect(keysIn('works')).toEqual(['smelter', 'steelworks']);
+    expect(keysIn('town')).toEqual(['depot', 'cottage']);
     expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
   });
 
   it('place a building it has never seen by its game data alone', () => {
-    const windmill: BuildingDefinition = { ...gameData.buildings.farm, kind: 'farm', displayName: 'Windmill' };
-    const sawmill: BuildingDefinition = { ...gameData.buildings.lumberCamp, displayName: 'Sawmill' };
+    const orchard: BuildingDefinition = { ...gameData.buildings.farm, displayName: 'Orchard' };
+    const sawmill: BuildingDefinition = { ...gameData.buildings.smelter, displayName: 'Sawmill' };
     const boathouse: BuildingDefinition = { ...gameData.buildings.depot, mustTouchOcean: true };
-    expect(categoryOfBuilding(windmill, gameData)).toBe('town');
-    expect(categoryOfBuilding(sawmill, gameData)).toBe('industry');
-    expect(categoryOfBuilding(boathouse, gameData)).toBe('sea');
+    expect(categoryOfBuilding(orchard)).toBe('harvest');
+    expect(categoryOfBuilding(sawmill)).toBe('works');
+    expect(categoryOfBuilding(boathouse)).toBe('sea');
   });
 
   it('never hold more than six items in a tray, so none needs scrolling', () => {
@@ -131,7 +132,7 @@ describe('the build dock items', () => {
 describe('the tray holding the next step', () => {
   it('is the one with the building the goal card suggests', () => {
     const categories = describeBuildCategories(situation(createNewGame(testSeed, gameData), { suggestion: lumberCampHere }));
-    expect(categoriesHoldingTheNextStep(categories)).toEqual(['industry']);
+    expect(categoriesHoldingTheNextStep(categories)).toEqual(['harvest']);
     expect(itemIn(categories, 'lumberCamp').isNextStep).toBe(true);
   });
 

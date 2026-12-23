@@ -1,5 +1,6 @@
 // Small plants for instancing in their hundreds: round bushes, clumps of
-// tall grass, patches of wild flowers and reeds at the water's edge. They
+// tall grass, patches of wild flowers, reeds at the water's edge and the
+// thick reed beds of a marsh. They
 // fill the open ground between trees and buildings so the land reads as a
 // living meadow rather than a bare green board. Like trees they sway in the
 // shared breeze.
@@ -16,8 +17,8 @@ import { toInstancedScenery } from './InstancedSceneryModel';
 import type { InstancedSceneryModel } from './InstancedSceneryModel';
 import { swayingSceneryMaterial } from './sceneryMaterials';
 
-export type PlantVariant = 'roundBush' | 'floweringBush' | 'tallGrass' | 'meadowFlowers' | 'reeds';
-export const plantVariants: readonly PlantVariant[] = ['roundBush', 'floweringBush', 'tallGrass', 'meadowFlowers', 'reeds'];
+export type PlantVariant = 'roundBush' | 'floweringBush' | 'tallGrass' | 'meadowFlowers' | 'reeds' | 'reedBed';
+export const plantVariants: readonly PlantVariant[] = ['roundBush', 'floweringBush', 'tallGrass', 'meadowFlowers', 'reeds', 'reedBed'];
 
 const blossomColours = {
   white: palette.cream,
@@ -32,6 +33,7 @@ const plantBuilders: Record<PlantVariant, (plant: ModelAssembly, random: SeededR
   tallGrass: addTallGrass,
   meadowFlowers: addMeadowFlowers,
   reeds: addReeds,
+  reedBed: addReedBed,
 };
 
 export function createPlantScenery(variant: PlantVariant): InstancedSceneryModel {
@@ -112,6 +114,27 @@ function addReeds(plant: ModelAssembly, random: SeededRandom): void {
     plant.add(placed(stem, { at: [x, 0, z] }), mixOf(palette.grass, palette.hay, random.between(0, 0.5)));
     if (reed % 3 === 0) {
       plant.add(placed(createColumnGeometry(0.007, 0.03, 0.006, 5), { at: [x, height * 0.75, z] }), palette.timberDark);
+    }
+  }
+}
+
+const reedBedStemCount = 15;
+const reedBedReach = 0.17;
+
+/** A stand of tall reeds, dense in the middle, straw-pale at the tips with a feathery brown plume here and there. */
+function addReedBed(plant: ModelAssembly, random: SeededRandom): void {
+  for (let reed = 0; reed < reedBedStemCount; reed += 1) {
+    const around = random.between(0, Math.PI * 2);
+    const share = Math.sqrt(random.next());
+    const height = random.between(0.2, 0.32) * (1 - 0.35 * share);
+    const x = Math.cos(around) * share * reedBedReach;
+    const z = Math.sin(around) * share * reedBedReach;
+    const stem = new ConeGeometry(0.014, height, 3, 1, true);
+    stem.translate(0, height / 2, 0);
+    stem.rotateZ(random.around(0.16));
+    plant.add(placed(stem, { at: [x, 0, z] }), mixOf(palette.grass, palette.hay, random.between(0.25, 0.85)));
+    if (reed % 4 === 0) {
+      plant.add(placed(createColumnGeometry(0.011, 0.05, 0.005, 5), { at: [x, height * 0.82, z] }), palette.timber);
     }
   }
 }

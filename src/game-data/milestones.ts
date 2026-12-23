@@ -12,6 +12,7 @@
 // the first pour. Track, stations, trains and roads are never locked; the
 // buildings below are. Chapter 2 goes back to sea: fish for the table, then
 // the coal island, its first cargo home, and steel poured from iron and coal.
+// Chapter 3 finds the clay shoals and brings the first clay home.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -29,7 +30,9 @@ export type MilestoneId =
   | 'castANet'
   | 'blackIsle'
   | 'coalHome'
-  | 'firstSteel';
+  | 'firstSteel'
+  | 'reedShoals'
+  | 'clayHome';
 
 /**
  * What must be true for a milestone to complete. Each condition has a
@@ -186,6 +189,22 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     needsIsland: 'coal',
     // Enough for the first steel locomotive, with a little over.
     condition: { kind: 'resourceStoredOnIsland', resource: 'steel', island: 'home', amount: 12 },
+    unlocksBuildings: [],
+    isCelebrated: true,
+  },
+  {
+    id: 'reedShoals',
+    chapter: 3,
+    needsIsland: 'clay',
+    condition: { kind: 'finishedBuildingOnIsland', building: 'harbour', island: 'clay' },
+    unlocksBuildings: ['clayPit'],
+    isCelebrated: false,
+  },
+  {
+    id: 'clayHome',
+    chapter: 3,
+    needsIsland: 'clay',
+    condition: { kind: 'resourceStoredOnIsland', resource: 'clay', island: 'home', amount: 30 },
     unlocksBuildings: [],
     isCelebrated: true,
   },

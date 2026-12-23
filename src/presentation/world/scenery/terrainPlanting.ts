@@ -3,11 +3,12 @@
 // "grove" noise runs high and wild-flower meadows where a "meadow" noise
 // does, so trees and flowers gather in natural clusters instead of being
 // sprinkled evenly; rock carries boulders and scrub; beaches collect
-// driftwood, pebbles, dune grass and reeds at the water's edge; fertile soil
-// is laid out in crop fields.
+// driftwood, pebbles, dune grass and reeds at the water's edge; marsh is thick
+// with reeds; fertile soil is laid out in crop fields.
 
 import type { TerrainKind } from '../../../game-data';
-import { rockVariants, type RockVariant, type TreeVariant } from '../../models';
+import { rockVariants, type PlantVariant, type RockVariant, type TreeVariant } from '../../models';
+import type { OpenGround } from '../openGround';
 import { layeredNoise, smoothStep } from '../seededNoise';
 import type { SceneryKind } from './sceneryKinds';
 
@@ -22,8 +23,8 @@ export interface Planting {
 /** What the planter knows about one tile. */
 export interface TileSurroundings {
   readonly terrain: TerrainKind;
-  /** On an island of thin scrub rather than meadow. */
-  readonly isBarren: boolean;
+  /** What grass is like on this tile's island. */
+  readonly openGround: OpenGround;
   readonly column: number;
   readonly row: number;
   readonly seed: number;
@@ -49,6 +50,7 @@ const groveTreeMix: readonly (readonly [TreeVariant, number])[] = [
 /** Groves and meadows are a few tiles across. */
 const groveSizeTiles = 3.5;
 const meadowSizeTiles = 3;
+const reedBedSizeTiles = 2.5;
 /** Even in the open, the odd lone tree stands about. */
 const loneTreeChance = 0.04;
 const groveTreeChance = 0.75;
@@ -60,7 +62,7 @@ export function plantingsFor(tile: TileSurroundings): Planting[] {
     case 'forest':
       return forestPlantings(tile.random);
     case 'grass':
-      return tile.isBarren ? scrubPlantings(tile.random) : grassPlantings(tile);
+      return openGroundPlantings(tile);
     case 'rock':
       return rockPlantings(tile.random);
     case 'ironOreDeposit':
@@ -74,6 +76,12 @@ export function plantingsFor(tile: TileSurroundings): Planting[] {
         { kind: { category: 'coalOutcrop' }, spot: 'anywhere' },
         ...maybe(tile.random() < 0.7, { kind: { category: 'coalOutcrop' }, spot: 'anywhere' }),
         ...maybe(tile.random() < 0.3, rock(pickRock(tile.random()))),
+      ];
+    case 'clayBed':
+      return [
+        { kind: { category: 'clayOutcrop' }, spot: 'anywhere' },
+        ...maybe(tile.random() < 0.6, { kind: { category: 'clayOutcrop' }, spot: 'anywhere' }),
+        ...maybe(tile.random() < 0.2, plant('reedBed')),
       ];
     case 'fertileSoil':
       return [fieldPlanting(tile)];
@@ -91,6 +99,17 @@ function forestPlantings(random: () => number): Planting[] {
     ...maybe(random() < 0.45, plant('roundBush')),
     ...maybe(random() < 0.35, plant('tallGrass')),
   ];
+}
+
+function openGroundPlantings(tile: TileSurroundings): Planting[] {
+  switch (tile.openGround) {
+    case 'meadow':
+      return grassPlantings(tile);
+    case 'scrub':
+      return scrubPlantings(tile.random);
+    case 'marsh':
+      return marshPlantings(tile);
+  }
 }
 
 function grassPlantings(tile: TileSurroundings): Planting[] {
@@ -116,6 +135,19 @@ function scrubPlantings(random: () => number): Planting[] {
     ...maybe(random() < 0.1, plant('roundBush')),
     ...maybe(random() < 0.45, plant('tallGrass')),
     ...maybe(random() < 0.12, rock(pickRock(random()))),
+  ];
+}
+
+/** Reeds in thick beds with open, wet turf between, and next to no trees. */
+function marshPlantings(tile: TileSurroundings): Planting[] {
+  const { random } = tile;
+  const reediness = smoothStep(-0.15, 0.35, layeredNoise(tile.seed + 1319, tile.column, tile.row, reedBedSizeTiles, 2));
+  return [
+    ...maybe(random() < 0.015, tree('birch')),
+    ...repeat(Math.round(reediness * (2 + random() * 2)), () => plant('reedBed')),
+    ...maybe(random() < 0.4, plant('reeds')),
+    ...maybe(random() < 0.6, plant('tallGrass')),
+    ...maybe(random() < 0.06, plant('roundBush')),
   ];
 }
 
@@ -151,7 +183,7 @@ function rock(variant: RockVariant): Planting {
   return { kind: { category: 'rock', variant }, spot: 'anywhere' };
 }
 
-function plant(variant: 'roundBush' | 'floweringBush' | 'tallGrass' | 'meadowFlowers'): Planting {
+function plant(variant: PlantVariant): Planting {
   return { kind: { category: 'plant', variant }, spot: 'anywhere' };
 }
 

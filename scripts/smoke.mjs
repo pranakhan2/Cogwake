@@ -225,7 +225,7 @@ async function dragAlongFramedTiles(page, tiles, beforeLifting) {
  * the dock and Escape closes the tray, and leaves the Rails tray open.
  */
 async function openTheBuildMenu(page, steps) {
-  const categories = ['rails', 'roads', 'industry', 'town', 'sea'];
+  const categories = ['rails', 'roads', 'harvest', 'works', 'town', 'sea'];
   const buildingKinds = new Set();
   const tools = [];
   for (const category of categories) {
@@ -236,7 +236,7 @@ async function openTheBuildMenu(page, steps) {
     assert(expandedCount === 1, `${expandedCount} trays are open at once`);
     (await page.locator('.build-card[data-building-kind]').evaluateAll((cards) => cards.map((card) => card.dataset.buildingKind))).forEach((kind) => buildingKinds.add(kind));
     tools.push(...(await page.locator('.build-card[data-transport-tool] .build-card__name').allTextContents()));
-    if (category === 'industry') {
+    if (category === 'works') {
       // A locked card is aria-disabled, which Playwright will not click unless forced; a finger still taps it.
       // Tap once the tray has finished unfolding: mid-animation the card is not yet where it ends up.
       await page.getByTestId('build-tray').evaluate((tray) => Promise.all(tray.getAnimations({ subtree: true }).map((animation) => animation.finished)));

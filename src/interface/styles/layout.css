@@ -20,7 +20,7 @@
   flex-direction: column;
   align-items: flex-start;
   /* Leave room for the time controls on the right. */
-  max-width: calc(100% - var(--edge-left) - var(--edge-right) - 4 * var(--touch) - 4em);
+  max-width: calc(100% - var(--edge-left) - var(--edge-right) - 6 * var(--touch) - 2.4em - var(--gap));
 }
 
 .corner--top-right {

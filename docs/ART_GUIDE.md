@@ -71,6 +71,12 @@ interface GameModel {
 - The coal island wears thin olive scrub (`#8f8a68`) with slate-dark ground
   (`#3d3c40`) and black outcrops over the seams, and few bushes or trees, so
   it looks unlike the green home island from far out.
+- The clay shoals are marsh (`#76875a`) with darker pools (`#4c6a63`), tall
+  reed beds in drifts, and warm clay beds (`#b9805a`, wet `#8d5a40`) with low,
+  soft lumps; the land hardly rises, so the reeds are its skyline.
+- The clay pit is a wet hollow banked with clay, a brass bucket wheel with
+  copper buckets turning through it on a timber trestle, a small copper boiler
+  and an open drying shed with a teal tin roof.
 - A locomotive or wagon is about 0.8 long and rides with its origin on the
   rail top at its centre. A steamship is about 1.6 long with its origin at the
   waterline.

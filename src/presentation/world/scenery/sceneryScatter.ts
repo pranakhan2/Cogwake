@@ -8,7 +8,7 @@
 // Scenery on worked land is then given its part in showing the land's stock
 // (see landPlanting).
 
-import { isOnBarrenIsland } from '../barrenIslands';
+import { openGroundOf } from '../openGround';
 import type { TileMap } from '../../../simulation';
 import { hashToFraction } from '../seededNoise';
 import { withLandParts, type ScatteredItem } from './landPlanting';
@@ -30,7 +30,7 @@ export function scatterScenery(map: TileMap, seed: number, groundHeightAt: (x: n
     const column = tileIndex % map.widthTiles;
     const row = Math.floor(tileIndex / map.widthTiles);
     const random = tileRandom(seed, column, row);
-    const plantings = plantingsFor({ terrain: tile.terrain, isBarren: isOnBarrenIsland(tile), column, row, seed, random });
+    const plantings = plantingsFor({ terrain: tile.terrain, openGround: openGroundOf(tile), column, row, seed, random });
     const tileItems: ScatteredItem[] = [];
     plantings.forEach((planting, slot) => {
       const spot = findSpot(planting, column, row, slot, random, groundHeightAt);

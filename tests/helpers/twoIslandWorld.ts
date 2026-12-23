@@ -1,13 +1,21 @@
-// Worlds from before the coal island: today's data with only the home and
-// iron islands to lay out. Saves of that time keep such a map for good, so
+// Worlds from before the newer islands: today's data with only the islands
+// of that time to lay out. Saves of that time keep such a map for good, so
 // these stand in for them.
 
-import { gameData, type GameData } from '../../src/game-data';
+import { gameData, type GameData, type IslandRole } from '../../src/game-data';
 
-export const twoIslandData: GameData = {
-  ...gameData,
-  worldGeneration: {
-    ...gameData.worldGeneration,
-    islands: gameData.worldGeneration.islands.filter((island) => island.role !== 'coal'),
-  },
-};
+function dataWithIslands(roles: readonly IslandRole[]): GameData {
+  return {
+    ...gameData,
+    worldGeneration: {
+      ...gameData.worldGeneration,
+      islands: gameData.worldGeneration.islands.filter((island) => roles.includes(island.role)),
+    },
+  };
+}
+
+/** Before the coal island. */
+export const twoIslandData = dataWithIslands(['home', 'iron']);
+
+/** After the coal island and before the clay shoals. */
+export const threeIslandData = dataWithIslands(['home', 'iron', 'coal']);

@@ -31,9 +31,14 @@
   align-items: center;
   gap: 0.15em;
   min-width: 0;
+  /* However many goods and digits there are, the row scrolls rather than run under its neighbours. */
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
 }
 
 .resource-chip {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 0.3em;
@@ -211,4 +216,36 @@ button.worker-chip:hover {
 
 .time-controls .speed-button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1.5px #6e5220, inset 0 0 0 3px rgba(255, 244, 210, 0.45);
+}
+
+/* Where the row of goods is longer than the screen has room for beside the
+   time controls: each count goes under its picture. */
+@media (max-width: 1180px) {
+  .storage-bar .storage-bar__chips .resource-chip {
+    flex-direction: column;
+    gap: 0;
+    min-width: 2.1em;
+    padding: 0 0.15em;
+    font-size: 0.9em;
+    line-height: 1.1;
+  }
+
+  .storage-bar .storage-bar__chips .animated-count {
+    min-width: 0;
+  }
+
+  .storage-bar .storage-bar__chips .resource-chip__icon {
+    width: 1.65em;
+    height: 1.65em;
+  }
+
+  /* No room for the word: the copper ring and count say it. */
+  .storage-bar .resource-chip__full {
+    display: none;
+  }
+
+  .storage-bar .worker-chip {
+    margin-left: 0.1em;
+    padding: 0 0.25em 0 0.35em;
+  }
 }

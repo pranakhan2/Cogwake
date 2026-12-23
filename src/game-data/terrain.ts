@@ -8,7 +8,8 @@ export type TerrainKind =
   | 'rock'
   | 'fertileSoil'
   | 'ironOreDeposit'
-  | 'coalSeam';
+  | 'coalSeam'
+  | 'clayBed';
 
 export interface TerrainDefinition {
   readonly kind: TerrainKind;
@@ -36,4 +37,5 @@ export const terrainDefinitions: Readonly<Record<TerrainKind, TerrainDefinition>
     isBuildable: true,
   },
   coalSeam: { kind: 'coalSeam', displayName: 'Coal seam', isLand: true, isBuildable: true },
+  clayBed: { kind: 'clayBed', displayName: 'Clay bed', isLand: true, isBuildable: true },
 };

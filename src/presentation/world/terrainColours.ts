@@ -1,5 +1,5 @@
-// The colour of the ground at every sample: grass, scrub, forest floor, rock, soil,
-// ore and coal blended by their weights, sand along the coast, darker wet sand at
+// The colour of the ground at every sample: grass, scrub, marsh, forest floor,
+// rock, soil, ore, coal and clay blended by their weights, sand along the coast, darker wet sand at
 // the waterline, bare rock on steep slopes, and a little noise so no two
 // patches of grass are quite the same green. Steep banks too steep for track
 // show layered rock, so a cliff reads as a cliff. Hollows are shaded a touch
@@ -31,6 +31,12 @@ const groundPalette = {
   coal: new Color('#3d3c40'),
   /** The thin, dry turf of a barren island. */
   scrub: new Color('#8f8a68'),
+  /** Sodden turf, and the dark pools that stand in its hollows. */
+  marsh: new Color('#76875a'),
+  marshPool: new Color('#4c6a63'),
+  /** Slick clay, warm where it has dried and dark where it is wet. */
+  clay: new Color('#b9805a'),
+  wetClay: new Color('#8d5a40'),
   sand: new Color('#e3cf9b'),
   wetSand: new Color('#b9a476'),
   seabed: new Color('#6f8a72'),
@@ -38,6 +44,8 @@ const groundPalette = {
 
 /** Where sand gives way to grass, in tiles from the water's edge. */
 const sandInlandReachTiles = 0.75;
+/** Share of the pools' colour that shows in the wettest hollows of a marsh. */
+const marshPoolStrength = 0.75;
 /** Ground steeper than this rise per tile shows bare rock. */
 const bareRockSlope = 0.55;
 /** Most grass that rocky ground lets through, in its greenest hollows. */
@@ -79,6 +87,8 @@ export function recolourSamples(field: GroundField, seed: number, changedIndices
 }
 
 const sampleColour = new Color();
+const marshColour = new Color();
+const clayColour = new Color();
 
 function writeSampleColour(field: GroundField, seed: number, index: number, x: number, z: number, colours: Float32Array): void {
   const colour = sampleColour;
@@ -101,6 +111,9 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   const coolness = smoothStep(-0.4, 0.6, layeredNoise(seed + 877, x, z, 3.5));
   colour.copy(groundPalette.grass).lerp(groundPalette.lushGrass, lushness * 0.6).lerp(groundPalette.coolGrass, coolness * 0.5).lerp(groundPalette.drierGrass, dryness * 0.4);
   colour.lerp(groundPalette.scrub, (weights.scrub[index] ?? 0) * 0.8);
+  // One slow noise wets both the marsh and the clay beds, so pools run on from one into the other.
+  const wetness = smoothStep(0.05, 0.45, layeredNoise(seed + 1409, x, z, 1.7));
+  colour.lerp(marshColour.copy(groundPalette.marsh).lerp(groundPalette.marshPool, wetness * marshPoolStrength), (weights.marsh[index] ?? 0) * 0.85);
   colour.lerp(groundPalette.forestFloor, weights.forestFloor[index] ?? 0);
   colour.lerp(groundPalette.soil, weights.soil[index] ?? 0);
   const rockShade = smoothStep(-0.5, 0.5, layeredNoise(seed + 907, x, z, 1.2));
@@ -111,6 +124,7 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   colour.lerp(cliffStrataColour(field, seed, x, z), steepness(field, x, z, cliffSlope) * 0.6);
   colour.lerp(groundPalette.ore, (weights.ore[index] ?? 0) * 0.85);
   colour.lerp(groundPalette.coal, (weights.coal[index] ?? 0) * 0.9);
+  colour.lerp(clayColour.copy(groundPalette.clay).lerp(groundPalette.wetClay, wetness), (weights.clay[index] ?? 0) * 0.9);
 
   const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
   const sandiness = 1 - smoothStep(sandInlandReachTiles - 0.15, sandInlandReachTiles + 0.15, coastDistance + sandEdgeWobble);

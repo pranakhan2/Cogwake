@@ -42,9 +42,9 @@ describe('world generation', () => {
     expect(map.tiles).toHaveLength(mapWidthTiles * mapHeightTiles);
   });
 
-  it.each(seedsToCheck)('has a home, an iron and a coal island (seed %i)', (seed) => {
+  it.each(seedsToCheck)('has a home, an iron, a coal and a clay island (seed %i)', (seed) => {
     const state = createNewGame(seed);
-    expect(Object.values(state.islands).map((island) => island.role).sort()).toEqual(['coal', 'home', 'iron']);
+    expect(Object.values(state.islands).map((island) => island.role).sort()).toEqual(['clay', 'coal', 'home', 'iron']);
   });
 
   it.each(seedsToCheck)('guarantees the minimum amount of each required terrain (seed %i)', (seed) => {
