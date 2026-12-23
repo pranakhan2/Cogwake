@@ -1,6 +1,6 @@
 // Chapter 2 has no dead ends: from a settled home island with chapter 1 done,
 // a player who does only what the goal card says gets fish eaten, finds the
-// black isle and brings coal home. Run with PRINT_GUIDANCE=1 to see what the
+// black isle, brings coal home and makes steel. Run with PRINT_GUIDANCE=1 to see what the
 // player did.
 
 import { describe, expect, it } from 'vitest';
@@ -10,17 +10,27 @@ import { followTheGoalCard } from './guidedPlayer';
 
 const seeds = [1, 2, 3, 4, 5, 6];
 const timeLimitSeconds = 90 * 60;
+/**
+ * On seeds 1, 2 and 6 a river parts the depot from the harbour. Chapter 1's
+ * advice leaves a railway across it, which this start does not have, so iron
+ * in the depot cannot travel there; steelGoalAdvice.test.ts checks what Ada says then.
+ */
+const seedsWithNoRiverBetween = [3, 4, 5];
 const longestAcceptableStuckSeconds = 30;
 const realTimeAllowanceMilliseconds = 300_000;
 
 describe('following the goal card through chapter 2', () => {
-  it.each(seeds)('brings coal home (seed %i)', (seed) => {
-    const record = followTheGoalCard(new PlaythroughGame(seed, startOfChapterTwo(seed)), timeLimitSeconds, 'coalHome');
+  const starts = [
+    ...seeds.map((seed) => ({ seed, ironStore: 'harbour' as const })),
+    ...seedsWithNoRiverBetween.map((seed) => ({ seed, ironStore: 'depot' as const })),
+  ];
+  it.each(starts)('makes the first steel, with the iron in the $ironStore (seed $seed)', ({ seed, ironStore }) => {
+    const record = followTheGoalCard(new PlaythroughGame(seed, startOfChapterTwo(seed, ironStore)), timeLimitSeconds, 'firstSteel');
     const story = record.log.join('\n');
     if (import.meta.env.PRINT_GUIDANCE !== undefined) {
       console.log(`seed ${seed}\n${story}`);
     }
-    expect(record.completedAtSeconds.get('coalHome'), story).toBeDefined();
+    expect(record.completedAtSeconds.get('firstSteel'), story).toBeDefined();
     expect(record.longestStuckSeconds, `stuck on "${record.stuckOn}"\n${story}`).toBeLessThanOrEqual(longestAcceptableStuckSeconds);
   }, realTimeAllowanceMilliseconds);
 });

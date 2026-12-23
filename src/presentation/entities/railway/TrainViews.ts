@@ -10,7 +10,7 @@ import { Group } from 'three';
 import type { Selection } from '../../../session/InteractionState';
 import type { LoopRailwaySettings } from '../../../game-data/loopRailway';
 import { loopTrainPointBehindFront, type LoopRailway, type LoopTrain } from '../../../simulation/loopRailway';
-import { createLocomotiveModel, createPassengerCarriageModel, createWagonModel, type RailwayCarModel } from '../../models';
+import { createLocomotiveModel, createPassengerCarriageModel, createSteelLocomotiveModel, createWagonModel, type RailwayCarModel } from '../../models';
 import { yawFacing } from '../MotionSmoother';
 import { DistanceBlender } from '../tickBlending';
 import { disposeAll, markSelectable, synchroniseViews, type EntityView } from '../viewSynchronisation';
@@ -23,6 +23,8 @@ const bogieOffsetTiles = 0.28;
 const speedSmoothingRate = 4;
 
 interface TrainView extends EntityView {
+  /** What the train was made up of when it was drawn (makeUpKeyOf); a refitted train is drawn afresh. */
+  readonly makeUpKey: string;
   readonly cars: readonly RailwayCarModel[];
   readonly odometer: DistanceBlender;
   lastBlendedOdometer: number | null;
@@ -42,11 +44,19 @@ export class TrainViews {
     this.object.name = 'trains';
   }
 
-  /** Adds and removes trains to match the railways; call when the railways change. */
+  /** Adds, removes and redraws trains to match the railways; call when the railways or a train's make-up change. */
   synchronise(railways: readonly LoopRailway[]): void {
     const trainsById: Record<string, LoopTrain> = {};
     for (const railway of railways) {
       Object.assign(trainsById, railway.trains);
+    }
+    for (const [trainId, view] of this.views) {
+      const train = trainsById[trainId];
+      if (train !== undefined && makeUpKeyOf(train) !== view.makeUpKey) {
+        this.object.remove(view.object);
+        view.dispose();
+        this.views.delete(trainId);
+      }
     }
     synchroniseViews(this.views, trainsById, (train) => createView(train), this.object);
   }
@@ -74,10 +84,16 @@ export class TrainViews {
   }
 }
 
+/** The train's engine and wagons, as one string that changes when it is refitted. */
+export function makeUpKeyOf(train: LoopTrain): string {
+  return [train.hasSteelLocomotive === true ? 'steelLocomotive' : 'locomotive', ...train.wagons].join(',');
+}
+
 function createView(train: LoopTrain): TrainView {
   const object = new Group();
   object.name = `train ${train.id}`;
-  const cars: RailwayCarModel[] = [createLocomotiveModel(), ...train.wagons.map((wagon) => (wagon === 'passengerCarriage' ? createPassengerCarriageModel() : createWagonModel()))];
+  const locomotive = train.hasSteelLocomotive === true ? createSteelLocomotiveModel() : createLocomotiveModel();
+  const cars: RailwayCarModel[] = [locomotive, ...train.wagons.map((wagon) => (wagon === 'passengerCarriage' ? createPassengerCarriageModel() : createWagonModel()))];
   for (const car of cars) {
     markSelectable(car.object, trainSelection(train));
     car.object.traverse((part) => (part.castShadow = true));
@@ -85,6 +101,7 @@ function createView(train: LoopTrain): TrainView {
   }
   return {
     object,
+    makeUpKey: makeUpKeyOf(train),
     cars,
     odometer: new DistanceBlender(),
     lastBlendedOdometer: null,

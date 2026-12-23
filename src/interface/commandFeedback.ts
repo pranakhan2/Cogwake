@@ -41,6 +41,8 @@ function successMessage(context: InterfaceContext, command: Command): string | n
       return successText.stationRemoved;
     case 'buyTrain':
       return successText.trainBought;
+    case 'fitSteelLocomotive':
+      return successText.steelLocomotiveFitted;
     case 'removeTrain':
       return successText.trainRemoved;
     case 'layRoad':
@@ -91,6 +93,7 @@ function followUpAfterSuccess(context: InterfaceContext, command: Command, resul
     case 'layRoad':
     case 'removeRoad':
     case 'setTrainWagons':
+    case 'fitSteelLocomotive':
     case 'setSeaRouteManifest':
       return;
   }

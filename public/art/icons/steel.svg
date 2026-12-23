@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles resource icon: steel beams. Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- two beams below, running back -->
+    <path d="M3 27 L10 21 L25 21 L18 27 Z" fill="#cfdbe4"/>
+    <path d="M3 27 L18 27 L18 31 L13 31 L13 38 L18 38 L18 42 L3 42 L3 38 L8 38 L8 31 L3 31 Z" fill="#8fa3b5"/>
+    <path d="M18 27 L25 21 L25 25 L18 31 Z M18 38 L25 32 L25 36 L18 42 Z" fill="#5f7386"/>
+    <path d="M24 27 L31 21 L46 21 L39 27 Z" fill="#cfdbe4"/>
+    <path d="M24 27 L39 27 L39 31 L34 31 L34 38 L39 38 L39 42 L24 42 L24 38 L29 38 L29 31 L24 31 Z" fill="#8fa3b5"/>
+    <path d="M39 27 L46 21 L46 25 L39 31 Z M39 38 L46 32 L46 36 L39 42 Z" fill="#5f7386"/>
+    <!-- one across the top -->
+    <path d="M8 12 L14 7 L44 7 L38 12 Z" fill="#e4edf3"/>
+    <path d="M8 12 L38 12 L38 19 L8 19 Z" fill="#a9bccb"/>
+    <path d="M38 12 L44 7 L44 14 L38 19 Z" fill="#5f7386"/>
+    <!-- rivets and glint -->
+    <path d="M14 15.500 L14 15.500 M23 15.500 L23 15.500 M32 15.500 L32 15.500" fill="none" stroke="#c8a04a" stroke-width="3"/>
+    <path d="M18 9.500 L27 9.500" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+  </g>
+</svg>

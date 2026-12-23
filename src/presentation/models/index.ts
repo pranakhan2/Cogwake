@@ -9,7 +9,7 @@ export type { InstancedSceneryModel } from './scenery/InstancedSceneryModel';
 /** One model per building kind, standing on the ground at its tile centre, door towards +z. */
 export { createBuildingModel } from './buildings/createBuildingModel';
 
-export { createLocomotiveModel } from './vehicles/locomotive';
+export { createLocomotiveModel, createSteelLocomotiveModel } from './vehicles/locomotive';
 export { createWagonModel } from './vehicles/wagon';
 export { createPassengerCarriageModel } from './vehicles/passengerCarriage';
 /** A locomotive, wagon or carriage: a model whose wheels and smoke follow its speed. */

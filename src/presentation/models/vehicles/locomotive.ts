@@ -2,10 +2,11 @@
 // a tall flared smokestack, a teal cab with gaslit windows, a cowcatcher and
 // a headlamp. Its two pairs of driving wheels turn as fast as it really
 // rolls, the coupling rods pump and the stack puffs, harder the faster it
-// goes; it stands quietly when stopped.
+// goes; it stands quietly when stopped. The steel locomotive is the same
+// engine in its own livery: a polished steel boiler and a deep sea-blue cab.
 // Origin: on the rail top, at the middle of the engine. Front: +z.
 
-import { Group } from 'three';
+import { Group, type Color } from 'three';
 import { ModelAssembly } from '../assembly/ModelAssembly';
 import { createGameModel } from '../assembly/createGameModel';
 import { placed } from '../assembly/placement';
@@ -34,12 +35,29 @@ const stackFoot: Vec3 = [0, boilerCentreY + boilerRadius * 0.7, 0.25];
 /** At this speed and above the stack puffs at its briskest. */
 const fullPuffingSpeedTilesPerSecond = 4;
 
+interface Livery {
+  readonly boiler: Color;
+  readonly cab: Color;
+  readonly roof: Color;
+}
+
+const copperLivery: Livery = { boiler: palette.copper, cab: palette.patinaTeal, roof: palette.copperDark };
+const steelLivery: Livery = { boiler: palette.steelBlue, cab: palette.seaDeep, roof: palette.ironDark };
+
 export function createLocomotiveModel(): RailwayCarModel {
+  return createEngine(copperLivery);
+}
+
+export function createSteelLocomotiveModel(): RailwayCarModel {
+  return createEngine(steelLivery);
+}
+
+function createEngine(livery: Livery): RailwayCarModel {
   const engine = new ModelAssembly({ seed: 61 });
-  addRunningGear(engine);
-  addBoilerAndDomes(engine);
+  addRunningGear(engine, livery);
+  addBoilerAndDomes(engine, livery);
   const stackTop = addFlaredStack(engine);
-  addCab(engine);
+  addCab(engine, livery);
   addFrontEnd(engine);
 
   const drivingWheels = drivingAxleZs.map((axleZ) => {
@@ -82,7 +100,7 @@ export function createLocomotiveModel(): RailwayCarModel {
   };
 }
 
-function addRunningGear(engine: ModelAssembly): void {
+function addRunningGear(engine: ModelAssembly, livery: Livery): void {
   engine.add(placed(createBevelledBoxGeometry({ width: frameWidth, height: 0.03, depth: 0.76 }, 0.008), { at: [0, frameHeight, -0.01] }), palette.ironDark);
   for (const side of [-1, 1]) {
     // Brass splashers arch over the tops of the driving wheels.
@@ -95,12 +113,12 @@ function addRunningGear(engine: ModelAssembly): void {
   addRailwayWheelPair(engine, { radius: 0.045, spokeCount: 6, hasCrankPin: false, crankRadius: 0, axleCentre: [0, 0.045, 0.27] });
   // Steam cylinders either side at the front.
   for (const side of [-1, 1]) {
-    addBoiler(engine, { centre: [side * (railwayWheelGauge / 2 + 0.04), frameHeight + 0.0, 0.22], radius: 0.035, length: 0.11, lies: 'alongZ', colour: palette.copper, bandCount: 1 });
+    addBoiler(engine, { centre: [side * (railwayWheelGauge / 2 + 0.04), frameHeight + 0.0, 0.22], radius: 0.035, length: 0.11, lies: 'alongZ', colour: livery.boiler, bandCount: 1 });
   }
 }
 
-function addBoilerAndDomes(engine: ModelAssembly): void {
-  addBoiler(engine, { centre: [0, boilerCentreY, 0.08], radius: boilerRadius, length: 0.42, lies: 'alongZ', colour: palette.copper, bandCount: 3 });
+function addBoilerAndDomes(engine: ModelAssembly, livery: Livery): void {
+  addBoiler(engine, { centre: [0, boilerCentreY, 0.08], radius: boilerRadius, length: 0.42, lies: 'alongZ', colour: livery.boiler, bandCount: 3 });
   engine.add(placed(createColumnGeometry(boilerRadius * 1.05, 0.06, boilerRadius * 1.05, 12), { at: [0, boilerCentreY, 0.3], turn: [Math.PI / 2, 0, 0] }), palette.ironDark);
   for (const [z, radius] of [[0.12, 0.042], [-0.02, 0.034]] as const) {
     const top = boilerCentreY + boilerRadius * 0.85;
@@ -123,14 +141,14 @@ function addFlaredStack(engine: ModelAssembly): Vec3 {
   return [x, y + 0.2, z];
 }
 
-function addCab(engine: ModelAssembly): void {
+function addCab(engine: ModelAssembly, livery: Livery): void {
   const cabBack = -0.38;
   const cabDepth = 0.2;
   const cabWidth = 0.27;
   const cabHeight = 0.2;
   const cabCentreZ = cabBack + cabDepth / 2;
   const floor = frameHeight + 0.03;
-  engine.add(placed(createBevelledBoxGeometry({ width: cabWidth, height: cabHeight, depth: cabDepth }, 0.012), { at: [0, floor, cabCentreZ] }), palette.patinaTeal);
+  engine.add(placed(createBevelledBoxGeometry({ width: cabWidth, height: cabHeight, depth: cabDepth }, 0.012), { at: [0, floor, cabCentreZ] }), livery.cab);
   engine.add(placed(createBevelledBoxGeometry({ width: cabWidth + 0.01, height: 0.02, depth: cabDepth + 0.01 }, 0.005), { at: [0, floor + 0.07, cabCentreZ] }), palette.brass, 'metal');
   addGableRoof(engine, {
     centreX: 0,
@@ -140,8 +158,8 @@ function addCab(engine: ModelAssembly): void {
     span: cabWidth,
     rise: 0.035,
     overhang: 0.025,
-    roofColour: palette.copperDark,
-    gableColour: palette.patinaTeal,
+    roofColour: livery.roof,
+    gableColour: livery.cab,
     ridgeRunsFrontToBack: true,
     thickness: 0.018,
   });

@@ -38,6 +38,8 @@ export interface CartPlace {
    * longHaul). Missing for every other place.
    */
   readonly longHaulWants?: ResourceAmounts;
+  /** Producers: true while work stands still for want of something it is made from. */
+  readonly isOutOfInputs?: boolean;
 }
 
 export function isHub(place: CartPlace): boolean {

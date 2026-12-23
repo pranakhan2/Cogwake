@@ -39,6 +39,7 @@ import { headingBetween, tilesOfIndices } from './routeTiles';
 import type { StretchPlan, StretchRoute } from './stretchPlan';
 import { costOfTrackTiles, planStretch, type StretchPlanningOptions } from './stretchPlanning';
 import { networkOf } from './trackNetwork';
+import { wagonCountsOf } from './trainCapacity';
 
 /** Points the finger passed closer than this to the last one kept add nothing to the line's shape. */
 const pointsApartTiles = 3;
@@ -190,7 +191,7 @@ function trackInServiceNear(grid: RouteGrid, railway: LoopRailway, finger: TileC
     const tileIndex = indexOfTileIn(grid.widthTiles, grid.heightTiles, tile);
     return tileIndex === null ? [] : [{ tileIndex, headings, cost: handicap(tile, finger) }];
   };
-  const places = junctionPlacesOf(network, Object.values(railway.stations), settings).filter((place) => near(place.tile));
+  const places = junctionPlacesOf(network, Object.values(railway.stations), settings, wagonCountsOf(railway)).filter((place) => near(place.tile));
   if (places.length > 0) {
     return places.flatMap((place) => toEntry(place.tile, place.sideHeadings));
   }

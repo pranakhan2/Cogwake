@@ -9,8 +9,12 @@ import { describe, expect, it } from 'vitest';
 import type { WagonKind } from '../../src/game-data/railway';
 import type { LoopRailway, LoopStation, LoopTrain } from '../../src/simulation/loopRailway/loopRailwayState';
 import { addGoodsToPlatform, addWaitingPassengers, legalStationTiles, placeLoopStation, setStationWants } from '../../src/simulation/loopRailway/loopStations';
+import { stretchHoldsStation } from '../../src/simulation/loopRailway/plainStretches';
+import { networkOf } from '../../src/simulation/loopRailway/trackNetwork';
+import { tileKey } from '../../src/simulation/railway/tileSteps';
 import { findNetworkProblems } from '../../src/simulation/loopRailway/networkInvariant';
-import { buyLoopTrain, findLoopTrainPurchaseRefusal } from '../../src/simulation/loopRailway/trainPurchase';
+import { fitSteelLocomotive } from '../../src/simulation/loopRailway/steelLocomotive';
+import { buyLoopTrain, findLoopTrainPurchaseRefusal, refitLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
 import { drawSideLoopThrough, flatGround, idIssuer, rectangleRailway, runTicks, seededRandom, settings, tile, tilesHeldTwice } from './loopTestGround';
 
 const ground = flatGround(40, 28);
@@ -143,6 +147,49 @@ describe('long randomized runs', () => {
       expect(finishedAt).not.toBeNull();
       expect(delivered).toBe(asked);
       expect(Object.keys(railway.trains)).toHaveLength(trainCount);
+    });
+  }
+});
+
+describe('long trains behind steel locomotives', () => {
+  // Seed 32 is left out: its network has so many junctions that the cap rightly refuses a train this long.
+  for (const seed of [31, 33, 34, 35]) {
+    it(`share the network with ordinary trains without ever sticking, seed ${seed}`, () => {
+      const { railway, stations, issueId, random } = randomNetwork(seed);
+      buyTrains(railway, issueId, random, 2);
+      const longWagons = Array<WagonKind>(settings.track.trains.steelLocomotive.maximumWagons).fill('goodsWagon');
+      // Stations between junctions too close for so long a train go first, as the player would be told.
+      for (const station of [...stations]) {
+        const network = networkOf(railway);
+        if (!stretchHoldsStation(network, network.indexByKey.get(tileKey(station.tile)) ?? -1, settings, [longWagons.length])) {
+          delete railway.stations[station.id];
+          stations.splice(stations.indexOf(station), 1);
+        }
+      }
+      expect(stations.length).toBeGreaterThan(1);
+      let longTrains = 0;
+      for (const train of Object.values(railway.trains)) {
+        fitSteelLocomotive(train);
+        longTrains += refitLoopTrain(railway, train.id, longWagons, settings).refitted ? 1 : 0;
+      }
+      expect(longTrains).toBeGreaterThan(0);
+      buyTrains(railway, issueId, random, 200);
+      const watch = standStillWatch();
+      let delivered = 0;
+      for (let tick = 1; tick <= packedTicks; tick += 1) {
+        if (tick % 100 === 0) {
+          addRandomDemand(stations, random, tick);
+        }
+        for (const event of runTicks(railway, issueId, tick, 1)) {
+          delivered += event.kind === 'goodsDelivered' ? event.amount : event.kind === 'passengersSetDown' ? event.count : 0;
+        }
+        watch.update(railway, tick, (train) => train.activity.kind === 'running');
+        if (tick % 10 === 0) {
+          expect(tilesHeldTwice(railway)).toEqual([]);
+        }
+      }
+      expect(watch.longest()).toBeLessThan(packedLongestStandStillTicks);
+      expect(delivered).toBeGreaterThan(0);
     });
   }
 });

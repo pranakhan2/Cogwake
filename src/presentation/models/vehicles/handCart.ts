@@ -19,6 +19,7 @@ export const cartLoadColours: Readonly<Record<ResourceKind, Color>> = {
   fish: palette.fishSilver,
   ironOre: palette.oreRust,
   coal: palette.coalBlack,
+  steel: palette.steelBlue,
   iron: palette.iron,
 };
 

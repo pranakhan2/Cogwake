@@ -17,6 +17,7 @@ import { adviseOnIronHorse, adviseOnRoadInland, type GoalProgress } from './home
 import { adviseOnHarbourBuilt, adviseOnReachFarther } from './loopGoalAdvice';
 import { adviseOnFirstPour } from './firstPourAdvice';
 import { adviseOnFoothold, adviseOnSetSail } from './seaGoalAdvice';
+import { adviseOnFirstSteel } from './steelGoalAdvice';
 import { adviceUnlessStalled } from './stuckGoalAdvice';
 
 const adviceForMilestone: Readonly<Record<MilestoneId, (state: GameState, data: GameData, progress: GoalProgress) => Advice>> = {
@@ -31,6 +32,7 @@ const adviceForMilestone: Readonly<Record<MilestoneId, (state: GameState, data: 
   castANet: adviseOnCastANet,
   blackIsle: adviseOnBlackIsle,
   coalHome: adviseOnCoalHome,
+  firstSteel: adviseOnFirstSteel,
 };
 
 export function adviseOnCurrentGoal(state: GameState, data: GameData): Advice {

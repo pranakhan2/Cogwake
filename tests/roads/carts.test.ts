@@ -67,6 +67,20 @@ describe('carts fetch output, carrying a limited load, and come home', () => {
     expect(Object.keys(fleet.carts)).toHaveLength(carts.cartsPerStorehouse);
   });
 
+  it('fetches a part load from a producer that has run out of what it needs, but leaves it while more is coming', () => {
+    const wants = { iron: 10, coal: 10 };
+    const stored = (hubStock: Record<string, number>, isOutOfInputs: boolean) => {
+      const world = roadWorld(flatRows(20, 9));
+      const depot = place(world, 'depot', 'storehouse', at(2, 4), { storage: hubStock });
+      const works = place(world, 'works', 'workplace', at(6, 4), { offers: ['steel'], wants, storage: { steel: 2, coal: 8, iron: 1 } });
+      runCarts(world, () => [depot, { ...works, isOutOfInputs }], createEmptyCartFleet(), 30, new CartReachCache(settings));
+      return depot.storage.steel ?? 0;
+    };
+    expect(stored({ coal: 20 }, true)).toBe(2);
+    expect(stored({ coal: 20 }, false)).toBe(0);
+    expect(stored({ coal: 20, iron: 100 }, true)).toBe(0);
+  });
+
   it('takes output to a storehouse in reach first, else a station a train calls at, never a station without trains; the platform is then cleared to the storehouse', () => {
     const world = roadWorld(flatRows(30, 9));
     const camp = place(world, 'camp', 'workplace', at(10, 4), { offers: ['wood'], storage: { wood: 10 } });

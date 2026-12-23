@@ -18,6 +18,7 @@ export function cueForSuccess(command: Command, createdId: string | null, state:
     case 'placeBuilding':
     case 'placeStation':
     case 'buyTrain':
+    case 'fitSteelLocomotive':
     case 'createSeaRoute':
       return { sound: 'buildPlaced', count: 1 };
     case 'layStretch':

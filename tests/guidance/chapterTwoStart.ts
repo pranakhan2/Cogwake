@@ -9,14 +9,18 @@ import { createNewGame, type Building, type GameState, type TileCoordinate } fro
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
 import { homeDepot, homeIsland, ironIsland, requireValue } from '../helpers/testWorld';
 
-const homeStores: ResourceAmounts = { wood: 60, stone: 50, food: 40, iron: 25 };
+const homeStores: ResourceAmounts = { wood: 60, stone: 50, food: 40 };
 const harbourStores: ResourceAmounts = { wood: 30, stone: 30, food: 30 };
+const firstPourIron = 25;
 
-export function startOfChapterTwo(seed: number): GameState {
+/** Where chapter 1's iron lies: by the harbour if the smelter went where Ada advises, else in the depot, which on some seeds a river cuts off. */
+export type IronStore = 'depot' | 'harbour';
+
+export function startOfChapterTwo(seed: number, ironStore: IronStore = 'depot'): GameState {
   const state = createNewGame(seed);
   state.progression.completedMilestoneIds = gameData.milestones.filter((milestone) => milestone.chapter === 1).map((milestone) => milestone.id);
   const depot = homeDepot(state);
-  depot.storage = { ...homeStores };
+  depot.storage = { ...homeStores, iron: ironStore === 'depot' ? firstPourIron : 0 };
   const byTheDepot: SitePurpose = { kind: 'withinWalkOf', placeIds: [depot.id] };
   const inCartReach: SitePurpose = { kind: 'collectedBy', hubIds: [depot.id] };
   raise(state, 'cottage', byTheDepot);
@@ -26,7 +30,7 @@ export function startOfChapterTwo(seed: number): GameState {
   raise(state, 'lumberCamp', inCartReach);
   raise(state, 'quarry', inCartReach);
   const harbour = raise(state, 'harbour', harbourPurpose(state, depot));
-  harbour.storage = { ...harbourStores };
+  harbour.storage = { ...harbourStores, iron: ironStore === 'harbour' ? firstPourIron : 0 };
   for (const kind of ['farm', 'lumberCamp'] as const) {
     raise(state, kind, { kind: 'collectedBy', hubIds: [harbour.id] }, 'ifThereIsRoom');
   }

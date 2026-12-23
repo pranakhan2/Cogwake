@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles building picture: steelworks (hall, twin stacks and a tilting converter spilling light). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- twin stacks -->
+    <path d="M5 26 L6 5 L11 5 L12 26 Z" fill="#56606b"/>
+    <path d="M14 26 L15 9 L20 9 L21 26 Z" fill="#56606b"/>
+    <path d="M5 10 L12 10 M14 14 L21 14" fill="none" stroke="#c8a04a" stroke-width="1.8"/>
+    <!-- hall -->
+    <path d="M3 45 L3 27 L45 27 L45 45 Z" fill="#a4553a"/>
+    <path d="M1 28 L8 20 L40 20 L47 28 Z" fill="#8fa3b5"/>
+    <path d="M7 45 L7 37 Q11 32 15 37 L15 45 Z" fill="#ffd27a"/>
+    <!-- converter on its trunnions -->
+    <path d="M22 45 L25 32 M42 45 L39 32" fill="none" stroke-width="4"/>
+    <path d="M22 45 L25 32 M42 45 L39 32" fill="none" stroke="#c8a04a" stroke-width="1.8"/>
+    <path d="M27 21 L35 18 L40 30 Q42 40 34 41 Q25 41 24 32 Z" fill="#4a4f57"/>
+    <path d="M24.500 31 L40.500 31" fill="none" stroke="#c8a04a" stroke-width="2.400"/>
+    <path d="M27 21 L35 18 L36 20.500 L28 23.500 Z" fill="#ffd27a" stroke-width="1.400"/>
+    <!-- sparks -->
+    <path d="M29 14 L28 11 M33 12 L34 8 M37 14 L40 11" fill="none" stroke="#ff8a3a" stroke-width="2"/>
+    <path d="M1 46 L47 46" fill="none" stroke-width="2"/>
+  </g>
+</svg>

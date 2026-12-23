@@ -4,7 +4,8 @@
 // depends on chance. Each place gets at most one new cart per tick, and a
 // job is offered only for a worthwhile load, which keeps carts from dashing
 // back and forth for a unit at a time:
-// - fetch when a full cart load is waiting, or the producer's store is full;
+// - fetch when a full cart load is waiting, the producer's store is full, or
+//   it has run out of inputs and will make no more;
 // - supply when a full cart load is wanted, or the consumer has none left,
 //   the good it is shortest of first;
 // - clear a platform when a full load is spare, or the platform is full.
@@ -14,7 +15,7 @@
 import type { ResourceKind } from '../../game-data';
 import { stockOf, wantOf, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
-import { clearingStorehouse, comingTo, fetchingHub, platformSurplus, promisedFrom, roomFor, spareForConsumersAt, stillWanted, supplyingHub } from './cartService';
+import { clearingStorehouse, comingTo, fetchingHub, platformSurplus, promisedFrom, roomFor, spareForConsumersAt, stillWanted, supplyingHub, willMakeNoMore } from './cartService';
 import type { CartFleet, CartJob } from './cartState';
 
 export interface JobOffer {
@@ -63,7 +64,7 @@ function fetchOffer(view: CartView, fleet: CartFleet, producer: CartPlace, resou
   const waiting = stockOf(producer, resource) - promisedFrom(fleet, producer.id, resource);
   const amount = Math.min(waiting, loadUnits, roomFor(fleet, hub.hub, resource));
   const isFull = stockOf(producer, resource) >= producer.capacityPerResource;
-  return amount >= loadUnits || (amount > 0 && isFull)
+  return amount >= loadUnits || (amount > 0 && (isFull || willMakeNoMore(view, fleet, producer)))
     ? offer('fetch', producer.id, producer.id, hub.hub.id, resource, amount, hub.hub.id)
     : null;
 }

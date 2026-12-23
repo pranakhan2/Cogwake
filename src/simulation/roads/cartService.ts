@@ -102,6 +102,19 @@ export function stillWanted(fleet: CartFleet, consumer: CartPlace, resource: Res
   return Math.max(0, Math.min(wanted, roomFor(fleet, consumer, resource)));
 }
 
+/**
+ * True when a producer has stopped and nobody in reach has what it lacks,
+ * nor is any on its way: what it has made will not grow into a full load, so
+ * it is worth fetching as it is.
+ */
+export function willMakeNoMore(view: CartView, fleet: CartFleet, producer: CartPlace): boolean {
+  if (producer.isOutOfInputs !== true) {
+    return false;
+  }
+  const wanted = Object.keys(producer.wants) as ResourceKind[];
+  return wanted.every((resource) => comingTo(fleet, producer.id, resource) === 0) && wanted.some((resource) => supplyingHub(view, fleet, producer, resource) === null);
+}
+
 /** Platform goods at a station that neither trains nor the consumers it serves want. */
 export function platformSurplus(view: CartView, fleet: CartFleet, station: CartPlace, resource: ResourceKind): number {
   const consumersNeed = view.places

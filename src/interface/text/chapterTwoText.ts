@@ -1,5 +1,5 @@
 // Chapter 2's words: the guide's advice for its goals (fish on the table, the
-// black isle, coal home).
+// black isle, coal home, first steel).
 
 export const chapterTwoText = {
   // Cast a net
@@ -20,4 +20,12 @@ export const chapterTwoText = {
   buildCoalMine: 'Those dark seams are what we came for. A coal mine on one, in the harbour’s cart reach, and mind your cuffs.',
   loadCoal: (goods: string) => `Tap to have the ship bring ${goods} home instead of ballast.`,
   waitForCoal: (stored: number, required: number) => `${Math.floor(stored)} of ${required} coal in the stores at home. The ship is slow, but it is a very good ship.`,
+
+  // First steel
+  buildSteelworks: 'Iron here, coal there, and nobody has introduced them. A steelworks on this island, within the carts’ reach of both, would make a splendid chaperone.',
+  loadIron: (goods: string) => `There is ${goods} sitting overseas with nothing to do. Tap to have the ship bring it home.`,
+  ironCutOff: (store: string, works: string) =>
+    `There is iron in ${store}, and not a cart that can get it to ${works}. A line of track with a station by each would do it, or a road with a bridge.`,
+  steelworksWaitingForInputs: (name: string) => `${name} is hot and hungry. It wants iron and coal together, and the carts are on their way.`,
+  waitForSteel: (stored: number, required: number) => `${Math.floor(stored)} of ${required} steel in the stores. Stand well back and admire the sparks.`,
 } as const;

@@ -1,9 +1,9 @@
 // The inspector for one train: what it is doing, what it carries and for
 // where, its passengers, where its time goes, and its wagons (changed with
-// the cost or refund shown first). Trains route themselves, so it has no
+// the cost or refund shown first) and its locomotive. Trains route themselves, so it has no
 // orders to give. It can be sent to the sheds for a full refund.
 
-import { findTrain, loopTrainCapacity, previewTrainRefit, type LoopTrain, type LoopTrainId, type LoopTrainTimeSpent } from '../../../simulation';
+import { findTrain, loopTrainCapacity, mostWagonsFor, previewTrainRefit, type LoopTrain, type LoopTrainId, type LoopTrainTimeSpent } from '../../../simulation';
 import { button, element, setTextIfChanged } from '../../dom/elements';
 import { glyph } from '../../dom/glyphs';
 import { refusalWords } from '../../feedback/refusalWords';
@@ -15,6 +15,7 @@ import { trainActivityWords } from '../../queries/trainWords';
 import { confirmationText, trainText } from '../../text';
 import { inspectorActions, inspectorSection, InspectorHeading, StatusLine, type Inspector } from '../Inspector';
 import { StorageRows } from '../StorageRows';
+import { LocomotiveSection } from './LocomotiveSection';
 import { countWagons, WagonChooser } from './WagonChooser';
 
 /** Each share of the train's time, with the tally it is read from. */
@@ -34,6 +35,7 @@ export class TrainInspector implements Inspector {
   private readonly passengers = element('p', 'inspector-text');
   private readonly timeSpent = element('p', 'inspector-text');
   private readonly wagons: WagonChooser;
+  private readonly locomotive: LocomotiveSection;
   private readonly refit = new StatusLine();
   private readonly applyWagons: HTMLButtonElement;
   private shownWagonsKey = '';
@@ -45,6 +47,7 @@ export class TrainInspector implements Inspector {
     const data = context.session.gameData;
     this.cargo = new StorageRows(data, trainText.empty);
     this.wagons = new WagonChooser(data, { goodsWagons: 0, carriages: 0 }, () => this.showRefit());
+    this.locomotive = new LocomotiveSection(context, trainId);
     this.applyWagons = button('action-button', trainText.applyWagons, () => this.submitWagons());
     this.applyWagons.dataset.testid = 'apply-wagons';
     this.element = element(
@@ -54,6 +57,7 @@ export class TrainInspector implements Inspector {
       inspectorSection(trainText.cargoAboard, this.cargo.element, this.hold),
       inspectorSection(trainText.passengers, this.passengers),
       inspectorSection(trainText.wagons, this.wagons.element, this.refit.element, this.applyWagons),
+      this.locomotive.element,
       inspectorSection(trainText.timeSpent, this.timeSpent),
     );
     this.element.dataset.testid = 'train-inspector';
@@ -85,6 +89,8 @@ export class TrainInspector implements Inspector {
     const passengers = train.passengers.reduce((total, group) => total + group.count, 0);
     setTextIfChanged(this.passengers, capacity.seats === 0 ? trainText.noSeats : trainText.passengerCount(passengers, capacity.seats));
     setTextIfChanged(this.timeSpent, timeSpentWords(train));
+    this.locomotive.refresh(train);
+    this.wagons.setMostWagons(mostWagonsFor(train, gameData.railway));
     this.resetWagonsWhenTheyChange(train);
     return true;
   }

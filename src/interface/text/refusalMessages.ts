@@ -23,6 +23,7 @@ export const refusalMessages: Readonly<Record<RefusalReason, string>> = {
   noRailwayOnIsland: 'There is no track on this island yet. Draw some first.',
   stationNotFound: 'That station is no longer there.',
   trainNotFound: 'That train is no longer there.',
+  alreadyASteelLocomotive: 'That train has a steel locomotive already, and is rather proud of it.',
   noTrackHere: 'There is no finished track there to take up.',
   noRoadHere: 'There is no road there to take up.',
   worksNotFound: 'Those works are already finished.',

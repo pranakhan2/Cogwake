@@ -11,7 +11,7 @@ import { headingOf } from '../routing/routeGrid';
 import { tileKey, type TileEdge } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import type { LoopStation } from './loopRailwayState';
-import { newJunctionsLeaveStationsRoom } from './plainStretches';
+import { newJunctionsLeaveStationsRoom, stationStretchTiles } from './plainStretches';
 import { exitEdgesOf, shapeOf, type TrackNetwork } from './trackNetwork';
 
 export interface JunctionPlace {
@@ -21,19 +21,19 @@ export interface JunctionPlace {
   readonly sideHeadings: readonly number[];
 }
 
-const placesCache = new WeakMap<TrackNetwork, { readonly stationsKey: string; readonly places: readonly JunctionPlace[] }>();
+const placesCache = new WeakMap<TrackNetwork, { readonly key: string; readonly places: readonly JunctionPlace[] }>();
 
-/** Every place a side loop may leave or rejoin, in map order; kept while the network and stations stay as they are. */
-export function junctionPlacesOf(network: TrackNetwork, stations: readonly LoopStation[], settings: LoopRailwaySettings): readonly JunctionPlace[] {
+/** Every place a side loop may leave or rejoin, in map order; kept while the network, stations and longest train stay as they are. */
+export function junctionPlacesOf(network: TrackNetwork, stations: readonly LoopStation[], settings: LoopRailwaySettings, wagonCounts: readonly number[] = []): readonly JunctionPlace[] {
   const stationKeys = new Set(stations.map((station) => tileKey(station.tile)));
-  const stationsKey = [...stationKeys].sort().join('|');
+  const key = `${stationStretchTiles(settings, wagonCounts)}:${[...stationKeys].sort().join('|')}`;
   const cached = placesCache.get(network);
-  if (cached !== undefined && cached.stationsKey === stationsKey) {
+  if (cached !== undefined && cached.key === key) {
     return cached.places;
   }
-  const stationIndices = [...stationKeys].map((key) => network.indexByKey.get(key)).filter((index) => index !== undefined);
-  const places = findJunctionPlaces(network, stationKeys).filter((place) => newJunctionsLeaveStationsRoom(network, [place.networkIndex], stationIndices, settings));
-  placesCache.set(network, { stationsKey, places });
+  const stationIndices = [...stationKeys].map((stationKey) => network.indexByKey.get(stationKey)).filter((index) => index !== undefined);
+  const places = findJunctionPlaces(network, stationKeys).filter((place) => newJunctionsLeaveStationsRoom(network, [place.networkIndex], stationIndices, settings, wagonCounts));
+  placesCache.set(network, { key, places });
   return places;
 }
 

@@ -8,7 +8,7 @@ import type { BuildingKind } from '../../game-data';
 import type { WorldPosition } from '../../simulation';
 import type { WorldSnapshot } from './worldSnapshot';
 
-export type ActivityKind = 'train' | 'cart' | 'lumberCamp' | 'quarry' | 'ironMine' | 'smelter' | 'farm' | 'fishery' | 'coalMine' | 'construction' | 'ship';
+export type ActivityKind = 'train' | 'cart' | 'lumberCamp' | 'quarry' | 'ironMine' | 'smelter' | 'farm' | 'fishery' | 'coalMine' | 'steelworks' | 'construction' | 'ship';
 
 export interface Activity {
   /** Stable from tick to tick, so each source keeps its own rhythm. */
@@ -29,6 +29,7 @@ const producerActivityKinds: Partial<Record<BuildingKind, ActivityKind>> = {
   farm: 'farm',
   fishery: 'fishery',
   coalMine: 'coalMine',
+  steelworks: 'steelworks',
 };
 
 /**

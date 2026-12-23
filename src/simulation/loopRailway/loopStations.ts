@@ -17,6 +17,7 @@ import type { TileCoordinate } from '../world/worldState';
 import type { DormantTrackTile, GoodsDestination, IssueLoopRailwayId, LoopRailway, LoopStation, LoopStationId, PlatformGoods, WaitingPassengers } from './loopRailwayState';
 import { stretchHoldsStation } from './plainStretches';
 import { shapeOf, networkOf } from './trackNetwork';
+import { wagonCountsOf } from './trainCapacity';
 
 export type LoopStationRefusal =
   | 'noTrackHere'
@@ -49,7 +50,7 @@ export function findLoopStationRefusal(railway: LoopRailway, tile: TileCoordinat
   if (shapeOf(network, index) !== 'straight') {
     return 'needsStraightTrack';
   }
-  return stretchHoldsStation(network, index, settings) ? null : 'tooCloseToJunction';
+  return stretchHoldsStation(network, index, settings, wagonCountsOf(railway)) ? null : 'tooCloseToJunction';
 }
 
 function dormantStationRefusal(railway: LoopRailway, dormant: DormantTrackTile): LoopStationRefusal | null {

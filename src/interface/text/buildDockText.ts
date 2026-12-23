@@ -16,7 +16,7 @@ export const buildCategoryWords: Readonly<Record<BuildCategoryId, BuildCategoryW
   rails: { name: 'Rails', holds: 'Track, stations and trains' },
   roads: { name: 'Roads', holds: 'Roads for carts and walkers' },
   industry: { name: 'Industry', holds: 'Camps, mines and works that make goods' },
-  town: { name: 'Town', holds: 'Homes and storehouses' },
+  town: { name: 'Town', holds: 'Homes, farms and storehouses' },
   sea: { name: 'Sea', holds: 'Harbours, fisheries and sea routes' },
 };
 
@@ -32,6 +32,7 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   ironMine: 'Digs ore. Goes on an ore deposit.',
   smelter: 'Smelts ore with wood into iron.',
   coalMine: 'Digs coal. Goes on a coal seam.',
+  steelworks: 'Turns iron and coal into steel.',
 };
 
 /** The sea route card: charting a route from this island's harbour, as its panel also offers. */

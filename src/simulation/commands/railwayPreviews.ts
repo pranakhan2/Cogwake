@@ -64,6 +64,19 @@ export function previewTrainRefit(state: GameState, data: GameData, trainId: Loo
   return { ...costs, refusal: affordRefusal(state, data, found.railway.islandId, costs.extraCost) };
 }
 
+/** What fitting a steel locomotive to the train costs, and why it cannot be done now, if it cannot. */
+export function previewSteelLocomotive(state: GameState, data: GameData, trainId: LoopTrainId): TrainPurchasePreview {
+  const cost = data.railway.track.trains.steelLocomotive.extraCost;
+  const found = findTrain(state, trainId);
+  if (found === null) {
+    return { cost, refusal: { reason: 'trainNotFound' } };
+  }
+  if (found.train.hasSteelLocomotive === true) {
+    return { cost, refusal: { reason: 'alreadyASteelLocomotive' } };
+  }
+  return { cost, refusal: affordRefusal(state, data, found.railway.islandId, cost) };
+}
+
 /** What taking up the track through the tile would take with it and refund; null when there is no track in service there. */
 export function previewTrackRemovalAt(state: GameState, data: GameData, tile: TileCoordinate): TrackRemovalPreview | null {
   const islandId = tileAt(state.map, tile)?.islandId ?? null;

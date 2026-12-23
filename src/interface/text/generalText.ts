@@ -65,6 +65,7 @@ export const successText = {
   roadRemoved: 'Road taken up. All of it went back into store.',
   stationRemoved: 'Station taken down. All it cost and its goods went back into store.',
   trainBought: 'A new train, fresh from the sheds. It finds its own way round.',
+  steelLocomotiveFitted: 'A steel locomotive, and the paint is barely dry. Give it some more wagons to pull.',
   trainRemoved: 'Train sent to the sheds. All it cost and its cargo went back into store.',
   worksCancelled: 'Works stopped. What was not built yet is refunded in full.',
   seaRouteOpened: 'Sea route open. Tell the ship what to carry, or it sails with an empty hold.',

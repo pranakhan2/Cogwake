@@ -87,6 +87,12 @@ export interface SetTrainWagonsCommand {
   readonly wagons: readonly WagonKind[];
 }
 
+/** Swap a train's engine for a steel locomotive, which pulls more wagons and climbs better. Removing the train gives the steel back. */
+export interface FitSteelLocomotiveCommand {
+  readonly kind: 'fitSteelLocomotive';
+  readonly trainId: LoopTrainId;
+}
+
 /** Lay the road the player drew as works. Succeeds with the works' id. */
 export interface LayRoadCommand {
   readonly kind: 'layRoad';
@@ -136,6 +142,7 @@ export type Command =
   | BuyTrainCommand
   | RemoveTrainCommand
   | SetTrainWagonsCommand
+  | FitSteelLocomotiveCommand
   | LayRoadCommand
   | RemoveRoadCommand
   | CancelWorksCommand
@@ -166,6 +173,7 @@ export type SimpleRefusalReason =
   | 'noTrackHere'
   | 'stationNotFound'
   | 'trainNotFound'
+  | 'alreadyASteelLocomotive'
   | 'noRoadHere'
   | 'worksNotFound'
   // Sea routes
