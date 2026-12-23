@@ -14,7 +14,7 @@ export interface MilestoneWords {
 export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
   firstLine: {
     title: 'A first line',
-    description: (required) => `Draw a line of track out past the depot and back round to where it began, so it wakes as a loop, and put ${required} stations on it. Every great railway starts with one circuit.`,
+    description: (required) => `Draw a line of track out past the depot and back round to where it began, so it wakes as a loop, and put ${required} stations on it. Every great railway starts with one loop.`,
   },
   ironHorse: {
     title: 'The iron horse',

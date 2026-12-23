@@ -3,7 +3,7 @@
 // buildings, off reserved tiles and off existing track (in service or
 // dormant); neighbouring tiles differ by at most a level; bridges are
 // straight, level and short (railway/bridgeChecks, reused); roads are
-// crossed square-on. Where it may join existing track is the stretch
+// crossed square-on; every building beside it keeps a side open. Where it may join existing track is the stretch
 // planner's business (stretchPlanning).
 
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
@@ -11,7 +11,7 @@ import type { IslandId } from '../entityIds';
 import { checkBridges } from '../railway/bridgeChecks';
 import { groundLevel, hasBuilding, islandOfLand, isWater, type TrackGround } from '../railway/trackGround';
 import type { BridgeSpan, TrackRefusal } from '../railway/trackPlan';
-import { areEdgeNeighbours, tileKey } from '../railway/tileSteps';
+import { allTileEdges, areEdgeNeighbours, stepFrom, tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import type { StretchRefusal } from './stretchPlan';
 
@@ -47,6 +47,7 @@ export function checkTrackLine(
   const isBridge = line.map((tile) => isWater(ground, tile));
   const climbs = checkGradients(line, railLevels, isBridge, settings, refuse);
   checkRoadCrossings(ground, line, newIndices, refuse);
+  checkBuildingsStayOpen(ground, existing, line, newIndices, refuse);
   return { railLevels, isBridge, bridges, steepestClimbLevels: climbs.steepest, slopeCount: climbs.slopes, refusals: found };
 }
 
@@ -128,6 +129,24 @@ function checkRoadCrossings(ground: TrackGround, line: readonly TileCoordinate[]
     const alongColumn = before !== undefined && after !== undefined && before.column === tile.column && after.column === tile.column;
     if (!((alongRow && road === 'straightAlongColumn') || (alongColumn && road === 'straightAlongRow'))) {
       refuse(index, { reason: 'roadCrossingNotSquare', tile });
+    }
+  }
+}
+
+/** Carts and walkers get into a building only from open land beside it that is not track: the line may not take the last such side. */
+function checkBuildingsStayOpen(ground: TrackGround, existing: ExistingTrack, line: readonly TileCoordinate[], newIndices: readonly number[], refuse: (index: number, refusal: StretchRefusal) => void): void {
+  const newKeys = new Set(newIndices.map((index) => line[index]).filter((tile) => tile !== undefined).map(tileKey));
+  const isOpen = (tile: TileCoordinate) => islandOfLand(ground, tile) !== null && !hasBuilding(ground, tile) && !existing.has(tileKey(tile)) && !newKeys.has(tileKey(tile));
+  const sidesOf = (tile: TileCoordinate) => allTileEdges.map((edge) => stepFrom(tile, edge));
+  for (const index of newIndices) {
+    const tile = line[index];
+    if (tile === undefined || hasBuilding(ground, tile)) {
+      continue;
+    }
+    const isWalledIn = (building: TileCoordinate) => hasBuilding(ground, building) && !sidesOf(building).some(isOpen);
+    if (sidesOf(tile).some(isWalledIn)) {
+      refuse(index, { reason: 'wallsInBuilding', tile });
+      return;
     }
   }
 }

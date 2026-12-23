@@ -5,7 +5,8 @@
 // (see transportHitches), worded for the player. Only a hitch that holds up
 // the goal counts: one on an island the goal is played on, with goods the
 // goal waits on (see goalNeeds), so a station full of wood is not blamed for
-// food that never reaches the ship. Where none is found the advice stands.
+// food that never reaches the ship. Before any of them comes a station by
+// the stores where no platform is in their carts' reach. Where none is found the advice stands.
 //
 // The card is worked out afresh from the state each time, so how long the
 // goal has stood still is remembered alongside each state.
@@ -17,6 +18,7 @@ import { cartHitches, stationHitches, type CartHitch, type StationHitch } from '
 import { resourceListWords, resourceWords, stalledGoalText } from '../text';
 import { problem } from './adviceTones';
 import type { Advice, AdviceId } from './adviceTypes';
+import { adviceToLinkTheStores } from './trainFreight';
 import { goalNeedsOf, holdsUpGoal, type GoalNeeds } from './goalNeeds';
 
 /** The goal has stalled once its progress has stood still this long, in game seconds. */
@@ -41,7 +43,8 @@ export function adviceUnlessStalled(state: GameState, data: GameData, milestoneI
   if (stalledSeconds < stalledAfterSeconds || !isRepeating) {
     return advice;
   }
-  return hitchHoldingUp(state, data, goalNeedsOf(state, data, milestoneId)) ?? advice;
+  // A later side loop can cut the stores off from every platform: a station they reach mends most other hitches.
+  return adviceToLinkTheStores(state, data) ?? hitchHoldingUp(state, data, goalNeedsOf(state, data, milestoneId)) ?? advice;
 }
 
 function watchFor(state: GameState, milestoneId: MilestoneId, achieved: number, adviceId: AdviceId): GoalWatch {

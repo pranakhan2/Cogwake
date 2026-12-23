@@ -55,10 +55,12 @@ export const guidanceText = {
   placeFarStation: 'Now one some way round the loop, so a train has somewhere to go. Tap to put it there.',
   laySideLoopForStation:
     'This loop has no straight stretch far enough from the first station for another. Draw a side loop out past the spot I have ringed and back onto the track, and the second station can go out there.',
+  loopTooTight: 'This loop is too tight for a second station, and leaves no way to add a side loop. The Remove tool takes it up for a full refund; draw a bigger one.',
   placeStationOnTrack: 'A railway wants two stations. Tap to put one on a straight piece of the loop.',
 
   // Iron horse
   buyTrain: (cost: string) => `A railway without a train is a very long bench. Tap to buy one with a goods wagon and a carriage (${cost}).`,
+  placeStationByTheStores: 'No cart from the stores reaches a platform, so the trains have nowhere to bring goods. Put a station on the ringed track, where the depot’s carts can get to it.',
   placeStationForTrainWork:
     'The train has nothing to fetch: every producer is in the depot’s reach. A station out here, beyond it, would let a lumber camp or quarry send its goods by rail. Tap to put it there.',
   laySideLoopForTrainWork:

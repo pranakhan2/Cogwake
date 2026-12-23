@@ -15,6 +15,9 @@ import { gameData } from '../../src/game-data';
 import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 import type { Advice, GuidanceAction } from '../../src/interface/guidance/adviceTypes';
 import { suggestedSites } from '../../src/interface/guidance/siteSuggestions';
+import type { StretchPlan } from '../../src/simulation/loopRailway';
+import type { RouteRequest } from '../../src/simulation/routing/routeTypes';
+import type { TileCoordinate } from '../../src/simulation/world/worldState';
 import { layStretchCommandFor, routeStretchFor } from '../../src/simulation/works/routePreviews';
 import type { PlaythroughGame } from '../playthrough/playthroughGame';
 
@@ -92,7 +95,7 @@ const actionHandlers: Handlers = {
     return null;
   },
   drawTrack: (game, action) => {
-    const { plan } = routeStretchFor(game.state, gameData, { from: action.from, through: [action.towards], to: action.backTo });
+    const plan = roundTripDrawn(game, action);
     return submitted(game, layStretchCommandFor(plan), `drew ${plan.newTiles.length} tiles of track out past ${action.towards.column},${action.towards.row}`);
   },
   placeStation: (game, action) => submitted(game, { kind: 'placeStation', tile: action.tile }, `put a station at ${action.tile.column},${action.tile.row}`),
@@ -111,6 +114,28 @@ const actionHandlers: Handlers = {
   demolish: (game, action) => submitted(game, { kind: 'demolishBuilding', buildingId: action.buildingId }, `demolished ${action.buildingId}`),
   inspect: () => null,
 };
+
+/** How far to one side of the straight way back the player's finger swings, in the order they try them. */
+const swingsAsideTiles = [0, 5, -5, 8, -8, 3, -3];
+
+/**
+ * The player's drag: out to the far point and back by another way, swinging
+ * to whichever side leaves room, as a person does who sees the ground. It is
+ * the first such line that would wake once paid for, or else the plain one.
+ */
+function roundTripDrawn(game: PlaythroughGame, action: Extract<GuidanceAction, { kind: 'drawTrack' }>): StretchPlan {
+  const { from, towards, backTo } = action;
+  const along = { column: backTo.column - towards.column, row: backTo.row - towards.row };
+  const lengthTiles = Math.max(1, Math.hypot(along.column, along.row));
+  const swungAside = (aside: number): TileCoordinate => ({
+    column: Math.round((towards.column + backTo.column) / 2 - (along.row / lengthTiles) * aside),
+    row: Math.round((towards.row + backTo.row) / 2 + (along.column / lengthTiles) * aside),
+  });
+  const requests = swingsAsideTiles.map((aside) => ({ from, through: [towards, swungAside(aside)], to: backTo }));
+  const wakes = (request: RouteRequest) => routeStretchFor(game.state, gameData, request, false).plan.outlook?.kind === 'wakes';
+  const drawn = requests.find(wakes) ?? { from, through: [towards], to: backTo };
+  return routeStretchFor(game.state, gameData, drawn).plan;
+}
 
 function submitted(game: PlaythroughGame, command: Parameters<PlaythroughGame['simulation']['submit']>[0], didWhat: string): string | null {
   const result = game.simulation.submit(command);

@@ -11,7 +11,7 @@ import { addGoodsToPlatform, addWaitingPassengers, placeLoopStation, setStationW
 import { routeTablesOf } from '../../src/simulation/loopRailway/routeTables';
 import { buyLoopTrain } from '../../src/simulation/loopRailway/trainPurchase';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
-import { flatGround, idIssuer, rectangleRailway, settings, tile } from './loopTestGround';
+import { flatGround, idIssuer, rectangleRailway, runTicks, settings, tile } from './loopTestGround';
 
 const ticksPerSecond = 10;
 const ground = flatGround(32, 22);
@@ -66,6 +66,19 @@ describe('choosing work', () => {
     const plan = planRound(railway, train, routeTablesOf(railway, settings), 600 * ticksPerSecond, settings);
     expect(plan.map((call) => call.stationId)).toEqual([stations.a.id, stations.b.id]);
     expect(plan[0]?.pickUps).toEqual([expect.objectContaining({ resource: 'wood', amount: 10 })]);
+  });
+
+  it('counts what a train leaves behind as waiting afresh, so a pile that never empties does not keep trains from others', () => {
+    const { railway, stations, issueId } = railwayWithStations();
+    addGoodsToPlatform(stations.a, 'food', 30, { kind: 'station', stationId: stations.b.id }, 0, settings);
+    let fetchedAtTick: number | null = null;
+    for (let tick = 1; tick < 100 * ticksPerSecond && fetchedAtTick === null; tick += 1) {
+      const events = runTicks(railway, issueId, tick, 1);
+      fetchedAtTick = events.some((event) => event.kind === 'goodsPickedUp') ? tick : null;
+    }
+    expect(fetchedAtTick).not.toBeNull();
+    expect(stations.a.goods[0]?.amount).toBeGreaterThan(0);
+    expect(stations.a.goods[0]?.waitingSinceTick).toBe(fetchedAtTick);
   });
 
   it('never chases a load another train has promised, and shares a big load between trains', () => {

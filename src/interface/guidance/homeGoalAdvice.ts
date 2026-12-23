@@ -132,8 +132,10 @@ export function adviceForFirstStuck(state: GameState, data: GameData, producers:
   }
   const mostPromising = producers.find((producer) => isCollected(state, data, producer)) ?? producers[0];
   const fix = mostPromising === undefined ? null : adviceForProducer(state, data, mostPromising);
-  // A long haul does deliver: a road to tap is worth a step, but merely waiting on it would hold up everything else.
-  return fix?.id === 'goodsComeByLongHaul' && fix.action === null ? null : fix;
+  // A long haul does deliver, and goods no cart can reach (a loop drawn round the camp cuts it off) wait for
+  // a station: a road to tap is worth a step, but with nothing to tap either would hold up everything else.
+  const isAboutCollection = fix?.id === 'goodsComeByLongHaul' || fix?.id === 'goodsNotCollected';
+  return isAboutCollection && fix.action === null ? null : fix;
 }
 
 function hasVacantPosts(data: GameData, producer: Building): boolean {

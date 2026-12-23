@@ -5,7 +5,7 @@ import type { LoopTrainHoldReason } from '../../simulation';
 
 export const railwayPanelText = {
   title: (islandName: string) => `${islandName} railway`,
-  network: (tiles: number, circuits: number) => `${tiles} tiles · ${circuits === 1 ? '1 circuit' : `${circuits} circuits`}`,
+  network: (tiles: number, loops: number) => `${tiles} tiles · ${loops === 1 ? '1 loop' : `${loops} loops`}`,
   beingBuilt: 'No loop has woken yet: draw your line back round to where it began.',
   note: 'All track runs one way round. New track wakes once it is part of a loop. Trains go where goods and passengers wait, and take them where they are wanted.',
   figures: 'How it is doing',

@@ -8,7 +8,9 @@
 
 import type { GameData, WagonKind } from '../../game-data';
 import {
+  chebyshevDistanceTiles,
   dormantLinesOf,
+  routeStretchFor,
   previewRoad,
   wakingContextOf,
   wakingOutlookOf,
@@ -31,6 +33,8 @@ import { wakingRefusalWords } from '../feedback/refusalWords';
 import { guidanceText } from '../text';
 import { payOrSaveUp, problem, step, waiting } from './adviceBuilders';
 import type { Advice, AdviceId } from './adviceTypes';
+import { homeLoopPlanOf } from './homeLoopPlan';
+import { rememberedWhileGroundStands } from './rememberedSearches';
 
 /** The first train's wagons: goods to fetch, and seats for workers riding to far workplaces. */
 export const firstTrainWagons: readonly WagonKind[] = ['goodsWagon', 'passengerCarriage'];
@@ -76,7 +80,7 @@ export function adviceToDrawTrack(state: GameState, data: GameData, id: AdviceId
 /**
  * A line the builders have finished that is not a loop yet: carry it on
  * from its open end, back round to where it began (the first loop) or onto
- * the railway. A closed line that cannot wake gets the reason. Null when
+ * the railway, once the stores can pay for the way there. A closed line that cannot wake gets the reason. Null when
  * every line is awake or still being laid.
  */
 export function adviceOnUnfinishedLines(state: GameState, data: GameData, islandId: IslandId): Advice | null {
@@ -94,18 +98,65 @@ export function adviceOnUnfinishedLines(state: GameState, data: GameData, island
       }
       continue;
     }
-    const backTo = hasLiveTrack ? nearestTrackTile(railway.track, openEnd) : (otherEnd ?? line.tiles[0] ?? openEnd);
-    if (backTo !== null) {
+    const best = rememberedWhileGroundStands(state, `finish ${openEnd.column},${openEnd.row}`, () =>
+      hasLiveTrack ? wayBackToTheTrack(state, data, railway.track, openEnd) : wayBackRound(state, data, line.tiles.length, openEnd, otherEnd ?? line.tiles[0] ?? openEnd),
+    );
+    if (best !== null) {
+      const { towards, backTo, plan } = best;
       const text = hasLiveTrack ? guidanceText.carryLineToTheTrack : guidanceText.carryLineBackRound;
-      return step('finishTheLine', text, { kind: 'drawTrack', from: openEnd, towards: backTo, backTo });
+      const finish = step('finishTheLine', text, { kind: 'drawTrack', from: openEnd, towards, backTo });
+      return payOrSaveUp(state, data, finish, guidanceText.aLineOfTrack, islandId, plan.cost);
     }
   }
   return null;
 }
 
-function nearestTrackTile(track: LoopRailway['track'], tile: TileCoordinate): TileCoordinate | null {
+/** A way to finish a line: out past `towards` and back to `backTo`, priced by `plan`. */
+interface WayBack {
+  readonly towards: TileCoordinate;
+  readonly backTo: TileCoordinate;
+  readonly plan: StretchPlan;
+}
+
+/** Places on the track tried for bringing a line back to, nearest first: each takes a route search. */
+const placesBackTried = 6;
+
+function wayBackToTheTrack(state: GameState, data: GameData, track: LoopRailway['track'], openEnd: TileCoordinate): WayBack | null {
+  const ways = nearestTrackTiles(track, openEnd).map((backTo) => ({ towards: backTo, backTo, plan: routeStretchFor(state, data, { from: openEnd, to: backTo }, false).plan }));
+  return ways.find(wouldWake) ?? ways[0] ?? null;
+}
+
+/** A first loop shorter than this has no room for two stations and a side loop: better to go the long way round. */
+const roomyFirstLoopTiles = 24;
+/** Far points tried for the long way round, the farthest first. */
+const farPointsTried = 6;
+
+/** Straight back to where the line began if that leaves a roomy loop, otherwise out past a far point of the loop the guidance has in mind. */
+function wayBackRound(state: GameState, data: GameData, tilesLaid: number, openEnd: TileCoordinate, backTo: TileCoordinate): WayBack {
+  const wayPast = (towards: TileCoordinate, through: readonly TileCoordinate[]): WayBack => ({ towards, backTo, plan: routeStretchFor(state, data, { from: openEnd, through, to: backTo }, false).plan });
+  const isRoomy = (way: WayBack) => wouldWake(way) && tilesLaid + way.plan.newTiles.length >= roomyFirstLoopTiles;
+  const straightBack = wayPast(backTo, []);
+  if (isRoomy(straightBack)) {
+    return straightBack;
+  }
+  const distance = (tile: TileCoordinate) => chebyshevDistanceTiles(tile, openEnd);
+  const farPoints = [...(homeLoopPlanOf(state, data)?.tiles ?? [])].sort((first, second) => distance(second) - distance(first)).slice(0, farPointsTried);
+  for (const farPoint of farPoints) {
+    const way = wayPast(farPoint, [farPoint]);
+    if (isRoomy(way)) {
+      return way;
+    }
+  }
+  return straightBack;
+}
+
+function wouldWake(way: WayBack): boolean {
+  return way.plan.outlook?.kind === 'wakes';
+}
+
+function nearestTrackTiles(track: LoopRailway['track'], tile: TileCoordinate): TileCoordinate[] {
   const distance = (other: TileCoordinate) => Math.max(Math.abs(other.column - tile.column), Math.abs(other.row - tile.row));
-  return Object.values(track).map((trackTile) => trackTile.tile).sort((first, second) => distance(first) - distance(second))[0] ?? null;
+  return Object.values(track).map((trackTile) => trackTile.tile).sort((first, second) => distance(first) - distance(second)).slice(0, placesBackTried);
 }
 
 /**

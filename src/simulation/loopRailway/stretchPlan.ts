@@ -46,6 +46,8 @@ export type StretchRefusal =
   | TileRuleRefusal
   /** New track may join dormant track only at an open end, and only once there. */
   | { readonly reason: 'cannotJoinHere'; readonly tile: TileCoordinate }
+  /** New track may not take a building's last open side: carts and workers could never get in or out again. */
+  | { readonly reason: 'wallsInBuilding'; readonly tile: TileCoordinate }
   /** A safeguard: the tiles handed back do not follow on from one another. */
   | { readonly reason: 'notALine'; readonly tile: TileCoordinate };
 

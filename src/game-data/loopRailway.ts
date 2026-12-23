@@ -6,26 +6,12 @@
 
 import { railwaySettings, type RailwaySettings } from './railway';
 
-/** How the game shapes the circuits it completes for the player. */
+/** How small a loop the player draws may be. */
 export interface CircuitShapeSettings {
   /** The island's first loop is never shorter than this, so it holds a train with room to move. */
   readonly shortestFirstLoopTiles: number;
   /** A side loop lays at least this many new tiles between leaving the track and rejoining it. */
   readonly shortestBranchTiles: number;
-  /**
-   * The automatically found way back keeps this share of the drawn leg's
-   * length away from it (within the bounds below), so the circuit comes out
-   * round-ish rather than as two lines side by side.
-   */
-  readonly returnLegApartShare: number;
-  readonly returnLegApartLeastTiles: number;
-  readonly returnLegApartMostTiles: number;
-  /**
-   * Rejoining costs this much (in tiles of route) per tile a train would run
-   * along the existing track between the two ends of the side loop, so the
-   * game rejoins a little further along rather than far round the island.
-   */
-  readonly rejoinTrackDistancePenaltyPerTile: number;
 }
 
 /** How trains move: unhurried, with gentle starts and stops. */
@@ -98,10 +84,6 @@ export const loopRailwaySettings: LoopRailwaySettings = {
   circuits: {
     shortestFirstLoopTiles: 12,
     shortestBranchTiles: 3,
-    returnLegApartShare: 0.35,
-    returnLegApartLeastTiles: 3,
-    returnLegApartMostTiles: 6,
-    rejoinTrackDistancePenaltyPerTile: 0.15,
   },
   trains: {
     cruiseTilesPerSecond: 2.6,

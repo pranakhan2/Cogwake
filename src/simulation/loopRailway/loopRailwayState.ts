@@ -71,7 +71,7 @@ export interface PlatformGoods {
   readonly resource: ResourceKind;
   amount: number;
   readonly destination: GoodsDestination;
-  /** The tick the oldest of these goods arrived on the platform. */
+  /** The tick the first of these goods arrived, or a train last fetched some of them. */
   waitingSinceTick: number;
 }
 
