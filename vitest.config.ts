@@ -13,7 +13,6 @@ export const testTimeoutMilliseconds = 120_000;
 const longRunningTests = [
   'tests/guidance/followingTheGoalCard.test.ts',
   'tests/guidance/followingChapterTwo.test.ts',
-  'tests/playthrough/shipOreHome.test.ts',
   'tests/playthrough/playthroughDeterminism.test.ts',
   'tests/roads/cartSafety.test.ts',
   'tests/loopRailway/noGridlock.test.ts',

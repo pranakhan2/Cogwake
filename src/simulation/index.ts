@@ -83,7 +83,7 @@ export { seaRoutesUsingHarbour, resourcesShippedFrom } from './shipping/seaRoute
 export { shipPlacement, placementAlongPath, type MapHeading, type RoutePlacement } from './shipping/shipPlacement';
 
 // Storage, progression and statistics.
-export { islandStorageTotals, storehousesOnIsland } from './economy/islandStorage';
+export { islandStorageTotals, mostStoredOnIsland, storehousesOnIsland } from './economy/islandStorage';
 export { canEverBeUnlocked, chainOf, chapterStandingOf, type ChapterStanding } from './progression/chain';
 export { currentMilestone, unlockedBuildingKinds, isBuildingUnlocked } from './progression/unlocks';
 /** How far the world has come towards a milestone condition, counted goals measured since the goal came on screen. */

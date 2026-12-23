@@ -47,6 +47,7 @@ export const guidanceText = {
   buildQuarry: 'Track eats stone, I’m afraid. A quarry by the rocks, in the depot’s cart reach, would keep it fed.',
   layFirstLoop:
     'Time for rails. Draw your line out from the depot, past the spot I have ringed, and bring it back to where it began. It wakes once it is a loop. Tap to take up the track tool.',
+  layItInStretches: 'It costs more than your stores can hold, so lay it a stretch at a time.',
   carryLineBackRound: 'Your line stops short. Carry it on from its end, back round to where it began, and it wakes. Tap to take up the track tool.',
   carryLineToTheTrack: 'Your line stops short. Carry it back to the track to wake it. Tap to take up the track tool.',
   lineCannotWake: (reason: string) => `That line is closed but cannot wake. ${reason} The Remove tool takes it up for a full refund.`,

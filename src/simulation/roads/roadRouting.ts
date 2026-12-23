@@ -86,7 +86,7 @@ function settle(
     }
     const shorter = planRoad(ground, roads, routeTiles.slice(0, length), settings, options);
     if (shorter.isBuildable) {
-      return { plan: shorter, reachesTarget: false, stop: { reason: 'cannotAffordMore', tile: routeTiles[length] ?? lastTile } };
+      return { plan: shorter, reachesTarget: false, stop: { reason: 'cannotAffordMore', tile: routeTiles[length] ?? lastTile, wholeCost: plan.cost } };
     }
   }
   return { plan, reachesTarget: false, stop };

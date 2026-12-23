@@ -8,9 +8,8 @@ import type { GameState } from '../../src/simulation';
 import { placeBuilding } from '../../src/simulation/commands/placeBuilding';
 import { currentSaveFormatVersion, loadGameFromJson, saveGameToJson } from '../../src/simulation/saving/saveGame';
 import { Simulation } from '../../src/simulation/Simulation';
+import { followTheGoalCard } from '../guidance/guidedPlayer';
 import { PlaythroughGame } from '../playthrough/playthroughGame';
-import { playThrough } from '../playthrough/scriptedPlayer';
-import { shipOreHomePlan } from '../playthrough/verticalSlicePlans';
 import { createGameWithEverythingUnlocked, findFreeTileOfTerrain, homeIsland, testSeed } from '../helpers/testWorld';
 import { twoIslandData } from '../helpers/twoIslandWorld';
 import { versionThreeSave } from './versionThreeSaves';
@@ -34,23 +33,16 @@ function loadedState(json: string): GameState {
   return loaded.state;
 }
 
-/** The scripted player's game, played on until track is being built and carts are out on their rounds. */
+/** A game following the goal card, played on until track is being built while carts are out on their rounds. */
 function gameMidBuild(): PlaythroughGame {
-  // A seed the scripted player completes on the large islands, so it does reach the closing stretch.
   const game = new PlaythroughGame(3);
-  let caught = false;
-  playThrough(game, shipOreHomePlan(), {
-    // On the large islands the loop is closed later in the game: allow time to reach that stretch.
-    timeLimitSeconds: 40 * 60,
-    afterEachSecond: (current) => {
-      const trackUnderConstruction = Object.values(current.state.works).some((works) => works.kind === 'track');
-      const cartsOut = Object.values(current.state.carts.carts).some((cart) => cart.leg !== null);
-      caught = caught || (trackUnderConstruction && cartsOut);
-      return caught ? 'stop' : 'continue';
-    },
-  });
-  if (!caught) {
-    throw new Error('the playthrough never had track under construction while carts were out');
+  const isMidBuild = () => Object.values(game.state.works).some((works) => works.kind === 'track') && Object.values(game.state.carts.carts).some((cart) => cart.leg !== null);
+  const timeLimitSeconds = 40 * 60;
+  while (!isMidBuild()) {
+    if (game.elapsedSeconds >= timeLimitSeconds) {
+      throw new Error('the playthrough never had track under construction while carts were out');
+    }
+    followTheGoalCard(game, game.elapsedSeconds + 1);
   }
   return game;
 }

@@ -6,9 +6,10 @@
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import type { RoadRoutePreview, RouteNoteKind, TrackRoutePreview, TransportPreview } from '../../presentation';
-import { previewRemoval, previewStation, type GameState } from '../../simulation';
+import { mostStoredOnIsland, previewRemoval, previewStation, type GameState } from '../../simulation';
+import { amountsAsList, describeAmounts } from './affordability';
 import { refusalWords, roadRefusalWords, trackRefusalWords, wakingRefusalWords } from '../feedback/refusalWords';
-import { dragTagText, routeNoteText, routeStopText, stationRefusalText, wakingOutlookText } from '../text';
+import { dragTagText, routeBeyondTheStoresText, routeNoteText, routeStopText, stationRefusalText, wakingOutlookText } from '../text';
 
 export interface PlanFigures {
   /** Tiles to be laid or taken up; null for a station. */
@@ -45,7 +46,7 @@ export function planFiguresOf(state: GameState, data: GameData, preview: Transpo
         cost: plan?.cost ?? nothing,
         refund: nothing,
         snapWords: preview.tool === 'drawTrack' ? (outlookWords(preview) ?? noteWords) : noteWords,
-        warning: routeWarning(preview, data),
+        warning: routeWarning(preview, state, data),
         willBuild: preview.willBuild,
         isWaiting: preview.stage === 'waitingToBuild',
       };
@@ -107,9 +108,9 @@ function outlookWords(preview: TrackRoutePreview): string | null {
  * built, else (for track) why its closed line cannot wake, else a nudge to
  * drag further.
  */
-function routeWarning(preview: TrackRoutePreview | RoadRoutePreview, data: GameData): string | null {
+function routeWarning(preview: TrackRoutePreview | RoadRoutePreview, state: GameState, data: GameData): string | null {
   if (preview.stop !== null) {
-    return routeStopText[preview.stop.reason];
+    return beyondTheStoresWords(preview, state, data) ?? routeStopText[preview.stop.reason];
   }
   if (preview.plan === null) {
     return null;
@@ -121,6 +122,18 @@ function routeWarning(preview: TrackRoutePreview | RoadRoutePreview, data: GameD
     return wakingRefusalWords(preview.plan.outlook.refusal);
   }
   return preview.willBuild ? null : dragTagText.tooShort;
+}
+
+/** Where the whole route costs more than full stores hold, waiting would never pay for it: say to lay it in parts. */
+function beyondTheStoresWords(preview: TrackRoutePreview | RoadRoutePreview, state: GameState, data: GameData): string | null {
+  const wholeCost = preview.stop?.wholeCost;
+  const islandId = preview.plan?.islandId ?? null;
+  if (wholeCost === undefined || islandId === null) {
+    return null;
+  }
+  const mostStored = mostStoredOnIsland(state, data, islandId);
+  const isBeyond = Object.values(wholeCost).some((amount) => (amount ?? 0) > mostStored);
+  return isBeyond ? routeBeyondTheStoresText(describeAmounts(amountsAsList(wholeCost, data), data), mostStored) : null;
 }
 
 function planRefusalWords(preview: TrackRoutePreview | RoadRoutePreview, data: GameData): string | null {

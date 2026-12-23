@@ -6,7 +6,6 @@
 import { gameData, type BuildingKind } from '../../src/game-data';
 import { chebyshevDistanceTiles, routeStretchFor, type TileCoordinate } from '../../src/simulation';
 import type { PlaythroughGame } from '../playthrough/playthroughGame';
-import { homeDepot } from '../playthrough/playerNotes';
 
 export interface WrongStart {
   readonly name: string;
@@ -15,7 +14,7 @@ export interface WrongStart {
 
 /** Places the building on the first accepted site whose distance from the depot is within the range. */
 function placeAtDistanceFromDepot(game: PlaythroughGame, kind: BuildingKind, nearest: number, farthest: number): TileCoordinate | null {
-  const depot = homeDepot(game);
+  const depot = game.homeDepot();
   const sites = game
     .sitesFor(kind, game.homeIsland())
     .filter((site) => {
@@ -46,8 +45,11 @@ function placeNear(game: PlaythroughGame, kind: BuildingKind, near: TileCoordina
   }
 }
 
+/** No wrong start at all: the player the pacing is measured on. */
+export const followsFromTheStart: WrongStart = { name: 'a player who simply follows the goal card', play: () => undefined };
+
 export const wrongStarts: readonly WrongStart[] = [
-  { name: 'a player who simply follows the goal card', play: () => undefined },
+  followsFromTheStart,
   {
     name: "the owner's session: a lumber camp out of the depot's reach, a farm, one cottage by the camp",
     play: (game) => {
@@ -76,7 +78,7 @@ export const wrongStarts: readonly WrongStart[] = [
   {
     name: 'a short line of track drawn straight out from beside the depot and left unfinished',
     play: (game) => {
-      const depot = homeDepot(game).tile;
+      const depot = game.homeDepot().tile;
       for (const [columnStep, rowStep] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
         const from = { column: depot.column + columnStep * 2, row: depot.row + rowStep * 2 };
         const to = { column: depot.column + columnStep * 7, row: depot.row + rowStep * 7 };

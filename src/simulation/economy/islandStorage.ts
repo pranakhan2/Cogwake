@@ -24,6 +24,11 @@ export function islandStorageTotals(state: GameState, data: GameData, islandId: 
   );
 }
 
+/** The most of any one resource the island's storehouses hold when full: nothing dearer can be paid for in one go. */
+export function mostStoredOnIsland(state: GameState, data: GameData, islandId: IslandId): number {
+  return storehousesOnIsland(state, data, islandId).reduce((total, storehouse) => total + data.buildings[storehouse.kind].storageCapacityPerResource, 0);
+}
+
 /** Takes the amounts from the island's storehouses, oldest first. The caller checks they are there. */
 export function takeFromIslandStorage(
   state: GameState,

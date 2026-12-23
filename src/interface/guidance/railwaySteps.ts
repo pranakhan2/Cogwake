@@ -6,10 +6,11 @@
 // first, so the goal card never offers what would be refused, and turns a
 // shortfall into advice about it (see payOrSaveUp).
 
-import type { GameData, WagonKind } from '../../game-data';
+import type { GameData, ResourceAmounts, ResourceKind, WagonKind } from '../../game-data';
 import {
   chebyshevDistanceTiles,
   dormantLinesOf,
+  mostStoredOnIsland,
   routeStretchFor,
   previewRoad,
   wakingContextOf,
@@ -74,7 +75,26 @@ export function adviceToDrawTrack(state: GameState, data: GameData, id: AdviceId
   if (line.islandId === null || from === undefined || backTo === undefined || !wouldWake || !line.refusals.every((refusal) => refusal.reason === 'cannotAfford')) {
     return null;
   }
-  return payOrSaveUp(state, data, step(id, text, { kind: 'drawTrack', from, towards, backTo }), guidanceText.aLineOfTrack, line.islandId, line.cost);
+  return payForTrack(state, data, step(id, text, { kind: 'drawTrack', from, towards, backTo }), line.islandId, line.cost);
+}
+
+/** With this share of what the stores can hold, there is enough for a worthwhile stretch of a line too dear to pay for whole. */
+const shareOfFullStoresForAStretch = 0.5;
+
+/**
+ * Draw the track once the stores can pay for it. A line that costs more
+ * than they can ever hold is drawn a stretch at a time instead (the drag is
+ * cut back to what they pay for), or the wait would never end.
+ */
+function payForTrack(state: GameState, data: GameData, advice: Advice, islandId: IslandId, cost: ResourceAmounts): Advice {
+  const mostStored = mostStoredOnIsland(state, data, islandId);
+  const amounts = Object.entries(cost) as [ResourceKind, number][];
+  if (amounts.every(([, amount]) => amount <= mostStored)) {
+    return payOrSaveUp(state, data, advice, guidanceText.aLineOfTrack, islandId, cost);
+  }
+  const costOfAStretch: ResourceAmounts = Object.fromEntries(amounts.map(([resource, amount]) => [resource, Math.min(amount, mostStored * shareOfFullStoresForAStretch)]));
+  const inStretches = { ...advice, text: `${advice.text} ${guidanceText.layItInStretches}` };
+  return payOrSaveUp(state, data, inStretches, guidanceText.aLineOfTrack, islandId, costOfAStretch);
 }
 
 /**
@@ -105,7 +125,7 @@ export function adviceOnUnfinishedLines(state: GameState, data: GameData, island
       const { towards, backTo, plan } = best;
       const text = hasLiveTrack ? guidanceText.carryLineToTheTrack : guidanceText.carryLineBackRound;
       const finish = step('finishTheLine', text, { kind: 'drawTrack', from: openEnd, towards, backTo });
-      return payOrSaveUp(state, data, finish, guidanceText.aLineOfTrack, islandId, plan.cost);
+      return payForTrack(state, data, finish, islandId, plan.cost);
     }
   }
   return null;

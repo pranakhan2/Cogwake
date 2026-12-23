@@ -111,7 +111,7 @@ function affordablePart(ground: TrackGround, railway: LoopRailway, lineTiles: re
   const firstNewIndex = plan.startsOn === null ? 0 : 1;
   const cutBack: StretchPlan = affordableCount <= 0 ? plan : planStretch(ground, railway, lineTiles.slice(0, firstNewIndex + affordableCount), settings, options);
   const cutAt = cutBack.lineTiles[cutBack.lineTiles.length - 1] ?? lineTiles[0] ?? { column: 0, row: 0 };
-  return { plan: cutBack, stop: { reason: 'cannotAffordMore', tile: cutAt }, reachesTarget: false };
+  return { plan: cutBack, stop: { reason: 'cannotAffordMore', tile: cutAt, wholeCost: plan.cost }, reachesTarget: false };
 }
 
 /** Where the line may start near the finger: an open end of dormant track, track in service, or open ground. */

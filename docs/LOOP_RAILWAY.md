@@ -45,7 +45,8 @@ grid, the loop survey, train physics).
   - It may not take the last open side of a building (`wallsInBuilding`):
     carts and workers could never get in or out again.
   - When the island cannot pay for it all, the stretch is cut back to what
-    it can pay for, and says so.
+    it can pay for, and says so. Where the whole line costs more than full
+    stores hold, the tag says that, and to lay it a stretch at a time.
 - **Dormant track.** Track that is not part of a closed line is built (paid
   for, built step by step) but dormant (`railway.dormantTrack`): no trains,
   no direction, stations on it closed (`railway.closedStations`). Each

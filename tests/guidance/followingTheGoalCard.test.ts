@@ -1,12 +1,15 @@
 // No dead ends: from several wrong ways of starting, a player who does only
 // what the goal card says reaches the early goals within the first ten
 // minutes, never waits long on advice it cannot act on, and finishes the
-// whole slice. Run with PRINT_GUIDANCE=1 to see what the player did.
+// whole first chapter. For the player who starts well it also prints how long
+// each goal took (see pacing). Run with PRINT_GUIDANCE=1 to see what the
+// player did.
 
 import { describe, expect, it } from 'vitest';
 import { PlaythroughGame } from '../playthrough/playthroughGame';
 import { followTheGoalCard } from './guidedPlayer';
-import { wrongStarts } from './wrongStarts';
+import { longestChapterMinutes, longestGoalMinutes, pacingLine, pacingOf } from './pacing';
+import { followsFromTheStart, wrongStarts } from './wrongStarts';
 
 /** Every seed the brief asks for. */
 const seeds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -34,6 +37,12 @@ describe('following the goal card', () => {
       expect(record.completedAtSeconds.get('firstLine') ?? Infinity, story).toBeLessThanOrEqual(tenMinutesSeconds);
       expect(record.longestStuckSeconds, `stuck on "${record.stuckOn}"\n${story}`).toBeLessThanOrEqual(longestAcceptableStuckSeconds);
       expect(record.completedAtSeconds.get('firstPour'), story).toBeDefined();
+      if (wrongStart === followsFromTheStart) {
+        const pacing = pacingOf(record.completedAtSeconds);
+        console.log(pacingLine(seed, pacing));
+        expect(pacing.totalMinutes).toBeLessThanOrEqual(longestChapterMinutes);
+        expect(Math.max(...pacing.minutesPerGoal.values()), pacingLine(seed, pacing)).toBeLessThanOrEqual(longestGoalMinutes);
+      }
     }, realTimeAllowanceMilliseconds);
   }
 });

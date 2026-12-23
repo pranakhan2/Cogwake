@@ -16,6 +16,10 @@ export const routeStopText: Readonly<Record<RouteStopReason, string>> = {
   otherIsland: 'That is another island.',
 };
 
+/** Said instead of "the stores pay for this much" where even full stores could not pay for the whole route. */
+export const routeBeyondTheStoresText = (wholeCost: string, mostStored: number) =>
+  `All of it costs ${wholeCost}, and your stores hold ${mostStored} of each at most. Lay it a stretch at a time, each from the last one’s end.`;
+
 /** What the route will do where it snaps on or crosses something, beside the ring on the map. */
 export const routeNoteText = {
   leavesTrack: 'leaves the line',

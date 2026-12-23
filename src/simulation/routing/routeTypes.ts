@@ -4,6 +4,7 @@
 // the target and one plain reason for where it stops, which the interface
 // shows beside the end of the preview.
 
+import type { ResourceAmounts } from '../../game-data';
 import type { TileCoordinate } from '../world/worldState';
 
 export type RouteStopReason =
@@ -21,6 +22,8 @@ export interface RouteStop {
   readonly tile: TileCoordinate;
   /** Where the cause lies, when known: the first tile of the wide water, the steep climb, the track in the way. */
   readonly causeTile?: TileCoordinate;
+  /** What the whole route would cost, where the stores pay only for a part of it. */
+  readonly wholeCost?: ResourceAmounts;
 }
 
 export interface RouteRequest {

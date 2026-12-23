@@ -15,6 +15,7 @@ import { gameData, type MilestoneId } from '../../src/game-data';
 import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 import type { Advice, GuidanceAction } from '../../src/interface/guidance/adviceTypes';
 import { suggestedSites } from '../../src/interface/guidance/siteSuggestions';
+import type { Command } from '../../src/simulation';
 import type { StretchPlan } from '../../src/simulation/loopRailway';
 import type { RouteRequest } from '../../src/simulation/routing/routeTypes';
 import type { TileCoordinate } from '../../src/simulation/world/worldState';
@@ -137,8 +138,8 @@ function roundTripDrawn(game: PlaythroughGame, action: Extract<GuidanceAction, {
   return routeStretchFor(game.state, gameData, drawn).plan;
 }
 
-function submitted(game: PlaythroughGame, command: Parameters<PlaythroughGame['simulation']['submit']>[0], didWhat: string): string | null {
-  const result = game.simulation.submit(command);
+function submitted(game: PlaythroughGame, command: Command, didWhat: string): string | null {
+  const result = game.submit(command);
   return result.succeeded ? didWhat : null;
 }
 
