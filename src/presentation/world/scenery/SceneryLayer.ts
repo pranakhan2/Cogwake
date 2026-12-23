@@ -12,6 +12,7 @@ import {
   createCropFieldScenery,
   createCutStoneScenery,
   createClayOutcropScenery,
+  createAetherOutcropScenery,
   createCopperOutcropScenery,
   createCoalOutcropScenery,
   createIronOreOutcropScenery,
@@ -169,6 +170,8 @@ function createSceneryModel(kind: SceneryKind): InstancedSceneryModel {
       return createClayOutcropScenery();
     case 'copperOutcrop':
       return createCopperOutcropScenery();
+    case 'aetherOutcrop':
+      return createAetherOutcropScenery();
     case 'crops':
       return createCropFieldScenery(kind.variant);
     case 'plant':

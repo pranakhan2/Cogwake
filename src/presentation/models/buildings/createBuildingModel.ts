@@ -8,6 +8,7 @@ import { createBrickworksModel } from './brickworks';
 import { createClayPitModel } from './clayPit';
 import { createClockTowerModel } from './clockTower';
 import { createCopperMineModel } from './copperMine';
+import { createCrystalMineModel } from './crystalMine';
 import { createCoalMineModel } from './coalMine';
 import { createCottageModel } from './cottage';
 import { createDepotModel } from './depot';
@@ -35,6 +36,7 @@ const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
   steelworks: createSteelworksModel,
   clayPit: createClayPitModel,
   copperMine: createCopperMineModel,
+  crystalMine: createCrystalMineModel,
   brickworks: createBrickworksModel,
   townhouse: createTownhouseModel,
   brassworks: createBrassworksModel,

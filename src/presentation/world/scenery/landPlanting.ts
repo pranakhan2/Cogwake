@@ -24,6 +24,7 @@ export function withLandParts(terrain: TerrainKind, tileItems: readonly Scattere
     case 'coalSeam':
     case 'clayBed':
     case 'copperLode':
+    case 'aetherVein':
       return stoneItems(tileItems);
     case 'fertileSoil':
       return tileItems.map((item) => ({ ...item, landPart: item.kind.category === 'crops' ? { role: 'field' } : null }));

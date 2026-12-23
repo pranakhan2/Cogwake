@@ -108,6 +108,7 @@ export function itemKeySuggestedBy(action: GuidanceAction | null): string | null
     case 'setTrainWagons':
       return 'buyTrain';
     case 'chartSeaRoute':
+      return action.vessel === 'airship' ? 'airRoute' : 'seaRoute';
     case 'loadShip':
       return 'seaRoute';
     default:

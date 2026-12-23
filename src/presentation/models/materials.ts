@@ -30,6 +30,8 @@ export const palette = {
   clayWet: new Color('#8a573d'),
   copperGreen: new Color('#3f9a80'),
   rustRock: new Color('#9a6048'),
+  aether: new Color('#9fdcf2'),
+  aetherDeep: new Color('#8b82dc'),
 
   // Supporting shades, mixed from the guide's colours.
   timberDark: new Color('#5e3b22'),

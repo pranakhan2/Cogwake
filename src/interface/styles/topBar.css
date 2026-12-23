@@ -223,6 +223,7 @@ button.worker-chip:hover {
 @media (max-width: 1180px) {
   .storage-bar .storage-bar__chips .resource-chip {
     flex-direction: column;
+    height: auto;
     gap: 0;
     min-width: 2.1em;
     padding: 0 0.15em;
@@ -251,7 +252,7 @@ button.worker-chip:hover {
 }
 
 /* A small phone: smaller counts, and the workers' two figures one under the
-   other, so all twelve goods show at once, however full the stores. */
+   other, so the goods show at once, however full the stores. */
 @media (max-width: 700px) {
   .storage-bar__chips {
     gap: 0.09em;
@@ -268,10 +269,33 @@ button.worker-chip:hover {
   }
 }
 
-/* The narrowest phones: the goods take the room of the workers' second line, which the overview behind the chip gives in full. */
-@media (max-width: 340px), (orientation: landscape) and (max-width: 660px) {
+/* With all thirteen goods, a phone gives them the room of the workers' second line, which the overview behind the chip gives in full. */
+@media (max-width: 380px), (orientation: landscape) and (max-width: 700px) {
   .storage-bar .worker-chip__employed {
     display: none;
+  }
+
+  .storage-bar .storage-bar__chips {
+    gap: 0.18em;
+  }
+}
+
+@media (max-width: 340px) {
+  .storage-bar .storage-bar__chips {
+    gap: 0.09em;
+  }
+
+  .storage-bar .storage-bar__chips .resource-chip {
+    min-width: 1.5em;
+    font-size: 0.66em;
+    letter-spacing: -0.03em;
+  }
+}
+
+/* A larger phone on its side has room for the row, but only just. */
+@media (orientation: landscape) and (min-width: 701px) and (max-width: 900px) {
+  .storage-bar .storage-bar__chips {
+    gap: 0.05em;
   }
 }
 
@@ -279,6 +303,7 @@ button.worker-chip:hover {
 @media (min-width: 1181px) and (max-width: 1600px) {
   .storage-bar__chips:has(.resource-chip:nth-child(9)) .resource-chip {
     flex-direction: column;
+    height: auto;
     gap: 0;
     min-width: 2.4em;
     padding: 0 0.15em;

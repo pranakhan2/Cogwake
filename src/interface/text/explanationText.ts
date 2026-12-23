@@ -85,9 +85,9 @@ export const harbourText = {
   noTrainSupply: (dock: string) =>
     `No train brings goods here yet. Run a branch to a station by this ${dock}, within its carts’ reach.`,
   manifestHelp: (dock: string) =>
-    `Tap a good to load it. The ship takes only what is in the ${dock} it leaves from; chosen goods share the hold.`,
-  sailsEmpty: (fromName: string) => `Nothing chosen: the ship leaves ${fromName} with an empty hold.`,
-  chooseCargoNow: 'Choose what the ship carries, or it leaves with an empty hold.',
+    `Tap a good to load it. It takes only what is in the ${dock} it leaves from; chosen goods share the hold.`,
+  sailsEmpty: (fromName: string) => `Nothing chosen: it leaves ${fromName} with an empty hold.`,
+  chooseCargoNow: 'Choose what it carries, or it leaves with an empty hold.',
   goingBothWays: (resourceName: string) => `${resourceName} is going both ways — the ship will bring it straight back.`,
   keepOneWay: (resourceName: string, from: string, to: string) => `Carry ${resourceName.toLowerCase()} only ${from} → ${to}`,
   goingBothWaysHitch: (resourceName: string, from: string, to: string) =>

@@ -34,8 +34,7 @@ import {
   storedOnIsland,
   storehousesOf,
   theIslandWords,
-  workingProducers,
-} from './islandFacts';
+  workingProducers, vesselServing } from './islandFacts';
 
 export { problem, step, waiting, type AdviceWith, type BuildAction } from './adviceTones';
 
@@ -55,9 +54,9 @@ export function buildOrSaveUp(state: GameState, data: GameData, wantedAdvice: Ad
   if (firstShortage === undefined) {
     return advice;
   }
-  // A harbour on an island with no storehouse yet is paid for from home: the shortage is home's.
+  // A harbour or airship dock on an island with no storehouse yet is paid for from home: the shortage is home's.
   const { buildingKind, islandId } = advice.action;
-  const shortOn = buildingKind === 'harbour' && storehousesOf(state, data, islandId).length === 0 ? homeIslandId : islandId;
+  const shortOn = data.buildings[buildingKind].berths !== undefined && storehousesOf(state, data, islandId).length === 0 ? homeIslandId : islandId;
   return adviceForShortage(state, data, data.buildings[buildingKind].displayName, shortOn, firstShortage.resource, firstShortage.amount);
 }
 
@@ -212,7 +211,7 @@ function shortageOverseas(state: GameState, data: GameData, islandId: IslandId, 
   }
   const goods = resourceWords(data, resource);
   return adviceToShipIn(state, data, islandId, resource, {
-    toLoad: guidanceText.addToShipLoad(theIslandWords(state, islandId), goods, wantedName),
-    onItsWay: guidanceText.shipBringsSupplies(goods, wantedName),
+    toLoad: guidanceText.addToShipLoad(theIslandWords(state, islandId), goods, wantedName, vesselServing(state, data, islandId)),
+    onItsWay: guidanceText.shipBringsSupplies(goods, wantedName, vesselServing(state, data, islandId)),
   });
 }

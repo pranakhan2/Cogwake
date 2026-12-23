@@ -9,6 +9,8 @@ import { generateHeightField } from '../../src/simulation/terrain/generateHeight
 import { heightLevelAt } from '../../src/simulation/terrain/heightField';
 import { isWaterTile } from '../../src/simulation/terrain/waterDistance';
 import { allCoordinatesOf, allNeighboursOf, edgeNeighboursOf, tileAt } from '../../src/simulation/world/tileMap';
+import { islandIdFor } from '../../src/simulation/world/generateWorld';
+import type { TileCoordinate, TileMap } from '../../src/simulation/world/worldState';
 import { generatedLand, homeIslandId, ironIslandId, testSeeds } from './generatedLand';
 
 const seeds = testSeeds.slice(0, 12);
@@ -20,11 +22,17 @@ describe('land heights', () => {
     expect(generatedLand(seeds[1] ?? 2).heights.levels).not.toEqual(land.heights.levels);
   });
 
-  it.each(seeds)('keep water and the tiles beside it at level 0, and stay within the top level (seed %i)', (seed) => {
+  /** What the land of a tile's island is lifted by: nothing, but for the sky island on its cliffs. */
+  function standsOn(map: TileMap, tile: TileCoordinate): number {
+    const islandId = tileAt(map, tile)?.islandId;
+    return terrainHeightSettings.islands.find((island) => islandIdFor(island.role) === islandId)?.standsOnLevels ?? 0;
+  }
+
+  it.each(seeds)('keep water and the tiles beside it at level 0, or at the top of the cliffs, and stay within the top level (seed %i)', (seed) => {
     const { map, heights } = generatedLand(seed);
     // Gathered and checked once: an expectation for every tile of the map is slow.
     const wrong = allCoordinatesOf(map).filter((coordinate) => {
-      const level = heightLevelAt(heights, coordinate);
+      const level = heightLevelAt(heights, coordinate) - standsOn(map, coordinate);
       const besideWater = [coordinate, ...edgeNeighboursOf(map, coordinate)].some((tile) => isWaterTile(map, tile));
       const isWithinLevels = level >= 0 && level <= terrainHeightSettings.highestLevel;
       return !isWithinLevels || (besideWater && level !== 0);
@@ -32,11 +40,12 @@ describe('land heights', () => {
     expect(wrong).toEqual([]);
   });
 
-  it.each(seeds)('never step more than two levels between neighbours, diagonals included (seed %i)', (seed) => {
+  it.each(seeds)('never step more than two levels between neighbours, diagonals included, but for the cliffs down to the sea (seed %i)', (seed) => {
     const { map, heights } = generatedLand(seed);
     const tooSteep = allCoordinatesOf(map).filter((coordinate) =>
       allNeighboursOf(map, coordinate).some(
         (neighbour) =>
+          standsOn(map, coordinate) === standsOn(map, neighbour) &&
           Math.abs(heightLevelAt(heights, coordinate) - heightLevelAt(heights, neighbour)) > terrainHeightSettings.largestStepBetweenNeighboursLevels,
       ),
     );

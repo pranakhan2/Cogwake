@@ -3,7 +3,8 @@
 // and a mine or pit raised from what the ship brings, hands and food for
 // the crew, and the good itself on the ship's load for the way back. The
 // coal island (chapter 2), the clay shoals (chapter 3) and the copper island
-// (chapter 4) are all settled this way; each brings its own words.
+// (chapter 4) are all settled this way; each brings its own words. The sky
+// island (chapter 5) is too, from airship dock to airship dock.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import { isUnderConstruction, type Building, type GameState, type IslandId } from '../../simulation';
@@ -12,11 +13,11 @@ import { hubsServing } from '../queries/cartService';
 import { populationFiguresOf } from '../queries/population';
 import { chapterTwoText, resourceListWords } from '../text';
 import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
-import type { Advice, AdviceId } from './adviceTypes';
+import type { Advice, AdviceId, SitePurpose } from './adviceTypes';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
-import { buildingsOfKind, hasWorkedOutItsLand, homeIslandId, homesOn, storehousesOf } from './islandFacts';
+import { buildingsOfKind, hasWorkedOutItsLand, homeIslandId, homesOn, mainStorehouseOf, storehousesOf } from './islandFacts';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
 import { withARoadBetween } from './roadBetween';
@@ -42,6 +43,8 @@ export interface MiningIslandWords {
 
 export interface MiningIsland {
   readonly islandId: IslandId;
+  /** How it is reached: by ship from harbour to harbour, or by airship from dock to dock. */
+  readonly dockKind: 'harbour' | 'airshipDock';
   readonly mineKind: BuildingKind;
   /** What the mine digs and the ship brings home. */
   readonly good: ResourceKind;
@@ -57,20 +60,20 @@ export function adviseOnReachingIsland(state: GameState, data: GameData, island:
 
 /** For the goal that asks for so much of the island's good in the home stores. */
 export function adviseOnBringingGoodsHome(state: GameState, data: GameData, island: MiningIsland, progress: GoalProgress): Advice {
-  const { islandId, words } = island;
+  const { islandId, dockKind, words } = island;
   const harbours = adviceToRaiseHarbours(state, data, island);
   if (harbours !== null) {
     return harbours;
   }
-  const [homeHarbour] = buildingsOfKind(state, homeIslandId, 'harbour');
-  const [farHarbour] = buildingsOfKind(state, islandId, 'harbour');
-  const voyage = voyageTo(state, islandId);
+  const [homeHarbour] = buildingsOfKind(state, homeIslandId, dockKind);
+  const [farHarbour] = buildingsOfKind(state, islandId, dockKind);
+  const voyage = voyageTo(state, islandId, dockKind);
   const wait = waiting(island.waitForGoodsAdviceId, words.waitForGoods(progress.achieved, progress.required));
   if (homeHarbour === undefined || farHarbour === undefined) {
     return wait;
   }
   if (voyage === null) {
-    return step('chartSeaRoute', words.chartSeaRoute, { kind: 'chartSeaRoute', fromHarbourId: homeHarbour.id, toHarbourId: farHarbour.id }, homeHarbour.id);
+    return step('chartSeaRoute', words.chartSeaRoute, { kind: 'chartSeaRoute', fromHarbourId: homeHarbour.id, toHarbourId: farHarbour.id, ...(dockKind === 'airshipDock' ? { vessel: 'airship' } : {}) }, homeHarbour.id);
   }
   // Worked out before the supplies, for whatever it asks the ship to bring must not be taken off the load again.
   const onceSupplied =
@@ -130,23 +133,30 @@ function adviceToFillTheHold(state: GameState, data: GameData, voyage: Voyage, h
   return withARoadBetween(state, data, problem('homeHarbourFarFromStores', words, null, homeHarbour.id), farStore, homeHarbour);
 }
 
-/** A finished harbour on each shore: build whichever is missing, wait for whichever is rising; null once both stand. */
-function adviceToRaiseHarbours(state: GameState, data: GameData, { islandId, words }: MiningIsland): Advice | null {
-  const farCentre = state.islands[islandId]?.centreTile ?? { column: 0, row: 0 };
-  const [homeHarbour] = buildingsOfKind(state, homeIslandId, 'harbour');
+/** A finished harbour (or airship dock) at each end: build whichever is missing, wait for whichever is rising; null once both stand. */
+function adviceToRaiseHarbours(state: GameState, data: GameData, { islandId, dockKind, words }: MiningIsland): Advice | null {
+  const [homeHarbour] = buildingsOfKind(state, homeIslandId, dockKind);
   if (homeHarbour === undefined) {
-    const action: BuildAction = { kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'nearTile', tile: farCentre } };
+    const action: BuildAction = { kind: 'build', buildingKind: dockKind, islandId: homeIslandId, purpose: purposeOfHomeDock(state, data, islandId, dockKind) };
     return buildOrSaveUp(state, data, step('buildHarbourAtHome', words.harbourAtHomeAgain, action));
   }
-  const [farHarbour] = buildingsOfKind(state, islandId, 'harbour');
+  const [farHarbour] = buildingsOfKind(state, islandId, dockKind);
   if (farHarbour === undefined) {
-    const byTheDiggings: BuildAction = { kind: 'build', buildingKind: 'harbour', islandId, purpose: { kind: 'besideOre' } };
+    const byTheDiggings: BuildAction = { kind: 'build', buildingKind: dockKind, islandId, purpose: { kind: 'besideOre' } };
     const action: BuildAction =
       suggestedSites(state, data, byTheDiggings).length > 0 ? byTheDiggings : { ...byTheDiggings, purpose: { kind: 'nearTile', tile: homeHarbour.tile } };
     return buildOrSaveUp(state, data, step('buildHarbourOverseas', words.buildHarbour, action));
   }
   const rising = [homeHarbour, farHarbour].find((harbour) => isUnderConstruction(harbour));
   return rising === undefined ? null : adviceWhileUnderConstruction(state, data, rising);
+}
+
+/** A harbour goes on the shore facing the island; an airship dock, which needs no shore, by the stores its goods come from. */
+function purposeOfHomeDock(state: GameState, data: GameData, islandId: IslandId, dockKind: MiningIsland['dockKind']): SitePurpose {
+  const stores = mainStorehouseOf(state, data, homeIslandId);
+  return dockKind === 'airshipDock' && stores !== null
+    ? { kind: 'collectedBy', hubIds: [stores.id] }
+    : { kind: 'nearTile', tile: state.islands[islandId]?.centreTile ?? { column: 0, row: 0 } };
 }
 
 /** Wood and stone (and grain) while the island still has to build with them, then only grain. */

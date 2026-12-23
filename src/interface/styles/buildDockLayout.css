@@ -179,10 +179,6 @@
     height: 2.5em;
   }
 
-  .build-card__line {
-    -webkit-line-clamp: 1;
-  }
-
   /* A building's key figure says more at this size than its line, which the placing hint repeats. */
   .build-card.has-figure .build-card__line {
     display: none;

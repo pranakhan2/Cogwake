@@ -86,6 +86,14 @@ describe('an air route', () => {
     expect(islandStorageTotals(state, gameData, home.islandId)).toEqual(airshipCost);
   });
 
+  it('gives back the goods aboard as well, with the airship', () => {
+    const { state, home, far } = twoDocks();
+    const route = openedRoute(state, home, far);
+    route.ship.cargo = { food: 7, brass: 2 };
+    removeSeaRoute(state, gameData, { kind: 'removeSeaRoute', seaRouteId: route.id });
+    expect(islandStorageTotals(state, gameData, home.islandId)).toEqual({ ...airshipCost, food: 7, brass: (airshipCost.brass ?? 0) + 2 });
+  });
+
   it('joins docks only to docks and harbours only to harbours', () => {
     const { state, home } = twoDocks();
     const harbour = buildAt(state, 'harbour', 11, 1);

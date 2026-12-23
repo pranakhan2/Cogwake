@@ -28,6 +28,7 @@ export const ironIslandId = islandIdFor('iron');
 export const coalIslandId = islandIdFor('coal');
 export const clayShoalsId = islandIdFor('clay');
 export const copperIslandId = islandIdFor('copper');
+export const skyIslandId = islandIdFor('sky');
 
 /** The mine or pit each island is settled for; none on the home island, which makes a bit of everything. */
 const mineByIslandId: Readonly<Record<IslandId, BuildingKind>> = {
@@ -35,6 +36,7 @@ const mineByIslandId: Readonly<Record<IslandId, BuildingKind>> = {
   [coalIslandId]: 'coalMine',
   [clayShoalsId]: 'clayPit',
   [copperIslandId]: 'copperMine',
+  [skyIslandId]: 'crystalMine',
 };
 
 export function mineKindFor(islandId: IslandId): BuildingKind | null {
@@ -65,7 +67,18 @@ export function storehousesOf(state: GameState, data: GameData, islandId: Island
   return storehousesOnIsland(state, data, islandId);
 }
 
-/** The island's first storehouse: the home depot, or the first harbour on another island. */
+/** The island's first dock, for ships or airships: where its goods come and go. */
+export function dockOn(state: GameState, data: GameData, islandId: IslandId): Building | undefined {
+  return storehousesOf(state, data, islandId).find((storehouse) => data.buildings[storehouse.kind].berths !== undefined);
+}
+
+/** What to call whatever carries the island's goods over the sea: it is an airship where there is only an airship's dock. */
+export function vesselServing(state: GameState, data: GameData, islandId: IslandId): 'ship' | 'airship' {
+  const dock = dockOn(state, data, islandId);
+  return dock !== undefined && data.buildings[dock.kind].berths === 'airship' ? 'airship' : 'ship';
+}
+
+/** The island's first storehouse: the home depot, or the first harbour or airship dock on another island. */
 export function mainStorehouseOf(state: GameState, data: GameData, islandId: IslandId): Building | null {
   return storehousesOf(state, data, islandId)[0] ?? null;
 }

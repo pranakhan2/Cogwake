@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles resource icon: aether crystal. Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- side crystals -->
+    <path d="M7 43 L4 27 L9 18 L16 24 L18 43 Z" fill="#8b82dc"/>
+    <path d="M30 43 L33 25 L40 17 L45 27 L41 43 Z" fill="#8b82dc"/>
+    <!-- great crystal -->
+    <path d="M14 43 L13 17 L23 4 L34 16 L34 43 Z" fill="#9fdcf2"/>
+    <path d="M27 43 L27 19 L23 4 L34 16 L34 43 Z" fill="#6fb6dd" stroke-width="1.4"/>
+    <path d="M13 17 L27 19 L34 16" fill="none" stroke-width="1.4"/>
+    <!-- glints -->
+    <path d="M18 24 L18 36" fill="none" stroke="#ffffff" stroke-width="2"/>
+    <path d="M9 27 L10 34" fill="none" stroke="#d3cdf8" stroke-width="1.8"/>
+  </g>
+</svg>

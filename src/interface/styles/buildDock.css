@@ -266,10 +266,6 @@
   font-size: 0.78em;
   line-height: 1.3;
   color: var(--ink-soft);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
 }
 
 /* The key figure, after a little pressure gauge: a dial, its needle and pivot. */

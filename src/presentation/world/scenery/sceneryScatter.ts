@@ -23,6 +23,9 @@ const lowestDryGround = 0.015;
 /** Reeds stand where the ground is between these heights: just in and just out of the water. */
 const reedGround = { lowest: -0.05, highest: 0.03 } as const;
 const waterlineSearchAttempts = 6;
+/** No scenery stands this close to a drop deeper than the step; hillsides on the low islands are never so steep. */
+const lipTiles = 0.15;
+const deepestFootingStep = 0.6;
 
 export function scatterScenery(map: TileMap, seed: number, groundHeightAt: (x: number, z: number) => number): SceneryItem[] {
   const items: SceneryItem[] = [];
@@ -78,9 +81,16 @@ function findSpot(
       const jitterRange = 0.5 - quarterOffsetTiles - tileInsetTiles;
       const x = column + (quarter % 2 === 0 ? -quarterOffsetTiles : quarterOffsetTiles) + (random() * 2 - 1) * jitterRange;
       const z = row + (quarter < 2 ? -quarterOffsetTiles : quarterOffsetTiles) + (random() * 2 - 1) * jitterRange;
-      return groundHeightAt(x, z) < lowestDryGround ? null : { x, z };
+      return groundHeightAt(x, z) < lowestDryGround || isOnADrop(x, z, groundHeightAt) ? null : { x, z };
     }
   }
+}
+
+/** True on a cliff's face or at its very lip, where nothing would stay put. */
+function isOnADrop(x: number, z: number, groundHeightAt: (x: number, z: number) => number): boolean {
+  const height = groundHeightAt(x, z);
+  const aroundIt = [groundHeightAt(x - lipTiles, z), groundHeightAt(x + lipTiles, z), groundHeightAt(x, z - lipTiles), groundHeightAt(x, z + lipTiles)];
+  return aroundIt.some((other) => Math.abs(height - other) > deepestFootingStep);
 }
 
 /** Crop fields lie square to the map, with neighbouring fields' rows crossing; everything else turns freely. */

@@ -23,7 +23,8 @@ export type BuildingKind =
   | 'copperMine'
   | 'brassworks'
   | 'clockTower'
-  | 'airshipDock';
+  | 'airshipDock'
+  | 'crystalMine';
 
 /** One production cycle: consumes the inputs at the start, yields the outputs at the end. */
 export interface ProductionRecipe {
@@ -360,6 +361,21 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     housing: null,
     berths: 'airship',
   },
+  // Crystal is slow to win and dear: a small basket at a time.
+  crystalMine: {
+    kind: 'crystalMine',
+    displayName: 'Crystal mine',
+    constructionCost: { wood: 20, stone: 15 },
+    constructionWorkSeconds: 90,
+    allowedTerrain: ['aetherVein'],
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: false,
+    workerPosts: 3,
+    storageCapacityPerResource: 10,
+    production: { inputs: {}, outputs: { aether: 2 }, cycleSeconds: 14 },
+    housing: null,
+  },
 };
 
 /** Every building kind, in the order the build menu should list them. */
@@ -382,4 +398,5 @@ export const buildingKinds: readonly BuildingKind[] = [
   'brassworks',
   'clockTower',
   'airshipDock',
+  'crystalMine',
 ];

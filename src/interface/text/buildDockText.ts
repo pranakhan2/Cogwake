@@ -39,6 +39,7 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   brickworks: 'Bakes clay with coal into bricks.',
   townhouse: 'Twice the beds of a cottage.',
   copperMine: 'Digs copper. Goes on a lode.',
+  crystalMine: 'Digs aether. Goes on a vein.',
   brassworks: 'Melts copper with coal into brass.',
   clockTower: 'Homes in earshot work quicker.',
   airshipDock: 'A high deck for airships. Needs no shore.',

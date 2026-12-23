@@ -4,7 +4,8 @@
 // does, so trees and flowers gather in natural clusters instead of being
 // sprinkled evenly; rock carries boulders and scrub; beaches collect
 // driftwood, pebbles, dune grass and reeds at the water's edge; marsh is thick
-// with reeds; red rock is strewn with stones and hardly grows a thing; fertile soil is laid out in crop fields.
+// with reeds; red rock is strewn with stones and hardly grows a thing;
+// the high heath is all flowers and grass, to the edge of its cliffs; fertile soil is laid out in crop fields.
 
 import type { TerrainKind } from '../../../game-data';
 import { rockVariants, type PlantVariant, type RockVariant, type TreeVariant } from '../../models';
@@ -88,10 +89,18 @@ export function plantingsFor(tile: TileSurroundings): Planting[] {
         { kind: { category: 'copperOutcrop' }, spot: 'anywhere' },
         ...maybe(tile.random() < 0.7, { kind: { category: 'copperOutcrop' }, spot: 'anywhere' }),
       ];
+    case 'aetherVein':
+      return [
+        { kind: { category: 'aetherOutcrop' }, spot: 'anywhere' },
+        ...maybe(tile.random() < 0.7, { kind: { category: 'aetherOutcrop' }, spot: 'anywhere' }),
+        ...maybe(tile.random() < 0.4, plant('tallGrass')),
+      ];
     case 'fertileSoil':
       return [fieldPlanting(tile)];
     case 'shore':
       return shorePlantings(tile.random);
+    case 'cliff':
+      return cliffEdgePlantings(tile.random);
     case 'ocean':
       return [];
   }
@@ -116,6 +125,8 @@ function openGroundPlantings(tile: TileSurroundings): Planting[] {
       return marshPlantings(tile);
     case 'redRock':
       return redRockPlantings(tile.random);
+    case 'heath':
+      return heathPlantings(tile.random);
   }
 }
 
@@ -165,6 +176,23 @@ function redRockPlantings(random: () => number): Planting[] {
     ...maybe(random() < 0.22, plant('tallGrass')),
     ...maybe(random() < 0.16, rock(pickRock(random()))),
   ];
+}
+
+/** High and windy: flowers and tufts everywhere, a low bush in a lee, and one pine in a while that has stopped arguing. */
+function heathPlantings(random: () => number): Planting[] {
+  return [
+    ...maybe(random() < 0.02, tree('youngConifer')),
+    ...maybe(random() < 0.6, plant('meadowFlowers')),
+    ...maybe(random() < 0.35, plant('meadowFlowers')),
+    ...maybe(random() < 0.6, plant('tallGrass')),
+    ...maybe(random() < 0.1, plant('floweringBush')),
+    ...maybe(random() < 0.06, rock(pickRock(random()))),
+  ];
+}
+
+/** Loose stones along the drop, and grass leaning over to look. */
+function cliffEdgePlantings(random: () => number): Planting[] {
+  return [...maybe(random() < 0.45, rock(pickRock(random()))), ...maybe(random() < 0.4, plant('tallGrass'))];
 }
 
 function rockPlantings(random: () => number): Planting[] {

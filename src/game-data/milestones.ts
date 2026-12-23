@@ -16,6 +16,8 @@
 // coal into bricks and rebuilds cottages as a street of townhouses. Chapter 4
 // opens on the copper island, with a harbour there and its first copper home,
 // melts it with coal into brass, and closes with a brass clock over the town.
+// Chapter 5 goes up: an airship dock at home, the first flight to the sky
+// island, which no ship can reach, and its aether crystal brought home.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -41,7 +43,10 @@ export type MilestoneId =
   | 'greenIsle'
   | 'copperHome'
   | 'firstBrass'
-  | 'townClock';
+  | 'townClock'
+  | 'raiseTheDock'
+  | 'firstFlight'
+  | 'crystalHome';
 
 /**
  * What must be true for a milestone to complete. Each condition has a
@@ -69,7 +74,7 @@ export type MilestoneCondition =
   | { readonly kind: 'finishedBuildingOnIsland'; readonly building: BuildingKind; readonly island: IslandRole }
   /** At least `count` finished buildings of `building` kind stand on `island`. */
   | { readonly kind: 'finishedBuildingsOnIsland'; readonly building: BuildingKind; readonly island: IslandRole; readonly count: number }
-  /** Ships land at least `amount` goods at harbours on `island`, counted. */
+  /** Ships or airships land at least `amount` goods at docks on `island`, counted. */
   | { readonly kind: 'goodsLandedOnIsland'; readonly island: IslandRole; readonly amount: number }
   /** A building of `building` kind on `island` has completed a production cycle. */
   | { readonly kind: 'buildingProducedOnIsland'; readonly building: BuildingKind; readonly island: IslandRole }
@@ -267,6 +272,31 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     needsIsland: 'copper',
     condition: { kind: 'finishedBuildingOnIsland', building: 'clockTower', island: 'home' },
     unlocksBuildings: ['airshipDock'],
+    isCelebrated: true,
+  },
+  {
+    id: 'raiseTheDock',
+    chapter: 5,
+    needsIsland: 'sky',
+    condition: { kind: 'finishedBuildingOnIsland', building: 'airshipDock', island: 'home' },
+    unlocksBuildings: [],
+    isCelebrated: false,
+  },
+  {
+    id: 'firstFlight',
+    chapter: 5,
+    needsIsland: 'sky',
+    // Most of one hold set down: the dock up there stands, and an airship has called.
+    condition: { kind: 'goodsLandedOnIsland', island: 'sky', amount: 20 },
+    unlocksBuildings: ['crystalMine'],
+    isCelebrated: true,
+  },
+  {
+    id: 'crystalHome',
+    chapter: 5,
+    needsIsland: 'sky',
+    condition: { kind: 'resourceStoredOnIsland', resource: 'aether', island: 'home', amount: 20 },
+    unlocksBuildings: [],
     isCelebrated: true,
   },
 ];

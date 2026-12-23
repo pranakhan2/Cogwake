@@ -112,7 +112,7 @@ export class GroundField {
     const reliefFraction = 0.5 + 0.5 * layeredNoise(seed + 401, x, z, 3);
     const relief = reliefFraction * (gentleReliefHeight + forestExtraReliefHeight * (weights.forestFloor[index] ?? 0));
     const crag = (weights.rock[index] ?? 0) * rockCragHeight * ridgedNoise(seed + 503, x, z, 1.6);
-    const oreMound = ((weights.ore[index] ?? 0) + (weights.coal[index] ?? 0) + (weights.copper[index] ?? 0) + (weights.clay[index] ?? 0) * clayMoundShare) * oreMoundHeight * (0.5 + 0.5 * layeredNoise(seed + 601, x, z, 1.5));
+    const oreMound = ((weights.ore[index] ?? 0) + (weights.coal[index] ?? 0) + (weights.copper[index] ?? 0) + (weights.aether[index] ?? 0) + (weights.clay[index] ?? 0) * clayMoundShare) * oreMoundHeight * (0.5 + 0.5 * layeredNoise(seed + 601, x, z, 1.5));
     return shore + levelledHeightAt(heights, x, z) + (relief + crag + oreMound) * awayFromWater;
   }
 }

@@ -247,6 +247,7 @@ class WorldViewRenderer implements WorldView {
     const state = this.session.state;
     const world = this.transport.world();
     this.synchroniseStructure(world);
+    this.gestures.advance(deltaSeconds);
     this.rig.update(deltaSeconds);
     this.entities.setViewpoint(this.rig.camera.position, this.rig.distanceTiles);
     this.entities.update(state, this.session.gameData, world, this.session.tickProgress, deltaSeconds);

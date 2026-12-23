@@ -16,6 +16,7 @@ const iconFileNames: Readonly<Record<ResourceKind, string>> = {
   copper: 'copper.svg',
   bricks: 'bricks.svg',
   brass: 'brass.svg',
+  aether: 'aether.svg',
 };
 
 const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
@@ -32,6 +33,7 @@ const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
   steelworks: 'steelworks.svg',
   clayPit: 'clay-pit.svg',
   copperMine: 'copper-mine.svg',
+  crystalMine: 'crystal-mine.svg',
   brickworks: 'brickworks.svg',
   townhouse: 'townhouse.svg',
   brassworks: 'brassworks.svg',

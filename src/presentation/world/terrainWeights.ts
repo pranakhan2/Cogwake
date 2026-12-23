@@ -1,5 +1,6 @@
 // How strongly each kind of ground shows at every sample: forest floor, rock,
-// fertile soil, ore, coal, clay, copper, thin scrub, wet marsh and red rock, with grass filling the rest. The tile map's hard
+// fertile soil, ore, coal, clay, copper, thin scrub, wet marsh,
+// red rock, heath, aether and cliff edge, with grass filling the rest. The tile map's hard
 // edges are wobbled with noise and blurred, so patches of terrain merge into
 // one another naturally instead of meeting along tile lines.
 
@@ -11,8 +12,8 @@ import { openGroundOf } from './openGround';
 import { layeredNoise } from './seededNoise';
 
 /** The ground looks that blend together. Shore and grass both look like grass; sand comes from the coast distance. */
-export type GroundLook = 'forestFloor' | 'rock' | 'soil' | 'ore' | 'coal' | 'clay' | 'copper' | 'scrub' | 'marsh' | 'redRock';
-export const groundLooks: readonly GroundLook[] = ['forestFloor', 'rock', 'soil', 'ore', 'coal', 'clay', 'copper', 'scrub', 'marsh', 'redRock'];
+export type GroundLook = 'forestFloor' | 'rock' | 'soil' | 'ore' | 'coal' | 'clay' | 'copper' | 'scrub' | 'marsh' | 'redRock' | 'heath' | 'aether' | 'cliff';
+export const groundLooks: readonly GroundLook[] = ['forestFloor', 'rock', 'soil', 'ore', 'coal', 'clay', 'copper', 'scrub', 'marsh', 'redRock', 'heath', 'aether', 'cliff'];
 
 const groundLookOfTerrain: Readonly<Record<TerrainKind, GroundLook | null>> = {
   ocean: null,
@@ -25,6 +26,8 @@ const groundLookOfTerrain: Readonly<Record<TerrainKind, GroundLook | null>> = {
   coalSeam: 'coal',
   clayBed: 'clay',
   copperLode: 'copper',
+  cliff: 'cliff',
+  aetherVein: 'aether',
 };
 
 function groundLookOf(tile: Tile): GroundLook | null {
@@ -55,6 +58,9 @@ export function computeTerrainWeights(map: TileMap, grid: GroundSampleGrid, seed
     scrub: new Float32Array(sampleCount(grid)),
     marsh: new Float32Array(sampleCount(grid)),
     redRock: new Float32Array(sampleCount(grid)),
+    heath: new Float32Array(sampleCount(grid)),
+    aether: new Float32Array(sampleCount(grid)),
+    cliff: new Float32Array(sampleCount(grid)),
   };
   forEachSample(grid, (index, x, z) => {
     const wobbledX = x + layeredNoise(seed + 211, x, z, patchEdgeFeatureSizeTiles) * patchEdgeWobbleTiles;
@@ -76,5 +82,8 @@ export function computeTerrainWeights(map: TileMap, grid: GroundSampleGrid, seed
     scrub: gaussianBlur(grid, sharpWeights.scrub, patchEdgeSoftnessTiles),
     marsh: gaussianBlur(grid, sharpWeights.marsh, patchEdgeSoftnessTiles),
     redRock: gaussianBlur(grid, sharpWeights.redRock, patchEdgeSoftnessTiles),
+    heath: gaussianBlur(grid, sharpWeights.heath, patchEdgeSoftnessTiles),
+    aether: gaussianBlur(grid, sharpWeights.aether, patchEdgeSoftnessTiles),
+    cliff: gaussianBlur(grid, sharpWeights.cliff, patchEdgeSoftnessTiles),
   };
 }

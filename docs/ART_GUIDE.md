@@ -83,6 +83,15 @@ interface GameModel {
 - The copper mine is a tall, narrow stone engine house under a verdigris roof
   with a brick stack; a copper beam nods out of its gable and works the pump
   rod in the shaft before it, beside a chute and a heap of green ore.
+- The sky island is a flat-topped mesa: banded rock faces straight down to the
+  sea with no sand at their foot, and on top a pale green heath with mauve
+  drifts of heather. Nothing grows or lies on the cliff faces.
+- Aether is the one good that looks lit from within: pale blue crystals, violet
+  at the root, in sprays of five on a violet-stained ground. Keep that blue
+  and violet for aether alone.
+- The crystal mine is a small round stone hut under a teal dome banded in
+  brass, beside a timber tripod whose red wheel lifts a basket out of a crown
+  of tall crystals; trays of crystal packed in straw wait by the door.
 - The brickworks is a domed brick kiln banded in iron, fire holes glowing round
   its foot, under the tallest chimney on the island; clay blocks dry in a
   teal-roofed shed and finished bricks wait on pallets in front.

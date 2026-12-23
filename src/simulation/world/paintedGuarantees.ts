@@ -58,8 +58,8 @@ function hasHarbourSitesFacingOthers(
   placedIslands: readonly PlacedIsland[],
 ): boolean {
   const islandTiles = coordinatesOfIsland(grid, island.settings.role);
-  return placedIslands
-    .filter((other) => other !== island)
+  return island.settings.coast === 'cliff' || placedIslands
+    .filter((other) => other !== island && other.settings.coast === 'shore')
     .every(
       (other) =>
         harbourSitesFacing(grid, islandTiles, island.centre, other.centre, (coordinate) => terrainAt(grid, coordinate))
@@ -73,8 +73,8 @@ function islandsAreSeparatedByOcean(
   placedIslands: readonly PlacedIsland[],
   minimumGapTiles: number,
 ): boolean {
-  // The closest points of two islands always lie on their coasts, so only shore tiles need comparing.
-  const tilesByIsland = placedIslands.map((island) => coordinatesOfIsland(grid, island.settings.role).filter((tile) => terrainAt(grid, tile) === 'shore'));
+  // The closest points of two islands always lie on their coasts, so only coast tiles need comparing.
+  const tilesByIsland = placedIslands.map((island) => coordinatesOfIsland(grid, island.settings.role).filter((tile) => terrainAt(grid, tile) === island.settings.coast));
   return tilesByIsland.every((tiles, index) =>
     tilesByIsland.slice(index + 1).every((otherTiles) =>
       tiles.every((tile) => otherTiles.every((otherTile) => chebyshevDistanceTiles(tile, otherTile) > minimumGapTiles)),

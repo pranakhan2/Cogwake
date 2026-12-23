@@ -10,7 +10,7 @@ import { directionIslandNames, manifestWithout, otherDirection } from '../querie
 import { guidanceText, harbourText, resourceWords } from '../text';
 import { problem, step, waiting } from './adviceTones';
 import type { Advice } from './adviceTypes';
-import { storedOnIsland, storehousesOf, theIslandWords } from './islandFacts';
+import { dockOn, storedOnIsland, theIslandWords, vesselServing } from './islandFacts';
 
 /** What to say when the goods are not yet on the ship's load, and once they are. */
 export interface ShippingWords {
@@ -26,7 +26,7 @@ export function adviceToShipIn(
   resource: ResourceKind,
   words: ShippingWords,
 ): Advice {
-  const harbour = storehousesOf(state, data, islandId).find((storehouse) => storehouse.kind === 'harbour');
+  const harbour = dockOn(state, data, islandId);
   const route = harbour === undefined ? undefined : seaRoutesUsingHarbour(state, harbour.id)[0];
   if (route === undefined || harbour === undefined) {
     return waiting('shipBringsSupplies', words.onItsWay);
@@ -62,7 +62,7 @@ export function adviceToShipIn(
  * them back. Null if no sea route serves the island or nowhere else has any.
  */
 export function adviceToShipBack(state: GameState, data: GameData, islandId: IslandId, resource: ResourceKind, wantedName: string): Advice | null {
-  const harbour = storehousesOf(state, data, islandId).find((storehouse) => storehouse.kind === 'harbour');
+  const harbour = dockOn(state, data, islandId);
   const route = harbour === undefined ? undefined : seaRoutesUsingHarbour(state, harbour.id)[0];
   if (route === undefined || harbour === undefined) {
     return null;
@@ -73,5 +73,9 @@ export function adviceToShipBack(state: GameState, data: GameData, islandId: Isl
     return null;
   }
   const goods = resourceWords(data, resource);
-  return adviceToShipIn(state, data, islandId, resource, { toLoad: guidanceText.shipHomeLoad(theIslandWords(state, otherIslandId), goods, wantedName), onItsWay: guidanceText.shipBringsSupplies(goods, wantedName) });
+  const vessel = vesselServing(state, data, otherIslandId);
+  return adviceToShipIn(state, data, islandId, resource, {
+    toLoad: guidanceText.shipHomeLoad(theIslandWords(state, otherIslandId), goods, wantedName, vessel),
+    onItsWay: guidanceText.shipBringsSupplies(goods, wantedName, vessel),
+  });
 }

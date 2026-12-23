@@ -40,8 +40,8 @@ only slows you down.
 - A tile grid, mostly ocean, with islands. The rules live on the grid; the
   world is drawn in full 3D with rolling terrain, so the grid is not visible
   except while building.
-- Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit, coal seam, clay bed, copper lode.
-- A new game has five islands, generated from a seed:
+- Terrain: ocean, shore, grass, forest, rock, fertile soil, iron ore deposit, coal seam, clay bed, copper lode, aether vein, cliff.
+- A new game has six islands, generated from a seed:
   - **Home island** — forest, rock and fertile soil. No iron.
   - **Iron island** — iron ore deposits, some rock, little forest, no fertile soil.
   - **Coal island** — dark coal seams under thin scrub, some rock, hardly a
@@ -51,14 +51,21 @@ only slows you down.
     south-west, below the home island, and live by their ships.
   - **Copper island** — red rock stained green, with copper lodes, crags and
     a copse or two, no fertile soil. It lies in the far south-east.
+  - **Sky island** — a high meadow on a ring of cliffs, all heather and
+    flowers, with veins of aether crystal, some rock, a copse or two and no
+    fertile soil. It has no shore, so no ship can land and no harbour or
+    fishery can stand there; only an airship reaches it. It lies due south,
+    beyond the clay shoals. All its land stands nine levels up
+    (`standsOnLevels` in `src/game-data/terrainHeights.ts`), and its outermost
+    tiles are *cliff*: land, but nothing is built on it.
 - The islands are declared in game data (`src/game-data/worldGeneration.ts`):
   what terrain each offers, how large it is, where it sits and which island
   its harbour looks towards. The rules name no island: stores, people and
   railways belong to each island alike, and a sea route joins any two
   harbours on different islands.
-- The islands are large: the map is 128 tiles wide and 148 deep, the home island about
+- The islands are large: the map is 128 tiles wide and 160 deep, the home island about
   52 tiles across (some 2,000 land tiles) and the iron island about 32
-  (some 800), and the other three a little smaller. Each terrain comes in many patches spread over the island
+  (some 800), the next three a little smaller, and the sky island about 24. Each terrain comes in many patches spread over the island
   (at home about 11 of forest, 8 of rock and 8 of fertile soil), so the far
   patches are reached by branch lines and stations rather than carts. The
   first forest, soil and rock lie close to the depot, so the first loop can
@@ -84,11 +91,12 @@ only slows you down.
 | Iron ore | Iron mine (on ore deposit) | — | Smelting |
 | Iron | Smelter | Iron ore + wood | Construction, final milestone of chapter 1 |
 | Coal | Coal mine (on a coal seam) | — | Steelmaking |
-| Steel | Steelworks | Iron (2) + coal (1) | Steel locomotives, final milestone of chapter 2 |
+| Steel | Steelworks | Iron (2) + coal (1) | Steel locomotives, final milestone of chapter 2; airships and their docks |
 | Clay | Clay pit (on a clay bed) | — | Bricks |
 | Bricks | Brickworks | Clay (2) + coal (1) | Townhouses, last two goals of chapter 3 |
 | Copper | Copper mine (on a copper lode) | — | Brass |
-| Brass | Brassworks | Copper (2) + coal (1) | The town clock, last two goals of chapter 4 |
+| Brass | Brassworks | Copper (2) + coal (1) | The town clock, last two goals of chapter 4; airships and their docks |
+| Aether | Crystal mine (on an aether vein, sky island only) | — | Nothing yet: chapter 5 asks for it at home |
 
 Later versions extend the tree: glass, machine parts.
 
@@ -126,7 +134,7 @@ producer running thin wears a small plaque in the world.
 | Airship dock | Inland storehouse and airship dock, for 100 of each good. Also counts as island storage. |
 | Station | Not a building: a platform placed on a straight piece of track (section 8). Its carts serve the buildings they can reach. |
 | Cottage | Houses workers. Consumes food. |
-| Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine, Clay pit, Copper mine | Producers. Need workers present to produce. |
+| Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine, Clay pit, Copper mine, Crystal mine | Producers. Need workers present to produce. |
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
 | Steelworks | Converts iron and coal into steel. Needs three workers. |
 | Brickworks | Converts clay and coal into bricks, two at a time. Needs two workers. |
@@ -237,7 +245,7 @@ beat a short steep one.
   lumber camp, a farm and a quarry over the real land; that on each island a harbour
   site facing the other island has carts that reach a site for the building
   that island's harbour must serve (an iron mine on the iron island, a
-  coal mine on the coal island, a clay pit on the clay shoals, a copper mine on the copper island, a smelter at home); and that on every island a loop of track can be built
+  coal mine on the coal island, a clay pit on the clay shoals, a copper mine on the copper island, a smelter at home; the sky island neither owes nor is owed a harbour site); and that on every island a loop of track can be built
   that passes near each terrain (and the depot, or a harbour site facing
   home).
 
@@ -445,6 +453,11 @@ those works, built once they are finished, and cancelled with them.
 - Ships are slow and carry a lot.
 - The player chooses the cargo manifest for each direction (for example:
   outbound food and wood, return iron ore). This is a deliberate decision.
+- Closing a route gives everything back: the vessel's cost, if it had one,
+  and the goods aboard go into the stores of the island the route was opened
+  from (piled above the limit if they do not fit).
+- While a route is dragged from dock to dock, holding the pointer near the
+  edge of the screen moves the view on, for two docks seldom fit on one screen.
 
 ### Airships
 - The **airship dock** (10 steel, 20 bricks, 10 brass) opens with *The town
@@ -454,10 +467,12 @@ those works, built once they are finished, and cancelled with them.
 - Drag from one airship dock to another to open an **air route**. That builds
   its airship (12 wood, 6 steel, 8 brass) from the stores of the island it
   sets out from; closing the route gives all of it back. Sea routes stay free.
+- The first dock on the sky island needs nobody there: home pays for it, as
+  for a first harbour, and the company's pioneers raise it.
 - An airship flies a straight line over land and sea, as fast as a steamship
   sails. Its hold is smaller (24 against 60) and it stays longer at the dock
   (14 seconds against 6), so it is for places a ship cannot reach, or where
-  the way round by sea is long.
+  the way round by sea is long. It flies higher over the sky island.
 - In every other way it is a ship: the same manifests, loading, unloading and
   panel. A route keeps no vessel kind of its own; the docks it joins decide
   (`berths` in `src/game-data/buildings.ts`, `src/simulation/shipping/vessels.ts`).
@@ -560,6 +575,25 @@ chapter 3, with coal and bricks already coming in, the clock ticks 5 to 8
 minutes after the copper is home (measured on the same seeds). The prepared
 start of the test has neither, so there the player settles the coal island and
 the shoals as well, and takes 37 to 61 minutes over the whole chapter.
+
+### Chapter 5: over the top
+
+| # | Goal | Asks for | Unlocks |
+|---|---|---|---|
+| 1 | *Raise the airship dock* (`raiseTheDock`) | a finished airship dock on the home island | — |
+| 2 | *First flight* (`firstFlight`) | 20 goods set down on the sky island, so a dock stands there and an airship has called | Crystal mine |
+| 3 | *The crystal comes home* (`crystalHome`) | 20 aether in the home island's stores | — (celebrated; closes chapter 5) |
+
+The sky island is settled with the same advice as the other mining islands
+(`miningIslandAdvice.ts`), from airship dock to airship dock. Before each dock
+and the airship, the advice sees that enough steel, bricks and brass are made
+(`skyGoalAdvice.ts`, `worksGoods.ts`). Played on from the end of chapter 4 by a
+player who only obeys the goal card, the crystal is home 33 to 40 minutes
+after the clock first strikes on the six seeds measured
+(tests/guidance/followingChapterFive.test.ts). In that start the iron island
+is still bare, so 10 to 17 of those minutes go on settling it for steel, which
+a player who came by way of chapter 1 has long done. A game from before the
+sky island ends its story at the town clock, and says so.
 
 ### How goals work
 
@@ -699,10 +733,10 @@ loop out there if the track has no such place.
   refunded.
 - The build dock sorts what can be built by what the player is doing: Rails,
   Roads, Harvest (what is grown or gathered: lumber camp and farm), Mines (what
-  is dug: quarry, mines, clay pit), Works (what turns goods into goods), Town (homes, storehouses and the clock tower) and
+  is dug: quarry, mines, clay pit, crystal mine), Works (what turns goods into goods), Town (homes, storehouses and the clock tower) and
   Sea (what stands on the shore, the fishery among them, and every dock, the
   airship's too, with the sea and air routes). A tray holds six
-  cards at most, so none scrolls away; the sorting follows from game data.
+  cards at most, which fit without scrolling on all but the smallest phones; there the tray scrolls; the sorting follows from game data.
 - Remove: the build dock's last button, one tap from anywhere. Drag along
   road to take a stretch up (a short one comes up as the finger lifts, a
   long one waits for "Take it up"); tap a building, station, train or track

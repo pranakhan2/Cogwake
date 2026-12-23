@@ -4,7 +4,8 @@
 // derived seed (see generateWorld).
 //
 // - Each island keeps its minimum of every terrain and its harbour sites
-//   facing each other island, even after the river took its share.
+//   facing each other island, even after the river took its share. (An island
+//   ringed by cliffs has no harbour sites and is owed none.)
 // - A good start: the home depot's carts reach, over the real land, a site
 //   for each of the first buildings (a lumber camp, a farm and a quarry), so
 //   the first wood, food and stone come in before there is any railway or
@@ -55,7 +56,8 @@ export function meetsFinishedLandGuarantees(land: FinishedLand, data: GameData):
 /**
  * The places a loop on the island must pass near: every terrain the island
  * grows patches of; on the home island the depot; on any other island a
- * harbour site facing the home island, where its foothold will land.
+ * harbour site facing the home island, where its foothold will land, unless
+ * it has only cliffs.
  */
 export function loopSitesFor(land: FinishedLand, islandId: IslandId, data: GameData): SurveySite[] {
   const island = land.islands[islandId];
@@ -70,6 +72,9 @@ export function loopSitesFor(land: FinishedLand, islandId: IslandId, data: GameD
   }));
   if (islandId === land.homeIslandId) {
     return [{ name: 'depot', tiles: [land.homeDepotTile] }, ...terrainSites];
+  }
+  if (settings.coast === 'cliff') {
+    return terrainSites;
   }
   const homeCentre = land.islands[land.homeIslandId]?.centreTile ?? island.centreTile;
   const terrainAt = (tile: TileCoordinate) => tileAt(land.map, tile)?.terrain ?? 'ocean';
@@ -106,8 +111,9 @@ function keepsHarbourSites(
   const settings = settingsOf(island, islandSettings);
   const islandTiles = allCoordinatesOf(map).filter((tile) => tileAt(map, tile)?.islandId === island.id);
   const terrainAt = (tile: TileCoordinate) => tileAt(map, tile)?.terrain ?? 'ocean';
-  return Object.values(islands)
-    .filter((other) => other.id !== island.id)
+  const hasNoShore = (candidate: Island) => settingsOf(candidate, islandSettings)?.coast === 'cliff';
+  return hasNoShore(island) || Object.values(islands)
+    .filter((other) => other.id !== island.id && !hasNoShore(other))
     .every(
       (other) =>
         harbourSitesFacing(map, islandTiles, island.centreTile, other.centreTile, terrainAt).length >=

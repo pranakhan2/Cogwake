@@ -10,7 +10,9 @@ export type TerrainKind =
   | 'ironOreDeposit'
   | 'coalSeam'
   | 'clayBed'
-  | 'copperLode';
+  | 'copperLode'
+  | 'cliff'
+  | 'aetherVein';
 
 export interface TerrainDefinition {
   readonly kind: TerrainKind;
@@ -43,4 +45,7 @@ export const terrainDefinitions: Readonly<Record<TerrainKind, TerrainDefinition>
   coalSeam: { kind: 'coalSeam', displayName: 'Coal seam', isLand: true, isBuildable: true, isDug: true },
   clayBed: { kind: 'clayBed', displayName: 'Clay bed', isLand: true, isBuildable: true, isDug: true },
   copperLode: { kind: 'copperLode', displayName: 'Copper lode', isLand: true, isBuildable: true, isDug: true },
+  /** The rim of an island that stands up out of the sea: no shore, so nothing lands there and nothing is built there. */
+  cliff: { kind: 'cliff', displayName: 'Cliff edge', isLand: true, isBuildable: false },
+  aetherVein: { kind: 'aetherVein', displayName: 'Aether vein', isLand: true, isBuildable: true, isDug: true },
 };

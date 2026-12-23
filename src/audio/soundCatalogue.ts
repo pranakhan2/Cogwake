@@ -14,6 +14,7 @@ import { brassPour, brassTap, clockChime, clockTick } from './recipes/brassRecip
 import { brickClink, kilnRoar } from './recipes/brickworksRecipes';
 import { bucketWheel, claySlap } from './recipes/clayPitRecipes';
 import { beamEngine, copperRing } from './recipes/copperMineRecipes';
+import { basketWheel, crystalTap } from './recipes/crystalMineRecipes';
 import { coalTumble, windingEngine } from './recipes/coalMineRecipes';
 import { converterBlow, steamHammer } from './recipes/steelworksRecipes';
 import { netSplash, winchRatchet } from './recipes/fisheryRecipes';
@@ -65,6 +66,8 @@ export const soundCatalogue = {
   claySlap: world(claySlap, 2, 0.4, 'A spadeful of wet clay slapped down'),
   beamEngine: world(beamEngine, 2, 1, 'A beam engine: a long sigh of steam, a clank and the pump rod going down'),
   copperRing: world(copperRing, 2, 0.4, 'A pick ringing on copper-bearing rock'),
+  crystalTap: world(crystalTap, 2, 0.6, 'A small hammer on aether crystal, which sings back'),
+  basketWheel: world(basketWheel, 1, 1.5, 'A geared wheel clicking the basket down on its cable'),
   kilnRoar: world(kilnRoar, 1, 1, 'A brick kiln drawing, with a crackle of coal'),
   brickClink: world(brickClink, 2, 0.5, 'Dry bricks clinked down one upon another'),
   brassPour: world(brassPour, 1, 1, 'Molten brass hissing into its moulds'),

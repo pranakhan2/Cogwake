@@ -9,6 +9,7 @@
 // 4. No two neighbouring land tiles (corners included) differ by more than
 //    largestStepBetweenNeighboursLevels: higher tiles are lowered until that
 //    holds. A step of two remains on steep hillsides, too steep for track.
+// 5. An island on a mesa is lifted whole, rim and all.
 
 import { terrainHeightSettings, type IslandHeightSettings, type TerrainHeightSettings } from '../../game-data/terrainHeights';
 import type { IslandId } from '../entityIds';
@@ -36,7 +37,20 @@ export function generateHeightField(
     setHeightLevel(field, coordinate, roundedLevelAt(map, coordinate, waterSteps, hillsByIsland, plainsLimits, settings));
   }
   limitStepsBetweenNeighbours(map, field, settings.largestStepBetweenNeighboursLevels);
+  standMesasUp(map, islands, field, settings);
   return field;
+}
+
+/** Lifts every land tile of an island that stands on a mesa, its rim included, so it meets the sea in cliffs. */
+function standMesasUp(map: TileMap, islands: Readonly<Record<IslandId, Island>>, field: HeightField, settings: TerrainHeightSettings): void {
+  const levelsByIsland = new Map(Object.values(islands).map((island) => [island.id, settingsForIsland(settings, island)?.standsOnLevels ?? 0]));
+  for (const coordinate of allCoordinatesOf(map)) {
+    const islandId = tileAt(map, coordinate)?.islandId ?? null;
+    const standsOnLevels = islandId === null ? 0 : (levelsByIsland.get(islandId) ?? 0);
+    if (standsOnLevels > 0) {
+      setHeightLevel(field, coordinate, heightLevelAt(field, coordinate) + standsOnLevels);
+    }
+  }
 }
 
 function chooseHillsForIslands(

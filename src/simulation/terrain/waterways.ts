@@ -1,4 +1,4 @@
-// Each island gets one waterway that a loop of track must bridge or go
+// Each island (but one whose settings give it none) gets one waterway that a loop of track must bridge or go
 // around (GAME_DESIGN.md section 4, "The land"). World generation carves it
 // into the finished map, then drops any scraps of land it cut off (see
 // world/landPieces) and generates heights on the result.
@@ -49,6 +49,8 @@ const entryPriceByTerrain: Readonly<Record<TerrainKind, number>> = {
   coalSeam: 12,
   clayBed: 12,
   copperLode: 12,
+  cliff: 12,
+  aetherVein: 12,
 };
 /** Random extra price per tile, so waterways wander a little instead of running dead straight. */
 const meanderPrice = 1.5;
@@ -67,15 +69,16 @@ export function carveWaterways(
   const waterways: Waterway[] = [];
   Object.values(islands).forEach((island, islandIndex) => {
     const islandSettings = settingsForIsland(settings, island);
-    if (islandSettings === null) {
+    const waterway = islandSettings?.waterway ?? null;
+    if (waterway === null) {
       return;
     }
     const random = new SeededRandom((seed ^ waterwayStreamMixer) + islandIndex * 0x85ebca6b);
-    const waterTiles = waterwayPath(carved, island, islandSettings.waterway, random);
+    const waterTiles = waterwayPath(carved, island, waterway, random);
     if (waterTiles !== null) {
-      const widened = widen(carved, island, waterTiles, islandSettings.waterway.widthTiles);
+      const widened = widen(carved, island, waterTiles, waterway.widthTiles);
       turnToWater(carved, widened);
-      waterways.push({ islandId: island.id, settings: islandSettings.waterway, waterTiles: widened });
+      waterways.push({ islandId: island.id, settings: waterway, waterTiles: widened });
     }
   });
   return { map: carved, waterways };

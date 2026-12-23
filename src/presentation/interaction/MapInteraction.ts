@@ -45,6 +45,10 @@ export class MapInteraction implements MapGestureListener {
     return this.active.claimDrag(startScreenPoint);
   }
 
+  get dragsPastTheEdge(): boolean {
+    return this.active.dragsPastTheEdge === true;
+  }
+
   dragMove(screenPoint: Vector2): void {
     this.active.dragMove(screenPoint);
   }

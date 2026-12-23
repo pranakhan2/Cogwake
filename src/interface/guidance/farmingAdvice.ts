@@ -9,7 +9,7 @@ import { isUnderConstruction, seaRoutesUsingHarbour, type GameState } from '../.
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { buildingsOfKind, homeIslandId, homesOn, mainStorehouseOf, foodStoredOn } from './islandFacts';
+import { buildingsOfKind, homeIslandId, homesOn, mainStorehouseOf, storehousesOf, foodStoredOn } from './islandFacts';
 
 /**
  * Farms should grow twice what the island eats: farmhands walk to work,
@@ -45,11 +45,11 @@ function farmFoodPerMinute(data: GameData): number {
   return production === null ? 0 : ((production.outputs.food ?? 0) * 60) / production.cycleSeconds;
 }
 
-/** What everyone at home eats, plus a cottage's worth for each ship carrying food away, with plenty to spare. */
+/** What everyone at home eats, plus a cottage's worth for each ship or airship carrying food away, with plenty to spare. */
 function foodWantedPerMinute(state: GameState, data: GameData): number {
   const eatenPerCottage = data.buildings.cottage.housing?.foodEatenPerMinute ?? 0;
   const eatenAtHome = homesOn(state, homeIslandId).reduce((total, home) => total + (data.buildings[home.kind].housing?.foodEatenPerMinute ?? 0), 0);
-  const shipCount = buildingsOfKind(state, homeIslandId, 'harbour').flatMap((harbour) => seaRoutesUsingHarbour(state, harbour.id)).length;
+  const shipCount = storehousesOf(state, data, homeIslandId).flatMap((store) => seaRoutesUsingHarbour(state, store.id)).length;
   return (eatenAtHome + shipCount * shipFoodInCottages * eatenPerCottage) * foodToSpareFactor;
 }
 

@@ -17,8 +17,10 @@ export interface VesselCourse {
   heightAt(distanceTiles: number): number;
 }
 
-/** The keel's height in full flight, above the sea: over the highest land with a clock tower on it. */
-const cruisingHeight = 3.3;
+/** The keel's height in full flight, above the sea: over the highest hill of the low islands with a clock tower on it. */
+const usualCruisingHeight = 3.3;
+/** Over higher ground, such as the sky island, an airship flies higher: this far above the highest it passes. */
+const clearanceOverGround = 2;
 /** The climb takes this many tiles, or half the way on a short hop. */
 const climbTiles = 5;
 
@@ -33,6 +35,7 @@ export function airCourse(route: SeaRoute, groundHeightAt: (x: number, z: number
   const lengthTiles = Math.max(route.waterPath.length - 1, 1);
   const heading = headingBetween(start, end);
   const deckHeightAt = (tile: TileCoordinate) => groundHeightAt(tile.column, tile.row) + airshipDeckHeight;
+  const cruisingHeight = Math.max(usualCruisingHeight, ...route.waterPath.map((point) => groundHeightAt(point.column, point.row) + clearanceOverGround));
   const climb = Math.min(climbTiles, lengthTiles / 2);
   return {
     lengthTiles,

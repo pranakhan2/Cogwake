@@ -27,6 +27,8 @@ export interface TerrainPatchSettings {
   readonly firstPatchWithinTilesOfCentre: number | null;
 }
 
+export type IslandCoast = 'shore' | 'cliff';
+
 export interface IslandGenerationSettings {
   readonly role: IslandRole;
   /**
@@ -51,6 +53,12 @@ export interface IslandGenerationSettings {
   readonly minimumHarbourSitesFacingOtherIsland: number;
   /** The island this one trades with first: the harbour guarantee below holds on the coast facing it. */
   readonly harbourFacesIsland: IslandRole;
+  /**
+   * What rings the island. A shore has harbour sites, which generation
+   * promises towards every other shore. A cliff has none: no ship lands
+   * there, so the harbour promises leave such an island out.
+   */
+  readonly coast: IslandCoast;
   /**
    * Generation keeps only land where some harbour site facing that
    * island has hand carts that reach a site for each of these buildings,
@@ -100,15 +108,17 @@ const firstRockNearHomeDepotTiles = 5;
 /**
  * The map's height in tiles, and the row the home and iron islands' centres
  * lie on; the coal island and the clay shoals lie south of both, and the
- * copper island far out in the south-east. Rows are only ever added at the
+ * copper island far out in the south-east; the sky island stands off the
+ * southern edge, past the shipping. Rows are only ever added at the
  * bottom: that leaves every other island of a seed exactly as it was, where a
  * wider map would draw their rivers anew.
  */
-const mapHeightTiles = 148;
+const mapHeightTiles = 160;
 const northernIslandsRow = 48;
 const coalIslandRow = 94;
 const clayShoalsRow = 106;
 const copperIslandRow = 128;
+const skyIslandRow = 141;
 
 /**
  * The islands are large (about 52 tiles across at home): each terrain comes
@@ -136,6 +146,7 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
       harbourFacesIsland: 'iron',
+      coast: 'shore',
       buildingsWithinHarbourCartReach: ['smelter'],
       terrainPatches: [
         { terrain: 'forest', minimumTiles: 170, patchCount: 11, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
@@ -154,6 +165,7 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
       harbourFacesIsland: 'home',
+      coast: 'shore',
       buildingsWithinHarbourCartReach: ['ironMine'],
       terrainPatches: [
         { terrain: 'ironOreDeposit', minimumTiles: 52, patchCount: 6, firstPatchWithinTilesOfCentre: null },
@@ -173,6 +185,7 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
       harbourFacesIsland: 'home',
+      coast: 'shore',
       buildingsWithinHarbourCartReach: ['coalMine'],
       terrainPatches: [
         { terrain: 'coalSeam', minimumTiles: 48, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
@@ -192,6 +205,7 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
       harbourFacesIsland: 'home',
+      coast: 'shore',
       buildingsWithinHarbourCartReach: ['clayPit'],
       terrainPatches: [
         { terrain: 'clayBed', minimumTiles: 48, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
@@ -211,11 +225,32 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
       harbourFacesIsland: 'home',
+      coast: 'shore',
       buildingsWithinHarbourCartReach: ['copperMine'],
       terrainPatches: [
         { terrain: 'copperLode', minimumTiles: 44, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
         { terrain: 'rock', minimumTiles: 28, spareTiles: 8, patchCount: 4, firstPatchWithinTilesOfCentre: null },
         { terrain: 'forest', minimumTiles: 6, spareTiles: 4, patchCount: 2, firstPatchWithinTilesOfCentre: null },
+      ],
+    },
+    {
+      // A high meadow on a pillar of rock, with crystal in it: cliffs all round, so only an airship calls.
+      role: 'sky',
+      hasOwnRandomStream: true,
+      centreFractionOfMapWidth: 0.47,
+      centreFractionOfMapHeight: skyIslandRow / mapHeightTiles,
+      centreJitterTiles: 2,
+      averageRadiusTiles: 11,
+      coastlineRoughness: 0.2,
+      clearRadiusAroundCentreTiles: 1,
+      minimumHarbourSitesFacingOtherIsland: 0,
+      harbourFacesIsland: 'home',
+      coast: 'cliff',
+      buildingsWithinHarbourCartReach: [],
+      terrainPatches: [
+        { terrain: 'aetherVein', minimumTiles: 30, spareTiles: 4, patchCount: 5, firstPatchWithinTilesOfCentre: 5 },
+        { terrain: 'rock', minimumTiles: 24, spareTiles: 4, patchCount: 4, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'forest', minimumTiles: 14, spareTiles: 2, patchCount: 3, firstPatchWithinTilesOfCentre: null },
       ],
     },
   ],

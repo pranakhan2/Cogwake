@@ -93,6 +93,18 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
     title: 'The town clock',
     description: () => 'Raise a clock tower on the home island. Those who live within hearing work a little quicker, having run out of excuses.',
   },
+  raiseTheDock: {
+    title: 'Raise the airship dock',
+    description: () => 'There is an island to the south that no ship can land on, being mostly cliff. So we shall go over the top. Raise an airship dock at home, to begin with.',
+  },
+  firstFlight: {
+    title: 'First flight',
+    description: (required) => `Raise a dock on the sky island, build an airship to fly there, and set down ${required} goods. Nobody has ever delivered anything to it before. It must be very behind.`,
+  },
+  crystalHome: {
+    title: 'The crystal comes home',
+    description: (required) => `Put ${required} aether crystal in the home stores. It hums, it glows, and it is found nowhere else. I have written down several theories.`,
+  },
 };
 
 /** The screen that closes a chapter. */
@@ -117,7 +129,11 @@ const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   },
   townClock: {
     title: 'The town clock',
-    body: 'There. It is exactly now, and for once everybody knows it. So ends chapter four. I kept back a little of the brass: valves, a wheel, a very small bell. They are fittings, and they are not for a ship that floats on water. You will find an airship dock in the Sea tray: raise two, and see what the air is good for. The islands are yours, and so is the time.',
+    body: 'There. It is exactly now, and for once everybody knows it. So ends chapter four. I kept back a little of the brass: valves, a wheel, a very small bell. They are fittings, and they are not for a ship that floats on water. There is one more island on my chart, away to the south, and it is not at sea level.',
+  },
+  crystalHome: {
+    title: 'The crystal comes home',
+    body: 'Turn the lamp down a moment. There: it goes on shining by itself. We went over the clouds for that, in a brass birdcage, and we were back for supper. So ends chapter five. I do not yet know what aether is for, but it hums when I stand near the workshop, and I mean to ask it. The islands are yours, and so is the sky.',
   },
 };
 
@@ -134,6 +150,10 @@ const olderChartEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   brickStreet: {
     title: 'A street of townhouses',
     body: 'Look at it: brick fronts, brass knockers, and somebody has already put out a geranium. That was a mudbank once, and we carried it home by the shipload. This older chart of yours ends here, quite full, and the islands on it are yours to build as you please.',
+  },
+  townClock: {
+    title: 'The town clock',
+    body: 'There. It is exactly now, and for once everybody knows it. So ends chapter four. I kept back a little of the brass: valves, a wheel, a very small bell. They are fittings, and they are not for a ship that floats on water. You will find an airship dock in the Sea tray: raise two, and see what the air is good for. This chart of yours has no more islands on it, but a new game has one that no ship can reach. The islands are yours, and so is the time.',
   },
 };
 

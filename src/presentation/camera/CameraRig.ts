@@ -90,6 +90,12 @@ export class CameraRig {
     this.clampTarget();
   }
 
+  /** Moves the target along the screen's own right and up, over the ground. */
+  panAcrossScreen(right: number, up: number): void {
+    const [sine, cosine] = [Math.sin(this.yawRadians), Math.cos(this.yawRadians)];
+    this.panBy(right * cosine - up * sine, -right * sine - up * cosine, 0, 0);
+  }
+
   stopGliding(): void {
     this.panVelocity.set(0, 0);
     this.yawVelocity = 0;

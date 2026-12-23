@@ -6,7 +6,7 @@
 
 import type { GameData, MilestoneId, ResourceKind } from '../../game-data';
 import type { GameState, IslandId } from '../../simulation';
-import { clayShoalsId, coalIslandId, copperIslandId, homeIslandId, ironIslandId } from './islandFacts';
+import { clayShoalsId, coalIslandId, copperIslandId, homeIslandId, ironIslandId, skyIslandId } from './islandFacts';
 import { ironIslandHasMaterials } from './seaVoyage';
 
 export interface GoalNeeds {
@@ -19,6 +19,8 @@ const home = [homeIslandId];
 const bothIslands = [homeIslandId, ironIslandId];
 /** Building goes on with wood and stone. */
 const buildingGoods: readonly ResourceKind[] = ['wood', 'stone'];
+
+const dockGoods: readonly ResourceKind[] = ['steel', 'iron', 'bricks', 'clay', 'brass', 'copper', 'coal'];
 
 const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   firstLine: { goods: null, islandIds: home },
@@ -50,6 +52,11 @@ const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   // Brass from copper and coal, all at home, and bricks besides for the clock tower.
   firstBrass: { goods: ['brass', 'copper', 'coal'], islandIds: home },
   townClock: { goods: ['brass', 'copper', 'bricks', 'clay', 'coal'], islandIds: home },
+  // Docks and the airship take steel, bricks and brass, and what goes into them.
+  raiseTheDock: { goods: dockGoods, islandIds: home },
+  firstFlight: { goods: [...dockGoods, 'food', 'wood', 'stone'], islandIds: [homeIslandId, skyIslandId] },
+  // As with the coal, the clay and the copper.
+  crystalHome: { goods: ['aether', 'wood', 'stone'], islandIds: [homeIslandId, skyIslandId] },
 };
 
 export function goalNeedsOf(state: GameState, data: GameData, milestoneId: MilestoneId): GoalNeeds {

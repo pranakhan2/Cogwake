@@ -12,6 +12,7 @@ import { adviseOnBringingGoodsHome, adviseOnReachingIsland, type MiningIsland } 
 
 const clayShoals: MiningIsland = {
   islandId: clayShoalsId,
+  dockKind: 'harbour',
   mineKind: 'clayPit',
   good: 'clay',
   buildMineAdviceId: 'buildClayPit',

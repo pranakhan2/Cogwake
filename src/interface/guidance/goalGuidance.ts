@@ -10,7 +10,7 @@ import { currentMilestone, type GameState } from '../../simulation';
 import { guidanceText } from '../text';
 import { waiting } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { adviseOnFirstBrass, adviseOnTownClock } from './brassGoalAdvice';
+import { adviseOnFirstBrass } from './brassGoalAdvice';
 import { adviseOnBrickStreet, adviseOnFirstBricks } from './brickGoalAdvice';
 import { adviseOnClayHome, adviseOnReedShoals } from './clayGoalAdvice';
 import { adviseOnBlackIsle, adviseOnCoalHome } from './coalGoalAdvice';
@@ -21,8 +21,10 @@ import { adviseOnIronHorse, adviseOnRoadInland, type GoalProgress } from './home
 import { adviseOnHarbourBuilt, adviseOnReachFarther } from './loopGoalAdvice';
 import { adviseOnFirstPour } from './firstPourAdvice';
 import { adviseOnFoothold, adviseOnSetSail } from './seaGoalAdvice';
+import { adviseOnCrystalHome, adviseOnFirstFlight, adviseOnRaisingTheDock } from './skyGoalAdvice';
 import { adviseOnFirstSteel } from './steelGoalAdvice';
 import { adviceUnlessStalled } from './stuckGoalAdvice';
+import { adviseOnTownClock } from './townClockAdvice';
 
 const adviceForMilestone: Readonly<Record<MilestoneId, (state: GameState, data: GameData, progress: GoalProgress) => Advice>> = {
   firstLine: adviseOnFirstLine,
@@ -45,6 +47,9 @@ const adviceForMilestone: Readonly<Record<MilestoneId, (state: GameState, data: 
   copperHome: adviseOnCopperHome,
   firstBrass: adviseOnFirstBrass,
   townClock: adviseOnTownClock,
+  raiseTheDock: adviseOnRaisingTheDock,
+  firstFlight: adviseOnFirstFlight,
+  crystalHome: adviseOnCrystalHome,
 };
 
 export function adviseOnCurrentGoal(state: GameState, data: GameData): Advice {

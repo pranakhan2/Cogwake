@@ -140,3 +140,20 @@
     min-height: calc(var(--touch) + 1em);
   }
 }
+
+/* A tablet held upright has room for eight goods beside the time controls;
+   with more, the stores drop to a second row there too. */
+@media (orientation: portrait) and (min-width: 601px) and (max-width: 1000px) {
+  .game-interface:has(.resource-chip:nth-child(9)) {
+    --top-row-height: calc(2 * var(--touch) + 3em + var(--gap));
+  }
+
+  .game-interface:has(.resource-chip:nth-child(9)) .corner--top-left {
+    top: calc(var(--edge-top) + var(--touch) + 1.5em + var(--gap));
+    max-width: calc(100% - var(--edge-left) - var(--edge-right));
+  }
+
+  .game-interface:has(.resource-chip:nth-child(9)) :is(.storage-bar, .time-controls) {
+    min-height: calc(var(--touch) + 1.5em);
+  }
+}

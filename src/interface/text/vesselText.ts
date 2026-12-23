@@ -45,7 +45,7 @@ export const vesselWords: Readonly<Record<VesselKind, VesselWords>> = {
     noRoutes: 'No ship calls here yet.',
     underWayTo: (dockName) => `Sailing to ${dockName}`,
     removeTitle: 'Remove this sea route?',
-    removeBody: 'The ship retires, and anything in its hold goes overboard.',
+    removeBody: 'The ship retires. Anything in its hold goes back into store on the island it first set out from.',
   },
   airship: {
     dock: 'dock',
@@ -64,6 +64,6 @@ export const vesselWords: Readonly<Record<VesselKind, VesselWords>> = {
     noRoutes: 'No airship calls here yet.',
     underWayTo: (dockName) => `Flying to ${dockName}`,
     removeTitle: 'Remove this air route?',
-    removeBody: 'The airship is taken apart and all it cost goes back into store. Anything in its hold goes overboard.',
+    removeBody: 'The airship is taken apart. All it cost, and anything in its hold, goes back into store on the island it first set out from.',
   },
 };

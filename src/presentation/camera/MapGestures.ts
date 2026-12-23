@@ -9,6 +9,7 @@
 
 import { Vector2 } from 'three';
 import type { CameraRig } from './CameraRig';
+import { edgePanStep } from './edgePanning';
 
 /** What the interaction modes hear from the map, in normalised device coordinates. */
 export interface MapGestureListener {
@@ -18,6 +19,8 @@ export interface MapGestureListener {
   /** Return true to take this drag (it will not pan); then dragMove and dragEnd follow. */
   claimDrag(startScreenPoint: Vector2): boolean;
   dragMove(screenPoint: Vector2): void;
+  /** True while the drag it took may need to go farther than the screen shows: the view then moves on at the edges. */
+  readonly dragsPastTheEdge?: boolean;
   /** `cancelled` when a second finger turned the drag into a pinch. */
   dragEnd(screenPoint: Vector2, cancelled: boolean): void;
 }
@@ -74,6 +77,20 @@ export class MapGestures {
 
   dispose(): void {
     this.removeListeners();
+  }
+
+  /** Each frame: moves the view on while a drag that may go past the edge is held there. */
+  advance(deltaSeconds: number): void {
+    const [pointer] = this.pointers.values();
+    if (this.gesture !== 'claimedDrag' || pointer === undefined || this.listener.dragsPastTheEdge !== true) {
+      return;
+    }
+    const screenPoint = this.toScreenPoint(pointer.client);
+    const step = edgePanStep(screenPoint, this.rig.distanceTiles, deltaSeconds);
+    if (step.lengthSq() > 0) {
+      this.rig.panAcrossScreen(step.x, step.y);
+      this.listener.dragMove(screenPoint);
+    }
   }
 
   private onPointerDown(event: PointerEvent): void {

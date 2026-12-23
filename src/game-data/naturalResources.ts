@@ -91,6 +91,7 @@ export const naturalResourceSettings: NaturalResourceSettings = {
     { terrain: 'coalSeam', harvestedBy: 'coalMine', good: 'coal', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
     { terrain: 'clayBed', harvestedBy: 'clayPit', good: 'clay', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
     { terrain: 'copperLode', harvestedBy: 'copperMine', good: 'copper', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
+    { terrain: 'aetherVein', harvestedBy: 'crystalMine', good: 'aether', fullAmountPerTile: 24, workingRadiusTiles: 2, ...commonGrowth },
     // The sea belongs to no island: any shore may fish it. A fishery on a straight coast reaches about
     // twenty tiles, and shoals wander in from the open water beyond, so it settles fuller than a field;
     // a narrow river or inlet holds few fish.

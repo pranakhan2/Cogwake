@@ -9,44 +9,9 @@
 
 import { Color } from 'three';
 import type { GroundField } from './GroundField';
+import { groundPalette } from './groundPalette';
 import { forEachSample, sampleX, sampleZ } from './groundSampleGrid';
 import { layeredNoise, smoothStep } from './seededNoise';
-
-/** Nature is soft and a little desaturated so the machinery stands out (docs/ART_GUIDE.md). */
-const groundPalette = {
-  grass: new Color('#88a85f'),
-  lushGrass: new Color('#76a05e'),
-  drierGrass: new Color('#bdb57c'),
-  /** A slightly blue-green meadow tone for gentle variation across open grass. */
-  coolGrass: new Color('#7fa478'),
-  forestFloor: new Color('#5a7a42'),
-  rock: new Color('#958d7a'),
-  paleRock: new Color('#ada48e'),
-  /** The darker bands of rock strata on a cliff face. */
-  cliffShadow: new Color('#6f6658'),
-  /** Warm tilled earth, close in tone to ripe crops so fields read as one patch. */
-  soil: new Color('#b49c62'),
-  ore: new Color('#94583a'),
-  /** Slate-dark earth where the coal seams come to the surface. */
-  coal: new Color('#3d3c40'),
-  /** The thin, dry turf of a barren island. */
-  scrub: new Color('#8f8a68'),
-  /** Sodden turf, and the dark pools that stand in its hollows. */
-  marsh: new Color('#76875a'),
-  marshPool: new Color('#4c6a63'),
-  /** Slick clay, warm where it has dried and dark where it is wet. */
-  clay: new Color('#b9805a'),
-  wetClay: new Color('#8d5a40'),
-  /** Bare rust-red rock, and the verdigris that streaks it. */
-  redRock: new Color('#a4664a'),
-  verdigris: new Color('#6fa38c'),
-  /** Copper lodes at the surface: green crust over raw metal. */
-  copper: new Color('#4a9580'),
-  rawCopper: new Color('#b06a43'),
-  sand: new Color('#e3cf9b'),
-  wetSand: new Color('#b9a476'),
-  seabed: new Color('#6f8a72'),
-};
 
 /** Where sand gives way to grass, in tiles from the water's edge. */
 const sandInlandReachTiles = 0.75;
@@ -54,6 +19,12 @@ const sandInlandReachTiles = 0.75;
 const marshPoolStrength = 0.75;
 /** Share of the verdigris that shows in the greenest streaks of red rock. */
 const verdigrisStrength = 0.6;
+/** Share of the heather's colour that shows where it is in full bloom. */
+const heatherStrength = 0.75;
+/** Share of raw crystal that shows in the veins of aether rock. */
+const rawAetherStrength = 0.6;
+/** Sand and wet sand are gone from a coast once cliff makes up this share of the ground about it. */
+const sandlessCliffShare = 0.3;
 /** Share of raw metal that shows through the crust of a copper lode. */
 const rawCopperStrength = 0.55;
 /** Ground steeper than this rise per tile shows bare rock. */
@@ -101,6 +72,8 @@ const marshColour = new Color();
 const clayColour = new Color();
 const redRockColour = new Color();
 const copperColour = new Color();
+const heathColour = new Color();
+const aetherColour = new Color();
 
 function writeSampleColour(field: GroundField, seed: number, index: number, x: number, z: number, colours: Float32Array): void {
   const colour = sampleColour;
@@ -129,6 +102,8 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   // Green streaks gather along slow bands, as rain runs down the rock, and thicken over the lodes.
   const greenness = smoothStep(0.1, 0.5, layeredNoise(seed + 1511, x, z, 1.5));
   colour.lerp(redRockColour.copy(groundPalette.redRock).lerp(groundPalette.verdigris, greenness * verdigrisStrength), (weights.redRock[index] ?? 0) * 0.9);
+  // The same bands on the high heath: heather blooms along them, and crystal shows through where they thicken.
+  colour.lerp(heathColour.copy(groundPalette.heath).lerp(groundPalette.heather, greenness * heatherStrength), (weights.heath[index] ?? 0) * 0.85);
   colour.lerp(groundPalette.forestFloor, weights.forestFloor[index] ?? 0);
   colour.lerp(groundPalette.soil, weights.soil[index] ?? 0);
   const rockShade = smoothStep(-0.5, 0.5, layeredNoise(seed + 907, x, z, 1.2));
@@ -141,11 +116,13 @@ function landColour(field: GroundField, seed: number, index: number, x: number, 
   colour.lerp(groundPalette.coal, (weights.coal[index] ?? 0) * 0.9);
   colour.lerp(clayColour.copy(groundPalette.clay).lerp(groundPalette.wetClay, wetness), (weights.clay[index] ?? 0) * 0.9);
   colour.lerp(copperColour.copy(groundPalette.copper).lerp(groundPalette.rawCopper, (1 - greenness) * rawCopperStrength), (weights.copper[index] ?? 0) * 0.9);
+  colour.lerp(aetherColour.copy(groundPalette.aetherRock).lerp(groundPalette.aether, greenness * rawAetherStrength), (weights.aether[index] ?? 0) * 0.9);
 
+  const beach = 1 - smoothStep(0, sandlessCliffShare, weights.cliff[index] ?? 0);
   const sandEdgeWobble = layeredNoise(seed + 1009, x, z, 1.3) * 0.25;
   const sandiness = 1 - smoothStep(sandInlandReachTiles - 0.15, sandInlandReachTiles + 0.15, coastDistance + sandEdgeWobble);
-  colour.lerp(groundPalette.sand, sandiness);
-  colour.lerp(groundPalette.wetSand, 1 - smoothStep(0, 0.18, coastDistance));
+  colour.lerp(groundPalette.sand, sandiness * beach);
+  colour.lerp(groundPalette.wetSand, (1 - smoothStep(0, 0.18, coastDistance)) * beach);
   applyColourVariation(colour, seed, x, z);
 }
 

@@ -126,7 +126,7 @@ describe('sea route manifests and removal', () => {
     expect(result).toEqual({ succeeded: false, refusal: { reason: 'seaRouteNotFound' } });
   });
 
-  it('removes a route and its ship, losing the cargo aboard', () => {
+  it('removes a route and its ship, and puts the cargo aboard back into store where the route began', () => {
     const { state, homeHarbour, ironHarbour } = twoHarbours();
     const route = createdRoute(state, homeHarbour, ironHarbour);
     route.ship.cargo = { wood: 10 };
@@ -135,11 +135,24 @@ describe('sea route manifests and removal', () => {
       createdId: null,
     });
     expect(state.seaRoutes).toEqual({});
-    expect(homeHarbour.storage).toEqual({});
+    expect(homeHarbour.storage).toEqual({ wood: 10 });
     expect(removeSeaRoute(state, gameData, { kind: 'removeSeaRoute', seaRouteId: route.id })).toEqual({
       succeeded: false,
       refusal: { reason: 'seaRouteNotFound' },
     });
+  });
+});
+
+describe('goods aboard when a route closes', () => {
+  it('come back even to full stores', () => {
+    const { state, homeHarbour, ironHarbour } = twoHarbours();
+    const route = createdRoute(state, homeHarbour, ironHarbour);
+    const capacity = gameData.buildings.harbour.storageCapacityPerResource;
+    homeHarbour.storage = { wood: capacity };
+    route.ship.cargo = { wood: 10, food: 5 };
+    removeSeaRoute(state, gameData, { kind: 'removeSeaRoute', seaRouteId: route.id });
+    expect(homeHarbour.storage).toEqual({ wood: capacity + 10, food: 5 });
+    expect(ironHarbour.storage).toEqual({});
   });
 });
 

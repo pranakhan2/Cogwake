@@ -79,7 +79,7 @@ function materialsStillNeededOverseas(state: GameState, data: GameData, islandId
   return needed;
 }
 
-/** The sea route from home to another island, and which direction sails each way. */
+/** The sea or air route from home to another island, and which direction sails each way. */
 export interface Voyage {
   readonly route: SeaRoute;
   readonly homeHarbourId: string;
@@ -93,8 +93,9 @@ export function voyageToIronIsland(state: GameState): Voyage | null {
   return voyageTo(state, ironIslandId);
 }
 
-export function voyageTo(state: GameState, islandId: IslandId): Voyage | null {
-  for (const harbour of buildingsOfKind(state, homeIslandId, 'harbour')) {
+/** `dockKind`: airship docks for the voyages that fly. */
+export function voyageTo(state: GameState, islandId: IslandId, dockKind: BuildingKind = 'harbour'): Voyage | null {
+  for (const harbour of buildingsOfKind(state, homeIslandId, dockKind)) {
     for (const route of seaRoutesUsingHarbour(state, harbour.id)) {
       const startsAtHome = route.originHarbourId === harbour.id;
       const otherEndId = startsAtHome ? route.destinationHarbourId : route.originHarbourId;

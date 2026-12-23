@@ -2,7 +2,8 @@
 // could connect to pulse on the ground; a dashed band stretches from the
 // starting harbour to the pointer and snaps to a candidate when it comes
 // near. Tapping a candidate, or dragging from the start and letting go over
-// one, submits the command. On success the new ship is selected and the map
+// one, submits the command; held at the edge of the screen, a drag moves the
+// view on towards an island out of sight. On success the new ship is selected and the map
 // returns to browsing. (Railways are drawn with the transport tools.)
 
 import { Vector3, type Vector2 } from 'three';
@@ -11,10 +12,13 @@ import { berthOf, type Building, type BuildingId, type GameState } from '../../s
 import type { InteractionContext, InteractionModeHandler } from './interactionContext';
 import { RubberBand } from './RubberBand';
 
-/** A pointer this close to a candidate's tile centre counts as over it. */
-const snapReachTiles = 0.85;
+/** A pointer this close to a candidate's tile centre counts as over it: generous, for from far out a tile is smaller than a fingertip. */
+const snapReachTiles = 2.5;
+/** A drag that starts this close to the origin draws the band. */
+const originReachTiles = 1.5;
 
 export class ConnectionMode implements InteractionModeHandler {
+  readonly dragsPastTheEdge = true;
   private readonly band: RubberBand;
   private readonly candidateIds: ReadonlySet<BuildingId>;
 
@@ -45,7 +49,7 @@ export class ConnectionMode implements InteractionModeHandler {
   claimDrag(startScreenPoint: Vector2): boolean {
     const point = this.context.picker.groundPointAt(startScreenPoint);
     const origin = this.origin();
-    return point !== null && origin !== undefined && isNear(point, origin);
+    return point !== null && origin !== undefined && distanceTo(point, origin) <= originReachTiles;
   }
 
   dragMove(screenPoint: Vector2): void {

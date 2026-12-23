@@ -43,9 +43,9 @@ describe('world generation', () => {
     expect(map.tiles).toHaveLength(mapWidthTiles * mapHeightTiles);
   });
 
-  it.each(seedsToCheck)('has a home, an iron, a coal, a clay and a copper island (seed %i)', (seed) => {
+  it.each(seedsToCheck)('has a home, an iron, a coal, a clay, a copper and a sky island (seed %i)', (seed) => {
     const state = generatedGame(seed);
-    expect(Object.values(state.islands).map((island) => island.role).sort()).toEqual(['clay', 'coal', 'copper', 'home', 'iron']);
+    expect(Object.values(state.islands).map((island) => island.role).sort()).toEqual(['clay', 'coal', 'copper', 'home', 'iron', 'sky']);
   });
 
   it.each(seedsToCheck)('guarantees the minimum amount of each required terrain (seed %i)', (seed) => {
@@ -116,16 +116,17 @@ describe('world generation', () => {
     }
   });
 
-  it.each(seedsToCheck)('rings every island with shore, and only the coast is shore; waterway banks keep their land (seed %i)', (seed) => {
+  it.each(seedsToCheck)('rings every island with shore, or the sky island with cliff, and only the coast is either; waterway banks keep their land (seed %i)', (seed) => {
     const state = generatedGame(seed);
     const waterwayKeys = new Set(state.waterways.flatMap((waterway) => waterway.waterTiles.map((tile) => `${tile.column},${tile.row}`)));
+    const coastOf = (tile: TileCoordinate) => (tileAt(state.map, tile)?.islandId === islandIdFor('sky') ? 'cliff' : 'shore');
     // Gathered and checked once: an expectation for every tile of the map is slow.
     const misplaced = allCoordinatesOf(state.map).filter((coordinate) => {
       const terrain = terrainAt(state, coordinate);
       const neighbours = allNeighboursOf(state.map, coordinate);
       const touchesOcean = neighbours.some((neighbour) => terrainAt(state, neighbour) === 'ocean');
       const onABank = neighbours.some((neighbour) => waterwayKeys.has(`${neighbour.column},${neighbour.row}`));
-      return terrain !== 'ocean' && !onABank && (terrain === 'shore') !== touchesOcean;
+      return terrain !== 'ocean' && !onABank && (terrain === coastOf(coordinate)) !== touchesOcean;
     });
     expect(misplaced).toEqual([]);
   });

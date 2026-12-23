@@ -137,7 +137,7 @@ export const guidanceText = {
   foodRunningShort: 'The pantries are emptying faster than the fields can fill them. Another farm near the depot would even the sums.',
   shipFoodOverseas: (theIsland: string) => `The pantry on ${theIsland} is bare. Tap to put grain on the ship's load.`,
   noFoodToShip: 'The ship has no grain to carry: the home harbour holds none. A farm beside it would help.',
-  foodOnTheShip: (theIsland: string) => `${capitalised(theIsland)} is out of food until the ship docks. A busy farm at home keeps it coming.`,
+  foodOnTheShip: (theIsland: string, vessel = 'ship') => `${capitalised(theIsland)} is out of food until the ${vessel} docks. A busy farm at home keeps it coming.`,
 
   // Construction
   constructionUnderWay: (theBuilding: string, secondsToGo: number) =>
@@ -168,12 +168,12 @@ export const guidanceText = {
     `Short of ${goods} for ${withArticle(wantedName)}, with no way to make more just yet. Keep the current goal ticking over.`,
   demolishToRecover: (buildingName: string, neededName: string) =>
     `The stores are too thin for ${withArticle(neededName)}. Knock down ${buildingName}: you get back every plank it cost.`,
-  addToShipLoad: (theIsland: string, goods: string, wantedName: string) =>
-    `${capitalised(theIsland)} needs ${goods} for ${withArticle(wantedName)}. Tap to add it to the ship's load.`,
-  shipHomeLoad: (theIsland: string, goods: string, wantedName: string) =>
-    `Home has run out of ${goods} for ${withArticle(wantedName)}, but ${theIsland} has some. Tap to have the ship bring it back.`,
-  shipBringsSupplies: (goods: string, wantedName: string) =>
-    `The ship is bringing ${goods} for ${withArticle(wantedName)}. Ships are slow, but they get there.`,
+  addToShipLoad: (theIsland: string, goods: string, wantedName: string, vessel = 'ship') =>
+    `${capitalised(theIsland)} needs ${goods} for ${withArticle(wantedName)}. Tap to add it to the ${vessel}'s load.`,
+  shipHomeLoad: (theIsland: string, goods: string, wantedName: string, vessel = 'ship') =>
+    `Home has run out of ${goods} for ${withArticle(wantedName)}, but ${theIsland} has some. Tap to have the ${vessel} bring it back.`,
+  shipBringsSupplies: (goods: string, wantedName: string, vessel = 'ship') =>
+    `The ${vessel} is bringing ${goods} for ${withArticle(wantedName)}. ${capitalised(vessel)}s are slow, but they get there.`,
 
   // Set sail
   harbourOutOfReach: 'No cart reaches the harbour, so the ship sails with an empty hold. Tap to see a road to it, ready to build.',
@@ -199,5 +199,5 @@ export const guidanceText = {
   waitForIron: (stored: number, required: number) =>
     `Iron is pouring: ${Math.floor(stored)} of ${required}. While it does, a second mine and smelter would speed things along.`,
 
-  allGoalsReached: 'Every goal reached, and not a figure out of place. The skies beckon, I hear. Build as you please.',
+  allGoalsReached: 'Every goal reached, and not a figure out of place. I have put my pencil down. Build as you please.',
 } as const;

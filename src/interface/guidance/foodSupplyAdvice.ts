@@ -13,7 +13,7 @@ import { nearestStorehouseByCart, seaRoutesUsingHarbour, type Building, type Gam
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { buildingsOfKind, mainStorehouseOf, storedOnIsland, storehousesOf, theIslandWords } from './islandFacts';
+import { buildingsOfKind, mainStorehouseOf, storedOnIsland, dockOn, theIslandWords, vesselServing } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
 import { adviceToShipIn } from './shippingAdvice';
 import { suggestedSites } from './siteSuggestions';
@@ -22,7 +22,7 @@ import { suggestedSites } from './siteSuggestions';
 export function adviceToShipFoodTo(state: GameState, data: GameData, islandId: IslandId): Advice {
   const shipping = adviceToShipIn(state, data, islandId, 'food', {
     toLoad: guidanceText.shipFoodOverseas(theIslandWords(state, islandId)),
-    onItsWay: guidanceText.foodOnTheShip(theIslandWords(state, islandId)),
+    onItsWay: guidanceText.foodOnTheShip(theIslandWords(state, islandId), vesselServing(state, data, islandId)),
   });
   if (shipping.id !== 'shipBringsSupplies') {
     return shipping;
@@ -99,7 +99,7 @@ function hasRoomForAFarmBy(state: GameState, data: GameData, store: Building): b
 
 /** The harbour at the other end of the island's first sea route, or null without one. */
 function harbourSendingTo(state: GameState, data: GameData, islandId: IslandId): Building | null {
-  const harbour = storehousesOf(state, data, islandId).find((storehouse) => storehouse.kind === 'harbour');
+  const harbour = dockOn(state, data, islandId);
   const route = harbour === undefined ? undefined : seaRoutesUsingHarbour(state, harbour.id)[0];
   if (route === undefined || harbour === undefined) {
     return null;

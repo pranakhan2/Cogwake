@@ -93,15 +93,16 @@ export function fillEnclosedLakes(grid: GenerationGrid): void {
   }
 }
 
-/** Marks every land tile that touches ocean, even only at a corner, as shore. */
-export function markShores(grid: GenerationGrid): void {
-  const shoreTiles = allCoordinatesOf(grid).filter(
+/** Marks every land tile that touches ocean, even only at a corner, as its island's kind of coast. */
+export function markCoasts(grid: GenerationGrid, islands: readonly IslandGenerationSettings[]): void {
+  const coastTiles = allCoordinatesOf(grid).filter(
     (coordinate) =>
       terrainAt(grid, coordinate) !== 'ocean' &&
       allNeighboursOf(grid, coordinate).some((neighbour) => terrainAt(grid, neighbour) === 'ocean'),
   );
-  for (const coordinate of shoreTiles) {
-    setTile(grid, coordinate, 'shore', islandRoleAt(grid, coordinate));
+  for (const coordinate of coastTiles) {
+    const role = islandRoleAt(grid, coordinate);
+    setTile(grid, coordinate, islands.find((island) => island.role === role)?.coast ?? 'shore', role);
   }
 }
 

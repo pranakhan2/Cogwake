@@ -48,7 +48,7 @@ export const inspectionLabels = {
   workerTitle: 'Worker',
   shipStatusDocked: (harbourName: string) => `Docked at ${harbourName}`,
   holdLoad: (units: number, capacity: number) => `${units} of ${capacity} in the hold`,
-  manifest: 'What the ship carries',
+  manifest: 'What it carries',
   shipCargo: 'Ship cargo',
   cargoAboard: 'In the hold',
   noCargo: 'The hold is empty.',

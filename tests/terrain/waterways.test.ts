@@ -89,6 +89,7 @@ describe('waterways', () => {
     for (const [islandId, kinds] of Object.entries(needed)) {
       kinds.forEach((kind) => expect(terrainOn(islandId).has(kind)).toBe(true));
     }
-    expect(terrainHeightSettings.islands.map((island) => island.waterway.widthTiles)).toEqual([1, 1, 1, 1, 1]);
+    // The sky island, on its cliffs, has none.
+    expect(terrainHeightSettings.islands.map((island) => island.waterway?.widthTiles ?? null)).toEqual([1, 1, 1, 1, 1, null]);
   });
 });

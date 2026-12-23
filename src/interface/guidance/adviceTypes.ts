@@ -3,7 +3,7 @@
 // Actions are plain data, so the interface can carry them out and a test
 // can follow them exactly as a player would.
 
-import type { BuildingKind, ResourceKind, WagonKind } from '../../game-data';
+import type { BuildingKind, ResourceKind, VesselKind, WagonKind } from '../../game-data';
 import type { BuildingId, IslandId, SeaRouteDirection, SeaRouteId, TileCoordinate, LoopTrainId } from '../../simulation';
 
 /** Where a suggested building should stand, so its job gets done. Hubs are depots, harbours or stations, by id. */
@@ -20,7 +20,7 @@ export type SitePurpose =
   | { readonly kind: 'withinWalkOf'; readonly placeIds: readonly string[] }
   /** As near the tile as the building can stand. */
   | { readonly kind: 'nearTile'; readonly tile: TileCoordinate }
-  /** A harbour with the most ore in its carts' reach, so a mine can stand beside it. */
+  /** A harbour or airship dock with the most ore in its carts' reach, so a mine can stand beside it. */
   | { readonly kind: 'besideOre' };
 
 export type GuidanceAction =
@@ -45,8 +45,8 @@ export type GuidanceAction =
   | { readonly kind: 'buyTrain'; readonly islandId: IslandId; readonly wagons: readonly WagonKind[]; readonly nearTile: TileCoordinate }
   /** Change a train's wagons. */
   | { readonly kind: 'setTrainWagons'; readonly trainId: LoopTrainId; readonly wagons: readonly WagonKind[] }
-  /** Open a sea route between the two harbours at once. */
-  | { readonly kind: 'chartSeaRoute'; readonly fromHarbourId: BuildingId; readonly toHarbourId: BuildingId }
+  /** Open a sea route between the two harbours at once, or an air route between two airship docks. A steamship's unless `vessel` says otherwise. */
+  | { readonly kind: 'chartSeaRoute'; readonly fromHarbourId: BuildingId; readonly toHarbourId: BuildingId; readonly vessel?: VesselKind }
   /** Set what the ship loads in one direction, then show the route. */
   | {
       readonly kind: 'loadShip';
@@ -133,9 +133,11 @@ export type AdviceId =
   | 'buildCoalMine'
   | 'buildClayPit'
   | 'buildCopperMine'
+  | 'buildCrystalMine'
   | 'waitForCoal'
   | 'waitForClay'
   | 'waitForCopper'
+  | 'waitForCrystal'
   | 'homeHarbourCutOff'
   | 'homeHarbourFarFromStores'
   | 'buildSteelworks'
@@ -156,6 +158,7 @@ export type AdviceId =
   | 'brassworksCutOff'
   | 'waitForBrass'
   | 'buildClockTower'
+  | 'saveForTheAirship'
   | 'goalStalled'
   | 'allGoalsReached';
 

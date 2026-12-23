@@ -16,7 +16,7 @@ import type { IslandId } from '../entityIds';
 import { generateHeightField, settingsForIsland } from '../terrain/generateHeightField';
 import type { HeightField } from '../terrain/heightField';
 import { carveWaterways, type Waterway } from '../terrain/waterways';
-import { fillEnclosedLakes, markShores, raiseIsland } from './coastline';
+import { fillEnclosedLakes, markCoasts, raiseIsland } from './coastline';
 import { createOceanGrid, type GenerationGrid } from './generationGrid';
 import { meetsPaintedGuarantees, type PlacedIsland } from './paintedGuarantees';
 import { SeededRandom } from './SeededRandom';
@@ -112,8 +112,8 @@ export function finishLand(painted: PaintedWorld, landSeed: number, data: GameDa
  */
 function everyIslandHasItsWaterway(world: GeneratedWorld, data: GameData): boolean {
   return Object.values(world.islands).every((island) => {
-    const waterway = settingsForIsland(data.worldGeneration.terrainHeights, island)?.waterway;
-    if (waterway === undefined) {
+    const waterway = settingsForIsland(data.worldGeneration.terrainHeights, island)?.waterway ?? null;
+    if (waterway === null) {
       return true;
     }
     const carved = world.waterways.some((candidate) => candidate.islandId === island.id);
@@ -166,7 +166,7 @@ function paintIslands(grid: GenerationGrid, placedIslands: readonly IslandBeingP
     raiseIsland(grid, island.settings, island.centre, island.random);
   }
   fillEnclosedLakes(grid);
-  markShores(grid);
+  markCoasts(grid, placedIslands.map((island) => island.settings));
   for (const island of placedIslands) {
     growTerrainPatches(grid, island.settings, island.centre, island.random);
   }

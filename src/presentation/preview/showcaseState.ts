@@ -57,10 +57,13 @@ export function createShowcase(seed: number, data: GameData): Showcase {
   place('brassworks', home, depot.tile, 5);
   place('clockTower', home, depot.tile, 2);
   const homeAirshipDock = place('airshipDock', home, homeHarbour.tile, 9);
-  const coalAirshipDock = place('airshipDock', coal, coalMine.tile, 3);
+  const sky = islandIdFor('sky');
+  const crystalMine = place('crystalMine', sky, state.islands[sky]?.centreTile ?? homeCentre);
+  place('cottage', sky, crystalMine.tile, 2);
+  const skyAirshipDock = place('airshipDock', sky, crystalMine.tile, 3);
 
   addSeaRoute(state, homeHarbour, ironHarbour);
-  addAirRoute(state, homeAirshipDock, coalAirshipDock);
+  addAirRoute(state, homeAirshipDock, skyAirshipDock);
   const walkingPaths = addWorkers(state, data, cottages, [lumberCamp, quarry, depot], depot);
   return { state, walkingPaths };
 }

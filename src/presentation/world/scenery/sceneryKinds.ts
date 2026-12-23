@@ -13,6 +13,7 @@ export type SceneryKind =
   | { readonly category: 'coalOutcrop' }
   | { readonly category: 'clayOutcrop' }
   | { readonly category: 'copperOutcrop' }
+  | { readonly category: 'aetherOutcrop' }
   | { readonly category: 'crops'; readonly variant: CropVariant }
   | { readonly category: 'plant'; readonly variant: PlantVariant }
   | { readonly category: 'shore'; readonly variant: ShoreVariant }
@@ -47,9 +48,9 @@ export function isDecoration(kind: SceneryKind): boolean {
   return kind.category === 'plant' || kind.category === 'shore';
 }
 
-/** Ore, coal, clay or copper at the surface: what a mine or pit digs. */
+/** Ore, coal, clay, copper or crystal at the surface: what a mine or pit digs. */
 export function isOutcrop(kind: SceneryKind): boolean {
-  return kind.category === 'oreOutcrop' || kind.category === 'coalOutcrop' || kind.category === 'clayOutcrop' || kind.category === 'copperOutcrop';
+  return kind.category === 'oreOutcrop' || kind.category === 'coalOutcrop' || kind.category === 'clayOutcrop' || kind.category === 'copperOutcrop' || kind.category === 'aetherOutcrop';
 }
 
 /** Whether a kind is ever thinned at all: crops and ore show what the ground is good for, so they always stay. */

@@ -4,7 +4,8 @@
 // and coal and then steel at home, and chapter 3's a harbour on the shoals,
 // clay and then bricks at home, and a street of townhouses there, and
 // chapter 4's a harbour on the copper island, copper and then brass at
-// home, and a clock tower there.
+// home, and a clock tower there, and chapter 5's an airship dock at home, a
+// flight to the sky island and its crystal at home.
 
 import { describe, expect, it } from 'vitest';
 import { gameData, type MilestoneId } from '../../src/game-data';
@@ -12,7 +13,7 @@ import { canEverBeUnlocked, chainOf, chapterStandingOf, createNewGame, currentMi
 import { checkMilestones } from '../../src/simulation/progression/milestoneSystem';
 import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
 import { chapterEndingFor } from '../../src/interface/text';
-import { fourIslandData, threeIslandData, twoIslandData } from '../helpers/twoIslandWorld';
+import { fiveIslandData, fourIslandData, threeIslandData, twoIslandData } from '../helpers/twoIslandWorld';
 import { findFreeTileOfTerrain, homeDepot, homeIsland, ironIsland, requireValue, testSeed } from '../helpers/testWorld';
 
 /** A new world whose chain is complete up to `milestoneId`. */
@@ -70,6 +71,16 @@ describe('chapters', () => {
     expect(canEverBeUnlocked(state, gameData, 'copperMine')).toBe(false);
     expect(chapterEndingFor('brickStreet', true).body).toMatch(/older chart/);
     expect(chapterEndingFor('brickStreet', false).body).not.toMatch(/older chart/);
+  });
+
+  it('a world without the sky island ends its story at the town clock, with the airship dock still to build', () => {
+    const state = createNewGame(testSeed, fiveIslandData);
+    const chain = chainOf(state, gameData).map((milestone) => milestone.id);
+    expect(chain.at(-1)).toBe('townClock');
+    expect(canEverBeUnlocked(state, gameData, 'crystalMine')).toBe(false);
+    expect(canEverBeUnlocked(state, gameData, 'airshipDock')).toBe(true);
+    expect(chapterEndingFor('townClock', true).body).toMatch(/new game/);
+    expect(chapterEndingFor('townClock', false).body).not.toMatch(/new game/);
   });
 });
 
@@ -188,7 +199,7 @@ describe('chapter 4', () => {
     expect(isBuildingUnlocked(state, gameData, 'clockTower')).toBe(true);
   });
 
-  it('The town clock asks for a finished tower on the home island, and closes the chapter and the story', () => {
+  it('The town clock asks for a finished tower on the home island, and closes the chapter, and the sky comes next', () => {
     const state = worldAt('townClock');
     const raise = (island: Island) => constructBuilding(state, gameData, 'clockTower', findFreeTileOfTerrain(state, island, 'grass'));
     raise(ironIsland(state));
@@ -197,7 +208,39 @@ describe('chapter 4', () => {
     expect(isReached(state, 'townClock')).toBe(false);
     tower.construction = null;
     expect(isReached(state, 'townClock')).toBe(true);
+    expect(currentMilestone(state, gameData)?.id).toBe('raiseTheDock');
+    expect(chapterEndingFor('townClock', false).body).toMatch(/chapter four/);
+  });
+});
+
+describe('chapter 5', () => {
+  it('Raise the airship dock asks for a finished dock on the home island', () => {
+    const state = worldAt('raiseTheDock');
+    constructBuilding(state, gameData, 'airshipDock', findFreeTileOfTerrain(state, ironIsland(state), 'grass'));
+    expect(isReached(state, 'raiseTheDock')).toBe(false);
+    constructBuilding(state, gameData, 'airshipDock', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
+    expect(isReached(state, 'raiseTheDock')).toBe(true);
+    expect(currentMilestone(state, gameData)?.id).toBe('firstFlight');
+  });
+
+  it('First flight asks for goods set down on the sky island, and opens the crystal mine', () => {
+    const state = worldAt('firstFlight');
+    expect(isReached(state, 'firstFlight')).toBe(false);
+    expect(isBuildingUnlocked(state, gameData, 'crystalMine')).toBe(false);
+    state.statistics.goodsLandedByShipsByIslandId[islandIdFor('sky')] = amountAsked('firstFlight');
+    expect(isReached(state, 'firstFlight')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'crystalMine')).toBe(true);
+  });
+
+  it('The crystal comes home counts aether in the home stores only, and closes the story', () => {
+    const state = worldAt('crystalHome');
+    const sky = requireValue(state.islands[islandIdFor('sky')], 'sky island');
+    const dock = constructBuilding(state, gameData, 'airshipDock', findFreeTileOfTerrain(state, sky, 'grass'));
+    dock.storage = { aether: amountAsked('crystalHome') };
+    expect(isReached(state, 'crystalHome')).toBe(false);
+    homeDepot(state).storage = { aether: amountAsked('crystalHome') };
+    expect(isReached(state, 'crystalHome')).toBe(true);
     expect(currentMilestone(state, gameData)).toBeNull();
-    expect(chapterEndingFor('townClock', true).body).toMatch(/chapter four/);
+    expect(chapterEndingFor('crystalHome', true).body).toMatch(/chapter five/);
   });
 });

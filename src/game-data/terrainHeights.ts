@@ -34,12 +34,18 @@ export interface IslandHeightSettings {
   readonly role: IslandRole;
   /** A low island: its land away from hills stops at this level instead of the world's highestLevelAwayFromHills. */
   readonly highestLevelAwayFromHills?: number;
+  /**
+   * A mesa: the whole island, rim and all, stands this many levels up, and
+   * its own rises and hills start from there. None unless given.
+   */
+  readonly standsOnLevels?: number;
   readonly hills: HillSettings;
-  readonly waterway: WaterwaySettings;
+  /** Null for an island with no river or inlet. */
+  readonly waterway: WaterwaySettings | null;
 }
 
 export interface TerrainHeightSettings {
-  /** Highest level any tile reaches. Shores and riverbanks are level 0. */
+  /** Highest level any tile reaches above what its island stands on. Shores and riverbanks are level 0. */
   readonly highestLevel: number;
   /** Away from hills the land rises one level for every this many tiles inland. */
   readonly tilesInlandPerLevel: number;
@@ -119,6 +125,20 @@ export const terrainHeightSettings: TerrainHeightSettings = {
         crestMinimumTilesFromWater: 3,
       },
       waterway: { kind: 'inlet', widthTiles: 1, clearanceFromCentreTiles: 3, inletLengthTiles: 6 },
+    },
+    {
+      // A tall pillar of rock with a nearly level meadow on top and one knoll.
+      role: 'sky',
+      highestLevelAwayFromHills: 1,
+      standsOnLevels: 9,
+      hills: {
+        hillCount: 1,
+        crestRiseLevels: 2,
+        gentleSideReachTiles: 5,
+        steepSideReachTiles: 2,
+        crestMinimumTilesFromWater: 4,
+      },
+      waterway: null,
     },
   ],
 };
