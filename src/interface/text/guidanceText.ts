@@ -85,6 +85,7 @@ export const guidanceText = {
   waitForBranch: (secondsToGo: number) => `The side loop is going down: about ${secondsToGo} seconds to go.`,
 
   // Harbour built
+  laySideLoopToTheShore: 'No place on the track serves the shore, so a harbour there would stand idle. Draw a side loop out past the spot I have ringed and bring it back onto the track.',
   placeShoreStation: 'No cart reaches the shore yet. A station on the track nearest it would keep a harbour there stocked by train. Tap to put one there.',
   placeBranchStation: 'A station out on the side loop, by the harbour site, would keep the harbour stocked by train. Tap to put one there.',
   lengthenTrain: 'More stations, more goods. Tap to give the train three goods wagons and its carriage.',
