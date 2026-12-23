@@ -6,7 +6,7 @@
 
 import { createWorldView, type WorldView } from '../../presentation';
 import { GameSession } from '../../session';
-import { createNewGame, Simulation, type GameState } from '../../simulation';
+import { createNewGame, Simulation, startingIslandId, type GameState } from '../../simulation';
 
 /** A seed whose home island reads well from above: hills, forest, a river and a long coast. */
 const backdropSeed = 1234;
@@ -34,7 +34,7 @@ export class MenuBackdrop {
     try {
       const worldView = createWorldView(this.container, session, session.interaction);
       worldView.setQualityPreference('low');
-      const home = Object.values(state.islands).find((island) => island.role === 'home');
+      const home = state.islands[startingIslandId];
       if (home !== undefined) {
         worldView.focusOnTile(home.centreTile, viewingDistanceTiles);
       }

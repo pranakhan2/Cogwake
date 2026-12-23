@@ -7,7 +7,8 @@ import type { GameState } from '../../src/simulation';
 import { createUntouchedNaturalResources } from '../../src/simulation/naturalResources/naturalResourceState';
 import { currentSaveFormatVersion, loadGameFromJson, saveGameToJson } from '../../src/simulation/saving/saveGame';
 import { Simulation } from '../../src/simulation/Simulation';
-import { createGameWithEverythingUnlocked } from '../helpers/testWorld';
+import { createGameWithEverythingUnlocked, testSeed } from '../helpers/testWorld';
+import { twoIslandData } from '../helpers/twoIslandWorld';
 import { versionThreeSave } from './versionThreeSaves';
 
 function loadedState(json: string): GameState {
@@ -45,7 +46,7 @@ describe('saving what the land holds', () => {
   });
 
   it('converts a version 3 save with every tile full too', () => {
-    const state = createGameWithEverythingUnlocked();
+    const state = createGameWithEverythingUnlocked(testSeed, twoIslandData);
     const loaded = loadedState(JSON.stringify({ saveFormatVersion: 3, state: versionThreeSave(state) }));
     expect(loaded.naturalResources).toEqual(createUntouchedNaturalResources());
   });

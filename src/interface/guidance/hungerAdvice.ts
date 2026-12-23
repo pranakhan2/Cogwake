@@ -12,7 +12,7 @@ import type { Advice } from './adviceTypes';
 import { adviceWhenFoodRunsShort } from './farmingAdvice';
 import { adviceToShipFoodTo, adviceToStockFoodAt } from './foodSupplyAdvice';
 import { adviceToFreeHandsForTheFarm } from './farmHands';
-import { buildingsOfKind, canGetFoodByCart, hasWorkersAssigned, homeIslandId, isHungryWithNoFoodInReach, storedOnIsland, storehousesOf, workingProducers } from './islandFacts';
+import { buildingsOfKind, canGetFoodByCart, hasWorkersAssigned, homeIslandId, isHungryWithNoFoodInReach, foodStoredOn, storehousesOf, workingProducers } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
 import { adviceWhenCartsCannotKeepUp } from './storesAdvice';
 import { isLinkedToStoresByTrain } from './trainFreight';
@@ -33,7 +33,7 @@ export function adviceOnFood(state: GameState, data: GameData, islandId: string)
   const someoneHungry = buildingsOfKind(state, islandId, 'cottage').some(
     (cottage) => (cottage.housing?.residentWorkerIds.length ?? 0) > 0 && cottage.housing?.residentsAreFed === false,
   );
-  const isOutOfFood = storedOnIsland(state, data, islandId, 'food') < 1;
+  const isOutOfFood = foodStoredOn(state, data, islandId) < 1;
   if (!someoneHungry || !isOutOfFood || workingProducers(state, data, islandId, 'farm').length > 0) {
     return null;
   }
@@ -126,7 +126,7 @@ function adviceForHeldBackSettlers(state: GameState, data: GameData, islandId: s
 
 /** The stores hold no food at all: a farm at home (or hands for one), food on the ship overseas. */
 function adviceOnBareStores(state: GameState, data: GameData, islandId: string): Advice | null {
-  if (storedOnIsland(state, data, islandId, 'food') >= 1) {
+  if (foodStoredOn(state, data, islandId) >= 1) {
     return null;
   }
   if (islandId !== homeIslandId) {

@@ -1,6 +1,6 @@
 // GameState types for buildings: what they store, produce and who works or lives in them.
 
-import type { BuildingKind, ResourceAmounts } from '../../game-data';
+import type { BuildingKind, ResourceAmounts, ResourceKind } from '../../game-data';
 import type { BuildingId, IslandId, WorkerId } from '../entityIds';
 import type { TileCoordinate } from '../world/worldState';
 
@@ -37,6 +37,8 @@ export interface HousingState {
   fedSecondsRemaining: number;
   /** Fed residents work at full speed; hungry ones at the hungry work-speed factor. */
   residentsAreFed: boolean;
+  /** What the last meal was, so the next can be a change; missing until the first meal (and in saves from before there was a choice). */
+  lastFoodEaten?: ResourceKind;
 }
 
 /**

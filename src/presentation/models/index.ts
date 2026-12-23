@@ -23,7 +23,7 @@ export type { ArmWork } from './animation/WorkingArms';
 
 export { createTreeScenery, treeVariants } from './scenery/trees';
 export type { TreeVariant } from './scenery/trees';
-export { createRockScenery, createIronOreOutcropScenery, rockVariants } from './scenery/rocks';
+export { createRockScenery, createCoalOutcropScenery, createIronOreOutcropScenery, rockVariants } from './scenery/rocks';
 export type { RockVariant } from './scenery/rocks';
 /** What working the land leaves: stumps of felled trees, cut faces of quarried stone. */
 export { createStumpScenery, createCutStoneScenery } from './scenery/harvestMarks';

@@ -21,6 +21,7 @@ export function withLandParts(terrain: TerrainKind, tileItems: readonly Scattere
       return forestItems(tileItems);
     case 'rock':
     case 'ironOreDeposit':
+    case 'coalSeam':
       return stoneItems(tileItems);
     case 'fertileSoil':
       return tileItems.map((item) => ({ ...item, landPart: item.kind.category === 'crops' ? { role: 'field' } : null }));
@@ -45,7 +46,7 @@ function forestItems(tileItems: readonly ScatteredItem[]): SceneryItem[] {
 }
 
 function stoneItems(tileItems: readonly ScatteredItem[]): SceneryItem[] {
-  const isStone = (item: ScatteredItem) => item.kind.category === 'rock' || item.kind.category === 'oreOutcrop';
+  const isStone = (item: ScatteredItem) => item.kind.category === 'rock' || item.kind.category === 'oreOutcrop' || item.kind.category === 'coalOutcrop';
   const stoneCount = tileItems.filter(isStone).length;
   const items: SceneryItem[] = [];
   let rank = 0;

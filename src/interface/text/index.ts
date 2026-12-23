@@ -6,6 +6,7 @@ export * from './buildingText';
 export * from './buildDockText';
 export * from './generalText';
 export * from './goalText';
+export * from './chapterTwoText';
 export * from './inspectionText';
 export * from './landStockText';
 export * from './refusalMessages';

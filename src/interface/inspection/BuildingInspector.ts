@@ -4,7 +4,7 @@
 // cannot deliver says what to do about it first.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
-import { groundHarvestedBy, seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
+import { foodKinds, groundHarvestedBy, seaRoutesUsingHarbour, type Building, type BuildingId, type GameState } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { element, iconImage } from '../dom/elements';
 import type { InterfaceContext } from '../InterfaceContext';
@@ -130,15 +130,15 @@ function storageLabelFor(kind: BuildingKind): string {
 
 /**
  * Storehouses list what they hold. Producers always list their
- * recipe's goods, even at zero, and cottages their food, so the player sees
- * what the building is waiting for.
+ * recipe's goods, even at zero, and cottages their farm food (other foods
+ * once they hold some), so the player sees what the building is waiting for.
  */
 function storageRowsFor(building: Building, data: GameData): StorageRow[] {
   const definition = data.buildings[building.kind];
   const alwaysListed = new Set<ResourceKind>([
     ...(Object.keys(definition.production?.inputs ?? {}) as ResourceKind[]),
     ...(Object.keys(definition.production?.outputs ?? {}) as ResourceKind[]),
-    ...(definition.housing === null ? [] : (['food'] as ResourceKind[])),
+    ...(definition.housing === null ? [] : foodKinds(data).slice(0, 1)),
   ]);
   return data.resourceKinds
     .filter((resource) => alwaysListed.has(resource) || (building.storage[resource] ?? 0) > 0)

@@ -5,10 +5,12 @@
 // it adds and removes models.
 
 import { Group, Vector3, type Object3D } from 'three';
+import type { GameData } from '../../game-data';
 import type { BuildingId, GameState } from '../../simulation';
 import type { Selection } from '../../session/InteractionState';
 import { AttentionMarkers } from './AttentionMarkers';
 import { BuildingViews } from './BuildingViews';
+import { FishShoals } from './FishShoals';
 import { ShipViews } from './ShipViews';
 import { ThinLandMarkers } from './ThinLandMarkers';
 import type { TransportWorld } from '../transportWorld';
@@ -23,6 +25,7 @@ export class EntityLayer {
   private readonly workers: WorkerViews;
   private readonly attentionMarkers = new AttentionMarkers();
   private readonly thinLandMarkers = new ThinLandMarkers();
+  private readonly fishShoals = new FishShoals();
   private readonly cameraPosition = new Vector3();
   private cameraDistanceTiles = 0;
   private readonly modelOfBuilding = (buildingId: BuildingId) => this.buildings.modelObjectOf(buildingId);
@@ -34,7 +37,7 @@ export class EntityLayer {
     this.buildings = new BuildingViews(groundHeightAt);
     this.transport = new TransportLayer(ground);
     this.workers = new WorkerViews(groundHeightAt, (buildingId) => this.buildings.constructionSiteOf(buildingId));
-    this.object.add(this.buildings.object, this.buildings.effects, this.transport.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object, this.thinLandMarkers.object);
+    this.object.add(this.buildings.object, this.buildings.effects, this.transport.object, this.ships.object, this.workers.object, this.workers.crowdMarkers, this.attentionMarkers.object, this.thinLandMarkers.object, this.fishShoals.object);
   }
 
   /** Adds and removes models to match the state. Cheap enough to call whenever the structure changes. */
@@ -66,13 +69,14 @@ export class EntityLayer {
     this.attentionMarkers.setBuildings(buildingIds);
   }
 
-  update(state: GameState, world: TransportWorld, tickProgress: number, deltaSeconds: number): void {
+  update(state: GameState, data: GameData, world: TransportWorld, tickProgress: number, deltaSeconds: number): void {
     this.buildings.animate(state, deltaSeconds);
     this.transport.update(world, tickProgress, deltaSeconds);
     this.ships.update(state, tickProgress, deltaSeconds);
     this.workers.update(state, tickProgress, deltaSeconds);
     this.attentionMarkers.update(state, this.modelOfBuilding, this.progressRingTopOf, this.cameraPosition, this.cameraDistanceTiles, deltaSeconds);
     this.thinLandMarkers.update(state, this.modelOfBuilding, this.cameraPosition, deltaSeconds);
+    this.fishShoals.update(state, data, deltaSeconds);
   }
 
   /** The model showing a selected thing, or null if it is gone or out of sight (a worker indoors). */
@@ -114,6 +118,7 @@ export class EntityLayer {
     this.workers.dispose();
     this.attentionMarkers.dispose();
     this.thinLandMarkers.dispose();
+    this.fishShoals.dispose();
   }
 }
 

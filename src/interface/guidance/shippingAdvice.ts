@@ -10,7 +10,7 @@ import { directionIslandNames, manifestWithout, otherDirection } from '../querie
 import { guidanceText, harbourText, resourceWords } from '../text';
 import { problem, step, waiting } from './adviceTones';
 import type { Advice } from './adviceTypes';
-import { storedOnIsland, storehousesOf } from './islandFacts';
+import { storedOnIsland, storehousesOf, theIslandWords } from './islandFacts';
 
 /** What to say when the goods are not yet on the ship's load, and once they are. */
 export interface ShippingWords {
@@ -73,5 +73,5 @@ export function adviceToShipBack(state: GameState, data: GameData, islandId: Isl
     return null;
   }
   const goods = resourceWords(data, resource);
-  return adviceToShipIn(state, data, islandId, resource, { toLoad: guidanceText.shipHomeLoad(goods, wantedName), onItsWay: guidanceText.shipBringsSupplies(goods, wantedName) });
+  return adviceToShipIn(state, data, islandId, resource, { toLoad: guidanceText.shipHomeLoad(theIslandWords(state, otherIslandId), goods, wantedName), onItsWay: guidanceText.shipBringsSupplies(goods, wantedName) });
 }

@@ -13,7 +13,7 @@ import { nearestStorehouseByCart, seaRoutesUsingHarbour, type Building, type Gam
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { buildingsOfKind, mainStorehouseOf, storedOnIsland, storehousesOf } from './islandFacts';
+import { buildingsOfKind, mainStorehouseOf, storedOnIsland, storehousesOf, theIslandWords } from './islandFacts';
 import { adviceForProducer } from './producerAdvice';
 import { adviceToShipIn } from './shippingAdvice';
 import { suggestedSites } from './siteSuggestions';
@@ -21,8 +21,8 @@ import { suggestedSites } from './siteSuggestions';
 /** Food for an overseas island: load it, wait for it, or give the sending harbour some to send. */
 export function adviceToShipFoodTo(state: GameState, data: GameData, islandId: IslandId): Advice {
   const shipping = adviceToShipIn(state, data, islandId, 'food', {
-    toLoad: guidanceText.shipFoodOverseas,
-    onItsWay: guidanceText.foodOnTheShip,
+    toLoad: guidanceText.shipFoodOverseas(theIslandWords(state, islandId)),
+    onItsWay: guidanceText.foodOnTheShip(theIslandWords(state, islandId)),
   });
   if (shipping.id !== 'shipBringsSupplies') {
     return shipping;

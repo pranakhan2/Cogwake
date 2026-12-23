@@ -9,6 +9,7 @@ import { glyph } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
 import type { BuildingKind } from '../../game-data';
+import { startingIslandId } from '../../simulation';
 import { payingIslandFor } from '../queries/affordability';
 import { islandName, viewedIslandId } from '../queries/islandOverview';
 import { buildingName } from '../queries/names';
@@ -88,7 +89,7 @@ export class ModeHintBar implements LivePart {
         ? placementText.harbourPaymentUnknown
         : placementText.harbourPayment(islandName(session.state, payingIslandId));
     }
-    const isHomeIsland = session.state.islands[islandId]?.role === 'home';
+    const isHomeIsland = islandId === startingIslandId;
     return isHomeIsland ? '' : placementText.remoteIsland(islandName(session.state, islandId));
   }
 }

@@ -33,6 +33,7 @@ import {
   stationsOn,
   storedOnIsland,
   storehousesOf,
+  theIslandWords,
   workingProducers,
 } from './islandFacts';
 
@@ -211,7 +212,7 @@ function shortageOverseas(state: GameState, data: GameData, islandId: IslandId, 
   }
   const goods = resourceWords(data, resource);
   return adviceToShipIn(state, data, islandId, resource, {
-    toLoad: guidanceText.addToShipLoad(goods, wantedName),
+    toLoad: guidanceText.addToShipLoad(theIslandWords(state, islandId), goods, wantedName),
     onItsWay: guidanceText.shipBringsSupplies(goods, wantedName),
   });
 }

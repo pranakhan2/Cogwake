@@ -4,6 +4,7 @@
 // disagree with the rules.
 
 import type { MilestoneId } from '../../game-data';
+import type { ChapterStanding } from '../../simulation';
 
 export interface MilestoneWords {
   readonly title: string;
@@ -44,22 +45,57 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
     title: 'The first pour',
     description: (required) => `Store ${required} iron on one island. A smelter turns ore and wood into iron.`,
   },
+  castANet: {
+    title: 'Cast a net',
+    description: (required) => `See ${required} plates of fish eaten. The sea has been full of supper all this time, and too polite to mention it.`,
+  },
+  blackIsle: {
+    title: 'The black isle',
+    description: () => 'There is a dark smudge south of here that no chart will own to. Put a harbour on it and see what comes off on your gloves.',
+  },
+  coalHome: {
+    title: 'Coal comes home',
+    description: (required) => `Fill a corner of the home stores with ${required} coal. The miners will want a roof, a meal and a ship that remembers them.`,
+  },
 };
 
+/** The screen that closes a chapter, by the goal that ended it. */
+export interface ChapterEnding {
+  readonly title: string;
+  readonly body: string;
+}
+
+const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
+  firstPour: {
+    title: 'The first pour',
+    body: 'Molten iron, made on your own islands. I have checked the figures twice, and the company is very proud of you. That is the end of chapter one. Put the kettle on; the sea has more to say.',
+  },
+  castANet: {
+    title: 'A full table',
+    body: 'Fish and grain on every plate, and iron in the stores. This older chart of yours ends here: a new island comes with a wider sea and a dark smudge to the south.',
+  },
+  coalHome: {
+    title: 'Coal comes home',
+    body: 'Black as my best boots and twice as useful. Iron in one corner of the stores, coal in the other, looking at each other. I give it a week before somebody lights something.',
+  },
+};
+
+export function chapterEndingFor(milestoneId: MilestoneId): ChapterEnding {
+  return chapterEndings[milestoneId] ?? { title: milestoneWords[milestoneId].title, body: milestoneText.nothingUnlocked };
+}
+
 export const milestoneText = {
-  step: (number: number, total: number) => `Goal ${number} of ${total}`,
+  step: ({ chapter, goalNumber, goalsInChapter }: ChapterStanding) => `Chapter ${chapter} · Goal ${goalNumber} of ${goalsInChapter}`,
   progress: (achieved: number, required: number) => `${achieved} / ${required}`,
   unlocks: 'Unlocks',
   unlocksNothing: 'Bragging rights',
   completedHeading: 'Goal reached',
   unlocked: (names: string) => `New in the build menu: ${names}`,
   nothingUnlocked: 'Splendid work. On to the next one.',
-  finaleTitle: 'The first pour',
-  finaleBody:
-    'Molten iron, made on your own islands. I have checked the figures twice, and the company is very proud of you. Rumour has it the skies are next…',
   finaleKeepPlaying: 'Keep building',
   allComplete: 'Every goal reached',
   allCompleteDescription: 'The islands are yours. Build as you please; the skies can wait.',
-  /** Said on a locked build card: which goal opens it. */
-  unlockedBy: (goalNumber: number, title: string) => `Unlocks with goal ${goalNumber}: ${title}`,
+  /** Said on a locked build card: which goal opens it, with its chapter once that is not the one being played. */
+  unlockedBy: (goalNumber: number, title: string, laterChapter: number | null) =>
+    laterChapter === null ? `Unlocks with goal ${goalNumber}: ${title}` : `Unlocks in chapter ${laterChapter}: ${title}`,
 } as const;

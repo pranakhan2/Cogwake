@@ -11,7 +11,7 @@
 //
 // If this player gets stuck, a new player following the goal card would too.
 
-import { gameData } from '../../src/game-data';
+import { gameData, type MilestoneId } from '../../src/game-data';
 import { adviseOnCurrentGoal } from '../../src/interface/guidance/goalGuidance';
 import type { Advice, GuidanceAction } from '../../src/interface/guidance/adviceTypes';
 import { suggestedSites } from '../../src/interface/guidance/siteSuggestions';
@@ -31,7 +31,7 @@ export interface GuidedRecord {
   readonly stuckOn: string;
 }
 
-export function followTheGoalCard(game: PlaythroughGame, timeLimitSeconds: number): GuidedRecord {
+export function followTheGoalCard(game: PlaythroughGame, timeLimitSeconds: number, lastGoal: MilestoneId = 'firstPour'): GuidedRecord {
   const completedAtSeconds = new Map<string, number>();
   const log: string[] = [];
   let stuckSince: number | null = null;
@@ -39,7 +39,7 @@ export function followTheGoalCard(game: PlaythroughGame, timeLimitSeconds: numbe
   let longestStuckSeconds = 0;
   let longestStuckOn = '';
   let previousAdviceText = '';
-  while (game.elapsedSeconds < timeLimitSeconds && game.currentMilestoneId() !== null) {
+  while (game.elapsedSeconds < timeLimitSeconds && !game.hasCompleted(lastGoal)) {
     const advice = adviseOnCurrentGoal(game.state, gameData);
     const outcome = carryOut(game, advice);
     if (outcome !== null) {

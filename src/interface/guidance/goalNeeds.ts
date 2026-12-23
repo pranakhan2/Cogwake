@@ -6,7 +6,7 @@
 
 import type { GameData, MilestoneId, ResourceKind } from '../../game-data';
 import type { GameState, IslandId } from '../../simulation';
-import { homeIslandId, ironIslandId } from './islandFacts';
+import { coalIslandId, homeIslandId, ironIslandId } from './islandFacts';
 import { ironIslandHasMaterials } from './seaVoyage';
 
 export interface GoalNeeds {
@@ -32,6 +32,10 @@ const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   foothold: { goods: ['food', 'wood', 'stone'], islandIds: bothIslands },
   // Ore from the mine, wood for the smelter, and food for both crews.
   firstPour: { goods: ['ironOre', 'wood', 'food', 'iron'], islandIds: bothIslands },
+  castANet: { goods: ['fish'], islandIds: home },
+  blackIsle: { goods: buildingGoods, islandIds: home },
+  // The coal, and what the island is built with; stores at home too full of grain hold nothing up, and hunger has advice of its own.
+  coalHome: { goods: ['coal', 'wood', 'stone'], islandIds: [homeIslandId, coalIslandId] },
 };
 
 export function goalNeedsOf(state: GameState, data: GameData, milestoneId: MilestoneId): GoalNeeds {

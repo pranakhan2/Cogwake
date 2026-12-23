@@ -3,8 +3,8 @@
 
 import type { GameData, ResourceKind } from '../../game-data';
 import {
-  islandIdFor,
   islandStorageTotals,
+  startingIslandId,
   storehousesOnIsland,
   unlockedBuildingKinds,
   type GameState,
@@ -14,7 +14,7 @@ import type { GameSession } from '../../session';
 
 /** The island the camera is over; the home island until the world view says otherwise. */
 export function viewedIslandId(session: GameSession): IslandId {
-  return session.interaction.focusedIslandId ?? islandIdFor('home');
+  return session.interaction.focusedIslandId ?? startingIslandId;
 }
 
 export interface StoredResource {

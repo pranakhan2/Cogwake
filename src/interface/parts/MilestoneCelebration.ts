@@ -1,14 +1,15 @@
 // Celebrates each completed milestone with a card that names what it
-// unlocked, with the guide laughing beside a line of her own, and the final
-// milestone with a completion screen.
+// unlocked, with the guide laughing beside a line of her own, and the last
+// milestone of each chapter with a screen that closes it.
 
-import type { MilestoneDefinition } from '../../game-data';
+import type { MilestoneDefinition, MilestoneId } from '../../game-data';
+import { chapterStandingOf } from '../../simulation';
 import { buildingPictureUrl } from '../art';
 import { button, element, iconImage } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import { GuidePortrait } from '../guide/GuidePortrait';
 import type { InterfaceContext } from '../InterfaceContext';
-import { goalReachedLine, milestoneText, milestoneWords } from '../text';
+import { chapterEndingFor, goalReachedLine, milestoneText, milestoneWords } from '../text';
 
 const celebrationLifetimeMilliseconds = 5200;
 const leavingAnimationMilliseconds = 300;
@@ -23,23 +24,24 @@ export class MilestoneCelebration {
   }
 
   celebrate(milestone: MilestoneDefinition): void {
-    const milestones = this.context.session.gameData.milestones;
-    const isFinalMilestone = milestones[milestones.length - 1]?.id === milestone.id;
-    if (isFinalMilestone) {
-      this.showCompletionScreen();
+    const { state, gameData } = this.context.session;
+    const standing = chapterStandingOf(state, gameData, milestone.id);
+    if (standing !== null && standing.goalNumber === standing.goalsInChapter) {
+      this.showChapterEnding(milestone.id);
     } else {
       this.showCard(milestone);
     }
   }
 
-  showCompletionScreen(): void {
+  showChapterEnding(milestoneId: MilestoneId): void {
+    const ending = chapterEndingFor(milestoneId);
     const modals = this.context.modals;
     modals.open({
       className: 'completion-screen',
       children: [
         element('div', 'completion-screen__medal', glyph('star')),
-        element('h2', 'modal-title', milestoneText.finaleTitle),
-        element('p', 'modal-body', milestoneText.finaleBody),
+        element('h2', 'modal-title', ending.title),
+        element('p', 'modal-body', ending.body),
         element(
           'div',
           'modal-actions',

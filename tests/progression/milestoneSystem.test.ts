@@ -29,6 +29,8 @@ function required(milestoneId: MilestoneId): number {
     case 'goodsBroughtInByRoad':
     case 'goodsLandedOnIsland':
     case 'resourceStoredOnOneIsland':
+    case 'resourceStoredOnIsland':
+    case 'foodEaten':
       return condition.amount;
     case 'branchOrBridgeTrack':
       return condition.tiles;
@@ -45,7 +47,7 @@ function isCompleted(state: GameState, milestoneId: MilestoneId): boolean {
 
 
 describe('milestoneSystem', () => {
-  it('the chain teaches in order: track, the loop and its free train, a road, a branch or bridge, then the sea', () => {
+  it('the chain teaches in order: track, the loop and its free train, a road, a branch or bridge, then the sea; then fish and coal', () => {
     expect(gameData.milestones.map((milestone) => milestone.id)).toEqual([
       'firstLine',
       'ironHorse',
@@ -55,8 +57,11 @@ describe('milestoneSystem', () => {
       'setSail',
       'foothold',
       'firstPour',
+      'castANet',
+      'blackIsle',
+      'coalHome',
     ]);
-    expect(gameData.milestones.filter((milestone) => milestone.isCelebrated).map((milestone) => milestone.id)).toEqual(['ironHorse', 'firstPour']);
+    expect(gameData.milestones.filter((milestone) => milestone.isCelebrated).map((milestone) => milestone.id)).toEqual(['ironHorse', 'firstPour', 'coalHome']);
   });
 
   it('no goal is complete in a new world', () => {
@@ -203,10 +208,11 @@ describe('milestoneSystem', () => {
   });
 
   it('shows no progress once the whole chain is complete', () => {
-    const state = worldAtMilestone('firstPour');
-    build(state, 'depot', 5, 5, { iron: required('firstPour') });
+    // This small world has no coal island, so its chain ends with the net.
+    const state = worldAtMilestone('castANet');
+    state.statistics.foodEatenInCottages = { fish: required('castANet') };
     check(state);
-    expect(isCompleted(state, 'firstPour')).toBe(true);
+    expect(isCompleted(state, 'castANet')).toBe(true);
     expect(state.progression.currentMilestoneProgress).toBeNull();
     check(state);
     expect(state.progression.currentMilestoneProgress).toBeNull();

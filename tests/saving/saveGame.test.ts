@@ -11,7 +11,8 @@ import { Simulation } from '../../src/simulation/Simulation';
 import { PlaythroughGame } from '../playthrough/playthroughGame';
 import { playThrough } from '../playthrough/scriptedPlayer';
 import { shipOreHomePlan } from '../playthrough/verticalSlicePlans';
-import { createGameWithEverythingUnlocked, findFreeTileOfTerrain, homeIsland } from '../helpers/testWorld';
+import { createGameWithEverythingUnlocked, findFreeTileOfTerrain, homeIsland, testSeed } from '../helpers/testWorld';
+import { twoIslandData } from '../helpers/twoIslandWorld';
 import { versionThreeSave } from './versionThreeSaves';
 
 function gameInProgress(): GameState {
@@ -97,9 +98,9 @@ describe('saving and loading', () => {
   });
 });
 
-/** A game a few seconds in, with nothing built yet: re-carving waterways on land already carved can flood a new building's tile, so these fixtures build nothing. */
+/** A game a few seconds in, with nothing built yet: re-carving waterways on land already carved can flood a new building's tile, so these fixtures build nothing. Such old saves have two islands. */
 function freshGameInProgress(): GameState {
-  const state = createGameWithEverythingUnlocked();
+  const state = createGameWithEverythingUnlocked(testSeed, twoIslandData);
   new Simulation(state).advance(2.5);
   return state;
 }

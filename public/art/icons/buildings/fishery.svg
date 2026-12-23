@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles building picture: fishery (net loft, derrick and net). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- water -->
+    <path d="M1 38 L47 38 L47 47 L1 47 Z" fill="#3f8f95"/>
+    <path d="M5 42 Q8 40 11 42 Q14 44 17 42 M27 43 Q30 41 33 43 Q36 45 39 43" fill="none" stroke="#f1e4c6" stroke-width="1.500"/>
+    <!-- quay -->
+    <path d="M1 34 L30 34 L30 38 L1 38 Z" fill="#8c8679"/>
+    <!-- net loft -->
+    <path d="M4 34 L4 20 L22 20 L22 34 Z" fill="#3e5a78"/>
+    <path d="M1 21 L13 9 L25 21 Z" fill="#4fa39a"/>
+    <path d="M8 34 L8 26 L13 26 L13 34 Z" fill="#8a5a34" stroke-width="1.500"/>
+    <circle cx="17.500" cy="26" r="2.200" fill="#ffd27a" stroke-width="1.400"/>
+    <!-- derrick -->
+    <path d="M27 34 L39 8" fill="none" stroke-width="3.600"/>
+    <path d="M27 34 L39 8" fill="none" stroke="#c8a04a" stroke-width="1.800"/>
+    <path d="M39 8 L39 18" fill="none" stroke-width="1.400"/>
+    <!-- net of fish -->
+    <path d="M39 18 Q31 21 32 28 Q35 34 39 34 Q43 34 46 28 Q47 21 39 18 Z" fill="#b9cfd3"/>
+    <path d="M33 24 L45 24 M33 29 L45 29 M36 20 L36 33 M42 20 L42 33" fill="none" stroke="#9a7446" stroke-width="1.300"/>
+  </g>
+</svg>

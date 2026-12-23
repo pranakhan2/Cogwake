@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles resource icon: fish. Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- tail and fins -->
+    <path d="M13 25 L3 14 Q7 25 3 36 Z" fill="#6f939b"/>
+    <path d="M21 16 Q28 6 35 15 Z" fill="#6f939b"/>
+    <path d="M23 34 Q27 42 33 34 Z" fill="#6f939b"/>
+    <!-- body -->
+    <path d="M10 25 Q19 11 32 13 Q43 15 46 26 Q41 36 30 37 Q18 37 10 25 Z" fill="#b9cfd3"/>
+    <path d="M12 26 Q22 35 32 35 Q41 33 44 27 Q34 31 12 26 Z" fill="#f1e4c6" stroke="none"/>
+    <!-- gill, scales and eye -->
+    <path d="M34 17 Q30 25 34 33" fill="none" stroke-width="1.6"/>
+    <path d="M18 23 Q20.500 25 18 27 M23 20 Q25.500 22 23 24 M23 27 Q25.500 29 23 31 M28 23 Q30 25 28 27" fill="none" stroke="#4fa39a" stroke-width="1.6"/>
+    <circle cx="39" cy="22" r="2.200" fill="#ffd27a" stroke-width="1.4"/>
+  </g>
+</svg>

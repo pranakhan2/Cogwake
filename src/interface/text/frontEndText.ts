@@ -14,7 +14,8 @@ export const mainMenuText = {
   settings: 'Settings',
   /** The line under Continue: where the player left off. */
   savedGameLine: (islandName: string, goalLine: string, timeLine: string) => `${islandName} · ${goalLine} · ${timeLine}`,
-  goalReached: (completed: number, total: number, title: string) => (completed === total ? 'Every goal reached' : `Goal ${completed + 1} of ${total}: ${title}`),
+  everyGoalReached: 'Every goal reached',
+  currentGoal: (step: string, title: string) => `${step}: ${title}`,
   timeOnIsland: (minutes: number) => (minutes < 60 ? `${minutes} min on the island` : `${Math.floor(minutes / 60)} h ${minutes % 60} min on the island`),
   replaceSaveTitle: 'Start a new game?',
   replaceSaveBody: 'Your saved island will be left behind once the new one begins. Until then, Continue still takes you back.',

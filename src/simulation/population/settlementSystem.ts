@@ -10,14 +10,16 @@
 //
 // The time between settlers runs from secondsBetweenSettlers down to
 // secondsBetweenSettlersWhenWellFed as the share of residents who are fed
-// rises. While anything holds settlers back the island's progress towards
+// rises, and is cut by up to hurryFromVariedFood as the share with more than
+// one kind of food in the pantry rises. While anything holds settlers back the island's progress towards
 // its next settler pauses (it is kept, not lost).
 //
 // A settler lands at the island's harbour if it has one, otherwise at a
-// storehouse, takes the bed (so no one else is promised it) and walks home.
+// storehouse, takes the bed (so no one else is promised it) and walks home,
+// or is set down at the door if no walk leads there.
 //
 // One exception keeps an island from being stuck: while nobody works a farm
-// there, a finished farm with free posts counts as food in reach of the beds
+// or fishery there, a finished one with free posts counts as food in reach of the beds
 // whose residents could get to it, for the first farmhands bring their own
 // rations (see farmhandsWithRations). Every other way out of hunger needs
 // people (to farm) or a ship (to bring food), and both are there.
@@ -26,12 +28,12 @@ import { isWaitingForWorks } from '../works/worksSystem';
 import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import { isComplete } from '../economy/constructionSites';
-import { amountOf } from '../economy/resourceAmounts';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { secondsPerTick } from '../SimulationSystem';
 import { siteNeedsBuilders, worksNeedBuilders } from './buildingCrews';
 import { bedsForFarmhandsOn } from './farmhandsWithRations';
+import { foodHeldIn, holdsVariedFood } from './foodKinds';
 import { foodSourcesInReach } from './foodSystem';
 import { spareBedsIn, takeInResident } from './housing';
 import { canReachSomeWork, hasVacancy } from './jobAssignmentSystem';
@@ -101,18 +103,25 @@ export function workWaitingForHands(state: GameState, data: GameData, islandId: 
   return places - jobless;
 }
 
-/** From secondsBetweenSettlers with nobody fed to secondsBetweenSettlersWhenWellFed with everyone fed. */
+/**
+ * From secondsBetweenSettlers with nobody fed to secondsBetweenSettlersWhenWellFed with everyone fed,
+ * less up to hurryFromVariedFood of it with everyone's table varied.
+ */
 export function secondsBetweenSettlersOn(state: GameState, data: GameData, islandId: IslandId): number {
   let residents = 0;
   let fed = 0;
+  let eatingVaried = 0;
   for (const cottage of cottagesOn(state, islandId)) {
     const count = cottage.housing?.residentWorkerIds.length ?? 0;
     residents += count;
     fed += cottage.housing?.residentsAreFed === true ? count : 0;
+    eatingVaried += holdsVariedFood(cottage.storage, data) ? count : 0;
   }
   const shareFed = residents === 0 ? 0 : fed / residents;
-  const { secondsBetweenSettlers, secondsBetweenSettlersWhenWellFed } = data.settlement;
-  return secondsBetweenSettlers - (secondsBetweenSettlers - secondsBetweenSettlersWhenWellFed) * shareFed;
+  const shareEatingVaried = residents === 0 ? 0 : eatingVaried / residents;
+  const { secondsBetweenSettlers, secondsBetweenSettlersWhenWellFed, hurryFromVariedFood } = data.settlement;
+  const secondsAsFed = secondsBetweenSettlers - (secondsBetweenSettlers - secondsBetweenSettlersWhenWellFed) * shareFed;
+  return secondsAsFed * (1 - hurryFromVariedFood * shareEatingVaried);
 }
 
 /** Where settlers come ashore: the island's first finished harbour, else its first storehouse. */
@@ -142,18 +151,22 @@ export function cottageForNextSettler(state: GameState, data: GameData, islandId
 
 /** Food in the cottage's pantry, or in a depot, harbour or station platform its residents can walk to. */
 export function hasFoodInReach(state: GameState, data: GameData, cottage: Building): boolean {
-  return amountOf(cottage.storage, 'food') > 0 || foodSourcesInReach(state, data, cottage).length > 0;
+  return foodHeldIn(cottage.storage, data) > 0 || foodSourcesInReach(state, data, cottage).length > 0;
 }
 
-/** A settler takes a bed and walks to it from where they came ashore. */
+/**
+ * A settler takes a bed and walks to it from where they came ashore. Where
+ * there is no way on foot (a river between the harbour and the cottage), the
+ * company's boat sets them down at the door instead.
+ */
 function settleOne(state: GameState, data: GameData, islandId: IslandId): void {
   const cottage = cottageForNextSettler(state, data, islandId);
   if (cottage === null) {
     return;
   }
   const landingTile = landingPlaceOn(state, data, islandId)?.tile ?? cottage.tile;
-  const settler = takeInResident(state, cottage, landingTile);
   const walk = new JourneyPlanner(state, data).planLongWalk(islandId, landingTile, 'toHome', cottage);
+  const settler = takeInResident(state, cottage, walk === null ? cottage.tile : landingTile);
   if (walk !== null) {
     settler.isSettlingIn = true;
     settler.activity = { kind: 'walking', journey: walk.journey, secondsAlongLeg: 0 };

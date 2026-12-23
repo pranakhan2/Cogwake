@@ -11,7 +11,7 @@ import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './advic
 import type { Advice } from './adviceTypes';
 import { adviceToShipFoodTo } from './foodSupplyAdvice';
 import { adviceOnFood, adviceWhenSettlersCannotEat } from './hungerAdvice';
-import { homeIslandId, mainStorehouseOf, storedOnIsland } from './islandFacts';
+import { homeIslandId, mainStorehouseOf, foodStoredOn } from './islandFacts';
 import { cottageToStaff } from './producerAdvice';
 import { usefulWorkplaceFor } from './workforceAdvice';
 
@@ -73,7 +73,7 @@ export function adviceForHunger(state: GameState, data: GameData, islandId: Isla
     return foodFix;
   }
   const [firstHungry] = hungryCottagesOn(state, islandId);
-  if (storedOnIsland(state, data, islandId, 'food') >= 1) {
+  if (foodStoredOn(state, data, islandId) >= 1) {
     return waiting('pantriesRefilling', populationText.pantriesRefilling(hungry), firstHungry?.id ?? null);
   }
   if (islandId !== homeIslandId) {

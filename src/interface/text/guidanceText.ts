@@ -116,7 +116,7 @@ export const guidanceText = {
   nothingFetchesGoodsAnywhere: (producerName: string, goods: string) =>
     `No cart reaches ${producerName}’s ${goods}, and nowhere nearer is free for one. A station or depot within a cart trip of it would bring the goods in.`,
   cartsBusy: (farmName: string, roadSpeedup: number) =>
-    `The carts cannot keep up, and ${farmName}’s food is piling up. Tap to see a road for them: carts run ${roadSpeedup} times as fast on one.`,
+    `The carts cannot keep up, and ${farmName}’s grain is piling up. Tap to see a road for them: carts run ${roadSpeedup} times as fast on one.`,
   storesFull: 'The depot is bursting at the seams, so trains and carts have nowhere to unload. Another depot by a far station would give them room.',
 
   // Workers and food
@@ -129,9 +129,9 @@ export const guidanceText = {
     `${cottageName} is too far from any food. Tap to knock it down for a full refund, then build it nearer the depot.`,
   storesOutOfFood: 'The pantry shelves are bare. A farm the depot’s carts can reach would fill them.',
   foodRunningShort: 'The pantries are emptying faster than the fields can fill them. Another farm near the depot would even the sums.',
-  shipFoodOverseas: "The iron island's pantry is bare. Tap to put food on the ship's load.",
-  noFoodToShip: 'The ship has no food to carry: the home harbour holds none. A farm beside it would help.',
-  foodOnTheShip: 'The iron island is out of food until the ship docks. A busy farm at home keeps it coming.',
+  shipFoodOverseas: (theIsland: string) => `The pantry on ${theIsland} is bare. Tap to put grain on the ship's load.`,
+  noFoodToShip: 'The ship has no grain to carry: the home harbour holds none. A farm beside it would help.',
+  foodOnTheShip: (theIsland: string) => `${capitalised(theIsland)} is out of food until the ship docks. A busy farm at home keeps it coming.`,
 
   // Construction
   constructionUnderWay: (theBuilding: string, secondsToGo: number) =>
@@ -162,10 +162,10 @@ export const guidanceText = {
     `Short of ${goods} for ${withArticle(wantedName)}, with no way to make more just yet. Keep the current goal ticking over.`,
   demolishToRecover: (buildingName: string, neededName: string) =>
     `The stores are too thin for ${withArticle(neededName)}. Knock down ${buildingName}: you get back every plank it cost.`,
-  addToShipLoad: (goods: string, wantedName: string) =>
-    `The iron island needs ${goods} for ${withArticle(wantedName)}. Tap to add it to the ship's load.`,
-  shipHomeLoad: (goods: string, wantedName: string) =>
-    `Home has run out of ${goods} for ${withArticle(wantedName)}, but the iron island has some. Tap to have the ship bring it back.`,
+  addToShipLoad: (theIsland: string, goods: string, wantedName: string) =>
+    `${capitalised(theIsland)} needs ${goods} for ${withArticle(wantedName)}. Tap to add it to the ship's load.`,
+  shipHomeLoad: (theIsland: string, goods: string, wantedName: string) =>
+    `Home has run out of ${goods} for ${withArticle(wantedName)}, but ${theIsland} has some. Tap to have the ship bring it back.`,
   shipBringsSupplies: (goods: string, wantedName: string) =>
     `The ship is bringing ${goods} for ${withArticle(wantedName)}. Ships are slow, but they get there.`,
 
@@ -179,14 +179,14 @@ export const guidanceText = {
   // Foothold
   loadShipOutbound: (goods: string) => `Tap to load the ship with ${goods} for the iron island. It needs all three to get going.`,
   buildCottageOverseas: 'Iron mines are open. First a cottage by the iron harbour, so the miners have a roof while the mine goes up.',
-  shipWhatIsShort: (goods: string) => `The iron island has plenty of some things and too little of others. Tap to ship only ${goods}, so the hold carries what it is short of.`,
-  shipOnlyFoodOverseas: 'The iron island has the wood and stone it needs. Tap to ship only food from now on, so there is room in the hold for it.',
+  shipWhatIsShort: (theIsland: string, goods: string) => `${capitalised(theIsland)} has plenty of some things and too little of others. Tap to ship only ${goods}, so the hold carries what it is short of.`,
+  shipOnlyFoodOverseas: 'The iron island has the wood and stone it needs. Tap to ship only grain from now on, so there is room in the hold for it.',
   buildIronMine: 'Now an iron mine on the ore, in the iron harbour’s cart reach, and the digging can start.',
   waitForOre: 'The miners are digging. First ore is moments away; I have my watch out.',
 
   // First pour
   loadShipReturn: (goods: string) => `Tap to have the ship bring ${goods} home on its way back.`,
-  shipOnlyFood: 'The iron island is built. Tap to ship only food from now on, so wood and stone stay home for a smelter.',
+  shipOnlyFood: 'The iron island is built. Tap to ship only grain from now on, so wood and stone stay home for a smelter.',
   buildSmelter: 'Smelters are open. One by the home harbour, where the ore comes ashore, would set the iron pouring.',
   smelterWaitingForInputs: (smelterName: string) =>
     `${smelterName} is waiting for ore and wood. The ship brings the ore; trains keep the harbour stocked with wood.`,

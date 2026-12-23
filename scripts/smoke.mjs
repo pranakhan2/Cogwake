@@ -247,7 +247,9 @@ async function openTheBuildMenu(page, steps) {
       steps.push(`a tapped locked card explains itself: "${(await lockedNote.textContent()).trim()}"`);
     }
   }
-  assert(buildingKinds.size === 8, `the dock's trays hold ${buildingKinds.size} buildings, not 8`);
+  const declaredKinds = await page.evaluate(() => Object.keys(window.cogwakeDevelopment.session.gameData.buildings));
+  const missingKinds = declaredKinds.filter((kind) => !buildingKinds.has(kind));
+  assert(missingKinds.length === 0 && buildingKinds.size === declaredKinds.length, `the dock's trays hold ${[...buildingKinds].join(', ')}; missing: ${missingKinds.join(', ')}`);
   assert(tools.length === 5, `the dock's trays hold ${tools.length} railway and road cards, not 5`);
   steps.push(`build dock: ${categories.length} categories, ${buildingKinds.size} buildings and ${tools.join(', ')}, one tray at a time`);
 

@@ -11,9 +11,11 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   cottage: 'Beds for 4 settlers, who come once there is food within a short walk and work to do.',
   lumberCamp: 'Fells trees for wood. Goes on or beside forest.',
   quarry: 'Cuts stone. Goes on or beside rock.',
-  farm: 'Grows food to keep workers cheerful. Goes on fertile soil.',
+  farm: 'Grows grain to keep workers fed and cheerful. Goes on fertile soil.',
+  fishery: 'Hauls in fish, every bit as filling as grain. Goes on the shore, and wants open sea before it. A table with both draws settlers a little quicker.',
   ironMine: 'Digs iron ore. Goes on an ore deposit.',
   smelter: 'Turns iron ore and wood into iron. Hot work.',
+  coalMine: 'Digs coal out of the dark seams. Goes on a coal seam.',
 };
 
 /**
@@ -28,6 +30,9 @@ export const buildingPlacementHints: Readonly<Record<BuildingKind, (cartRangeSec
     `Tap beside forest, within a ${cartRangeSeconds}-second cart trip of the depot or a station, so its wood gets fetched.`,
   quarry: (cartRangeSeconds) => `Tap beside rock, within a ${cartRangeSeconds}-second cart trip of a depot or station.`,
   farm: (cartRangeSeconds) => `Tap on fertile soil, within a ${cartRangeSeconds}-second cart trip of the depot.`,
+  fishery: (cartRangeSeconds) =>
+    `Tap a shore tile facing open sea, within a ${cartRangeSeconds}-second cart trip of a depot, harbour or station. A river holds few fish.`,
   ironMine: (cartRangeSeconds) => `Tap an ore deposit, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
   smelter: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the store that holds the ore and wood.`,
+  coalMine: (cartRangeSeconds) => `Tap a coal seam, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
 };

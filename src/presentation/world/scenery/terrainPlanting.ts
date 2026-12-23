@@ -22,6 +22,8 @@ export interface Planting {
 /** What the planter knows about one tile. */
 export interface TileSurroundings {
   readonly terrain: TerrainKind;
+  /** On an island of thin scrub rather than meadow. */
+  readonly isBarren: boolean;
   readonly column: number;
   readonly row: number;
   readonly seed: number;
@@ -58,7 +60,7 @@ export function plantingsFor(tile: TileSurroundings): Planting[] {
     case 'forest':
       return forestPlantings(tile.random);
     case 'grass':
-      return grassPlantings(tile);
+      return tile.isBarren ? scrubPlantings(tile.random) : grassPlantings(tile);
     case 'rock':
       return rockPlantings(tile.random);
     case 'ironOreDeposit':
@@ -66,6 +68,12 @@ export function plantingsFor(tile: TileSurroundings): Planting[] {
         { kind: { category: 'oreOutcrop' }, spot: 'anywhere' },
         ...maybe(tile.random() < 0.5, rock(pickRock(tile.random()))),
         ...maybe(tile.random() < 0.4, plant('tallGrass')),
+      ];
+    case 'coalSeam':
+      return [
+        { kind: { category: 'coalOutcrop' }, spot: 'anywhere' },
+        ...maybe(tile.random() < 0.7, { kind: { category: 'coalOutcrop' }, spot: 'anywhere' }),
+        ...maybe(tile.random() < 0.3, rock(pickRock(tile.random()))),
       ];
     case 'fertileSoil':
       return [fieldPlanting(tile)];
@@ -98,6 +106,16 @@ function grassPlantings(tile: TileSurroundings): Planting[] {
     ...maybe(random() < 0.45, plant('tallGrass')),
     ...repeat(random() < 0.08 + 0.7 * meadowness ? 1 + Math.floor(random() * 2) : 0, () => plant('meadowFlowers')),
     ...maybe(random() < 0.03, rock(pickRock(random()))),
+  ];
+}
+
+/** Sparse: a tuft or two, a stunted bush now and then, stones, and hardly a tree. */
+function scrubPlantings(random: () => number): Planting[] {
+  return [
+    ...maybe(random() < 0.02, tree('youngConifer')),
+    ...maybe(random() < 0.1, plant('roundBush')),
+    ...maybe(random() < 0.45, plant('tallGrass')),
+    ...maybe(random() < 0.12, rock(pickRock(random()))),
   ];
 }
 

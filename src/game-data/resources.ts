@@ -1,9 +1,9 @@
-// The goods that exist in the vertical slice, and the shape used to count them.
+// The goods that exist in the game, which of them people eat, and the shape used to count them.
 
-export type ResourceKind = 'wood' | 'stone' | 'food' | 'ironOre' | 'iron';
+export type ResourceKind = 'wood' | 'stone' | 'food' | 'fish' | 'ironOre' | 'iron' | 'coal';
 
 /** Every resource kind, in the order the interface should list them. */
-export const resourceKinds: readonly ResourceKind[] = ['wood', 'stone', 'food', 'ironOre', 'iron'];
+export const resourceKinds: readonly ResourceKind[] = ['wood', 'stone', 'food', 'fish', 'ironOre', 'iron', 'coal'];
 
 /**
  * An amount of each resource. A missing entry means zero.
@@ -14,12 +14,17 @@ export type ResourceAmounts = Partial<Record<ResourceKind, number>>;
 export interface ResourceDefinition {
   readonly kind: ResourceKind;
   readonly displayName: string;
+  /** Cottages eat it: any food feeds people as well as any other. */
+  readonly isEaten: boolean;
 }
 
+/** `food` is what farms grow; players know it as grain, since fish is food too. */
 export const resourceDefinitions: Readonly<Record<ResourceKind, ResourceDefinition>> = {
-  wood: { kind: 'wood', displayName: 'Wood' },
-  stone: { kind: 'stone', displayName: 'Stone' },
-  food: { kind: 'food', displayName: 'Food' },
-  ironOre: { kind: 'ironOre', displayName: 'Iron ore' },
-  iron: { kind: 'iron', displayName: 'Iron' },
+  wood: { kind: 'wood', displayName: 'Wood', isEaten: false },
+  stone: { kind: 'stone', displayName: 'Stone', isEaten: false },
+  food: { kind: 'food', displayName: 'Grain', isEaten: true },
+  fish: { kind: 'fish', displayName: 'Fish', isEaten: true },
+  ironOre: { kind: 'ironOre', displayName: 'Iron ore', isEaten: false },
+  iron: { kind: 'iron', displayName: 'Iron', isEaten: false },
+  coal: { kind: 'coal', displayName: 'Coal', isEaten: false },
 };

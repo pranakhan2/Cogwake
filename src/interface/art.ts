@@ -7,8 +7,10 @@ const iconFileNames: Readonly<Record<ResourceKind, string>> = {
   wood: 'wood.svg',
   stone: 'stone.svg',
   food: 'food.svg',
+  fish: 'fish.svg',
   ironOre: 'iron-ore.svg',
   iron: 'iron.svg',
+  coal: 'coal.svg',
 };
 
 const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
@@ -18,8 +20,10 @@ const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
   lumberCamp: 'lumber-camp.svg',
   quarry: 'quarry.svg',
   farm: 'farm.svg',
+  fishery: 'fishery.svg',
   ironMine: 'iron-mine.svg',
   smelter: 'smelter.svg',
+  coalMine: 'coal-mine.svg',
 };
 
 const iconFolder = `${import.meta.env.BASE_URL}art/icons/`;

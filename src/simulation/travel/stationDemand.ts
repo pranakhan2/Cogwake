@@ -39,7 +39,7 @@ export function consumerTargetAt(state: GameState, data: GameData, view: CartVie
     .filter((place) => place.role === 'workplace' || place.role === 'storehouse')
     .filter((place) => view.tripSeconds(station, place) !== null && !storehouseSupplies(view, place, resource))
     .reduce((total, place) => total + wantOf(place, resource), 0);
-  const servedOnFoot = resource === 'food' ? cottagesFedOnlyFrom(state, data, view, station).length * cottagePantry(data) : 0;
+  const servedOnFoot = data.resources[resource].isEaten ? cottagesFedOnlyFrom(state, data, view, station).length * cottagePantry(data) : 0;
   return Math.min(servedByCart + servedOnFoot, station.capacityPerResource);
 }
 

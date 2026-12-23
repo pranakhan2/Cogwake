@@ -17,7 +17,7 @@ export const buildCategoryWords: Readonly<Record<BuildCategoryId, BuildCategoryW
   roads: { name: 'Roads', holds: 'Roads for carts and walkers' },
   industry: { name: 'Industry', holds: 'Camps, mines and works that make goods' },
   town: { name: 'Town', holds: 'Homes and storehouses' },
-  sea: { name: 'Sea', holds: 'Harbours and sea routes' },
+  sea: { name: 'Sea', holds: 'Harbours, fisheries and sea routes' },
 };
 
 /** One short line per building for its card; the inspection panel has the longer `buildingPurposes`. */
@@ -27,9 +27,11 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   cottage: 'Beds for settlers near food and work.',
   lumberCamp: 'Fells trees. Goes beside forest.',
   quarry: 'Cuts stone. Goes beside rock.',
-  farm: 'Grows food. Goes on fertile soil.',
+  farm: 'Grows grain. Goes on fertile soil.',
+  fishery: 'Nets fish to eat. Goes on the shore.',
   ironMine: 'Digs ore. Goes on an ore deposit.',
   smelter: 'Smelts ore with wood into iron.',
+  coalMine: 'Digs coal. Goes on a coal seam.',
 };
 
 /** The sea route card: charting a route from this island's harbour, as its panel also offers. */

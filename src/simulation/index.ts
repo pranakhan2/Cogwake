@@ -19,7 +19,7 @@ export type { LoadProblem, LoadResult } from './saving/saveGame';
 
 // A new world.
 export { createNewGame } from './world/createNewGame';
-export { generateWorld, islandIdFor, type GeneratedWorld } from './world/generateWorld';
+export { generateWorld, islandIdFor, startingIslandId, type GeneratedWorld } from './world/generateWorld';
 export { tileAt, allNeighboursOf, edgeNeighboursOf, chebyshevDistanceTiles } from './world/tileMap';
 
 // The railway (hand-drawn track, dormant until it closes into one-way circuits; stations; self-routing trains),
@@ -84,7 +84,8 @@ export { shipPlacement, placementAlongPath, type MapHeading, type RoutePlacement
 
 // Storage, progression and statistics.
 export { islandStorageTotals, storehousesOnIsland } from './economy/islandStorage';
-export { completedGoalCount, currentMilestone, unlockedBuildingKinds, isBuildingUnlocked } from './progression/unlocks';
+export { canEverBeUnlocked, chainOf, chapterStandingOf, type ChapterStanding } from './progression/chain';
+export { currentMilestone, unlockedBuildingKinds, isBuildingUnlocked } from './progression/unlocks';
 /** How far the world has come towards a milestone condition, counted goals measured since the goal came on screen. */
 export { measureMilestoneCondition } from './progression/milestoneMeasures';
 export { emptyStatistics } from './statistics';
@@ -111,6 +112,7 @@ export type { SettlerHoldUp } from './population/settlementSystem';
 export { moveResidentsIn } from './population/housing';
 export { hasVacancy, canReachSomeWork } from './population/jobAssignmentSystem';
 /** Where a cottage's residents may fetch food on foot: storehouses and station platforms within walking range. */
+export { foodHeldIn, foodKinds, holdsVariedFood, makesFood } from './population/foodKinds';
 export { isFoodSource, foodSourcesInReach, foodSourcesOn, type FoodSource } from './population/foodSystem';
 /** The building or works a worker is employed at, and where it stands. */
 export { workSiteOf, workplaceExists, type WorkSite } from './population/workplaces';

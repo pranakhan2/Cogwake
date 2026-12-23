@@ -1,4 +1,5 @@
-// The way out of hunger on an island with nobody working its farm. Settlers
+// The way out of hunger on an island with nobody working its farm (or its
+// fishery: every building that makes food counts as a farm here). Settlers
 // need food in reach of a bed, and food needs farmhands, so an island whose
 // food has run out while its farm stands unstaffed would never get anyone
 // new. The first farmhands therefore bring their own rations: while no farm
@@ -12,6 +13,7 @@ import type { GameData } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
+import { makesFood } from './foodKinds';
 import { hasVacancy } from './jobAssignmentSystem';
 import { JourneyPlanner } from './journeyPlanner';
 
@@ -19,7 +21,7 @@ import { JourneyPlanner } from './journeyPlanner';
 export type FarmhandBedTest = (cottage: Building) => boolean;
 
 export function bedsForFarmhandsOn(state: GameState, data: GameData, islandId: IslandId): FarmhandBedTest | null {
-  const farms = Object.values(state.buildings).filter((building) => building.islandId === islandId && building.kind === 'farm');
+  const farms = Object.values(state.buildings).filter((building) => building.islandId === islandId && makesFood(data, building.kind));
   const growsFood = (farm: Building) => state.naturalResources.producers[farm.id]?.pace !== 0;
   const freeFarms = farms.filter((farm) => hasVacancy(farm, data) && growsFood(farm));
   const someoneFarms = farms.some((farm) => farm.assignedWorkerIds.length > 0 && growsFood(farm));

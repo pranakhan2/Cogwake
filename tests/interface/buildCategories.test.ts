@@ -54,9 +54,9 @@ describe('the build dock categories', () => {
     const keysIn = (id: BuildCategoryId) => categories.find((category) => category.id === id)?.items.map(buildItemKey);
     expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
-    expect(keysIn('industry')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'smelter']);
+    expect(keysIn('industry')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'smelter', 'coalMine']);
     expect(keysIn('town')).toEqual(['depot', 'cottage']);
-    expect(keysIn('sea')).toEqual(['harbour', 'seaRoute']);
+    expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
   });
 
   it('place a building it has never seen by its game data alone', () => {

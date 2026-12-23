@@ -9,6 +9,8 @@ import * as interfaceRecipes from './recipes/interfaceRecipes';
 import { birdSong, shipBell, shipCreak, shipHorn } from './recipes/shipAndNatureRecipes';
 import { couplingClunk, trainBrakeHiss, trainChuff, trainClatter, trainWhistle } from './recipes/trainRecipes';
 import { axeChop, chiselTap, hammerStrike, mineCartRoll, pickStrike, sawStroke, scytheSwish, smelterPour } from './recipes/workRecipes';
+import { coalTumble, windingEngine } from './recipes/coalMineRecipes';
+import { netSplash, winchRatchet } from './recipes/fisheryRecipes';
 import type { SoundRecipe } from './synthesis/soundRecipe';
 
 /** The three mixing buses; each has its own volume (see AudioGraph). */
@@ -47,6 +49,10 @@ export const soundCatalogue = {
   mineCartRoll: world(mineCartRoll, 1, 2, 'An ore cart rolling out of the mine'),
   smelterPour: world(smelterPour, 1, 3, 'Molten iron poured, sizzling'),
   scytheSwish: world(scytheSwish, 2, 0.4, 'A scythe swishing through grain'),
+  winchRatchet: world(winchRatchet, 2, 1, 'A brass winch ratcheting a net up'),
+  netSplash: world(netSplash, 2, 1, 'A full net breaking the surface and dripping'),
+  windingEngine: world(windingEngine, 2, 1, 'A steam winding engine heaving the cage up'),
+  coalTumble: world(coalTumble, 2, 1, 'Coal rattling down the screen into the hopper'),
   hammerStrike: world(hammerStrike, 4, 0.12, 'A mallet driving a peg into a beam'),
   buildingDone: world(buildingDone, 1, 1.2, 'A building finished: a rising brass flourish'),
   worksDone: world(worksDone, 1, 1, 'A stretch of track or road finished'),

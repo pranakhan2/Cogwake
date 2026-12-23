@@ -39,8 +39,8 @@ export class PlaythroughGame {
   /** Tiles where the player means to put a station: buildings stay off them, and site checks treat them as standing (see serviceGuard). */
   readonly plannedStationTiles: TileCoordinate[] = [];
 
-  constructor(seed: number) {
-    this.running = new Simulation(createNewGame(seed));
+  constructor(seed: number, startingState: GameState = createNewGame(seed)) {
+    this.running = new Simulation(startingState);
   }
 
   get simulation(): Simulation {

@@ -47,7 +47,7 @@ src/
     works/         Track, roads and stations built piece by piece; refunds
                    on cancel.
     shipping/      Sea routes, manifests, ships.
-    progression/   Milestones and unlocks.
+    progression/   Goals in chapters, the chain each world plays, unlocks.
     commands/      Every player action, as a validated command, each with a
                    pure plan or preview and typed refusals.
     GameState.ts   The whole world as plain serialisable data.
@@ -55,8 +55,8 @@ src/
     naturalResources/  The land's stock: harvesting each batch from the
                    tiles in a producer's reach, regrowth, harvest pace and
                    the outlook the inspector shows.
-    saving/        GameState <-> JSON (format 6), and conversion of
-                   version 3, 4 and 5 saves (version 5 railways are laid
+    saving/        GameState <-> JSON (format 7), and conversion of
+                   version 3 to 6 saves (version 5 railways are laid
                    out again as circuits).
   session/         One running game: the simulation driver, speed and pause,
                    autosave, and the player's current interaction mode.

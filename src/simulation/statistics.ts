@@ -25,6 +25,8 @@ export interface Statistics {
   goodsLandedByShipsByIslandId: Record<IslandId, number>;
   /** Units of food eaten in cottages: one unit is one meal for the whole cottage. */
   mealsEatenInCottages: number;
+  /** The same meals, by which food was eaten; counted since there was more than one. */
+  foodEatenInCottages: ResourceAmounts;
 }
 
 export function emptyStatistics(): Statistics {
@@ -37,6 +39,7 @@ export function emptyStatistics(): Statistics {
     branchAndBridgeTrackTilesBuilt: 0,
     goodsLandedByShipsByIslandId: {},
     mealsEatenInCottages: 0,
+    foodEatenInCottages: {},
   };
 }
 
@@ -45,5 +48,6 @@ export function copyOfStatistics(statistics: Statistics): Statistics {
     ...statistics,
     resourcesDeliveredToStorehouses: { ...statistics.resourcesDeliveredToStorehouses },
     goodsLandedByShipsByIslandId: { ...statistics.goodsLandedByShipsByIslandId },
+    foodEatenInCottages: { ...statistics.foodEatenInCottages },
   };
 }

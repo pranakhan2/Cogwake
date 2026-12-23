@@ -1,4 +1,5 @@
-// Shape and contents of the generated vertical-slice world. Generation code
+// Shape and contents of the generated world: one entry per island says where
+// it lies, how big it is and what it is made of. Generation code
 // lives in src/simulation/world; these are its tunable numbers.
 
 import type { BuildingKind } from './buildings';
@@ -10,6 +11,11 @@ export interface TerrainPatchSettings {
   readonly terrain: TerrainKind;
   /** Generation guarantees at least this many tiles of the terrain on the island. */
   readonly minimumTiles: number;
+  /**
+   * Tiles grown beyond the minimum, for the river or inlet to take some
+   * without breaking the guarantee. None unless given.
+   */
+  readonly spareTiles?: number;
   /** The tiles are grown as this many separate patches. */
   readonly patchCount: number;
   /**
@@ -23,6 +29,12 @@ export interface TerrainPatchSettings {
 
 export interface IslandGenerationSettings {
   readonly role: IslandRole;
+  /**
+   * Draws its coast and patches from a random stream of its own. True for an
+   * island added after the first two, so a seed still makes the same home
+   * and iron islands as before it was added.
+   */
+  readonly hasOwnRandomStream: boolean;
   /** Where the island's centre lies, as a fraction of map width and height. */
   readonly centreFractionOfMapWidth: number;
   readonly centreFractionOfMapHeight: number;
@@ -35,10 +47,12 @@ export interface IslandGenerationSettings {
   readonly terrainPatches: readonly TerrainPatchSettings[];
   /** Patches keep at least this many tiles clear of the island centre, where the first depot goes. */
   readonly clearRadiusAroundCentreTiles: number;
-  /** Harbour sites (shore tiles touching ocean) on the coast facing the other island. */
+  /** Harbour sites (shore tiles touching ocean) on the coast facing each other island. */
   readonly minimumHarbourSitesFacingOtherIsland: number;
+  /** The island this one trades with first: the harbour guarantee below holds on the coast facing it. */
+  readonly harbourFacesIsland: IslandRole;
   /**
-   * Generation keeps only land where some harbour site facing the other
+   * Generation keeps only land where some harbour site facing that
    * island has hand carts that reach a site for each of these buildings,
    * so the harbour can serve them before the island has any railway.
    */
@@ -48,7 +62,7 @@ export interface IslandGenerationSettings {
 export interface WorldGenerationSettings {
   readonly mapWidthTiles: number;
   readonly mapHeightTiles: number;
-  /** Ocean tiles that must separate the two islands at their closest point. */
+  /** Ocean tiles that must separate any two islands at their closest point. */
   readonly minimumOceanGapTiles: number;
   /**
    * A river can cut small pieces off an island. A piece of land with fewer
@@ -83,6 +97,11 @@ const nearHomeDepotTiles = 3;
  */
 const firstRockNearHomeDepotTiles = 5;
 
+/** The map's height in tiles, and the row the home and iron islands' centres lie on; the coal island lies south of both. */
+const mapHeightTiles = 118;
+const northernIslandsRow = 48;
+const coalIslandRow = 94;
+
 /**
  * The islands are large (about 52 tiles across at home): each terrain comes
  * in many patches spread over the island, so the far ones are worth a
@@ -90,7 +109,7 @@ const firstRockNearHomeDepotTiles = 5;
  */
 export const worldGenerationSettings: WorldGenerationSettings = {
   mapWidthTiles: 128,
-  mapHeightTiles: 96,
+  mapHeightTiles,
   minimumOceanGapTiles: 6,
   smallestLandPieceTiles: 60,
   firstSitesInDepotCartReach: ['lumberCamp', 'farm', 'quarry'],
@@ -100,13 +119,15 @@ export const worldGenerationSettings: WorldGenerationSettings = {
   islands: [
     {
       role: 'home',
+      hasOwnRandomStream: false,
       centreFractionOfMapWidth: 0.3,
-      centreFractionOfMapHeight: 0.5,
+      centreFractionOfMapHeight: northernIslandsRow / mapHeightTiles,
       centreJitterTiles: 3,
       averageRadiusTiles: 26,
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'iron',
       buildingsWithinHarbourCartReach: ['smelter'],
       terrainPatches: [
         { terrain: 'forest', minimumTiles: 170, patchCount: 11, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
@@ -116,18 +137,39 @@ export const worldGenerationSettings: WorldGenerationSettings = {
     },
     {
       role: 'iron',
+      hasOwnRandomStream: false,
       centreFractionOfMapWidth: 0.77,
-      centreFractionOfMapHeight: 0.5,
+      centreFractionOfMapHeight: northernIslandsRow / mapHeightTiles,
       centreJitterTiles: 3,
       averageRadiusTiles: 16,
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'home',
       buildingsWithinHarbourCartReach: ['ironMine'],
       terrainPatches: [
         { terrain: 'ironOreDeposit', minimumTiles: 52, patchCount: 6, firstPatchWithinTilesOfCentre: null },
         { terrain: 'rock', minimumTiles: 38, patchCount: 4, firstPatchWithinTilesOfCentre: null },
         { terrain: 'forest', minimumTiles: 20, patchCount: 3, firstPatchWithinTilesOfCentre: null },
+      ],
+    },
+    {
+      // Dark seams, bare rock and hardly a tree: its people live on fish and what the ship brings.
+      role: 'coal',
+      hasOwnRandomStream: true,
+      centreFractionOfMapWidth: 0.625,
+      centreFractionOfMapHeight: coalIslandRow / mapHeightTiles,
+      centreJitterTiles: 3,
+      averageRadiusTiles: 14,
+      coastlineRoughness: 0.25,
+      clearRadiusAroundCentreTiles: 1,
+      minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'home',
+      buildingsWithinHarbourCartReach: ['coalMine'],
+      terrainPatches: [
+        { terrain: 'coalSeam', minimumTiles: 48, spareTiles: 12, patchCount: 6, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'rock', minimumTiles: 36, spareTiles: 10, patchCount: 5, firstPatchWithinTilesOfCentre: null },
+        { terrain: 'forest', minimumTiles: 8, spareTiles: 6, patchCount: 2, firstPatchWithinTilesOfCentre: null },
       ],
     },
   ],

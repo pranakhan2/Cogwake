@@ -6,7 +6,7 @@
 // away from the farm; then the one whose workers live nearest the farm.
 
 import type { GameData } from '../../game-data';
-import { chebyshevDistanceTiles, isUnderConstruction, type Building, type GameState } from '../../simulation';
+import { chebyshevDistanceTiles, isUnderConstruction, makesFood, type Building, type GameState } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { populationText } from '../text';
 import { problem } from './adviceBuilders';
@@ -18,7 +18,7 @@ import { isOnlyProducerOfAnEmptyGood } from './refundAdvice';
 export function adviceToFreeHandsForTheFarm(state: GameState, data: GameData, farm: Building): Advice | null {
   const onIsland = Object.values(state.buildings).filter((building) => building.islandId === farm.islandId);
   const spareable = onIsland.filter(
-    (building) => building.production !== null && building.kind !== 'farm' && !isUnderConstruction(building) && !isOnlyProducerOfAnEmptyGood(state, data, building, onIsland),
+    (building) => building.production !== null && !makesFood(data, building.kind) && !isUnderConstruction(building) && !isOnlyProducerOfAnEmptyGood(state, data, building, onIsland),
   );
   const standingEmpty = spareable.find((building) => !hasWorkersAssigned(building));
   const homeDistanceToFarm = (building: Building) =>

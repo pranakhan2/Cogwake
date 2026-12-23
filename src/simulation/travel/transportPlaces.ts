@@ -20,6 +20,7 @@ import type { Building } from '../economy/buildingState';
 import { isComplete } from '../economy/constructionSites';
 import type { GameState } from '../GameState';
 import type { LoopRailway, LoopStation } from '../loopRailway';
+import { foodKinds } from '../population/foodKinds';
 import type { CartPlace } from '../roads/cartPlaces';
 import { resourcesShippedFrom } from '../shipping/seaRouteQueries';
 import { hasGoodsService } from '../trains/trainService';
@@ -50,7 +51,7 @@ function placeForBuilding(state: GameState, data: GameData, building: Building):
     return { ...base, role: 'storehouse', offers: [], wants: harbourWants(state, data, building) };
   }
   if (definition.housing !== null) {
-    return { ...base, role: 'other', offers: [], wants: {}, longHaulWants: { food: definition.storageCapacityPerResource } };
+    return { ...base, role: 'other', offers: [], wants: {}, longHaulWants: fullPantry(data, definition.storageCapacityPerResource) };
   }
   const recipe = definition.production;
   if (recipe !== null) {
@@ -61,6 +62,11 @@ function placeForBuilding(state: GameState, data: GameData, building: Building):
     return { ...base, role: 'workplace', offers: Object.keys(recipe.outputs) as (keyof ResourceAmounts)[], wants };
   }
   return { ...base, role: 'other', offers: [], wants: {} };
+}
+
+/** A full store of every kind of food. */
+function fullPantry(data: GameData, unitsOfEach: number): ResourceAmounts {
+  return Object.fromEntries(foodKinds(data).map((kind) => [kind, unitsOfEach]));
 }
 
 /** A hold load of each good the harbour's ships load there, as far as the harbour holds. */
