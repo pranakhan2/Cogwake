@@ -24,11 +24,12 @@ import { isReachableByCart } from './travelReach';
 
 /** Iron and coal for this many batches on hand is plenty for now; less, and more should be on its way. */
 const batchesKeptOnHand = 5;
+const campsEnoughForASteelworks = 2;
 
 export function adviseOnFirstSteel(state: GameState, data: GameData, progress: GoalProgress): Advice {
   const [steelworks] = buildingsOfKind(state, homeIslandId, 'steelworks');
   if (steelworks === undefined) {
-    return buildOrSaveUp(state, data, step('buildSteelworks', chapterTwoText.buildSteelworks, siteForASteelworks(state, data)));
+    return adviceOnScarceWood(state, data) ?? buildOrSaveUp(state, data, step('buildSteelworks', chapterTwoText.buildSteelworks, siteForASteelworks(state, data)));
   }
   const batchesToGo = progress.required - onHandAtHome(state, 'steel') - (steelworks.production?.inputsTakenForCurrentCycle === true ? 1 : 0);
   return (
@@ -38,6 +39,26 @@ export function adviseOnFirstSteel(state: GameState, data: GameData, progress: G
     adviceOnPopulationBalance(state, data, populationFiguresOf(state, data, homeIslandId)) ??
     adviceToWait(state, data, steelworks, progress)
   );
+}
+
+/**
+ * A single lumber camp that also fuels a smelter may never put by the wood
+ * for a steelworks: a second one, with hands for it. Null with the wood in
+ * hand, or once more camps are at work.
+ */
+function adviceOnScarceWood(state: GameState, data: GameData): Advice | null {
+  const camps = buildingsOfKind(state, homeIslandId, 'lumberCamp');
+  if (storedOnIsland(state, data, homeIslandId, 'wood') >= (data.buildings.steelworks.constructionCost.wood ?? 0)) {
+    return null;
+  }
+  if (camps.length >= campsEnoughForASteelworks) {
+    return camps.map((camp) => adviceForProducer(state, data, camp)).find((advice) => advice !== null) ?? null;
+  }
+  const sites = storehousesOf(state, data, homeIslandId).map(
+    (store): BuildAction => ({ kind: 'build', buildingKind: 'lumberCamp', islandId: homeIslandId, purpose: { kind: 'collectedBy', hubIds: [store.id] } }),
+  );
+  const action = sites.find((candidate) => suggestedSites(state, data, candidate).length > 0);
+  return action === undefined ? null : buildOrSaveUp(state, data, step('buildAnotherLumberCamp', chapterTwoText.buildAnotherLumberCamp, action));
 }
 
 /**

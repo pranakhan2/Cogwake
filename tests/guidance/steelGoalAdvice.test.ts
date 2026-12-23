@@ -40,6 +40,10 @@ function withAStaffedSteelworks(state: GameState): Building {
   return steelworks;
 }
 
+function demolish(state: GameState, building: Building): void {
+  expect(new Simulation(state).submit({ kind: 'demolishBuilding', buildingId: building.id }).succeeded).toBe(true);
+}
+
 /** Sets the iron and coal in every building, with none on the road between them. */
 function leaveInEveryStore(state: GameState, stock: { iron: number; coal: number }): void {
   for (const building of Object.values(state.buildings)) {
@@ -53,6 +57,18 @@ function leaveInEveryStore(state: GameState, stock: { iron: number; coal: number
 describe('advice for First steel', () => {
   it('starts with a steelworks', () => {
     expect(adviseOnCurrentGoal(readyForSteel(), gameData).id).toBe('buildSteelworks');
+  });
+
+  it('asks for a second lumber camp when wood is short and one camp feeds the island', () => {
+    const state = readyForSteel();
+    const [kept, ...others] = Object.values(state.buildings).filter((building) => building.kind === 'lumberCamp');
+    expect(kept).toBeDefined();
+    others.forEach((camp) => demolish(state, camp));
+    for (const building of Object.values(state.buildings)) {
+      building.storage = { ...building.storage, wood: 0 };
+    }
+    homeDepot(state).storage.wood = 10;
+    expect(adviseOnCurrentGoal(state, gameData)).toMatchObject({ id: 'buildAnotherLumberCamp', action: { buildingKind: 'lumberCamp' } });
   });
 
   it('with iron running out and no iron island settled, points over the sea for more', () => {

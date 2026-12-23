@@ -466,7 +466,9 @@ starting a new one.
 
 From a settled home island with chapter 1 done, a scripted player who only
 obeys the goal card finishes chapter 2 in about 20 to 23 minutes on the six
-seeds measured, with the iron in the harbour (tests/guidance/followingChapterTwo.test.ts).
+seeds measured, with the iron in the harbour (tests/guidance/followingChapterTwo.test.ts). Played from a new game the same
+way, the first steel comes after 53 to 71 minutes on seeds 1 to 5 and 106 on
+seed 6, whose town is short of wood.
 
 ### How goals work
 

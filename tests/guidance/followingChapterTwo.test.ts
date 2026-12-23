@@ -19,6 +19,19 @@ const seedsWithNoRiverBetween = [3, 4, 5];
 const longestAcceptableStuckSeconds = 30;
 const realTimeAllowanceMilliseconds = 300_000;
 
+/** Both chapters by the goal card alone; seed 6 is the town with one lumber camp and a hungry smelter. */
+const seedsPlayedFromTheStart = [3, 6];
+const bothChaptersLimitSeconds = 150 * 60;
+
+describe('following the goal card from a new game to the first steel', () => {
+  it.each(seedsPlayedFromTheStart)('never sticks (seed %i)', (seed) => {
+    const record = followTheGoalCard(new PlaythroughGame(seed), bothChaptersLimitSeconds, 'firstSteel');
+    const story = record.log.join('\n');
+    expect(record.completedAtSeconds.get('firstSteel'), story).toBeDefined();
+    expect(record.longestStuckSeconds, `stuck on "${record.stuckOn}"\n${story}`).toBeLessThanOrEqual(longestAcceptableStuckSeconds);
+  }, realTimeAllowanceMilliseconds);
+});
+
 describe('following the goal card through chapter 2', () => {
   const starts = [
     ...seeds.map((seed) => ({ seed, ironStore: 'harbour' as const })),

@@ -24,6 +24,7 @@ export const chapterTwoText = {
   // First steel
   buildSteelworks: 'Iron here, coal there, and nobody has introduced them. A steelworks on this island, within the carts’ reach of both, would make a splendid chaperone.',
   loadIron: (goods: string) => `There is ${goods} sitting overseas with nothing to do. Tap to have the ship bring it home.`,
+  buildAnotherLumberCamp: 'The smelter eats wood as fast as one camp can fell it. A second lumber camp, and we shall have a steelworks yet.',
   ironCutOff: (store: string, works: string) =>
     `There is iron in ${store}, and not a cart that can get it to ${works}. A line of track with a station by each would do it, or a road with a bridge.`,
   steelworksWaitingForInputs: (name: string) => `${name} is hot and hungry. It wants iron and coal together, and the carts are on their way.`,

@@ -131,6 +131,7 @@ export type AdviceId =
   | 'buildSteelworks'
   | 'steelworksWaitingForInputs'
   | 'ironCutOff'
+  | 'buildAnotherLumberCamp'
   | 'waitForSteel'
   | 'goalStalled'
   | 'allGoalsReached';
