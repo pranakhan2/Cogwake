@@ -8,11 +8,13 @@ import { chebyshevDistanceTiles, type GameState, type LoopRailway, type TileCoor
 import { guidanceText } from '../text';
 import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
+import { sideLoopServingTheShore } from './branchPlan';
 import { adviceWhileUnderConstruction } from './constructionAdvice';
 import { adviceForFirstStuck } from './homeGoalAdvice';
 import { buildingsOfKind, homeIslandId, ironIslandId, railwayOn, stationsOn, storehousesOf } from './islandFacts';
-import { plannedBranch } from './keptClear';
+import { keptClearTileKeys, plannedBranch } from './keptClear';
 import { adviceOnUnfinishedLines, adviceToDrawTrack, adviceToLengthenTrain, adviceToPlaceStation, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
+import { rememberedWhileGroundStands } from './rememberedSearches';
 import { suggestedSites } from './siteSuggestions';
 import { openStationTiles, sideLoopStation, sideLoopStationTile } from './stationSites';
 import { adviceWhenStoresAreFull } from './storesAdvice';
@@ -60,7 +62,8 @@ export function adviseOnHarbourBuilt(state: GameState, data: GameData): Advice {
     const shore = railway === null ? null : shoreServedByTheTrack(state, data, railway);
     const action = harbourAction(state, data, branchStation?.id ?? null) ?? shore?.harbour ?? null;
     const station = action === null && shore !== null && shore.stationTile !== null ? adviceToPlaceStation(state, data, shore.stationTile, guidanceText.placeShoreStation) : null;
-    return station ?? buildOrSaveUp(state, data, step('buildHarbourAtHome', guidanceText.buildHarbourAtHome, action ?? harbourFacingTheIronIsland(state)));
+    const sideLoop = action === null && station === null && railway !== null ? adviceToReachTheShore(state, data, railway) : null;
+    return station ?? sideLoop ?? buildOrSaveUp(state, data, step('buildHarbourAtHome', guidanceText.buildHarbourAtHome, action ?? harbourFacingTheIronIsland(state)));
   }
   const train = railway === null ? undefined : Object.values(railway.trains)[0];
   const longer = train === undefined ? null : adviceToLengthenTrain(state, data, homeIslandId, train);
@@ -83,6 +86,12 @@ function harbourAction(state: GameState, data: GameData, stationId: string | nul
       .map((hubId): BuildAction => ({ kind: 'build', buildingKind: 'harbour', islandId: homeIslandId, purpose: { kind: 'collectedBy', hubIds: [hubId] } }))
       .find((action) => suggestedSites(state, data, action).length > 0) ?? null
   );
+}
+
+/** Where no place on the track serves the shore (a side loop laid inland, say): another side loop out to it. */
+function adviceToReachTheShore(state: GameState, data: GameData, railway: LoopRailway): Advice | null {
+  const sideLoop = rememberedWhileGroundStands(state, 'sideLoopToTheShore', () => sideLoopServingTheShore(state, data, railway, keptClearTileKeys(state, data)));
+  return sideLoop === null ? null : adviceToDrawTrack(state, data, 'layBranch', guidanceText.laySideLoopToTheShore, sideLoop.line, sideLoop.towards);
 }
 
 /** Facing the iron island, for want of any shore a cart reaches. */
