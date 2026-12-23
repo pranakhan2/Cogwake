@@ -56,7 +56,7 @@ describe('the build dock categories', () => {
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
     expect(keysIn('industry')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'smelter']);
     expect(keysIn('town')).toEqual(['depot', 'cottage']);
-    expect(keysIn('sea')).toEqual(['harbour', 'seaRoute']);
+    expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
   });
 
   it('place a building it has never seen by its game data alone', () => {

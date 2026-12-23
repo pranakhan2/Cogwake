@@ -5,6 +5,7 @@ import type { GameModel } from '../GameModel';
 import { createCottageModel } from './cottage';
 import { createDepotModel } from './depot';
 import { createFarmModel } from './farm';
+import { createFisheryModel } from './fishery';
 import { createHarbourModel } from './harbour';
 import { createIronMineModel } from './ironMine';
 import { createLumberCampModel } from './lumberCamp';
@@ -18,6 +19,7 @@ const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
   lumberCamp: createLumberCampModel,
   quarry: createQuarryModel,
   farm: createFarmModel,
+  fishery: createFisheryModel,
   ironMine: createIronMineModel,
   smelter: createSmelterModel,
 };

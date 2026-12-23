@@ -38,6 +38,7 @@ artist-made glTF files behind the same functions.
 | Soil | `#9a7446` | Fertile soil |
 | Sand | `#e3cf9b` | Shore |
 | Ore rust | `#a34a2c` | Iron ore |
+| Fish silver | `#9fb7bd` | Fish on racks, in nets, in carts and in the sea |
 
 ## Model contract
 
@@ -57,6 +58,8 @@ interface GameModel {
 - Units: one tile is 1 unit; Y is up; the front faces `+Z`.
 - A building fits a footprint of 0.9 × 0.9 units. Typical heights: cottage 0.7,
   depot 0.9, smelter chimney 1.6. A worker is 0.15 tall, true to scale beside a cottage door.
+- A shore building may reach past its tile over the water in front: the
+  fishery's jetty and derrick end about half a tile out, where the sea begins.
 - A locomotive or wagon is about 0.8 long and rides with its origin on the
   rail top at its centre. A steamship is about 1.6 long with its origin at the
   waterline.
@@ -72,7 +75,7 @@ interface GameModel {
 ## Interface icons
 
 `public/art/icons/` (`viewBox="0 0 48 48"`, front-on SVG): `wood.svg`,
-`stone.svg`, `food.svg`, `iron-ore.svg`, `iron.svg`, `worker.svg`. The
+`stone.svg`, `food.svg`, `fish.svg`, `iron-ore.svg`, `iron.svg`, `worker.svg`. The
 interface uses cream paper panels with brass trim and warm dark text.
 
 ## The guide

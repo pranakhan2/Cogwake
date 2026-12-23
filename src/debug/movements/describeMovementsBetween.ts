@@ -25,7 +25,7 @@
 // holder within one comparison cancel out and are invisible, and a
 // comparison over several ticks merges their movements.
 
-import type { ResourceKind } from '../../game-data';
+import { resourceDefinitions, resourceKinds, type ResourceKind } from '../../game-data';
 import type { HolderRole, HolderSnapshot, HoldingsSnapshot, MovementEnd } from './holdingsSnapshot';
 import { kindOfPairedMove, unpairedDecreaseKind, unpairedIncreaseKind } from './movementKinds';
 import { isLeft, negligibleAmount, pairChanges, type Change } from './movementPairing';
@@ -140,9 +140,18 @@ function explainProductionAndEating(
   const isFedFor = later?.fedSecondsRemaining ?? null;
   // Fed time only ever counts down, except when a unit is eaten (one per tick at most).
   if (wasFedFor !== null && isFedFor !== null && isFedFor > wasFedFor + negligibleAmount) {
-    record('eaten', 'food', 1, asSource, null);
-    changes.set('food', (changes.get('food') ?? 0) + 1);
+    const eaten = foodEaten(earlier, changes);
+    record('eaten', eaten, 1, asSource, null);
+    changes.set(eaten, (changes.get(eaten) ?? 0) + 1);
   }
+}
+
+/** The food a cottage ate: the kind its pantry fell by, or, if refilled at once, the kind it held most of. */
+function foodEaten(pantryBefore: HolderSnapshot | undefined, changes: ReadonlyMap<ResourceKind, number>): ResourceKind {
+  const foods = resourceKinds.filter((kind) => resourceDefinitions[kind].isEaten);
+  const fallen = foods.find((kind) => (changes.get(kind) ?? 0) < 0);
+  const held = (kind: ResourceKind) => pantryBefore?.amounts[kind] ?? 0;
+  return fallen ?? foods.reduce((most, kind) => (held(kind) > held(most) ? kind : most));
 }
 
 /** The hub two carts both work from or to, when goods seem to pass from one cart to the other; null otherwise. */

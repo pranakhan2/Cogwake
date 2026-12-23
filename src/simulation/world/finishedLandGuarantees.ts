@@ -4,12 +4,12 @@
 // derived seed (see generateWorld).
 //
 // - Each island keeps its minimum of every terrain and its harbour sites
-//   facing the other island, even after the river took its share.
+//   facing each other island, even after the river took its share.
 // - A good start: the home depot's carts reach, over the real land, a site
 //   for each of the first buildings (a lumber camp, a farm and a quarry), so
 //   the first wood, food and stone come in before there is any railway or
 //   road.
-// - Each island's harbour sites facing the other island include one whose
+// - Each island's harbour sites facing the island it trades with include one whose
 //   carts reach a site for each building its settings name (the iron mine
 //   on the iron island, the smelter at home), so the large islands can
 //   still be won (see cartReachGuarantees).

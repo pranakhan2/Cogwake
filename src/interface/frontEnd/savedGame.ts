@@ -6,7 +6,7 @@
 import { gameData, type GameData } from '../../game-data';
 import type { ComplexityLevel } from '../../game-data/complexity';
 import { readAutosave, readSavedComplexity } from '../../session';
-import { completedGoalCount, currentMilestone, type GameState } from '../../simulation';
+import { completedGoalCount, currentMilestone, startingIslandId, type GameState } from '../../simulation';
 import { mainMenuText, milestoneWords } from '../text';
 
 export type SavedGame =
@@ -24,7 +24,7 @@ export function readSavedGame(): SavedGame {
 
 /** "Brassholm · Goal 3 of 8: A road inland · 42 min on the island". */
 export function describeSavedGame(state: GameState, data: GameData): string {
-  const homeIsland = Object.values(state.islands).find((island) => island.role === 'home');
+  const homeIsland = state.islands[startingIslandId];
   const completed = completedGoalCount(state, data);
   const total = data.milestones.length;
   const current = currentMilestone(state, data);

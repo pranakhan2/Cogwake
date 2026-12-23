@@ -101,7 +101,8 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
   {
     id: 'harbourBuilt',
     condition: { kind: 'finishedBuildingOnIsland', building: 'harbour', island: 'home' },
-    unlocksBuildings: [],
+    // The first goal by the sea: with fish, an island without soil can feed itself.
+    unlocksBuildings: ['fishery'],
     isCelebrated: false,
   },
   {

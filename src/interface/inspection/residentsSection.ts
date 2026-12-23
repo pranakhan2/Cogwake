@@ -3,7 +3,7 @@
 // say whether settlers are coming to fill them, or what keeps them away.
 
 import type { GameData } from '../../game-data';
-import { secondsBetweenSettlersOn, whatHoldsSettlersBack, type Building, type GameState } from '../../simulation';
+import { foodHeldIn, holdsVariedFood, secondsBetweenSettlersOn, whatHoldsSettlersBack, type Building, type GameState } from '../../simulation';
 import { element, setTextIfChanged } from '../dom/elements';
 import { foodSourcesWithinWalk } from '../queries/foodSupply';
 import { listOfBuildingNames } from '../queries/names';
@@ -38,7 +38,7 @@ export class ResidentsSection implements BuildingSection {
     if (residents === 0) {
       this.fedStatus.set(this.settlerWords(building, state));
     } else if (housing.residentsAreFed) {
-      this.fedStatus.set(foodText.fed, 'good');
+      this.fedStatus.set(holdsVariedFood(building.storage, this.data) ? foodText.fedVaried : foodText.fed, 'good');
     } else {
       this.fedStatus.set(foodText.hungry(workSpeedWords(this.data.workers.hungryWorkSpeedFactor)), 'warning');
     }
@@ -60,7 +60,7 @@ export class ResidentsSection implements BuildingSection {
       this.source.set(foodText.noSourceInReach(this.data.roads.walkingRangeSeconds), 'warning');
       return;
     }
-    const stocked = sources.filter((source) => (source.storage.food ?? 0) > 0);
+    const stocked = sources.filter((source) => foodHeldIn(source.storage, this.data) > 0);
     if (stocked.length > 0) {
       this.source.set(foodText.sources(listOfBuildingNames(state, this.data, stocked)));
     } else {

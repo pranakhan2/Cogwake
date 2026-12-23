@@ -52,6 +52,7 @@ export const smallIslandsWorldGenerationSettings: WorldGenerationSettings = {
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'iron',
       buildingsWithinHarbourCartReach: [],
       terrainPatches: [
         { terrain: 'forest', minimumTiles: 45, patchCount: 4, firstPatchWithinTilesOfCentre: 4 },
@@ -68,6 +69,7 @@ export const smallIslandsWorldGenerationSettings: WorldGenerationSettings = {
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'home',
       buildingsWithinHarbourCartReach: [],
       terrainPatches: [
         { terrain: 'ironOreDeposit', minimumTiles: 14, patchCount: 3, firstPatchWithinTilesOfCentre: null },

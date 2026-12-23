@@ -55,8 +55,8 @@ src/
     naturalResources/  The land's stock: harvesting each batch from the
                    tiles in a producer's reach, regrowth, harvest pace and
                    the outlook the inspector shows.
-    saving/        GameState <-> JSON (format 6), and conversion of
-                   version 3, 4 and 5 saves (version 5 railways are laid
+    saving/        GameState <-> JSON (format 7), and conversion of
+                   version 3 to 6 saves (version 5 railways are laid
                    out again as circuits).
   session/         One running game: the simulation driver, speed and pause,
                    autosave, and the player's current interaction mode.

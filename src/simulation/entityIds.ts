@@ -5,7 +5,7 @@
 import type { GameState } from './GameState';
 import type { LoopRailwayEntityCategory } from './loopRailway/loopRailwayState';
 
-/** Islands are named after their role ("island-home"), as the slice has one of each. */
+/** Islands are named after their role ("island-home"), as there is one of each. */
 export type IslandId = string;
 export type BuildingId = string;
 export type WorkerId = string;

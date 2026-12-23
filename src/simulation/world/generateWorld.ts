@@ -1,6 +1,7 @@
-// Seeded, deterministic generation of the vertical-slice world: a home island
-// and an iron island separated by open ocean, each with a river or inlet
-// carved through it and low hills rising inland.
+// Seeded, deterministic generation of the world: the islands the generation
+// settings list, separated by open ocean, each with a river or inlet carved
+// through it and low hills rising inland. Nothing here names an island but
+// the one a new game begins on.
 //
 // Each attempt paints the islands and checks the coarse guarantees (terrain
 // amounts, the terrain the first depot needs near it, harbour sites, the
@@ -10,7 +11,7 @@
 // including that a loop of track can be built on every island. If any
 // guarantee is missed, or an island got no waterway, it tries again with a seed derived from the original.
 
-import type { GameData, IslandGenerationSettings, IslandRole, WorldGenerationSettings } from '../../game-data';
+import { startingIslandRole, type GameData, type IslandGenerationSettings, type IslandRole, type WorldGenerationSettings } from '../../game-data';
 import type { IslandId } from '../entityIds';
 import { generateHeightField, settingsForIsland } from '../terrain/generateHeightField';
 import type { HeightField } from '../terrain/heightField';
@@ -34,10 +35,13 @@ export interface GeneratedWorld {
   readonly homeDepotTile: TileCoordinate;
 }
 
-/** There is one island per role in the slice, so the role makes a readable, stable id. */
+/** There is one island per role, so the role makes a readable, stable id. */
 export function islandIdFor(role: IslandRole): IslandId {
   return `island-${role}`;
 }
+
+/** The island a new game begins on. */
+export const startingIslandId: IslandId = islandIdFor(startingIslandRole);
 
 export function generateWorld(seed: number, data: GameData): GeneratedWorld {
   return keptAttempt(seed, data).world;
@@ -90,13 +94,12 @@ export function finishLand(painted: PaintedWorld, landSeed: number, data: GameDa
   const carved = carveWaterways(painted.map, painted.islands, landSeed, heightSettings);
   const map = withoutLandScraps(carved.map, Object.keys(painted.islands), data.worldGeneration.smallestLandPieceTiles);
   const heights = generateHeightField(map, painted.islands, landSeed, heightSettings);
-  const homeIslandId = islandIdFor('home');
-  const homeIsland = painted.islands[homeIslandId];
+  const homeIsland = painted.islands[startingIslandId];
   const homeDepotTile = homeIsland === undefined ? null : nearestTileWhereDepotFits(map, homeIsland, data);
   if (homeDepotTile === null) {
     return null;
   }
-  const land = { map, heights, islands: painted.islands, homeIslandId, homeDepotTile };
+  const land = { map, heights, islands: painted.islands, homeIslandId: startingIslandId, homeDepotTile };
   return meetsFinishedLandGuarantees(land, data) ? { ...land, waterways: carved.waterways } : null;
 }
 

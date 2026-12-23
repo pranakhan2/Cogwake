@@ -44,6 +44,11 @@ only slows you down.
 - The vertical slice has two islands, generated from a seed:
   - **Home island** — forest, rock and fertile soil. No iron.
   - **Iron island** — iron ore deposits, some rock, little forest, no fertile soil.
+- The islands are declared in game data (`src/game-data/worldGeneration.ts`):
+  what terrain each offers, how large it is, where it sits and which island
+  its harbour looks towards. The rules name no island: stores, people and
+  railways belong to each island alike, and a sea route joins any two
+  harbours on different islands.
 - The islands are large: the map is 128 by 96 tiles, the home island about
   52 tiles across (some 2,000 land tiles) and the iron island about 32
   (some 800). Each terrain comes in many patches spread over the island
@@ -63,6 +68,7 @@ only slows you down.
 | Wood | Lumber camp (on/next to forest) | — | Construction, smelter fuel |
 | Stone | Quarry (on/next to rock) | — | Construction |
 | Food | Farm (on fertile soil) | — | Feeding workers |
+| Fish | Fishery (on the shore) | — | Feeding workers, on any island with a coast |
 | Iron ore | Iron mine (on ore deposit) | — | Smelting |
 | Iron | Smelter | Iron ore + wood | Construction, final milestone |
 
@@ -81,7 +87,15 @@ first. When the stock in reach falls below 30% of full, the producer slows
 in proportion; with less than one batch in reach it stops and says why.
 One producer on a decent patch settles about two thirds full for ever; two
 or three on one patch strip it in ten to fifteen minutes; a stripped patch
-left alone is worth working again after several minutes. The inspector
+left alone is worth working again after several minutes.
+
+The sea follows the same rule. Every ocean tile holds fish, a fishery works
+the ones within three tiles, and any island's fisheries may share a bay.
+One fishery on open coast fishes for ever; four side by side empty their
+water, and a river one tile wide never holds much. Fish are seen circling
+off every fishery, fewer as the water empties.
+
+The inspector
 shows the stock in reach, where it is heading, and what would help; a
 producer running thin wears a small plaque in the world.
 
@@ -93,7 +107,7 @@ producer running thin wears a small plaque in the world.
 | Harbour | Coastal storehouse and ship dock. Also counts as island storage. |
 | Station | Not a building: a platform placed on a straight piece of track (section 8). Its carts serve the buildings they can reach. |
 | Cottage | Houses workers. Consumes food. |
-| Lumber camp, Quarry, Farm, Iron mine | Producers. Need workers present to produce. |
+| Lumber camp, Quarry, Farm, Fishery, Iron mine | Producers. Need workers present to produce. |
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
 
 **Island storage rule:** the resources available for construction on an island
@@ -124,7 +138,9 @@ iron mine in under a minute, a harbour or smelter in about a minute. The rules a
 - A building produces only while workers are on site, at a rate proportional
   to how many of its posts are filled.
 - **Food** is a pooled need per cottage: cottages draw food from a depot,
-  harbour or station platform within walking range. Fed workers work at full speed; hungry
+  harbour or station platform within walking range. Farm food and fish feed
+  people equally well; a cottage keeps both in its pantry when it can and
+  eats whichever it has more of. Fed workers work at full speed; hungry
   workers work at half speed. Nobody starves or leaves.
 - **Builders.** A worker with no job who can reach a construction site
   joins its crew and builds it, keeping the same daily rhythm, travel and
@@ -134,7 +150,8 @@ iron mine in under a minute, a harbour or smelter in about a minute. The rules a
 - **Settlers.** A finished cottage starts empty. Settlers arrive one at a
   time on an island that has a spare bed, food within reach of it and work
   to do (free posts or building sites), sooner when the people already there
-  are well fed. They come ashore at the harbour, or at the depot on an
+  are well fed, and up to a quarter sooner again when their tables have both
+  farm food and fish (the only thing variety does). They come ashore at the harbour, or at the depot on an
   island without one, and walk to their new home.
 - **Pace.** Workers stroll: about 0.4 tiles a second, so passing a building
   takes a couple of seconds and a full 8-tile walk about 20 seconds. A train
@@ -401,7 +418,7 @@ player to buy a train.
 | 2 | *The iron horse* (`ironHorse`) | the free first train arrives; 20 goods or riders set down by trains | — (celebrated) |
 | 3 | *A road inland* (`roadInland`) | 40 goods brought in from a building only a road puts in cart reach | — |
 | 4 | *Reach farther* (`reachFarther`) | 3 tiles of side-loop or bridge track | Harbour |
-| 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | — |
+| 5 | *A harbour* (`harbourBuilt`) | a finished harbour on the home island | Fishery |
 | 6 | *Set sail* (`setSail`) | 55 goods landed on the iron island | Iron mine |
 | 7 | *A foothold* (`foothold`) | an iron mine on the iron island completes a batch | Smelter |
 | 8 | *The first pour* (`firstPour`) | 35 iron stored on one island | — (celebrated; teases airships) |
@@ -595,7 +612,9 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   before anyone can live there.
 - **Cottages start empty; settlers come.** On each island, settlers arrive
   one at a time (every `secondsBetweenSettlers`, down to
-  `secondsBetweenSettlersWhenWellFed` as the share of fed residents rises)
+  `secondsBetweenSettlersWhenWellFed` as the share of fed residents rises,
+  less up to `hurryFromVariedFood` as the share with two foods in the pantry
+  rises)
   while it has a spare bed in a finished cottage, food within reach of that
   bed (in its pantry or a stocked depot, harbour or station a walk away), and
   more work than jobless hands (free posts plus room on building sites and
@@ -604,8 +623,8 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   reach still draws settlers to the cottages that can.
   With no food in reach of a spare bed nobody comes, with one exception so a
   starving or empty island can always recover: while nobody on the island
-  works a farm, settlers come for a farm's free posts even with no food, to
-  a bed from which they could get to that farm (any bed where nobody lives
+  works a farm or fishery, settlers come for its free posts even with no food,
+  to a bed from which they could get to it (any bed where nobody lives
   at all); the first farmhands bring their own rations. They land
   at a finished harbour, or else at a storehouse, and walk home; they are
   ready for work on arrival. Arrivals are counted in whole settlers, so the
@@ -620,8 +639,8 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   refunds their whole cost. Every removal is also one tap away in the build
   dock's Remove tool (section 11).
 - **Unlocks:** depot, cottage, lumber camp, quarry and farm at the start,
-  with track, stations, trains and roads; then harbour, iron mine and
-  smelter (see section 9). A producer out of the depot's reach is never a
+  with track, stations, trains and roads; then harbour, fishery, iron
+  mine and smelter (see section 9). A producer out of the depot's reach is never a
   dead end: a road, a station or a second depot fixes it.
 - **Counted goals start from zero.** *The iron horse*, *A road inland*,
   *Reach farther* and *Set sail* count what happens after the goal came up,

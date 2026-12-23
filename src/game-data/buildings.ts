@@ -1,4 +1,4 @@
-// Every building kind in the vertical slice: what it costs, where it may
+// Every building kind in the game: what it costs, where it may
 // stand, and what it does once built. All buildings occupy exactly one tile.
 
 import type { ResourceAmounts } from './resources';
@@ -11,6 +11,7 @@ export type BuildingKind =
   | 'lumberCamp'
   | 'quarry'
   | 'farm'
+  | 'fishery'
   | 'ironMine'
   | 'smelter';
 
@@ -46,7 +47,7 @@ export interface BuildingDefinition {
    * terrain ("on or next to forest").
    */
   readonly mustBeOnOrNextTo: TerrainKind | null;
-  /** If true, one of the tile's four edge neighbours must be ocean (harbours). */
+  /** If true, one of the tile's four edge neighbours must be ocean (harbours, fisheries). */
   readonly mustTouchOcean: boolean;
   /**
    * Storehouses (depots, harbours) make up the island storage that pays for
@@ -150,6 +151,21 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     production: { inputs: {}, outputs: { food: 6 }, cycleSeconds: 20 },
     housing: null,
   },
+  // Food from a shore without soil: a little slower than a farm, so fields stay worth ploughing.
+  fishery: {
+    kind: 'fishery',
+    displayName: 'Fishery',
+    constructionCost: { wood: 14, stone: 4 },
+    constructionWorkSeconds: 90,
+    allowedTerrain: ['shore'],
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: true,
+    isStorehouse: false,
+    workerPosts: 2,
+    storageCapacityPerResource: 10,
+    production: { inputs: {}, outputs: { fish: 5 }, cycleSeconds: 20 },
+    housing: null,
+  },
   ironMine: {
     kind: 'ironMine',
     displayName: 'Iron mine',
@@ -188,6 +204,7 @@ export const buildingKinds: readonly BuildingKind[] = [
   'quarry',
   'farm',
   'harbour',
+  'fishery',
   'ironMine',
   'smelter',
 ];

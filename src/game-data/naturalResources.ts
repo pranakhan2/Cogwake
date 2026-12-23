@@ -1,5 +1,5 @@
-// The land's own resources: how much a tile of forest, rock, ore or fertile
-// soil holds, how a producer draws it down, and how it grows back. One rule
+// The world's own resources: how much a tile of forest, rock, ore, fertile
+// soil or inshore sea holds, how a producer draws it down, and how it grows back. One rule
 // per kind of ground, so each can be tuned on its own later. The rules
 // themselves live in src/simulation/naturalResources.
 //
@@ -88,6 +88,10 @@ export const naturalResourceSettings: NaturalResourceSettings = {
     // Fields spread wider than a camp's or a quarry's reach, so a farm on a thin patch of soil still feeds itself.
     { terrain: 'fertileSoil', harvestedBy: 'farm', good: 'food', fullAmountPerTile: 34, workingRadiusTiles: 3, ...commonGrowth },
     { terrain: 'ironOreDeposit', harvestedBy: 'ironMine', good: 'ironOre', fullAmountPerTile: 33, workingRadiusTiles: 2, ...commonGrowth },
+    // The sea belongs to no island: any shore may fish it. A fishery on a straight coast reaches about
+    // twenty tiles, and shoals wander in from the open water beyond, so it settles fuller than a field;
+    // a narrow river or inlet holds few fish.
+    { terrain: 'ocean', harvestedBy: 'fishery', good: 'fish', fullAmountPerTile: 12, workingRadiusTiles: 3, ...commonGrowth },
   ],
   stockTrendAveragingSeconds: 90,
   soundSiteTilesOfGround: 4,

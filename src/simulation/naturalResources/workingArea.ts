@@ -1,6 +1,7 @@
 // A producer's working area: the tiles of its ground it can harvest. Those
 // are the tiles of that ground within its working radius, on its island,
-// with no building, track or road on them: the line's and road's own tiles
+// or of the open sea, which belongs to no island and may be fished from any
+// shore, with no building, track or road on them: the line's and road's own tiles
 // were cleared when they were laid. The same measure, for a site not yet
 // built on, tells guidance how much land a new producer would find.
 
@@ -11,7 +12,7 @@ import { trackTileKeys } from '../loopRailway';
 import { roadAt } from '../roads/roadState';
 import { tileAt } from '../world/tileMap';
 import type { IslandId } from '../entityIds';
-import type { TileCoordinate } from '../world/worldState';
+import type { Tile, TileCoordinate } from '../world/worldState';
 import { tileKey } from '../railway/tileSteps';
 import { amountOnTile, groundHarvestedBy, tileIndexOf } from './groundRules';
 
@@ -51,12 +52,17 @@ function workedTilesAround(state: GameState, ground: NaturalResourceDefinition, 
       const coordinate = { column: centre.column + columnOffset, row: centre.row + rowOffset };
       const tile = tileAt(state.map, coordinate);
       const isClearedForTransport = trackKeys.has(tileKey(coordinate)) || roadAt(state.roads, coordinate) !== null;
-      if (tile !== null && tile.terrain === ground.terrain && tile.islandId === islandId && tile.buildingId === null && !isClearedForTransport) {
+      if (tile !== null && tile.terrain === ground.terrain && isWithinReachOf(tile, islandId) && tile.buildingId === null && !isClearedForTransport) {
         worked.push({ tileIndex: tileIndexOf(state, coordinate), distanceTiles: Math.hypot(columnOffset, rowOffset) });
       }
     }
   }
   return worked.sort((first, second) => first.distanceTiles - second.distanceTiles || first.tileIndex - second.tileIndex);
+}
+
+/** The island's own land, or the sea, which has no island of its own. */
+function isWithinReachOf(tile: Tile, islandId: IslandId): boolean {
+  return tile.islandId === islandId || tile.islandId === null;
 }
 
 /** Units left on the worked tiles, and what they hold when full. */

@@ -1,4 +1,5 @@
-// Shape and contents of the generated vertical-slice world. Generation code
+// Shape and contents of the generated world: one entry per island says where
+// it lies, how big it is and what it is made of. Generation code
 // lives in src/simulation/world; these are its tunable numbers.
 
 import type { BuildingKind } from './buildings';
@@ -35,10 +36,12 @@ export interface IslandGenerationSettings {
   readonly terrainPatches: readonly TerrainPatchSettings[];
   /** Patches keep at least this many tiles clear of the island centre, where the first depot goes. */
   readonly clearRadiusAroundCentreTiles: number;
-  /** Harbour sites (shore tiles touching ocean) on the coast facing the other island. */
+  /** Harbour sites (shore tiles touching ocean) on the coast facing each other island. */
   readonly minimumHarbourSitesFacingOtherIsland: number;
+  /** The island this one trades with first: the harbour guarantee below holds on the coast facing it. */
+  readonly harbourFacesIsland: IslandRole;
   /**
-   * Generation keeps only land where some harbour site facing the other
+   * Generation keeps only land where some harbour site facing that
    * island has hand carts that reach a site for each of these buildings,
    * so the harbour can serve them before the island has any railway.
    */
@@ -48,7 +51,7 @@ export interface IslandGenerationSettings {
 export interface WorldGenerationSettings {
   readonly mapWidthTiles: number;
   readonly mapHeightTiles: number;
-  /** Ocean tiles that must separate the two islands at their closest point. */
+  /** Ocean tiles that must separate any two islands at their closest point. */
   readonly minimumOceanGapTiles: number;
   /**
    * A river can cut small pieces off an island. A piece of land with fewer
@@ -107,6 +110,7 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 2,
       minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'iron',
       buildingsWithinHarbourCartReach: ['smelter'],
       terrainPatches: [
         { terrain: 'forest', minimumTiles: 170, patchCount: 11, firstPatchWithinTilesOfCentre: nearHomeDepotTiles },
@@ -123,6 +127,7 @@ export const worldGenerationSettings: WorldGenerationSettings = {
       coastlineRoughness: 0.25,
       clearRadiusAroundCentreTiles: 1,
       minimumHarbourSitesFacingOtherIsland: 4,
+      harbourFacesIsland: 'home',
       buildingsWithinHarbourCartReach: ['ironMine'],
       terrainPatches: [
         { terrain: 'ironOreDeposit', minimumTiles: 52, patchCount: 6, firstPatchWithinTilesOfCentre: null },

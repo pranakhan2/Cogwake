@@ -20,7 +20,7 @@ import { generateHeightField } from '../terrain/generateHeightField';
 import type { HeightField } from '../terrain/heightField';
 import { carveWaterways, type Waterway } from '../terrain/waterways';
 import { meetsFinishedLandGuarantees } from '../world/finishedLandGuarantees';
-import { islandIdFor, nearestTileWhereDepotFits } from '../world/generateWorld';
+import { nearestTileWhereDepotFits, startingIslandId } from '../world/generateWorld';
 import { landPiecesOf, withoutLandScraps } from '../world/landPieces';
 import { allNeighboursOf, tileAt } from '../world/tileMap';
 import type { Island, TileMap } from '../world/worldState';
@@ -48,7 +48,7 @@ export function convertLand(
     return null;
   }
   const heights = generateHeightField(map, islands, seed, data.worldGeneration.terrainHeights);
-  const homeIslandId = islandIdFor('home');
+  const homeIslandId = startingIslandId;
   const homeIsland = islands[homeIslandId];
   const homeDepot = Object.values(buildings).find((building) => building.kind === 'depot' && building.islandId === homeIslandId);
   const homeDepotTile = homeDepot?.tile ?? (homeIsland === undefined ? null : nearestTileWhereDepotFits(map, homeIsland, data));

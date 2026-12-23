@@ -9,7 +9,7 @@ import { isUnderConstruction, seaRoutesUsingHarbour, type GameState } from '../.
 import { guidanceText } from '../text';
 import { buildOrSaveUp, problem, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
-import { buildingsOfKind, homeIslandId, mainStorehouseOf, storedOnIsland } from './islandFacts';
+import { buildingsOfKind, homeIslandId, mainStorehouseOf, foodStoredOn } from './islandFacts';
 
 /**
  * Farms should grow twice what the island eats: farmhands walk to work,
@@ -25,7 +25,7 @@ export function adviceWhenFoodRunsShort(state: GameState, data: GameData): Advic
   const cottages = buildingsOfKind(state, homeIslandId, 'cottage');
   const depot = mainStorehouseOf(state, data, homeIslandId);
   const isRunningShort =
-    storedOnIsland(state, data, homeIslandId, 'food') < lowFoodPerCottage * cottages.length ||
+    foodStoredOn(state, data, homeIslandId) < lowFoodPerCottage * cottages.length ||
     cottages.some((cottage) => (cottage.housing?.residentWorkerIds.length ?? 0) > 0 && cottage.housing?.residentsAreFed === false);
   const isFarmOnItsWay = farms.some((farm) => isUnderConstruction(farm) || farm.assignedWorkerIds.length === 0);
   if (depot === null || !isRunningShort || isFarmOnItsWay || !areFarmsFallingBehind(state, data)) {

@@ -8,7 +8,7 @@
 // finished drop onto their plot; those standing when the world loads simply appear.
 
 import { Group, type Object3D } from 'three';
-import type { BuildingKind } from '../../game-data';
+import { buildingDefinitions, type BuildingKind } from '../../game-data';
 import type { Building, GameState, TileCoordinate, TileMap } from '../../simulation';
 import { constructionProgress, edgeNeighboursOf, tileAt } from '../../simulation';
 import { createBuildingModel, type GameModel } from '../models';
@@ -145,8 +145,8 @@ export class BuildingViews {
     const { column, row } = building.tile;
     const highestGround = Math.max(...this.groundHeightsUnderFootprint(column, row));
     const levelHeight = Math.min(Math.max(highestGround - restingHeight, 0), highestLevelledGroundTiles);
-    // A harbour's front is its quay, out over the water; its builders work from the land behind.
-    const worksFromBehind = building.kind === 'harbour';
+    // A shore building's front is its quay, out over the water; its builders work from the land behind.
+    const worksFromBehind = buildingDefinitions[building.kind].mustTouchOcean;
     return new ConstructionSite(model, constructionProgress(building), levelHeight, isNewlyPlaced, worksFromBehind);
   }
 
@@ -187,9 +187,9 @@ export class BuildingViews {
   }
 }
 
-/** Harbours turn their quay (front) to the open water; everything else faces south, towards the default view. */
+/** Shore buildings turn their quay (front) to the open water; everything else faces south, towards the default view. */
 export function buildingFacingYaw(map: TileMap, kind: BuildingKind, tile: TileCoordinate): number {
-  if (kind !== 'harbour') {
+  if (!buildingDefinitions[kind].mustTouchOcean) {
     return 0;
   }
   const ocean = edgeNeighboursOf(map, tile).find((neighbour) => tileAt(map, neighbour)?.terrain === 'ocean');

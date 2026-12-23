@@ -3,7 +3,7 @@
 // (open a panel, select something, show a dialog) without tapping the map.
 // The railway and road part is in developmentRailwayHooks.ts.
 
-import type { BuildingKind } from '../../game-data';
+import type { BuildingKind, IslandRole } from '../../game-data';
 import type { CartAnimationReadout, WorldView } from '../../presentation';
 import { findPlacementRefusal, islandIdFor, isUnderConstruction, type Refusal, type TileCoordinate } from '../../simulation';
 import type { GameSession, Selection } from '../../session';
@@ -19,7 +19,7 @@ export interface DevelopmentHandle extends DevelopmentRailwayHandle {
   buildingCount(): number;
   select(kind: Selection['kind'], buildingKind?: BuildingKind): boolean;
   /** Inspects the oldest (or newest) building of that kind on the island. */
-  inspectBuilding(buildingKind: BuildingKind, islandRole?: 'home' | 'iron', which?: 'oldest' | 'newest'): boolean;
+  inspectBuilding(buildingKind: BuildingKind, islandRole?: IslandRole, which?: 'oldest' | 'newest'): boolean;
   /** Inspects the first building still under construction. */
   inspectConstructionSite(): boolean;
   /** Opens the build dock's tray: the category asked for, else the one holding the next step. */
@@ -35,7 +35,7 @@ export interface DevelopmentHandle extends DevelopmentRailwayHandle {
   /** The guide's first-run welcome, with her full-length figure. */
   showWelcome(): void;
   /** Moves the camera to the island's centre; the storage bar and build menu follow it. */
-  lookAtIsland(islandRole: 'home' | 'iron'): void;
+  lookAtIsland(islandRole: IslandRole): void;
   /** Moves the camera to the newest building of that kind. */
   lookAtBuilding(buildingKind: BuildingKind): void;
   /** What the goal card says now, and the kind of its action. */

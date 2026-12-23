@@ -4,8 +4,9 @@
 //
 // - The home depot's carts reach a site for each of the first buildings
 //   (`firstSitesInDepotCartReach`: a lumber camp, a farm and a quarry).
-// - On each island, some harbour site facing the other island has carts
-//   that reach a site for every building the island's settings name in
+// - On each island, some harbour site facing the island it trades with
+//   (`harbourFacesIsland`) has carts that reach a site for every building
+//   the island's settings name in
 //   `buildingsWithinHarbourCartReach` (the iron mine on the iron island, the
 //   smelter at home). On the large islands the ore could otherwise lie
 //   entirely out of a harbour's reach.
@@ -30,21 +31,20 @@ export function depotCartsReachSiteFor(land: FinishedLand, data: GameData, kind:
   return cartsFromReachSiteFor(land, data, grid, land.homeDepotTile, kind, rangeSeconds);
 }
 
-/** Some harbour site facing another island reaches a site for each building the island's settings name. */
+/** Some harbour site facing the island this one trades with reaches a site for each building its settings name. */
 export function harbourCartsReachNeededSites(land: FinishedLand, data: GameData, island: Island): boolean {
-  const needed = data.worldGeneration.islands.find((settings) => settings.role === island.role)?.buildingsWithinHarbourCartReach ?? [];
-  if (needed.length === 0) {
+  const settings = data.worldGeneration.islands.find((candidate) => candidate.role === island.role);
+  const needed = settings?.buildingsWithinHarbourCartReach ?? [];
+  const partner = Object.values(land.islands).find((other) => other.role === settings?.harbourFacesIsland);
+  if (needed.length === 0 || partner === undefined) {
     return true;
   }
   const grid = travelGridFor(land, island.id);
   const islandTiles = allCoordinatesOf(land.map).filter((tile) => tileAt(land.map, tile)?.islandId === island.id);
   const terrainAt = (tile: TileCoordinate) => tileAt(land.map, tile)?.terrain ?? 'ocean';
-  const others = Object.values(land.islands).filter((other) => other.id !== island.id);
-  return others.every((other) =>
-    harbourSitesFacing(land.map, islandTiles, island.centreTile, other.centreTile, terrainAt)
-      .filter((harbour) => couldStandOn(land.map, data, 'harbour', harbour))
-      .some((harbour) => needed.every((kind) => cartsFromReachSiteFor(land, data, grid, harbour, kind, data.roads.carts.rangeSeconds))),
-  );
+  return harbourSitesFacing(land.map, islandTiles, island.centreTile, partner.centreTile, terrainAt)
+    .filter((harbour) => couldStandOn(land.map, data, 'harbour', harbour))
+    .some((harbour) => needed.every((kind) => cartsFromReachSiteFor(land, data, grid, harbour, kind, data.roads.carts.rangeSeconds)));
 }
 
 /** The terrain rules of placing a building, without anything placed yet. */

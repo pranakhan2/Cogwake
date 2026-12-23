@@ -6,6 +6,7 @@
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import {
+  foodHeldIn,
   islandIdFor,
   islandStorageTotals,
   nearestStorehouseByCart,
@@ -41,6 +42,11 @@ export function mainStorehouseOf(state: GameState, data: GameData, islandId: Isl
 
 export function storedOnIsland(state: GameState, data: GameData, islandId: IslandId, resource: ResourceKind): number {
   return islandStorageTotals(state, data, islandId)[resource] ?? 0;
+}
+
+/** Food of every kind in the island's storehouses: fish fills a pantry as well as bread. */
+export function foodStoredOn(state: GameState, data: GameData, islandId: IslandId): number {
+  return foodHeldIn(islandStorageTotals(state, data, islandId), data);
 }
 
 export function hasWorkersAssigned(producer: Building): boolean {
@@ -88,7 +94,7 @@ export function isHungryWithNoFoodInReach(state: GameState, data: GameData, cott
  * island has food in store.
  */
 export function canGetFoodByCart(state: GameState, data: GameData, cottage: Building): boolean {
-  return nearestStorehouseByCart(state, data, cottage.id) !== null && storedOnIsland(state, data, cottage.islandId, 'food') >= 1;
+  return nearestStorehouseByCart(state, data, cottage.id) !== null && foodStoredOn(state, data, cottage.islandId) >= 1;
 }
 
 export function workersHousedOn(state: GameState, islandId: IslandId): number {
