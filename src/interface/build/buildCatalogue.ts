@@ -1,11 +1,11 @@
 // The build dock's catalogue: its categories and what each holds. Buildings
-// are sorted by what their game data says they do (a producer is industry,
-// a shore building is sea, homes and storehouses are town), so a new
+// are sorted by what their game data says they do (a shore building is sea,
+// a farm, like homes and storehouses, is town, any other producer is industry), so a new
 // building finds its tray without touching the interface. The railway and
 // road tools are two short lists here, the one place to add or remove a tool.
 // Track is taken up with the dock's Remove button, like everything else.
 
-import type { BuildingDefinition, BuildingKind, GameData } from '../../game-data';
+import type { BuildingDefinition, BuildingKind, GameData, ResourceKind } from '../../game-data';
 import type { GuidanceAction } from '../guidance/adviceTypes';
 import type { OfferedTransportTool } from '../text';
 
@@ -32,18 +32,20 @@ export interface BuildCategory {
 }
 
 /** Where a building belongs, from what its definition says it does. */
-export function categoryOfBuilding(definition: BuildingDefinition): BuildCategoryId {
+export function categoryOfBuilding(definition: BuildingDefinition, data: GameData): BuildCategoryId {
   if (definition.mustTouchOcean) {
     return 'sea';
   }
-  return definition.production === null ? 'town' : 'industry';
+  const makes = Object.keys(definition.production?.outputs ?? {}) as ResourceKind[];
+  const feedsPeople = makes.some((resource) => data.resources[resource].isEaten);
+  return makes.length === 0 || feedsPeople ? 'town' : 'industry';
 }
 
 /** Every category with its items, buildings in the game data's menu order. */
 export function buildCategories(data: GameData): BuildCategory[] {
   const buildingsIn = (category: BuildCategoryId): BuildItem[] =>
     data.buildingKinds
-      .filter((buildingKind) => categoryOfBuilding(data.buildings[buildingKind]) === category)
+      .filter((buildingKind) => categoryOfBuilding(data.buildings[buildingKind], data) === category)
       .map((buildingKind) => ({ kind: 'building', buildingKind }));
   const toolsAmong = (tools: readonly OfferedTransportTool[]): BuildItem[] => tools.map((tool) => ({ kind: 'transportTool', tool }));
   const itemsByCategory: Readonly<Record<BuildCategoryId, readonly BuildItem[]>> = {

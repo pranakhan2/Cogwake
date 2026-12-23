@@ -154,6 +154,8 @@ export interface LoopTrain {
   readonly id: LoopTrainId;
   /** Behind the locomotive, in order. */
   wagons: WagonKind[];
+  /** True once fitted with a steel locomotive (see steelLocomotive); absent for the ordinary engine. */
+  hasSteelLocomotive?: boolean;
   trail: TrainTrail;
   /** Track held ahead of trail.tiles[0], in order; no other train may enter it. */
   reservedTiles: TileCoordinate[];

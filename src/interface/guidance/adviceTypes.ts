@@ -128,6 +128,11 @@ export type AdviceId =
   | 'waitForFish'
   | 'buildCoalMine'
   | 'waitForCoal'
+  | 'buildSteelworks'
+  | 'steelworksWaitingForInputs'
+  | 'ironCutOff'
+  | 'buildAnotherLumberCamp'
+  | 'waitForSteel'
   | 'goalStalled'
   | 'allGoalsReached';
 

@@ -14,7 +14,7 @@ import type { GroundOverlay } from '../world/GroundOverlay';
 import { groundFormationsFor } from './groundGrading';
 import { tileKeyOf } from './railway/drawnTrackPieces';
 import { TrackLayer, worksStageKey } from './railway/TrackLayer';
-import { TrainViews } from './railway/TrainViews';
+import { makeUpKeyOf, TrainViews } from './railway/TrainViews';
 import { CartViews, type CartAnimationReadout } from './roads/CartViews';
 import { RoadLayer, roadWorksKey } from './roads/RoadLayer';
 
@@ -73,7 +73,7 @@ export class TransportLayer {
       this.roadWorksStageKey = roadStageKey;
       this.roads.showRoads(world.roads, world.roadWorks);
     }
-    const trainsKey = railways.map((railway) => Object.values(railway.trains).map((train) => `${train.id}/${train.wagons.join(',')}`).join(';')).join('|');
+    const trainsKey = railways.map((railway) => Object.values(railway.trains).map((train) => `${train.id}/${makeUpKeyOf(train)}`).join(';')).join('|');
     if (layoutChanged || trainsKey !== this.trainsKey) {
       this.trainsKey = trainsKey;
       this.trains.synchronise(railways);

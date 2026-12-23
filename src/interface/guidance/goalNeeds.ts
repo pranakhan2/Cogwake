@@ -36,6 +36,8 @@ const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   blackIsle: { goods: buildingGoods, islandIds: home },
   // The coal, and what the island is built with; stores at home too full of grain hold nothing up, and hunger has advice of its own.
   coalHome: { goods: ['coal', 'wood', 'stone'], islandIds: [homeIslandId, coalIslandId] },
+  // Steel from iron and coal, all at home; what each needs on its way there has advice of its own.
+  firstSteel: { goods: ['steel', 'iron', 'coal'], islandIds: home },
 };
 
 export function goalNeedsOf(state: GameState, data: GameData, milestoneId: MilestoneId): GoalNeeds {

@@ -10,6 +10,7 @@ import { birdSong, shipBell, shipCreak, shipHorn } from './recipes/shipAndNature
 import { couplingClunk, trainBrakeHiss, trainChuff, trainClatter, trainWhistle } from './recipes/trainRecipes';
 import { axeChop, chiselTap, hammerStrike, mineCartRoll, pickStrike, sawStroke, scytheSwish, smelterPour } from './recipes/workRecipes';
 import { coalTumble, windingEngine } from './recipes/coalMineRecipes';
+import { converterBlow, steamHammer } from './recipes/steelworksRecipes';
 import { netSplash, winchRatchet } from './recipes/fisheryRecipes';
 import type { SoundRecipe } from './synthesis/soundRecipe';
 
@@ -53,6 +54,8 @@ export const soundCatalogue = {
   netSplash: world(netSplash, 2, 1, 'A full net breaking the surface and dripping'),
   windingEngine: world(windingEngine, 2, 1, 'A steam winding engine heaving the cage up'),
   coalTumble: world(coalTumble, 2, 1, 'Coal rattling down the screen into the hopper'),
+  converterBlow: world(converterBlow, 1, 1, 'Air roaring through the steelworks converter, with sparks'),
+  steamHammer: world(steamHammer, 2, 0.5, 'The steam hammer coming down on a hot billet'),
   hammerStrike: world(hammerStrike, 4, 0.12, 'A mallet driving a peg into a beam'),
   buildingDone: world(buildingDone, 1, 1.2, 'A building finished: a rising brass flourish'),
   worksDone: world(worksDone, 1, 1, 'A stretch of track or road finished'),

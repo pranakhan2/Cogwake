@@ -23,9 +23,26 @@ function referenceWeightTonnes(settings: LoopRailwaySettings): number {
   return emptyTrainWeightTonnes(wagons, settings.track);
 }
 
-/** Top speed over the step from one tile's centre to the next. */
-export function stepSpeedTilesPerSecond(from: LoopTrackTile, to: LoopTrackTile, weightTonnes: number, settings: LoopRailwaySettings): number {
-  const climbFraction = to.railLevel > from.railLevel ? uphillSpeedFraction(weightTonnes, settings.track.trains) : 1;
+/** What the train's locomotive pulls uphill: a steel one pulls more. */
+function climbingPullTonnesOf(train: Pick<LoopTrain, 'hasSteelLocomotive'>, settings: LoopRailwaySettings): number {
+  const trains = settings.track.trains;
+  return train.hasSteelLocomotive === true ? trains.steelLocomotive.climbingPullTonnes : trains.climbingPullTonnes;
+}
+
+/** Top speed of this train, as it is loaded now, over the step from one tile's centre to the next. */
+export function trainStepSpeedTilesPerSecond(from: LoopTrackTile, to: LoopTrackTile, train: LoopTrain, settings: LoopRailwaySettings): number {
+  return stepSpeedTilesPerSecond(from, to, loopTrainWeightTonnes(train, settings), settings, climbingPullTonnesOf(train, settings));
+}
+
+/** Top speed over the step from one tile's centre to the next, with an ordinary locomotive unless told otherwise. */
+export function stepSpeedTilesPerSecond(
+  from: LoopTrackTile,
+  to: LoopTrackTile,
+  weightTonnes: number,
+  settings: LoopRailwaySettings,
+  climbingPullTonnes: number = settings.track.trains.climbingPullTonnes,
+): number {
+  const climbFraction = to.railLevel > from.railLevel ? uphillSpeedFraction(weightTonnes, { ...settings.track.trains, climbingPullTonnes }) : 1;
   const bridgeFraction = from.isBridge || to.isBridge ? settings.track.trains.bridgeSpeedFraction : 1;
   return settings.trains.cruiseTilesPerSecond * climbFraction * bridgeFraction;
 }

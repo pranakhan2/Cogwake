@@ -4,7 +4,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { gameData } from '../../src/game-data';
-import type { GameState } from '../../src/simulation';
+import type { GameState, Worker } from '../../src/simulation';
+import { constructBuilding } from '../../src/simulation/economy/constructBuilding';
 import { placeBuilding } from '../../src/simulation/commands/placeBuilding';
 import { currentSaveFormatVersion, loadGameFromJson, saveGameToJson } from '../../src/simulation/saving/saveGame';
 import { Simulation } from '../../src/simulation/Simulation';
@@ -48,6 +49,27 @@ function gameMidBuild(): PlaythroughGame {
 }
 
 describe('saving and loading', () => {
+  it('sets settlers an older game left on the quay down at their own door', () => {
+    const state = gameInProgress();
+    const cottage = constructBuilding(state, gameData, 'cottage', findFreeTileOfTerrain(state, homeIsland(state), 'grass'));
+    const quay = homeIsland(state).centreTile;
+    const settler: Worker = {
+      id: 'worker-stranded',
+      homeId: cottage.id,
+      workplaceId: null,
+      islandId: cottage.islandId,
+      activity: { kind: 'atHome', restSecondsRemaining: 0 },
+      position: { ...quay },
+      previousPosition: { ...quay },
+    };
+    const walker: Worker = { ...settler, id: 'worker-elsewhere', activity: { kind: 'atWork', shiftSecondsRemaining: 30 } };
+    state.workers[settler.id] = settler;
+    state.workers[walker.id] = walker;
+    const loaded = loadedState(saveGameToJson(state));
+    expect(loaded.workers[settler.id]).toMatchObject({ position: cottage.tile, previousPosition: cottage.tile });
+    expect(loaded.workers[walker.id]).toEqual(walker);
+  });
+
   it('gives back an identical game state after a round trip', () => {
     const state = gameInProgress();
     expect(loadGameFromJson(saveGameToJson(state), gameData)).toEqual({ loaded: true, state });

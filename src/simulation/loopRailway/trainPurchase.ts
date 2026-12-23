@@ -14,6 +14,7 @@ import type { TileCoordinate } from '../world/worldState';
 import type { IssueLoopRailwayId, LoopRailway, LoopTrain, LoopTrainId } from './loopRailwayState';
 import { trimTrail } from '../railway/trainTrail';
 import { loopTrainLengthTiles } from './loopTrainPhysics';
+import { mostWagonsFor, platformsHoldTrain } from './steelLocomotive';
 import { holdingOf, releaseHeld } from './trackHolding';
 import { networkOf } from './trackNetwork';
 import { networkHoldsTrains, wagonCountsOf } from './trainCapacity';
@@ -30,8 +31,15 @@ export type LoopTrainPurchaseResult =
   | { readonly bought: true; readonly train: LoopTrain; readonly cost: ResourceAmounts; readonly onTheWay: boolean }
   | { readonly bought: false; readonly refusal: LoopTrainPurchaseRefusal };
 
+/** What a new train with these wagons costs, behind an ordinary locomotive. */
 export function loopTrainCost(wagons: readonly WagonKind[], settings: LoopRailwaySettings): ResourceAmounts {
   return wagons.reduce<ResourceAmounts>((total, wagon) => addAmounts(total, settings.track.wagons[wagon].cost), settings.track.trains.locomotiveCost);
+}
+
+/** All that has been paid for a train, which removing it gives back: a steel locomotive's extra cost included. */
+export function loopTrainRefund(train: Pick<LoopTrain, 'wagons' | 'hasSteelLocomotive'>, settings: LoopRailwaySettings): ResourceAmounts {
+  const cost = loopTrainCost(train.wagons, settings);
+  return train.hasSteelLocomotive === true ? addAmounts(cost, settings.track.trains.steelLocomotive.extraCost) : cost;
 }
 
 /** Whether trains with these wagon counts fit the network in service. */
@@ -81,12 +89,13 @@ export function removeLoopTrain(railway: LoopRailway, trainId: LoopTrainId, sett
   }
   delete railway.trains[trainId];
   railway.trainsOnTheWay = railway.trainsOnTheWay.filter((delivery) => delivery.train.id !== trainId);
-  return { train, refund: loopTrainCost(train.wagons, settings) };
+  return { train, refund: loopTrainRefund(train, settings) };
 }
 
 export type LoopTrainRefitRefusal =
   | Exclude<LoopTrainPurchaseRefusal, 'noTrack'>
   | 'noSuchTrain'
+  | 'platformsTooShort' // Standing at one of the stations, so long a train would reach a junction.
   | 'goodsWouldNotFit'
   | 'noRoomRightNow'; // A longer train has no clear place just now; try again shortly.
 
@@ -134,8 +143,11 @@ export function findLoopTrainRefitRefusal(railway: LoopRailway, trainId: LoopTra
   if (train === undefined) {
     return 'noSuchTrain';
   }
-  if (wagons.length > settings.track.trains.maximumWagons) {
+  if (wagons.length > mostWagonsFor(train, settings)) {
     return 'tooManyWagons';
+  }
+  if (!platformsHoldTrain(railway, wagons.length, settings)) {
+    return 'platformsTooShort';
   }
   const others = wagonCountsOf(railway).filter((_count, index) => index !== trainIndexInCounts(railway, trainId));
   if (!railwayHoldsTrains(railway, [...others, wagons.length], settings)) {

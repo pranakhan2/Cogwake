@@ -12,6 +12,7 @@ import { createIronMineModel } from './ironMine';
 import { createLumberCampModel } from './lumberCamp';
 import { createQuarryModel } from './quarry';
 import { createSmelterModel } from './smelter';
+import { createSteelworksModel } from './steelworks';
 
 const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
   depot: createDepotModel,
@@ -24,6 +25,7 @@ const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
   ironMine: createIronMineModel,
   coalMine: createCoalMineModel,
   smelter: createSmelterModel,
+  steelworks: createSteelworksModel,
 };
 
 export function createBuildingModel(kind: BuildingKind): GameModel {

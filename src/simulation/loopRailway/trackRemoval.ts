@@ -28,7 +28,7 @@ import { networkOf } from './trackNetwork';
 import { stretchRemovalAt } from './trackStretches';
 import { wagonCountsOf } from './trainCapacity';
 import { setDownOrSend } from './trainDeliveries';
-import { loopTrainCost, railwayHoldsTrains } from './trainPurchase';
+import { loopTrainRefund, railwayHoldsTrains } from './trainPurchase';
 
 export interface TrackRemovalPreview {
   /** The tiles that come up: a stretch of track in service, or a whole dormant line. */
@@ -184,7 +184,7 @@ function resettleTrains(railway: LoopRailway, trainIds: readonly LoopTrainId[], 
   for (const train of lifted) {
     if (!railwayHoldsTrains(railway, [...wagonCounts, train.wagons.length], settings)) {
       refundedTrains.push(train);
-      trainRefund = addAmounts(trainRefund, loopTrainCost(train.wagons, settings));
+      trainRefund = addAmounts(trainRefund, loopTrainRefund(train, settings));
       continue;
     }
     wagonCounts.push(train.wagons.length);

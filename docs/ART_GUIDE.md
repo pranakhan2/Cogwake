@@ -64,6 +64,10 @@ interface GameModel {
 - The two mines read apart at a glance: the iron mine is a timbered mouth in
   a hillside, the coal mine a tall headframe with a brass winding wheel, a
   brick stack and a covered chute down to its hopper.
+- The steelworks is a brick hall under a steel-blue roof (`steelBlue`) with twin
+  iron stacks; before it a round converter tilts on its stand, glowing at the
+  mouth and throwing sparks while at work, beside a stack of beams.
+- A steel locomotive is the ordinary one with a steel-blue boiler for copper.
 - The coal island wears thin olive scrub (`#8f8a68`) with slate-dark ground
   (`#3d3c40`) and black outcrops over the seams, and few bushes or trees, so
   it looks unlike the green home island from far out.

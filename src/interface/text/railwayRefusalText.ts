@@ -75,6 +75,7 @@ export const trainPurchaseRefusalText: Readonly<Record<LoopTrainPurchaseRefusal,
 export const trainRefitRefusalText: Readonly<Record<LoopTrainRefitRefusal, string>> = {
   noSuchTrain: 'That train is no longer there.',
   tooManyWagons: trainPurchaseRefusalText.tooManyWagons,
+  platformsTooShort: 'So long a train would block a junction at one of your stations. Every platform needs a longer clear stretch of track.',
   networkFull: 'A longer train would leave too little room on the track. Lay more track first.',
   goodsWouldNotFit: 'The train carries more than those wagons would hold. Try again once it has unloaded.',
   noRoomRightNow: 'Waiting for a clear spot on the line… try again in a moment.',

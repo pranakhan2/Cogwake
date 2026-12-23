@@ -16,7 +16,7 @@
 import type { ResourceKind } from '../../game-data';
 import { stockOf, type CartPlace } from './cartPlaces';
 import type { CartView } from './cartReach';
-import { comingTo, fetchingHub, promisedFrom, roomFor, spareAt, stillWanted, supplyingHub, type HubInReach } from './cartService';
+import { comingTo, fetchingHub, promisedFrom, roomFor, spareAt, stillWanted, supplyingHub, willMakeNoMore, type HubInReach } from './cartService';
 import type { CartFleet, CartJob } from './cartState';
 
 export interface LongHaulOffer {
@@ -85,7 +85,7 @@ export function longHaulOfferFor(view: CartView, fleet: CartFleet, place: CartPl
     const waiting = stockOf(place, resource) - promisedFrom(fleet, place.id, resource);
     const amount = hub === null ? 0 : Math.min(waiting, loadUnits, roomFor(fleet, hub.hub, resource));
     const isFull = stockOf(place, resource) >= place.capacityPerResource;
-    if (hub !== null && (amount >= loadUnits || (amount > 0 && isFull))) {
+    if (hub !== null && (amount >= loadUnits || (amount > 0 && (isFull || willMakeNoMore(view, fleet, place))))) {
       return { hubId: hub.hub.id, job: { kind: 'fetch', servedPlaceId: place.id, pickupPlaceId: place.id, dropoffPlaceId: hub.hub.id, resource, amount } };
     }
   }

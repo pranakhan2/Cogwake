@@ -15,6 +15,7 @@ import {
   buyTrainCommand,
   removeTrainCommand,
   setTrainWagonsCommand,
+  fitSteelLocomotiveCommand,
 } from './trainCommands';
 
 export function executeCommand(state: GameState, data: GameData, command: Command): CommandResult {
@@ -37,6 +38,8 @@ export function executeCommand(state: GameState, data: GameData, command: Comman
       return removeTrainCommand(state, data, command);
     case 'setTrainWagons':
       return setTrainWagonsCommand(state, data, command);
+    case 'fitSteelLocomotive':
+      return fitSteelLocomotiveCommand(state, data, command);
     case 'layRoad':
       return layRoadCommand(state, data, command);
     case 'removeRoad':

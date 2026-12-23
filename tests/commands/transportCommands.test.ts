@@ -203,6 +203,21 @@ describe('trains', () => {
     expect(state.railways[homeIslandId]?.trains[trainId]?.wagons).toEqual(['goodsWagon', 'passengerCarriage']);
     expect(stock(state)).toEqual(less(before, gameData.railway.track.wagons.passengerCarriage.cost));
   });
+
+  it('fits a steel locomotive once, for steel, and gives the steel back with the train', () => {
+    const state = railwayReady();
+    const trainId = boughtTrainId(submit(state, { kind: 'buyTrain', islandId: homeIslandId, wagons: ['goodsWagon'], nearTile: { column: 10, row } }));
+    expect(refusalOf(submit(state, { kind: 'fitSteelLocomotive', trainId }))).toBe('cannotAfford');
+    const depot = Object.values(state.buildings)[0];
+    if (depot !== undefined) {
+      depot.storage.steel = 25;
+    }
+    expect(submit(state, { kind: 'fitSteelLocomotive', trainId }).succeeded).toBe(true);
+    expect(stock(state).steel).toBe(25 - (gameData.railway.track.trains.steelLocomotive.extraCost.steel ?? 0));
+    expect(refusalOf(submit(state, { kind: 'fitSteelLocomotive', trainId }))).toBe('alreadyASteelLocomotive');
+    expect(submit(state, { kind: 'removeTrain', trainId }).succeeded).toBe(true);
+    expect(stock(state).steel).toBe(25);
+  });
 });
 
 describe('roads', () => {

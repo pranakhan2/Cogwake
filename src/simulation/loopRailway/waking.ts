@@ -169,7 +169,7 @@ function sideLoopOutlook(context: WakingContext, route: readonly TileCoordinate[
   if (tileKey(leaving) === tileKey(rejoining)) {
     return refuse({ reason: 'junctionNotAllowedHere', tile: leaving });
   }
-  const places = new Map(junctionPlacesOf(networkOfTrack(context.track), context.stations, settings).map((place) => [tileKey(place.tile), place]));
+  const places = new Map(junctionPlacesOf(networkOfTrack(context.track), context.stations, settings, context.wagonCounts).map((place) => [tileKey(place.tile), place]));
   for (const [junction, neighbour] of [
     [leaving, route[1]],
     [rejoining, route[route.length - 2]],
@@ -212,7 +212,7 @@ function checkedOutlook(
   }
   const wokenKeys = new Set(travelTiles.map(tileKey));
   const stationsAfter = [...context.stations, ...context.closedStations.filter((station) => wokenKeys.has(tileKey(station.tile)))];
-  const cramped = stationsAfter.find((station) => !stretchHoldsStation(network, network.indexByKey.get(tileKey(station.tile)) ?? -1, settings));
+  const cramped = stationsAfter.find((station) => !stretchHoldsStation(network, network.indexByKey.get(tileKey(station.tile)) ?? -1, settings, context.wagonCounts));
   if (cramped !== undefined) {
     // A junction would leave a station too little plain track; blame the nearer end.
     const distance = (tile: TileCoordinate) => Math.hypot(tile.column - cramped.tile.column, tile.row - cramped.tile.row);

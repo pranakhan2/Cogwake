@@ -18,11 +18,22 @@ export interface WagonDefinition {
   readonly passengerCapacity: number;
 }
 
+/** A steel locomotive, fitted to a train in place of its ordinary engine: it pulls more, and climbs better. */
+export interface SteelLocomotiveSettings {
+  /** Paid on top of the ordinary locomotive's cost, and given back with it when the train is removed. */
+  readonly extraCost: ResourceAmounts;
+  /** Most wagons it may pull. */
+  readonly maximumWagons: number;
+  /** As climbingPullTonnes, for this engine. */
+  readonly climbingPullTonnes: number;
+}
+
 export interface TrainSettings {
   readonly locomotiveCost: ResourceAmounts;
   readonly locomotiveWeightTonnes: number;
-  /** Most wagons one locomotive may pull. */
+  /** Most wagons one ordinary locomotive may pull. */
   readonly maximumWagons: number;
+  readonly steelLocomotive: SteelLocomotiveSettings;
   /** Full speed: on the flat, downhill, and the speed every other speed is a share of. */
   readonly flatSpeedTilesPerSecond: number;
   /**
@@ -118,6 +129,8 @@ export const railwaySettings: RailwaySettings = {
     locomotiveCost: { wood: 20, stone: 10 },
     locomotiveWeightTonnes: 12,
     maximumWagons: 6,
+    // Eight wagons need a station stretch two tiles longer than six do (stationStretchTiles).
+    steelLocomotive: { extraCost: { steel: 10 }, maximumWagons: 8, climbingPullTonnes: 30 },
     flatSpeedTilesPerSecond: 2.6,
     climbingPullTonnes: 18,
     uphillSpeedCeilingFraction: 0.75,

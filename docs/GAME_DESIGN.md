@@ -77,9 +77,10 @@ only slows you down.
 | Fish | Fishery (on the shore) | — | Feeding workers, on any island with a coast |
 | Iron ore | Iron mine (on ore deposit) | — | Smelting |
 | Iron | Smelter | Iron ore + wood | Construction, final milestone of chapter 1 |
-| Coal | Coal mine (on a coal seam) | — | The last goal of chapter 2; steelmaking, once there is a steelworks |
+| Coal | Coal mine (on a coal seam) | — | Steelmaking |
+| Steel | Steelworks | Iron (2) + coal (1) | Steel locomotives, final milestone of chapter 2 |
 
-Later versions extend the tree: steel, clay and bricks, brass, glass, machine parts.
+Later versions extend the tree: clay and bricks, brass, glass, machine parts.
 
 ### The land is used up, slowly, and grows back
 
@@ -116,6 +117,7 @@ producer running thin wears a small plaque in the world.
 | Cottage | Houses workers. Consumes food. |
 | Lumber camp, Quarry, Farm, Fishery, Iron mine, Coal mine | Producers. Need workers present to produce. |
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
+| Steelworks | Converts iron and coal into steel. Needs three workers. |
 
 **Island storage rule:** the resources available for construction on an island
 are the combined contents of that island's depots and harbours. Track,
@@ -302,10 +304,16 @@ beat a short steep one.
   So no player is ever asked for stone or wood to get a first train.
 - Further trains are bought (a locomotive) and the player chooses each
   train's wagons (goods wagons of 10 units, passenger carriages of 8 seats,
-  at most six). More wagons carry more and climb more slowly. A network
+  at most six, or eight behind a steel locomotive). More wagons carry more and climb more slowly. A network
   takes as many trains as it can hold without ever jamming; a train bought
   when there is no gap to set it down is on its way and joins at the first
   gap.
+- **Steel locomotives.** Any train can be fitted with one from its panel, for
+  10 steel from that island's stores. It pulls eight wagons instead of six and
+  30 tonnes uphill instead of 18 before it slows. Longer trains need longer
+  plain stretches at the stations (docs/LOOP_RAILWAY.md); where a platform is
+  too short the train is refused the extra wagons and told why. Taking the
+  train off the line refunds the steel too.
 - **Trains route themselves.** Goods wait on platforms, each lot bound for a
   named station or for any station that wants it; workers wait for a named
   station; each station knows what its buildings want. A free train is
@@ -339,7 +347,9 @@ beat a short steep one.
   storehouse on the island (by cart, however far) fetches it anyway by a
   long haul at the usual off-road pace; buildings nothing in range can
   supply (an empty cottage pantry, a harbour whose ship wants goods no
-  storehouse in range can send) are long-hauled to the same way. Long hauls only go to carts left
+  storehouse in range can send) are long-hauled to the same way. A producer
+  that has run out of inputs with no more in reach has its last goods
+  fetched even when they do not fill a cart. Long hauls only go to carts left
   idle once every job in range has been handed out, so they never take a
   cart from nearer work, and they are slow enough that a road, a nearer
   depot or a station with a train is still well worth building. This keeps
@@ -416,7 +426,7 @@ that join two islands.
 ## 9. Progression (the story in chapters)
 
 Goals come one at a time, in chapters; the goal card says which ("Chapter 2 ·
-Goal 2 of 3"). A chapter closes with a screen of its own, and play goes on.
+Goal 2 of 4"). A chapter closes with a screen of its own, and play goes on.
 
 ### Chapter 1: a railway and an iron island
 
@@ -442,7 +452,8 @@ player to buy a train.
 |---|---|---|---|
 | 1 | *Cast a net* (`castANet`) | 8 fish eaten in cottages | — |
 | 2 | *The black isle* (`blackIsle`) | a finished harbour on the coal island | Coal mine |
-| 3 | *Coal comes home* (`coalHome`) | 30 coal in the home island's stores | — (celebrated; closes chapter 2 for now) |
+| 3 | *Coal comes home* (`coalHome`) | 30 coal in the home island's stores | Steelworks |
+| 4 | *First steel* (`firstSteel`) | 12 steel in the home island's stores | — (celebrated; closes chapter 2) |
 
 The coal island is settled as the iron island was: home pays for the harbour,
 the ship brings wood, stone and food for a cottage and a mine, and coal comes
@@ -454,8 +465,10 @@ islands plays *Cast a net* and then ends its story there with a word about
 starting a new one.
 
 From a settled home island with chapter 1 done, a scripted player who only
-obeys the goal card finishes chapter 2 in about 17 to 19 minutes on the seeds
-measured (tests/guidance/followingChapterTwo.test.ts).
+obeys the goal card finishes chapter 2 in about 20 to 23 minutes on the six
+seeds measured, with the iron in the harbour (tests/guidance/followingChapterTwo.test.ts). Played from a new game the same
+way, the first steel comes after 53 to 71 minutes on seeds 1 to 5 and 106 on
+seed 6, whose town is short of wood.
 
 ### How goals work
 
@@ -677,7 +690,7 @@ Decisions the sections above left open. Numbers live in `src/game-data`.
   dock's Remove tool (section 11).
 - **Unlocks:** depot, cottage, lumber camp, quarry and farm at the start,
   with track, stations, trains and roads; then harbour, fishery, iron
-  mine, smelter and coal mine (see section 9). A producer out of the depot's reach is never a
+  mine, smelter, coal mine and steelworks (see section 9). A producer out of the depot's reach is never a
   dead end: a road, a station or a second depot fixes it.
 - **Counted goals start from zero.** *The iron horse*, *A road inland*,
   *Reach farther* and *Set sail* count what happens after the goal came up,

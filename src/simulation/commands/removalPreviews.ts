@@ -8,7 +8,7 @@ import type { GameData, ResourceAmounts } from '../../game-data';
 import { addAmounts } from '../economy/resourceAmounts';
 import type { BuildingId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { loopTrainCost, type LoopStationId, type LoopTrainId } from '../loopRailway';
+import { loopTrainRefund, type LoopStationId, type LoopTrainId } from '../loopRailway';
 import { goodsAtStation } from '../trains/platformExchange';
 import { findStation, findTrain } from '../trains/trainLookup';
 import { goodsAboard } from '../trains/trainsOffTrack';
@@ -45,7 +45,7 @@ export function previewRemoval(state: GameState, data: GameData, target: Removal
     }
     case 'train': {
       const found = findTrain(state, target.trainId);
-      return found === null ? null : { refund: addAmounts(loopTrainCost(found.train.wagons, data.railway), goodsAboard(found.train)), refusal: null };
+      return found === null ? null : { refund: addAmounts(loopTrainRefund(found.train, data.railway), goodsAboard(found.train)), refusal: null };
     }
     case 'track': {
       const removal = previewTrackRemovalAt(state, data, target.tile);

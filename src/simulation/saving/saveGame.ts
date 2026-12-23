@@ -81,7 +81,7 @@ export function loadGameFromJson(json: string, data: GameData): LoadResult {
   const fromVersionSix = version <= 5 ? convertFromVersionFive(fromVersionFive, data) : fromVersionFive;
   // An older railway converts straight to the current shape; only a version 6 one still has circuits being built.
   const fromVersionSeven = version === 6 ? convertFromVersionSix(fromVersionSix) : fromVersionSix;
-  return { loaded: true, state: withEveryStatistic(fromVersionSeven) };
+  return { loaded: true, state: withNobodyStranded(withEveryStatistic(fromVersionSeven)) };
 }
 
 /**
@@ -91,6 +91,22 @@ export function loadGameFromJson(json: string, data: GameData): LoadResult {
 function withEveryStatistic(state: GameState): GameState {
   const progression = { ...state.progression, countsWhenMilestoneBegan: { ...emptyStatistics(), ...state.progression.countsWhenMilestoneBegan } };
   return { ...state, statistics: { ...emptyStatistics(), ...state.statistics }, progression };
+}
+
+/**
+ * Settlers once stayed on the quay for good when no path led to their
+ * cottage, and could not take work from there: anyone who counts as at home
+ * is set down at their door.
+ */
+function withNobodyStranded(state: GameState): GameState {
+  const workers = Object.fromEntries(
+    Object.entries(state.workers).map(([workerId, worker]) => {
+      const door = state.buildings[worker.homeId]?.tile;
+      const isStranded = worker.activity.kind === 'atHome' && door !== undefined && (worker.position.column !== door.column || worker.position.row !== door.row);
+      return [workerId, isStranded ? { ...worker, position: { ...door }, previousPosition: { ...door } } : worker];
+    }),
+  );
+  return { ...state, workers };
 }
 
 /**

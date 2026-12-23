@@ -8,13 +8,13 @@
 import type { GameData } from '../../game-data';
 import { storeOnIsland, takeFromIslandStorage } from '../economy/islandStorage';
 import type { GameState } from '../GameState';
-import { buyLoopTrain, refitLoopTrain, removeLoopTrain } from '../loopRailway';
+import { buyLoopTrain, fitSteelLocomotive, refitLoopTrain, removeLoopTrain } from '../loopRailway';
 import { issueRailwayIdFor } from '../trains/islandRailways';
 import { findTrain } from '../trains/trainLookup';
 import { settleTrainTakenOff } from '../trains/trainsOffTrack';
-import type { BuyTrainCommand, CommandResult, RemoveTrainCommand, SetTrainWagonsCommand } from './commandTypes';
+import type { BuyTrainCommand, CommandResult, FitSteelLocomotiveCommand, RemoveTrainCommand, SetTrainWagonsCommand } from './commandTypes';
 import { refused, refusedWith, succeeded } from './commandTypes';
-import { previewTrainPurchase, previewTrainRefit } from './railwayPreviews';
+import { previewSteelLocomotive, previewTrainPurchase, previewTrainRefit } from './railwayPreviews';
 
 export function buyTrainCommand(state: GameState, data: GameData, command: BuyTrainCommand): CommandResult {
   const railway = state.railways[command.islandId];
@@ -58,5 +58,19 @@ export function setTrainWagonsCommand(state: GameState, data: GameData, command:
   }
   takeFromIslandStorage(state, data, found.railway.islandId, result.extraCost);
   storeOnIsland(state, data, found.railway.islandId, result.refund);
+  return succeeded();
+}
+
+export function fitSteelLocomotiveCommand(state: GameState, data: GameData, command: FitSteelLocomotiveCommand): CommandResult {
+  const found = findTrain(state, command.trainId);
+  if (found === null) {
+    return refused('trainNotFound');
+  }
+  const preview = previewSteelLocomotive(state, data, command.trainId);
+  if (preview.refusal !== null) {
+    return refusedWith(preview.refusal);
+  }
+  fitSteelLocomotive(found.train);
+  takeFromIslandStorage(state, data, found.railway.islandId, preview.cost);
   return succeeded();
 }

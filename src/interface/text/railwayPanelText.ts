@@ -79,6 +79,11 @@ export const trainText = {
   wagons: 'Wagons',
   applyWagons: 'Change wagons',
   refitCost: (extra: string, refund: string) => [extra === '' ? '' : `costs ${extra}`, refund === '' ? '' : `refunds ${refund}`].filter((part) => part !== '').join(', '),
+  locomotive: 'Locomotive',
+  ordinaryLocomotive: (mostWagons: number) => `A copper-boilered engine. It pulls up to ${mostWagons} wagons.`,
+  steelLocomotive: (mostWagons: number) => `A steel locomotive. It pulls up to ${mostWagons} wagons, and climbs without complaint.`,
+  fitSteelLocomotive: 'Fit steel locomotive',
+  steelLocomotiveOffer: (cost: string, mostWagons: number) => `A steel one costs ${cost} from this island’s stores, pulls ${mostWagons} wagons and climbs faster.`,
   timeSpent: 'Where its time goes',
   shares: {
     moving: 'moving',

@@ -16,6 +16,7 @@ import {
   createLocomotiveModel,
   createRockScenery,
   createSteamshipModel,
+  createSteelLocomotiveModel,
   createTreeScenery,
   createWagonModel,
   createPassengerCarriageModel,
@@ -38,6 +39,7 @@ export interface ShowcaseEntry {
 export const showcaseEntries: readonly ShowcaseEntry[] = [
   ...buildingKinds.map((kind): ShowcaseEntry => ({ name: kind, row: 'buildings', width: 1.25, create: () => createBuildingModel(kind) })),
   { name: 'locomotive', row: 'vehicles', width: 1.1, create: createLocomotiveModel },
+  { name: 'steel locomotive', row: 'vehicles', width: 1.1, create: createSteelLocomotiveModel },
   { name: 'wagon', row: 'vehicles', width: 1.1, create: createWagonModel },
   { name: 'passenger carriage', row: 'vehicles', width: 1.1, create: createPassengerCarriageModel },
   { name: 'steamship', row: 'vehicles', width: 2.2, floats: true, create: createSteamshipModel },

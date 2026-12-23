@@ -59,7 +59,7 @@ function placeForBuilding(state: GameState, data: GameData, building: Building):
     for (const resource of Object.keys(recipe.inputs) as (keyof ResourceAmounts)[]) {
       wants[resource] = definition.storageCapacityPerResource;
     }
-    return { ...base, role: 'workplace', offers: Object.keys(recipe.outputs) as (keyof ResourceAmounts)[], wants };
+    return { ...base, role: 'workplace', offers: Object.keys(recipe.outputs) as (keyof ResourceAmounts)[], wants, isOutOfInputs: building.production?.stall === 'missingInputs' };
   }
   return { ...base, role: 'other', offers: [], wants: {} };
 }

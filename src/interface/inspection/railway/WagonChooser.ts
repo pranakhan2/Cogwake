@@ -14,6 +14,7 @@ export interface WagonCounts {
 export class WagonChooser {
   readonly element: HTMLElement;
   private counts: WagonCounts;
+  private mostWagons: number;
   private readonly goodsCount = element('span', 'stepper__count');
   private readonly carriageCount = element('span', 'stepper__count');
   private readonly capacity = element('p', 'inspector-footnote');
@@ -24,6 +25,7 @@ export class WagonChooser {
     private readonly onChange: () => void,
   ) {
     this.counts = initial;
+    this.mostWagons = data.railway.track.trains.maximumWagons;
     this.element = element(
       'div',
       'wagon-chooser',
@@ -37,6 +39,11 @@ export class WagonChooser {
   /** The wagons in the order they are coupled: goods wagons first, carriages behind. */
   get wagons(): WagonKind[] {
     return [...Array<WagonKind>(this.counts.goodsWagons).fill('goodsWagon'), ...Array<WagonKind>(this.counts.carriages).fill('passengerCarriage')];
+  }
+
+  /** How many wagons the locomotive may pull: an ordinary one's limit until told otherwise. */
+  setMostWagons(count: number): void {
+    this.mostWagons = count;
   }
 
   /** Puts the steppers back to a train's current make-up. */
@@ -57,7 +64,7 @@ export class WagonChooser {
 
   private change(which: keyof WagonCounts, step: number): void {
     const next = { ...this.counts, [which]: Math.max(0, this.counts[which] + step) };
-    if (next.goodsWagons + next.carriages > this.data.railway.track.trains.maximumWagons) {
+    if (next.goodsWagons + next.carriages > this.mostWagons) {
       return;
     }
     this.counts = next;

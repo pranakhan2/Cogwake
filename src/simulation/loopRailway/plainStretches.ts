@@ -58,22 +58,33 @@ export function tilesTouchedStanding(lengthTiles: number): number {
   return Math.floor(lengthTiles + 0.5) + 1;
 }
 
-/** The plain track a station needs about it: what the longest train allowed touches, standing at the platform. */
-export function stationStretchTiles(settings: LoopRailwaySettings): number {
-  return tilesTouchedStanding(trainLengthTiles(settings.track.trains.maximumWagons, settings.track.trains));
+/**
+ * The plain track a station needs about it: what the longest train touches,
+ * standing at the platform. That is the longest an ordinary locomotive pulls,
+ * or the longest of the railway's own trains (`wagonCounts`) where a steel
+ * locomotive pulls more.
+ */
+export function stationStretchTiles(settings: LoopRailwaySettings, wagonCounts: readonly number[] = []): number {
+  return tilesTouchedStanding(trainLengthTiles(Math.max(settings.track.trains.maximumWagons, ...wagonCounts), settings.track.trains));
 }
 
 /** Whether the stretch through this tile is long enough for a station (always, with no junctions). */
-export function stretchHoldsStation(network: TrackNetwork, index: number, settings: LoopRailwaySettings): boolean {
+export function stretchHoldsStation(network: TrackNetwork, index: number, settings: LoopRailwaySettings, wagonCounts: readonly number[] = []): boolean {
   const stretches = plainStretchesOf(network);
   const stretch = stretches.stretchOfTile[index] ?? -1;
-  return stretch !== -1 && (stretches.junctionCount === 0 || (stretches.lengths[stretch] ?? 0) >= stationStretchTiles(settings));
+  return stretch !== -1 && (stretches.junctionCount === 0 || (stretches.lengths[stretch] ?? 0) >= stationStretchTiles(settings, wagonCounts));
 }
 
 /** Whether junctions added at these tiles would leave every station enough plain track about it. */
-export function newJunctionsLeaveStationsRoom(network: TrackNetwork, newJunctions: readonly number[], stationIndices: readonly number[], settings: LoopRailwaySettings): boolean {
+export function newJunctionsLeaveStationsRoom(
+  network: TrackNetwork,
+  newJunctions: readonly number[],
+  stationIndices: readonly number[],
+  settings: LoopRailwaySettings,
+  wagonCounts: readonly number[] = [],
+): boolean {
   const added = new Set(newJunctions);
-  const needed = stationStretchTiles(settings);
+  const needed = stationStretchTiles(settings, wagonCounts);
   const isEnd = (index: number) => isJunction(network, index) || added.has(index);
   // Counts plain tiles from the station one way until a junction, old or new, or until there are enough.
   const plainTilesFrom = (station: number, way: 'exits' | 'entries') => {

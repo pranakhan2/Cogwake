@@ -29,6 +29,12 @@ grid, the loop survey, train physics).
   together, would leave a station less than 7 tiles (the router picks other
   ends; a plan that would is refused with `junctionNotAllowedHere`). A plain
   loop with no junctions holds stations anywhere.
+- **Longer trains need longer stretches.** A train with a steel locomotive
+  (`steelLocomotive.ts`) may have 8 wagons, which touch 9 tiles at a platform.
+  The rule goes by the longest train the railway has: with one of more than 6
+  wagons running, stations and junctions keep to its length. Lengthening a
+  train is refused (`platformsTooShort`) while any station's stretch is too
+  short for it, and by the network's cap as for any train.
 - **Track is drawn by hand.** A drag lays track along the finger's own
   trail, a stretch at a time (`routeStretch`). The route search only joins
   the points the finger passed, bridges small gaps, crosses roads square-on

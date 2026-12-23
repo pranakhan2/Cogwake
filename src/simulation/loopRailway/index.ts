@@ -16,6 +16,7 @@ export { wakeReadyTrack, wakingOutlookOf, wakingContextOf, type WakingOutlook, t
 export { previewTrackRemoval, removeTrackStretch, type TrackRemovalPreview, type TrackRemovalResult } from './trackRemoval';
 export * from './loopStations';
 export * from './trainPurchase';
+export * from './steelLocomotive';
 export { grantFirstTrainIfDue, hasFirstLoopTrainBeenGranted } from './firstTrainGrant';
 export { advanceLoopRailway } from './loopRailwayTick';
 export { passengerJourney, type PassengerJourney, type PassengerJourneyAnswer, type PassengerJourneyRefusal } from './passengerJourneys';

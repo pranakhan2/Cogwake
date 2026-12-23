@@ -50,20 +50,22 @@ describe('the build dock categories', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('sort buildings by what they do: producers are industry, homes and storehouses town, shore buildings sea', () => {
+  it('sort buildings by what they do: producers are industry, homes, farms and storehouses town, shore buildings sea', () => {
     const keysIn = (id: BuildCategoryId) => categories.find((category) => category.id === id)?.items.map(buildItemKey);
     expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
-    expect(keysIn('industry')).toEqual(['lumberCamp', 'quarry', 'farm', 'ironMine', 'smelter', 'coalMine']);
-    expect(keysIn('town')).toEqual(['depot', 'cottage']);
+    expect(keysIn('industry')).toEqual(['lumberCamp', 'quarry', 'ironMine', 'smelter', 'coalMine', 'steelworks']);
+    expect(keysIn('town')).toEqual(['depot', 'cottage', 'farm']);
     expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
   });
 
   it('place a building it has never seen by its game data alone', () => {
     const windmill: BuildingDefinition = { ...gameData.buildings.farm, kind: 'farm', displayName: 'Windmill' };
+    const sawmill: BuildingDefinition = { ...gameData.buildings.lumberCamp, displayName: 'Sawmill' };
     const boathouse: BuildingDefinition = { ...gameData.buildings.depot, mustTouchOcean: true };
-    expect(categoryOfBuilding(windmill)).toBe('industry');
-    expect(categoryOfBuilding(boathouse)).toBe('sea');
+    expect(categoryOfBuilding(windmill, gameData)).toBe('town');
+    expect(categoryOfBuilding(sawmill, gameData)).toBe('industry');
+    expect(categoryOfBuilding(boathouse, gameData)).toBe('sea');
   });
 
   it('never hold more than six items in a tray, so none needs scrolling', () => {

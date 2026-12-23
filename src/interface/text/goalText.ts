@@ -57,6 +57,10 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
     title: 'Coal comes home',
     description: (required) => `Fill a corner of the home stores with ${required} coal. The miners will want a roof, a meal and a ship that remembers them.`,
   },
+  firstSteel: {
+    title: 'First steel',
+    description: (required) => `Put ${required} steel in the home stores. Iron and coal get on famously, given a roof and a great deal of heat.`,
+  },
 };
 
 /** The screen that closes a chapter, by the goal that ended it. */
@@ -74,9 +78,9 @@ const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
     title: 'A full table',
     body: 'Fish and grain on every plate, and iron in the stores. This older chart of yours ends here: a new island comes with a wider sea and a dark smudge to the south.',
   },
-  coalHome: {
-    title: 'Coal comes home',
-    body: 'Black as my best boots and twice as useful. Iron in one corner of the stores, coal in the other, looking at each other. I give it a week before somebody lights something.',
+  firstSteel: {
+    title: 'First steel',
+    body: 'Hold it up to the light: that is the black isle and the iron island, shaking hands. Tap a train and we can give it a steel locomotive, which pulls eight wagons and does not sulk on hills. So ends chapter two. I have begun to notice how much sky there is.',
   },
 };
 

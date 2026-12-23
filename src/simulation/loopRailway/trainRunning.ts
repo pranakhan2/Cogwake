@@ -9,7 +9,7 @@
 // it may), so a standing train never holds a junction.
 
 import type { LoopStationId, LoopTrain } from './loopRailwayState';
-import { loopTrainLengthTiles, loopTrainWeightTonnes, stepSpeedTilesPerSecond } from './loopTrainPhysics';
+import { loopTrainLengthTiles, trainStepSpeedTilesPerSecond } from './loopTrainPhysics';
 import type { MovementContext } from './movementContext';
 import { addToCount } from './railwayTally';
 import { callAtStation } from './stationCalls';
@@ -52,7 +52,7 @@ function nextSpeed(context: MovementContext, train: LoopTrain, limit: number): n
   const { settings, seconds, railway } = context;
   const ahead = railway.track[tileKey(train.trail.tiles[0] ?? { column: 0, row: 0 })];
   const behind = railway.track[tileKey(train.trail.tiles[1] ?? train.trail.tiles[0] ?? { column: 0, row: 0 })];
-  const topSpeed = ahead === undefined || behind === undefined ? settings.trains.cruiseTilesPerSecond : stepSpeedTilesPerSecond(behind, ahead, loopTrainWeightTonnes(train, settings), settings);
+  const topSpeed = ahead === undefined || behind === undefined ? settings.trains.cruiseTilesPerSecond : trainStepSpeedTilesPerSecond(behind, ahead, train, settings);
   const current = train.speedTilesPerSecond;
   const eased = current < topSpeed ? Math.min(topSpeed, current + settings.trains.accelerationTilesPerSecondSquared * seconds) : Math.max(topSpeed, current - settings.trains.brakingTilesPerSecondSquared * seconds);
   return Math.min(eased, Math.sqrt(2 * settings.trains.brakingTilesPerSecondSquared * limit));
