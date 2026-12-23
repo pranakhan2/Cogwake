@@ -13,7 +13,13 @@ import { secondsTo, type TravelReach } from './travelSearch';
 /** The grid with a building standing on the tile, so a trip from it starts through its doors. */
 export function withPlaceAt(grid: TravelGrid, tile: TileCoordinate): TravelGrid {
   const index = tile.row * grid.widthTiles + tile.column;
-  return grid.cells[index] === 'place' ? grid : { ...grid, cells: grid.cells.map((cell, at) => (at === index ? 'place' : cell)) };
+  if (grid.cells[index] === 'place') {
+    return grid;
+  }
+  // Copied whole, then changed: the goal card asks for a great many sites, on a large map.
+  const cells = grid.cells.slice();
+  cells[index] = 'place';
+  return { ...grid, cells };
 }
 
 /** Seconds from the reach's start to the tile, through a door if nothing stands there yet; null beyond the range. */

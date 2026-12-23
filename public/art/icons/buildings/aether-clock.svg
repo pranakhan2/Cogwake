@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles building picture: aether clock tower (the clock tower with its dial lit by a crystal, and light round the belfry). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- shaft -->
+    <path d="M15 45 L15 26 L33 26 L33 45 Z" fill="#a4553a"/>
+    <path d="M20 43 L20 31 L28 31 L28 43 Z" fill="#2e3238"/>
+    <path d="M24 31 L26 38" fill="none" stroke="#e6c878" stroke-width="1.6"/>
+    <circle cx="26" cy="39" r="2.200" fill="#e6c878" stroke-width="1.2"/>
+    <!-- belfry and spire -->
+    <path d="M16 13 L16 9 L32 9 L32 13" fill="#f1e4c6"/>
+    <path d="M13 10 L24 1 L35 10 Z" fill="#c8a04a"/>
+    <!-- clock room -->
+    <path d="M11 30 L11 12 L37 12 L37 30 Z" fill="#a4553a"/>
+    <path d="M9 30 L39 30 M9 12 L39 12" fill="none" stroke-width="4"/>
+    <path d="M9.500 30 L38.500 30 M9.500 12 L38.500 12" fill="none" stroke="#f1e4c6" stroke-width="1.8"/>
+    <circle cx="24" cy="21" r="7.500" fill="#c9eefb"/>
+    <circle cx="24" cy="21" r="7.500" fill="none" stroke="#c8a04a" stroke-width="1.6"/>
+    <path d="M24 21 L24 15.500 M24 21 L28 23" fill="none" stroke-width="2"/>
+    <path d="M8 46 L40 46" fill="none" stroke-width="2"/>
+    <!-- the crystal in the belfry and its light -->
+    <path d="M21.500 12 L21.500 7 L24 3.500 L26.500 7 L26.500 12 Z" fill="#9fdcf2" stroke-width="1.6"/>
+    <path d="M9 8 L5 6 M39 8 L43 6 M8 3 L6 1 M40 3 L42 1" fill="none" stroke="#5fb4d4" stroke-width="2"/>
+  </g>
+</svg>

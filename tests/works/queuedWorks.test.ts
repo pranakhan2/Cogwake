@@ -67,6 +67,20 @@ describe('drawing on from unfinished works', () => {
     }
   });
 
+  it('looks ahead at the crossings of a road being built without marking them on the track', () => {
+    const state = stateWithStorage();
+    createdIdOf(executeCommand(state, gameData, layLoopCommand(state, firstLoop)));
+    finishAllWorks(state);
+    layRoad(state, straightRun({ column: 11, row: row - 3 }, { column: 11, row: row + 2 }));
+    const before = structuredClone(state);
+    const besideTheCrossing = straightRun({ column: 11, row: row + 1 }, { column: 11, row: row + 2 });
+    planDrawnStretch(state, gameData, besideTheCrossing);
+    planDrawnStretch(state, gameData, besideTheCrossing);
+    expect(state).toEqual(before);
+    finishAllWorks(state);
+    expect(state.railways[homeIslandId]?.track[`11,${row}`]?.hasLevelCrossing).toBe(true);
+  });
+
   it('refunds a cancelled stretch in full and leaves the stretch drawn on from it to be built, dormant', () => {
     const state = stateWithStorage();
     const before = islandStorageTotals(state, gameData, homeIslandId);

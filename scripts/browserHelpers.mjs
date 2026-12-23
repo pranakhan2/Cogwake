@@ -51,8 +51,7 @@ export async function waitForGame(page) {
 export async function dragAlongTiles(page, tiles, beforeLifting = async () => {}) {
   const middle = tiles[Math.floor(tiles.length / 2)];
   await page.evaluate((tile) => window.cogwakeDevelopment.lookAtTile(tile), middle);
-  await page.waitForTimeout(1800);
-  const points = await page.evaluate((stretch) => stretch.map((tile) => window.cogwakeDevelopment.tileOnScreen(tile)), tiles);
+  const points = await tilesOnceCameraRests(page, tiles);
   if (points.length < 2 || points.some((point) => point === null)) {
     return false;
   }
@@ -66,6 +65,35 @@ export async function dragAlongTiles(page, tiles, beforeLifting = async () => {}
   await page.mouse.up();
   await page.waitForTimeout(200);
   return true;
+}
+
+/**
+ * Where the tiles lie on screen once the camera has stopped gliding: read
+ * any sooner, the pointer would come down beside them. The glide is counted
+ * in drawn frames, not seconds, for software rendering may take a second
+ * over each.
+ */
+function tilesOnceCameraRests(page, tiles) {
+  return page.evaluate(async (stretch) => {
+    const restingFrames = 3;
+    const restsWithinPixels = 0.3;
+    const longestGlideFrames = 600;
+    const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+    const read = () => stretch.map((tile) => window.cogwakeDevelopment.tileOnScreen(tile));
+    const moved = (now, before) => now.some((point, index) => {
+      const last = before[index];
+      return point === null || last === null ? point !== last : Math.hypot(point.left - last.left, point.top - last.top) > restsWithinPixels;
+    });
+    let points = read();
+    let framesAtRest = 0;
+    for (let frame = 0; frame < longestGlideFrames && framesAtRest < restingFrames; frame += 1) {
+      await nextFrame();
+      const now = read();
+      framesAtRest = moved(now, points) || now.includes(null) ? 0 : framesAtRest + 1;
+      points = now;
+    }
+    return points;
+  }, tiles);
 }
 
 /**

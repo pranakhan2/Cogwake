@@ -4,7 +4,8 @@
 // its hold into the harbour (adding to statistics.resourcesDeliveredToStorehouses)
 // and turns round, so while docked travelDirection is the way it will leave.
 // On departure it loads the goods named in that direction's manifest (see
-// shipCargo). It sets sail on the next tick. Updates ship.position every tick.
+// shipCargo), and on departure from its origin the fuel that quickens it (see
+// vesselFuel). It sets sail on the next tick. Updates ship.position every tick.
 
 import type { GameData } from '../../game-data';
 import type { GameState } from '../GameState';
@@ -13,6 +14,7 @@ import { pathLengthTiles } from './gentlestPathSearch';
 import { loadShipFrom, unloadShipInto } from './shipCargo';
 import { placementAlongPath } from './shipPlacement';
 import type { SeaRoute } from './seaRouteState';
+import { spendFuel, takeFuelForRoundTrip, vesselSpeedTilesPerSecond } from './vesselFuel';
 import { vesselOf } from './vessels';
 
 /** Absorbs floating-point error when counting down the seconds of a stay in harbour. */
@@ -35,6 +37,9 @@ function advanceShip(state: GameState, data: GameData, seaRoute: SeaRoute): void
   if (ship.dockedAt.secondsUntilDeparture <= timeRoundingTolerance) {
     const harbour = state.buildings[ship.dockedAt.harbourId];
     if (harbour !== undefined) {
+      if (ship.travelDirection === 'outbound') {
+        takeFuelForRoundTrip(state, data, seaRoute);
+      }
       loadShipFrom(vesselOf(state, data, seaRoute).cargoCapacityUnits, ship, harbour, seaRoute.manifests[ship.travelDirection]);
     }
     ship.dockedAt = null;
@@ -45,7 +50,7 @@ function sail(state: GameState, data: GameData, seaRoute: SeaRoute): void {
   const ship = seaRoute.ship;
   const vessel = vesselOf(state, data, seaRoute);
   const pathLength = pathLengthTiles(seaRoute.waterPath);
-  const stepTiles = vessel.speedTilesPerSecond * secondsPerTick(data);
+  const stepTiles = vesselSpeedTilesPerSecond(state, data, seaRoute) * secondsPerTick(data);
   const isOutbound = ship.travelDirection === 'outbound';
   const destinationDistance = isOutbound ? pathLength : 0;
   if (stepTiles < Math.abs(destinationDistance - ship.distanceAlongPathTiles)) {
@@ -56,6 +61,9 @@ function sail(state: GameState, data: GameData, seaRoute: SeaRoute): void {
   const harbourId = isOutbound ? seaRoute.destinationHarbourId : seaRoute.originHarbourId;
   ship.travelDirection = isOutbound ? 'return' : 'outbound';
   ship.dockedAt = { harbourId, secondsUntilDeparture: vessel.dockDurationSeconds };
+  if (!isOutbound) {
+    spendFuel(seaRoute);
+  }
   const harbour = state.buildings[harbourId];
   if (harbour !== undefined) {
     unloadShipInto(state, data, ship, harbour);

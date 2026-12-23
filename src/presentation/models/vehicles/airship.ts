@@ -2,6 +2,7 @@
 // teal at nose and tail, with four fins, and slung beneath it on struts a
 // timber gondola with a cabin and gaslit windows. A slow propeller turns on
 // an outrigger at each side while it flies, and a little steam trails behind.
+// With aether to burn it carries a lit crystal at the nose and one on its crown.
 // Origin: at the gondola's keel, mid-ship. Front: +z.
 
 import { Group } from 'three';
@@ -13,9 +14,11 @@ import { SmokePlume } from '../animation/SmokePlume';
 import { SpinningPart } from '../animation/SpinningPart';
 import type { GameModel } from '../GameModel';
 import { palette } from '../materials';
+import { createAetherHalo, createAetherLight, type AetherLight } from '../parts/aetherLight';
 import { createColumnGeometry, createDiscGeometry, createRingGeometry, createRodGeometry } from '../parts/basicSolids';
 import { createBevelledBoxGeometry } from '../parts/bevelledBox';
 import { addCrate } from '../parts/cargo';
+import { createCrystalGeometry } from '../parts/crystal';
 import { createFlag } from '../parts/flag';
 import { addGaslitWindow } from '../parts/gaslitWindow';
 import { addPorthole } from '../parts/porthole';
@@ -36,7 +39,21 @@ const propellerIdleFraction = 0.12;
 const ringRibsAt = [-0.72, -0.44, -0.15, 0.15, 0.44, 0.72] as const;
 const lengthwiseRibCount = 8;
 
-export function createAirshipModel(): GameModel {
+const aetherLampHeight = 0.14;
+const aetherLampRadius = 0.045;
+const aetherHaloRadius = 0.42;
+/** Where they show from above, which is how an airship is mostly seen. */
+const aetherLamps: readonly Vec3[] = [
+  [0, envelopeHeight - aetherLampHeight / 2, envelope.halfLength + 0.05],
+  [0, envelopeHeight + envelope.radius, 0],
+];
+
+export interface AirshipModel extends GameModel {
+  /** Shows or hides the lamps of an airship with aether to burn. */
+  burnAether(isBurning: boolean): void;
+}
+
+export function createAirshipModel(): AirshipModel {
   const ship = new ModelAssembly({ seed: 501 });
   addEnvelope(ship);
   addFins(ship);
@@ -63,7 +80,22 @@ export function createAirshipModel(): GameModel {
     trailBehindDistance: 0.6,
   });
   object.add(steam.mesh, createFlag({ mastTop: [0, envelopeHeight + 0.36, -0.86], width: 0.12, height: 0.07 }));
-  return createGameModel({ object, animators: [...animators, steam], spinUpRate: 0.6 });
+  const light = createAetherLight();
+  const lamps = createAetherLamps(light);
+  lamps.visible = false;
+  object.add(lamps);
+  const model = createGameModel({ object, animators: [...animators, steam, light.glow], ownedMaterials: [light.litMaterial, light.haloMaterial], spinUpRate: 0.6 });
+  return { ...model, burnAether: (isBurning) => (lamps.visible = isBurning) };
+}
+
+function createAetherLamps(light: AetherLight): Group {
+  const crystals = new ModelAssembly({ seed: 503 });
+  aetherLamps.forEach((at) => crystals.add(placed(createCrystalGeometry(aetherLampHeight, aetherLampRadius), { at }), palette.aether));
+  const lamps = new Group();
+  lamps.name = 'aether lamps';
+  lamps.add(crystals.buildSingleMesh('aether crystals', light.litMaterial));
+  aetherLamps.forEach(([x, y, z]) => lamps.add(createAetherHalo(light, [x, y + aetherLampHeight / 2, z], aetherHaloRadius)));
+  return lamps;
 }
 
 function addEnvelope(ship: ModelAssembly): void {

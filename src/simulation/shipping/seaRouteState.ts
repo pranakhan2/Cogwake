@@ -23,6 +23,8 @@ export interface Ship {
   dockedAt: { readonly harbourId: BuildingId; secondsUntilDeparture: number } | null;
   /** Everything in the hold is bound for the harbour the ship is sailing towards. */
   cargo: ResourceAmounts;
+  /** Set on a trip out and back that burns a quickening fuel (see vesselFuel), from setting out until home again. */
+  burnsFuel?: true;
   /** Map position as of the latest tick, derived from `distanceAlongPathTiles`. */
   position: WorldPosition;
   /** Map position one tick earlier, for smooth drawing between ticks. */

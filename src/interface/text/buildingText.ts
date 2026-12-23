@@ -24,6 +24,7 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   crystalMine: 'Lifts aether crystal out of the high rock, a basket at a time. It must be asked nicely. Goes on an aether vein.',
   brassworks: 'Melts copper over coal into brass, for clocks and other things that must not be late.',
   clockTower: 'Tells the whole town the time. Everyone who lives within hearing works a little quicker. One to an island.',
+  aetherClock: 'A town clock with an aether crystal for a lamp. It shines day and night, and homes a good way farther off keep time by it. One to an island.',
   airshipDock: 'A storehouse under a high deck where airships tie up. It needs no shore, only level ground and nerve. Any island can pay for one.',
 };
 
@@ -52,5 +53,6 @@ export const buildingPlacementHints: Readonly<Record<BuildingKind, (cartRangeSec
   crystalMine: (cartRangeSeconds) => `Tap a vein of pale crystal, within a ${cartRangeSeconds}-second cart trip of an airship dock.`,
   brassworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the copper and coal.`,
   clockTower: () => 'Tap a highlighted tile in the middle of town, where the most homes will hear it.',
+  aetherClock: () => 'Tap a highlighted tile in the middle of town. If you have a clock tower already, tap that instead, and fit the lamp to it.',
   airshipDock: () => 'Tap a highlighted tile on open land. Its carts serve what they reach, like a harbour’s.',
 };

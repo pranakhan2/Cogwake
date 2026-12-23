@@ -27,6 +27,12 @@ export interface VesselWords {
   readonly removeBody: string;
 }
 
+/** Of the fuel that quickens a vessel (an airship's aether), on its route's panel. */
+export const vesselFuelText = {
+  burning: (percent: number) => `Lamps lit with aether: ${percent}% quicker until she is home again.`,
+  none: (percent: number, islandName: string) => `She flies ${percent}% quicker on a crystal of aether a trip, if the stores on ${islandName} hold one when she sets out.`,
+} as const;
+
 export const vesselWords: Readonly<Record<VesselKind, VesselWords>> = {
   steamship: {
     dock: 'harbour',
@@ -64,6 +70,6 @@ export const vesselWords: Readonly<Record<VesselKind, VesselWords>> = {
     noRoutes: 'No airship calls here yet.',
     underWayTo: (dockName) => `Flying to ${dockName}`,
     removeTitle: 'Remove this air route?',
-    removeBody: 'The airship is taken apart. All it cost, and anything in its hold, goes back into store on the island it first set out from.',
+    removeBody: 'The airship is taken apart. All it cost, and anything it carries, goes back into store on the island it first set out from.',
   },
 };

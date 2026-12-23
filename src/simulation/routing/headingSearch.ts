@@ -52,11 +52,49 @@ export interface SearchResult {
   readonly cost: number;
 }
 
+/** Working space for a search over a map: every state's cost so far (Infinity: not reached), the state before it (-1: none), and whether it is settled. */
+interface Workings {
+  readonly costOf: Float64Array;
+  readonly previousOf: Int32Array;
+  readonly isSettled: Uint8Array;
+  /** Every state reached, so that only those need clearing. */
+  readonly reached: number[];
+}
+
+/**
+ * Most searches reach a small part of the map, and blanking space for all of
+ * it would take longer than the search. The space is kept instead, and each
+ * search leaves it blank for the next.
+ */
+let blankWorkings: Workings | null = null;
+
+function workingsFor(stateCount: number): Workings {
+  if (blankWorkings !== null && blankWorkings.costOf.length === stateCount) {
+    return blankWorkings;
+  }
+  return { costOf: new Float64Array(stateCount).fill(Number.POSITIVE_INFINITY), previousOf: new Int32Array(stateCount).fill(-1), isSettled: new Uint8Array(stateCount), reached: [] };
+}
+
+function blanked(workings: Workings): Workings {
+  for (const state of workings.reached) {
+    workings.costOf[state] = Number.POSITIVE_INFINITY;
+    workings.previousOf[state] = -1;
+    workings.isSettled[state] = 0;
+  }
+  workings.reached.length = 0;
+  return workings;
+}
+
 export function searchRoute(problem: HeadingSearchProblem): SearchResult {
-  const stateCount = problem.tileCount * headingsPerTile;
-  const costOf = new Float64Array(stateCount).fill(Number.POSITIVE_INFINITY);
-  const previousOf = new Int32Array(stateCount).fill(-1);
-  const isSettled = new Uint8Array(stateCount);
+  const workings = workingsFor(problem.tileCount * headingsPerTile);
+  // Taken out of store while in use: a search that throws leaves none half used behind.
+  blankWorkings = null;
+  const result = searchWithin(problem, workings);
+  blankWorkings = blanked(workings);
+  return result;
+}
+
+function searchWithin(problem: HeadingSearchProblem, { costOf, previousOf, isSettled, reached }: Workings): SearchResult {
   const crossedOf = new Map<number, readonly number[]>();
   const startOf = new Map<number, SearchStart>();
   const queue = new MinimumPriorityQueue<number>();
@@ -64,6 +102,7 @@ export function searchRoute(problem: HeadingSearchProblem): SearchResult {
     const state = start.tileIndex * headingsPerTile + start.heading;
     if (start.cost < valueAt(costOf, state)) {
       costOf[state] = start.cost;
+      reached.push(state);
       startOf.set(state, start);
       queue.add(state, start.cost + problem.leastCostToGoal(start.tileIndex, start.heading));
     }
@@ -88,6 +127,7 @@ export function searchRoute(problem: HeadingSearchProblem): SearchResult {
       const next = move.tileIndex * headingsPerTile + move.heading;
       const cost = costHere + move.cost;
       if (isSettled[next] === 0 && cost < valueAt(costOf, next)) {
+        reached.push(next);
         costOf[next] = cost;
         previousOf[next] = state;
         startOf.delete(next);

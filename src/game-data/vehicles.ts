@@ -18,6 +18,16 @@ export interface VesselDefinition {
   readonly cargoCapacityUnits: number;
   /** How long the vessel stays at a dock to load and unload. */
   readonly dockDurationSeconds: number;
+  /** If set, burning this fuel makes the vessel quicker; without any it flies at its usual speed. */
+  readonly quickeningFuel?: QuickeningFuel;
+}
+
+/** A fuel no vessel needs but some go quicker for, taken at each setting out from the stores of the island its route was opened from. */
+export interface QuickeningFuel {
+  /** Burned on one trip out and back. */
+  readonly perRoundTrip: ResourceAmounts;
+  /** How much quicker the vessel then goes: 0.25 is a quarter. */
+  readonly hurry: number;
 }
 
 export type VehicleDefinitions = Readonly<Record<VesselKind, VesselDefinition>>;
@@ -37,5 +47,6 @@ export const vehicleDefinitions: VehicleDefinitions = {
     speedTilesPerSecond: 1.5,
     cargoCapacityUnits: 24,
     dockDurationSeconds: 14,
+    quickeningFuel: { perRoundTrip: { aether: 1 }, hurry: 0.25 },
   },
 };

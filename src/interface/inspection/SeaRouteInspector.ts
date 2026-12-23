@@ -1,14 +1,14 @@
 // The inspector for a sea or air route: where its ship is, what is in the hold,
 // the cargo manifest for each direction, and removing the route.
 
-import type { GameData, VesselKind } from '../../game-data';
-import { vesselKindOf, type SeaRoute, type SeaRouteId } from '../../simulation';
+import type { BuildingKind, GameData, ResourceAmounts, VesselKind } from '../../game-data';
+import { fuelAboard, unlockedBuildingKinds, vesselKindOf, type SeaRoute, type SeaRouteId } from '../../simulation';
 import { element, setTextIfChanged } from '../dom/elements';
 import { glyph } from '../dom/glyphs';
 import type { InterfaceContext } from '../InterfaceContext';
 import { amountsAsList } from '../queries/affordability';
 import { buildingNameWithIsland } from '../queries/names';
-import { confirmationText, harbourText, inspectionLabels, vesselWords } from '../text';
+import { confirmationText, harbourText, inspectionLabels, percentOf, vesselFuelText, vesselWords } from '../text';
 import { inspectorActions, inspectorSection, InspectorHeading, StatusLine, type Inspector } from './Inspector';
 import { ManifestEditor } from './ManifestEditor';
 import { StorageRows, type StorageRow } from './StorageRows';
@@ -22,6 +22,7 @@ export class SeaRouteInspector implements Inspector {
   private readonly holdTotal = element('p', 'inspector-footnote');
   private readonly manifest: ManifestEditor;
   private readonly emptyWarning = new StatusLine();
+  private readonly fuel = new StatusLine();
 
   constructor(
     private readonly context: InterfaceContext,
@@ -37,6 +38,7 @@ export class SeaRouteInspector implements Inspector {
       'div',
       'inspector sea-route-inspector',
       this.heading.element,
+      this.fuel.element,
       inspectorSection(
         inspectionLabels.manifest,
         element('p', 'inspector-footnote', harbourText.manifestHelp(vesselWords[this.vessel].dock)),
@@ -74,6 +76,7 @@ export class SeaRouteInspector implements Inspector {
     setTextIfChanged(this.holdTotal, inspectionLabels.holdLoad(holdUnits, gameData.vehicles[this.vessel].cargoCapacityUnits));
     this.manifest.update(route);
     this.updateEmptyWarning(route);
+    this.updateFuel(route);
     return true;
   }
 
@@ -92,6 +95,21 @@ export class SeaRouteInspector implements Inspector {
     }
   }
 
+  /** Whether the vessel burns the fuel that quickens it, or how it could; nothing until the player can come by any. */
+  private updateFuel(route: SeaRoute): void {
+    const { state, gameData } = this.context.session;
+    const fuel = gameData.vehicles[this.vessel].quickeningFuel;
+    const origin = state.buildings[route.originHarbourId];
+    const isKnown = fuel !== undefined && unlockedBuildingKinds(state, gameData).some((kind) => makesAnyOf(gameData, kind, fuel.perRoundTrip));
+    this.fuel.element.hidden = !isKnown || origin === undefined;
+    if (!isKnown || origin === undefined) {
+      return;
+    }
+    const percent = percentOf(fuel.hurry);
+    const isBurning = Object.keys(fuelAboard(state, gameData, route)).length > 0;
+    this.fuel.set(isBurning ? vesselFuelText.burning(percent) : vesselFuelText.none(percent, state.islands[origin.islandId]?.name ?? ''), isBurning ? 'good' : 'normal');
+  }
+
   private async confirmRemoval(): Promise<void> {
     const { session, modals } = this.context;
     const confirmed = await modals.confirm({
@@ -105,6 +123,11 @@ export class SeaRouteInspector implements Inspector {
       session.submit({ kind: 'removeSeaRoute', seaRouteId: this.seaRouteId });
     }
   }
+}
+
+function makesAnyOf(data: GameData, kind: BuildingKind, goods: ResourceAmounts): boolean {
+  const made = data.buildings[kind].production?.outputs ?? {};
+  return Object.keys(goods).some((good) => Object.keys(made).includes(good));
 }
 
 function holdRows(route: SeaRoute, data: GameData): StorageRow[] {

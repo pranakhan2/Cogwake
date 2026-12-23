@@ -21,6 +21,8 @@ export interface Activity {
   readonly heavy: boolean;
 }
 
+const clockKinds: readonly BuildingKind[] = ['clockTower', 'aetherClock'];
+
 const producerActivityKinds: Partial<Record<BuildingKind, ActivityKind>> = {
   lumberCamp: 'lumberCamp',
   quarry: 'quarry',
@@ -64,7 +66,7 @@ export function describeActivity(previous: WorldSnapshot, next: WorldSnapshot, f
     if (building.constructionWorkSeconds !== null && before.constructionWorkSeconds !== null && building.constructionWorkSeconds > before.constructionWorkSeconds) {
       activities.push({ key: id, kind: 'construction', position: building.position, intensity: 1, heavy: false });
     }
-    if (building.kind === 'clockTower' && building.constructionWorkSeconds === null) {
+    if (clockKinds.includes(building.kind) && building.constructionWorkSeconds === null) {
       activities.push({ key: id, kind: 'clockTower', position: building.position, intensity: 1, heavy: false });
     }
     const producerKind = producerActivityKinds[building.kind];

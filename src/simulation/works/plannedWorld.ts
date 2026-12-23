@@ -2,9 +2,11 @@
 // with each unfinished step laid, in the order the works were opened. New
 // roads and track are planned on it, so the player may draw on from a road
 // or cross one that is not finished yet (GAME_DESIGN.md section 8, "Built
-// over time"). The railway keeps its own dormant track, laid or being laid
-// (and plans new track on it), so it needs no copy. Nothing in the GameState
-// changes: the planned roads are a copy.
+// over time"). The railways keep their own dormant track, laid or being laid
+// (and plan new track on it); all the planned roads add to them is their
+// level crossings. Nothing in the GameState changes, however often a
+// preview or the goal card asks: the planned roads are a copy, and so are
+// the railways they cross.
 //
 // `worksIdByTileKey` says which works will build each unfinished tile, so a
 // new stretch that touches one can be queued behind those works.
@@ -63,18 +65,20 @@ function buildPlannedWorld(state: GameState, data: GameData): PlannedWorld {
   }
   const roadWorks = openWorks.filter((works) => works.kind === 'road');
   if (roadWorks.length === 0) {
-    return groundsFor(state, state.roads, new Set(), worksIdByTileKey);
+    return groundsFor(state, state.railways, state.roads, new Set(), worksIdByTileKey);
   }
   const roads: RoadNetwork = structuredClone(state.roads);
+  // Marking a crossing replaces the railway's track record (setLevelCrossing), so a copy of the outer record is enough.
+  const railways = Object.fromEntries(Object.entries(state.railways).map(([islandId, railway]) => [islandId, { ...railway }]));
   const stillReserved = new Set<string>();
   for (const works of roadWorks) {
-    const ground = groundsFor(state, roads, new Set(), worksIdByTileKey);
+    const ground = groundsFor(state, railways, roads, new Set(), worksIdByTileKey);
     const failedAt = works.remainingSteps.findIndex((step) => !layRoad(ground.roadGround, roads, step.routeTiles, data.roads).laid);
     if (failedAt >= 0) {
       works.remainingSteps.slice(failedAt).forEach((step) => step.tiles.forEach((tile) => stillReserved.add(tileKey(tile))));
     }
   }
-  return groundsFor(state, roads, stillReserved, worksIdByTileKey);
+  return groundsFor(state, railways, roads, stillReserved, worksIdByTileKey);
 }
 
 /** The works a new stretch must wait for: those that will build any tile of its route. */
@@ -83,12 +87,18 @@ export function worksTouchedBy(world: PlannedWorld, routeTiles: readonly TileCoo
   return [...new Set(touched)];
 }
 
-function groundsFor(state: GameState, roads: RoadNetwork, reservedTileKeys: ReadonlySet<string>, worksIdByTileKey: ReadonlyMap<string, WorksId>): PlannedWorld {
+function groundsFor(
+  state: GameState,
+  railways: GameState['railways'],
+  roads: RoadNetwork,
+  reservedTileKeys: ReadonlySet<string>,
+  worksIdByTileKey: ReadonlyMap<string, WorksId>,
+): PlannedWorld {
   return {
-    railways: state.railways,
+    railways,
     roads,
     trackGround: { map: state.map, heights: state.heights, roadAt: roadAlignmentLookup(roads), reservedTileKeys },
-    roadGround: { map: state.map, heights: state.heights, railways: state.railways, reservedTileKeys: withDormantTrack(state, reservedTileKeys) },
+    roadGround: { map: state.map, heights: state.heights, railways, reservedTileKeys: withDormantTrack(state, reservedTileKeys) },
     worksIdByTileKey,
   };
 }

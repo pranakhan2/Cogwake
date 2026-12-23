@@ -296,7 +296,7 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     chapter: 5,
     needsIsland: 'sky',
     condition: { kind: 'resourceStoredOnIsland', resource: 'aether', island: 'home', amount: 20 },
-    unlocksBuildings: [],
+    unlocksBuildings: ['aetherClock'],
     isCelebrated: true,
   },
 ];

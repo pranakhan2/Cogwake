@@ -23,6 +23,7 @@ export type BuildingKind =
   | 'copperMine'
   | 'brassworks'
   | 'clockTower'
+  | 'aetherClock'
   | 'airshipDock'
   | 'crystalMine';
 
@@ -43,7 +44,7 @@ export interface HousingDefinition {
 
 /**
  * A landmark serves the town by standing there: each island may have one of
- * its kind. Those who live within hearing of its bell keep better time.
+ * its kind, or of the kind it can be rebuilt as. Those who live within hearing of its bell keep better time.
  */
 export interface LandmarkDefinition {
   /** Straight across the ground, in tiles, from the landmark to a home. */
@@ -345,6 +346,23 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     housing: null,
     landmark: { hearingTiles: 10, workHurry: 0.1 },
   },
+  // The town clock with an aether lamp in its belfry: seen shining from farther off than any bell is heard.
+  aetherClock: {
+    kind: 'aetherClock',
+    displayName: 'Aether clock tower',
+    constructionCost: { bricks: 16, brass: 12, aether: 10 },
+    rebuiltFrom: 'clockTower',
+    constructionWorkSeconds: 170,
+    allowedTerrain: ordinaryLand,
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: false,
+    workerPosts: 0,
+    storageCapacityPerResource: 0,
+    production: null,
+    housing: null,
+    landmark: { hearingTiles: 16, workHurry: 0.1 },
+  },
   // A harbour for the air: it needs no shore, but its deck is dear and its sheds are small.
   airshipDock: {
     kind: 'airshipDock',
@@ -397,6 +415,7 @@ export const buildingKinds: readonly BuildingKind[] = [
   'copperMine',
   'brassworks',
   'clockTower',
+  'aetherClock',
   'airshipDock',
   'crystalMine',
 ];

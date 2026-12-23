@@ -96,7 +96,7 @@ only slows you down.
 | Bricks | Brickworks | Clay (2) + coal (1) | Townhouses, last two goals of chapter 3 |
 | Copper | Copper mine (on a copper lode) | — | Brass |
 | Brass | Brassworks | Copper (2) + coal (1) | The town clock, last two goals of chapter 4; airships and their docks |
-| Aether | Crystal mine (on an aether vein, sky island only) | — | Nothing yet: chapter 5 asks for it at home |
+| Aether | Crystal mine (on an aether vein, sky island only) | — | Chapter 5 asks for it at home; the clock tower's aether lamp, and airships that burn it |
 
 Later versions extend the tree: glass, machine parts.
 
@@ -140,6 +140,7 @@ producer running thin wears a small plaque in the world.
 | Brickworks | Converts clay and coal into bricks, two at a time. Needs two workers. |
 | Brassworks | Converts copper and coal into brass. Needs three workers. |
 | Clock tower | A landmark, one to an island. Whoever lives within 10 tiles of it works 10% quicker. Costs 16 bricks and 12 brass. |
+| Aether clock tower | The clock tower with an aether lamp: it shines at all hours and is kept time by within 16 tiles. A standing tower is fitted with one for 10 aether; built new it costs that on top of the tower's own price. |
 | Townhouse | Houses 8 workers on a cottage's plot, and eats twice what a cottage does. |
 
 **Island storage rule:** the resources available for construction on an island
@@ -189,6 +190,12 @@ way gives back the cottage and the bricks (`src/simulation/economy/rebuilding.ts
   two would be no better (`src/simulation/economy/landmarks.ts`). It has
   nothing to do with the hurry a varied table gives, which brings settlers
   sooner and does not change how anyone works.
+- **The aether lamp.** Once the crystal is home, a tap on a standing clock
+  tower offers it a lamp for 10 aether, fitted the way a cottage becomes a
+  townhouse (`rebuiltFrom`). The clock goes on being heard meanwhile; after it,
+  homes within 16 tiles keep time by it. The hurry stays a tenth. The two count
+  as one landmark, so an island has one or the other, and demolishing it gives
+  back the lamp with the tower.
 - **Builders.** A worker with no job who can reach a construction site
   joins its crew and builds it, keeping the same daily rhythm, travel and
   food rules as any job; when the building is finished the crew take up its
@@ -479,6 +486,14 @@ those works, built once they are finished, and cancelled with them.
   panel. A route keeps no vessel kind of its own; the docks it joins decide
   (`berths` in `src/game-data/buildings.ts`, `src/simulation/shipping/vessels.ts`).
 
+- **Aether-lit airships.** An airship that leaves its home island while the
+  stores there hold aether takes 1, hangs out its lamps and flies a quarter
+  faster, out and back. With none to spare it flies at its usual speed;
+  nothing waits for aether. It is taken before the hold is loaded, so the last
+  crystal goes to the lamps. Closing the route in mid-trip gives the crystal
+  back (`quickeningFuel` in `src/game-data/vehicles.ts`,
+  `src/simulation/shipping/vesselFuel.ts`).
+
 ### Not in this round
 Signals, passing sidings, tunnels, terraforming, road vehicles, and railways
 that join two islands.
@@ -584,7 +599,7 @@ the shoals as well, and takes 37 to 61 minutes over the whole chapter.
 |---|---|---|---|
 | 1 | *Raise the airship dock* (`raiseTheDock`) | a finished airship dock on the home island | — |
 | 2 | *First flight* (`firstFlight`) | 20 goods set down on the sky island, so a dock stands there and an airship has called | Crystal mine |
-| 3 | *The crystal comes home* (`crystalHome`) | 20 aether in the home island's stores | — (celebrated; closes chapter 5) |
+| 3 | *The crystal comes home* (`crystalHome`) | 20 aether in the home island's stores | The clock tower's aether lamp (celebrated; closes chapter 5) |
 
 The sky island is settled with the same advice as the other mining islands
 (`miningIslandAdvice.ts`), from airship dock to airship dock. Before each dock

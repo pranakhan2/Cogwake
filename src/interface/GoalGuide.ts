@@ -1,7 +1,5 @@
 // The goal guidance as the interface uses it: the advice for the current
-// goal, worked out about once a second (finding the best site for a building
-// looks at the whole island, which is too much to do every refresh), and
-// carrying out the advice when the player taps it: the camera flies to the
+// goal (kept up to date by the AdviceKeeper), and carrying out the advice when the player taps it: the camera flies to the
 // place, then the build, station, train, route or question follows. Track
 // and roads are never laid for the player: for track the drawing tool is
 // taken up with where to draw out to and back ringed, and the player draws
@@ -12,15 +10,12 @@
 import type { StrokeToolKind } from '../presentation';
 import { type Building, type BuildingId, type Command, type TileCoordinate } from '../simulation';
 import type { GameSession } from '../session';
-import { adviseOnCurrentGoal } from './guidance/goalGuidance';
+import { AdviceKeeper } from './AdviceKeeper';
 import { adviceForProducer } from './guidance/producerAdvice';
 import { suggestedSites } from './guidance/siteSuggestions';
 import type { Advice, GuidanceAction } from './guidance/adviceTypes';
 import { confirmDemolition } from './inspection/demolition';
 import type { ModalLayer } from './parts/ModalLayer';
-
-/** Advice changes slowly; once a second keeps it current at little cost. */
-const adviceLifetimeMilliseconds = 1000;
 
 /** Moves the camera to a tile; does nothing where there is no 3D world. */
 export type CameraFocus = (tile: TileCoordinate) => void;
@@ -37,12 +32,9 @@ export interface PlanShower {
 }
 
 export class GoalGuide {
-  private remembered: Advice | null = null;
-  private rememberedAt = 0;
-  /** Progress when the advice was worked out: waiting advice quotes it, so it must not lag behind the bar. */
-  private rememberedProgress = 0;
   /** The building with an attention marker over it, if any. */
   private markedId: BuildingId | null = null;
+  private readonly keeper: AdviceKeeper;
 
   constructor(
     private readonly session: GameSession,
@@ -51,22 +43,12 @@ export class GoalGuide {
     private readonly markForAttention: AttentionMarkers,
     private readonly plans: PlanShower,
   ) {
-    // Anything the player does can change the best next step, so work it out afresh.
-    session.commandSucceeded.add(() => this.forget());
-    session.milestoneCompleted.add(() => this.forget());
+    this.keeper = new AdviceKeeper(session, (advice) => this.markWhatBlocksTheGoal(advice));
   }
 
   /** The one piece of advice for the current goal. */
   get advice(): Advice {
-    const now = performance.now();
-    const progress = Math.floor(this.session.state.progression.currentMilestoneProgress?.achieved ?? 0);
-    if (this.remembered === null || now - this.rememberedAt > adviceLifetimeMilliseconds || progress !== this.rememberedProgress) {
-      this.remembered = adviseOnCurrentGoal(this.session.state, this.session.gameData);
-      this.rememberedAt = now;
-      this.rememberedProgress = progress;
-      this.markWhatBlocksTheGoal(this.remembered);
-    }
-    return this.remembered;
+    return this.keeper.advice;
   }
 
   /** What keeps this producer from delivering and how to fix it, or null when it is fine. */
@@ -95,7 +77,7 @@ export class GoalGuide {
       return;
     }
     this.carryOut(advice.action);
-    this.forget();
+    this.keeper.forget();
   }
 
   private carryOut(action: GuidanceAction): void {
@@ -187,9 +169,5 @@ export class GoalGuide {
       this.markedId = markedId;
       this.markForAttention(markedId === null ? [] : [markedId]);
     }
-  }
-
-  private forget(): void {
-    this.remembered = null;
   }
 }

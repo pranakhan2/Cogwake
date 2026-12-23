@@ -104,12 +104,19 @@ function unavailableNoteOf({ state, data, islandId, canDrawOnMap }: BuildSituati
     return dockElsewhere ? null : vesselWords[item.vessel].card.needsDockElsewhere;
   }
   if (item.kind === 'building') {
-    return hasItsLandmark(state, data, item.buildingKind, islandId) ? buildDockText.oneIsEnough : null;
+    return hasItsLandmark(state, data, item.buildingKind, islandId) ? landmarkNote(state, data, islandId, item.buildingKind) : null;
   }
   if (!canDrawOnMap) {
     return toolCardText.needsWorldView;
   }
   return toolNeedsTrack(item.tool) && !hasTrack(railwayOf(state, islandId)) ? toolCardText.needsTrack : null;
+}
+
+/** One landmark is enough, unless the one standing could be rebuilt as this better kind. */
+function landmarkNote(state: GameState, data: GameData, islandId: IslandId, kind: BuildingKind): string {
+  const { rebuiltFrom } = data.buildings[kind];
+  const canBeMadeOfIt = Object.values(state.buildings).some((building) => building.islandId === islandId && building.kind === rebuiltFrom);
+  return rebuiltFrom !== undefined && canBeMadeOfIt ? buildDockText.tapTheOneStanding(data.buildings[rebuiltFrom].displayName) : buildDockText.oneIsEnough;
 }
 
 function toolNeedsTrack(tool: OfferedTransportTool): boolean {

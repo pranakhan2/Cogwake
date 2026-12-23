@@ -1,21 +1,25 @@
 // The clock tower: a tall square tower of brick with stone bands, a dial on
 // each of its four sides with hands that tick, a long glazed slit in front
 // where the pendulum swings, a bell in an open belfry, and a spire of brass.
-// It is the tallest thing in town, so it can be told from far off.
+// It is the tallest thing in town, so it can be told from far off. Fitted
+// with an aether lamp, a crystal hangs in the belfry above the bell and
+// lights the dials too, and the tower shines softly at all hours.
 
-import { Group } from 'three';
+import { Group, type Mesh } from 'three';
 import { ModelAssembly } from '../assembly/ModelAssembly';
 import { createGameModel } from '../assembly/createGameModel';
-import { placed } from '../assembly/placement';
+import { placed, type Vec3 } from '../assembly/placement';
 import { SwingingPart } from '../animation/SwingingPart';
-import { TickingHand } from '../animation/TickingHand';
 import type { Animator } from '../animation/Animator';
 import type { GameModel } from '../GameModel';
 import { palette } from '../materials';
-import { createBallGeometry, createColumnGeometry, createDiscGeometry, createRingGeometry, createRodGeometry } from '../parts/basicSolids';
+import { createAetherHalo, createAetherLight, type AetherLight } from '../parts/aetherLight';
+import { createBallGeometry, createColumnGeometry, createDiscGeometry, createRodGeometry } from '../parts/basicSolids';
 import { createBevelledBoxGeometry } from '../parts/bevelledBox';
+import { createCrystalGeometry } from '../parts/crystal';
+import { addDialMarks, createClockHands, createDialFace } from '../parts/clockDial';
 import { addDoor } from '../parts/door';
-import { pointOnWall, turnTowards, type WallFacing } from '../parts/facing';
+import { pointOnWall, type WallFacing } from '../parts/facing';
 import { addFoundation } from '../parts/foundation';
 import { addGasLamp } from '../parts/gasLamp';
 
@@ -26,30 +30,36 @@ const clockRoomWidth = 0.42;
 const clockRoomHeight = 0.36;
 const clockRoomFoot = plinthHeight + shaftHeight;
 const dialHeight = clockRoomFoot + clockRoomHeight / 2;
-const dialRadius = 0.15;
 const belfryFoot = clockRoomFoot + clockRoomHeight + 0.03;
 const belfryHeight = 0.2;
 const spireFoot = belfryFoot + belfryHeight;
 const spireHeight = 0.36;
 const facings: readonly WallFacing[] = ['front', 'right', 'back', 'left'];
-const hourMarks = 12;
-
-/** The long hand goes round in a minute, so it is seen to move; the short one in twelve. */
-const longHandTicksPerTurn = 60;
-const shortHandTicksPerTurn = longHandTicksPerTurn * hourMarks;
-/** Ten past ten at rest, as clockmakers show their wares. */
-const longHandRestRadians = -Math.PI / 3;
-const shortHandRestRadians = Math.PI / 3 - Math.PI / 36;
 
 const pendulumPivotY = clockRoomFoot - 0.06;
 const pendulumLength = 0.42;
 const pendulumSwingRadians = 0.17;
 const secondsPerSwing = 2;
 
+/** What lights the dials: gas, brighter as evening falls, or aether, always. */
+type ClockLight = 'gas' | 'aether';
+
+const crystalHeight = 0.15;
+const crystalFoot = belfryFoot + 0.145;
+const haloRadius = 0.85;
+
 export function createClockTowerModel(): GameModel {
+  return createTower('gas');
+}
+
+export function createAetherClockModel(): GameModel {
+  return createTower('aether');
+}
+
+function createTower(clockLight: ClockLight): GameModel {
   const tower = new ModelAssembly({ groundShadeHeight: 0.16, seed: 401 });
   addShaft(tower);
-  addClockRoom(tower);
+  addClockRoom(tower, clockLight);
   addBelfry(tower);
   addSpire(tower);
   addGasLamp(tower, [-0.34, 0, 0.32], 0.3);
@@ -60,15 +70,31 @@ export function createClockTowerModel(): GameModel {
   object.add(tower.buildGroup('clock tower body'));
   const animators: Animator[] = [];
   for (const facing of facings) {
-    const longHand = createHand(facing, dialRadius * 0.8, 0.012, 0.022, longHandRestRadians);
-    const shortHand = createHand(facing, dialRadius * 0.52, 0.018, 0.016, shortHandRestRadians);
-    object.add(longHand.mount, shortHand.mount);
-    animators.push(new TickingHand(longHand.hand, longHandTicksPerTurn), new TickingHand(shortHand.hand, shortHandTicksPerTurn));
+    const hands = createClockHands(dialCentre(facing), facing);
+    object.add(...hands.mounts);
+    animators.push(...hands.animators);
   }
   const pendulum = createPendulum();
   object.add(pendulum);
   animators.push(new SwingingPart(pendulum, 'z', pendulumSwingRadians, secondsPerSwing));
-  return createGameModel({ object, animators });
+  if (clockLight === 'gas') {
+    return createGameModel({ object, animators });
+  }
+  const light = createAetherLight();
+  object.add(createAetherLamp(light), createAetherHalo(light, [0, crystalFoot, 0], haloRadius));
+  return createGameModel({ object, animators: [...animators, light.glow], ownedMaterials: [light.litMaterial, light.haloMaterial] });
+}
+
+/** The crystal over the bell, and the four dials it shines through. */
+function createAetherLamp(light: AetherLight): Mesh {
+  const lit = new ModelAssembly({ seed: 404 });
+  lit.add(placed(createCrystalGeometry(crystalHeight, 0.055), { at: [0, crystalFoot, 0] }), palette.aether);
+  for (const facing of facings) {
+    lit.add(createDialFace(dialCentre(facing), facing), palette.aether);
+  }
+  const lamp = lit.buildSingleMesh('aether lamp', light.litMaterial);
+  lamp.castShadow = false;
+  return lamp;
 }
 
 /** Brick, stone at the corners, a band half-way, a door behind and the pendulum's slit in front. */
@@ -90,32 +116,21 @@ function addShaft(tower: ModelAssembly): void {
 }
 
 /** Wider than the shaft, on a stone shelf, with a dial on every side. */
-function addClockRoom(tower: ModelAssembly): void {
+function addClockRoom(tower: ModelAssembly, clockLight: ClockLight): void {
   tower.add(placed(createBevelledBoxGeometry({ width: clockRoomWidth + 0.05, height: 0.03, depth: clockRoomWidth + 0.05 }, 0.006), { at: [0, clockRoomFoot - 0.015, 0] }), palette.cream);
   tower.add(placed(createBevelledBoxGeometry({ width: clockRoomWidth, height: clockRoomHeight, depth: clockRoomWidth }, 0.012), { at: [0, clockRoomFoot, 0] }), palette.brick);
   tower.add(placed(createBevelledBoxGeometry({ width: clockRoomWidth + 0.07, height: 0.035, depth: clockRoomWidth + 0.07 }, 0.007), { at: [0, clockRoomFoot + clockRoomHeight, 0] }), palette.cream);
   for (const facing of facings) {
-    addDial(tower, facing);
-  }
-}
-
-function addDial(tower: ModelAssembly, facing: WallFacing): void {
-  const turn = turnTowards(facing);
-  const at = (sideways: number, up: number, outwards: number) => pointOnWall(wallCentre(facing), facing, sideways, up, outwards);
-  tower.add(placed(createDiscGeometry(dialRadius, 0.012, 24), { at: at(0, 0, 0.004), turn }), palette.gaslight, 'gaslight');
-  tower.add(placed(createRingGeometry(dialRadius, 0.016, 24), { at: at(0, 0, 0.01), turn }), palette.brass, 'metal');
-  for (let mark = 0; mark < hourMarks; mark += 1) {
-    const angle = (mark / hourMarks) * Math.PI * 2;
-    const isQuarter = mark % 3 === 0;
-    const outer = dialRadius * 0.88;
-    const inner = dialRadius * (isQuarter ? 0.68 : 0.78);
-    const markAt = (radius: number) => at(Math.sin(angle) * radius, Math.cos(angle) * radius, 0.013);
-    tower.add(createRodGeometry(markAt(inner), markAt(outer), isQuarter ? 0.007 : 0.004, 4), palette.ironDark);
+    // An aether-lit dial's face is part of the lamp (createAetherLamp).
+    if (clockLight === 'gas') {
+      tower.add(createDialFace(dialCentre(facing), facing), palette.gaslight, 'gaslight');
+    }
+    addDialMarks(tower, dialCentre(facing), facing);
   }
 }
 
 /** Where the dial's centre lies on the wall of the clock room. */
-function wallCentre(facing: WallFacing): [number, number, number] {
+function dialCentre(facing: WallFacing): Vec3 {
   const [x, , z] = pointOnWall([0, 0, 0], facing, 0, 0, clockRoomWidth / 2);
   return [x, dialHeight, z];
 }
@@ -143,21 +158,6 @@ function addSpire(tower: ModelAssembly): void {
   const tip = spireFoot + spireHeight + 0.03;
   tower.add(createRodGeometry([0, tip - 0.02, 0], [0, tip + 0.12, 0], 0.007, 5), palette.ironDark);
   tower.add(placed(createBallGeometry(0.028, 1), { at: [0, tip + 0.03, 0] }), palette.copper, 'metal');
-}
-
-/** A hand on a mount that faces its wall; the hand itself turns about the dial's centre. */
-function createHand(facing: WallFacing, length: number, width: number, outwards: number, restRadians: number): { mount: Group; hand: Group } {
-  const shape = new ModelAssembly({ seed: 402 });
-  shape.add(placed(createBevelledBoxGeometry({ width, height: length + 0.03, depth: 0.006 }, 0.002), { at: [0, -0.03, 0] }), palette.ironDark);
-  shape.add(placed(createDiscGeometry(0.016, 0.01, 10), { at: [0, 0, 0] }), palette.brass, 'metal');
-  const hand = shape.buildGroup('clock hand');
-  hand.rotation.z = restRadians;
-  const mount = new Group();
-  mount.name = 'clock hand mount';
-  mount.position.set(...pointOnWall(wallCentre(facing), facing, 0, 0, outwards));
-  mount.rotation.set(...turnTowards(facing));
-  mount.add(hand);
-  return { mount, hand };
 }
 
 function createPendulum(): Group {

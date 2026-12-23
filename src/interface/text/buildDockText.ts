@@ -42,6 +42,7 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   crystalMine: 'Digs aether. Goes on a vein.',
   brassworks: 'Melts copper with coal into brass.',
   clockTower: 'Homes in earshot work quicker.',
+  aetherClock: 'A town clock that shines at all hours.',
   airshipDock: 'A high deck for airships. Needs no shore.',
 };
 
@@ -62,6 +63,8 @@ export const buildDockText = {
   workers: (count: number) => (count === 1 ? '1 worker' : `${count} workers`),
   /** On a landmark's card once the island has one. */
   oneIsEnough: 'This island has one already',
+  /** On the aether clock's card where the plain clock stands: it is made of that one. */
+  tapTheOneStanding: (name: string) => `Tap your ${name.toLowerCase()} to fit the lamp`,
   hurriesWork: (percent: number, hearingTiles: number) => `${percent}% quicker within ${hearingTiles} tiles`,
   houses: (count: number) => `Houses ${count} settlers`,
   /** On a route's card: how much its vessel takes at a time. */

@@ -8,7 +8,7 @@
 export * from './loopRailwayState';
 export * from './loopRailwayEvents';
 export * from './stretchPlan';
-export { routeStretch } from './stretchRouting';
+export { routeStretch, stretchGroundOf } from './stretchRouting';
 export { planStretch, costOfTrackTiles, type StretchPlanningOptions } from './stretchPlanning';
 export { layStretch, finishStretchStep, cancelStretch, stretchBuildSteps, type LayStretchResult, type StretchBuildStep, type CancelledStretch } from './stretchWorks';
 export { dormantLineThrough, dormantLinesOf, isOpenEnd, type DormantLine } from './dormantLines';

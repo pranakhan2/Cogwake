@@ -11,7 +11,7 @@ import {
   chebyshevDistanceTiles,
   dormantLinesOf,
   mostStoredOnIsland,
-  routeStretchFor,
+  sideLoopRouterFor,
   previewRoad,
   wakingContextOf,
   wakingOutlookOf,
@@ -35,7 +35,7 @@ import { guidanceText } from '../text';
 import { payOrSaveUp, problem, step, waiting } from './adviceBuilders';
 import type { Advice, AdviceId } from './adviceTypes';
 import { homeLoopPlanOf } from './homeLoopPlan';
-import { rememberedWhileGroundStands } from './rememberedSearches';
+import { rememberedWhileGroundStands, type Search } from './rememberedSearches';
 
 /** The first train's wagons: goods to fetch, and seats for workers riding to far workplaces. */
 export const firstTrainWagons: readonly WagonKind[] = ['goodsWagon', 'passengerCarriage'];
@@ -119,7 +119,7 @@ export function adviceOnUnfinishedLines(state: GameState, data: GameData, island
       continue;
     }
     const best = rememberedWhileGroundStands(state, `finish ${openEnd.column},${openEnd.row}`, () =>
-      hasLiveTrack ? wayBackToTheTrack(state, data, railway.track, openEnd) : wayBackRound(state, data, line.tiles.length, openEnd, otherEnd ?? line.tiles[0] ?? openEnd),
+      hasLiveTrack ? wayBackToTheTrack(state, data, islandId, railway.track, openEnd) : wayBackRound(state, data, islandId, line.tiles.length, openEnd, otherEnd ?? line.tiles[0] ?? openEnd),
     );
     if (best !== null) {
       const { towards, backTo, plan } = best;
@@ -141,9 +141,19 @@ interface WayBack {
 /** Places on the track tried for bringing a line back to, nearest first: each takes a route search. */
 const placesBackTried = 6;
 
-function wayBackToTheTrack(state: GameState, data: GameData, track: LoopRailway['track'], openEnd: TileCoordinate): WayBack | null {
-  const ways = nearestTrackTiles(track, openEnd).map((backTo) => ({ towards: backTo, backTo, plan: routeStretchFor(state, data, { from: openEnd, to: backTo }, false).plan }));
-  return ways.find(wouldWake) ?? ways[0] ?? null;
+/** The first that would wake the line, nearest first; the nearest if none would. */
+function* wayBackToTheTrack(state: GameState, data: GameData, islandId: IslandId, track: LoopRailway['track'], openEnd: TileCoordinate): Search<WayBack | null> {
+  const routeOf = sideLoopRouterFor(state, data, islandId);
+  let nearest: WayBack | null = null;
+  for (const backTo of nearestTrackTiles(track, openEnd)) {
+    const way = { towards: backTo, backTo, plan: routeOf({ from: openEnd, to: backTo }).plan };
+    if (wouldWake(way)) {
+      return way;
+    }
+    nearest ??= way;
+    yield;
+  }
+  return nearest;
 }
 
 /** A first loop shorter than this has no room for two stations and a side loop: better to go the long way round. */
@@ -152,8 +162,9 @@ const roomyFirstLoopTiles = 24;
 const farPointsTried = 6;
 
 /** Straight back to where the line began if that leaves a roomy loop, otherwise out past a far point of the loop the guidance has in mind. */
-function wayBackRound(state: GameState, data: GameData, tilesLaid: number, openEnd: TileCoordinate, backTo: TileCoordinate): WayBack {
-  const wayPast = (towards: TileCoordinate, through: readonly TileCoordinate[]): WayBack => ({ towards, backTo, plan: routeStretchFor(state, data, { from: openEnd, through, to: backTo }, false).plan });
+function* wayBackRound(state: GameState, data: GameData, islandId: IslandId, tilesLaid: number, openEnd: TileCoordinate, backTo: TileCoordinate): Search<WayBack> {
+  const routeOf = sideLoopRouterFor(state, data, islandId);
+  const wayPast = (towards: TileCoordinate, through: readonly TileCoordinate[]): WayBack => ({ towards, backTo, plan: routeOf({ from: openEnd, through, to: backTo }).plan });
   const isRoomy = (way: WayBack) => wouldWake(way) && tilesLaid + way.plan.newTiles.length >= roomyFirstLoopTiles;
   const straightBack = wayPast(backTo, []);
   if (isRoomy(straightBack)) {
@@ -162,6 +173,7 @@ function wayBackRound(state: GameState, data: GameData, tilesLaid: number, openE
   const distance = (tile: TileCoordinate) => chebyshevDistanceTiles(tile, openEnd);
   const farPoints = [...(homeLoopPlanOf(state, data)?.tiles ?? [])].sort((first, second) => distance(second) - distance(first)).slice(0, farPointsTried);
   for (const farPoint of farPoints) {
+    yield;
     const way = wayPast(farPoint, [farPoint]);
     if (isRoomy(way)) {
       return way;

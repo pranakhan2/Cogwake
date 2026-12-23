@@ -61,13 +61,19 @@ export const inspectionLabels = {
   fixTitle: 'How to fix it',
 } as const;
 
-/** Words for rebuilding a home in place as a better one. */
+/** Words for rebuilding a building in place as a better one: a home, or the town clock. */
 export const rebuildText = {
   section: 'Rebuilding',
   button: (newName: string) => `Rebuild as a ${newName.toLowerCase()}`,
   /** Before the work: what it takes and what it gives. */
   offer: (cost: string, newName: string, beds: number) => `${cost} would make this a ${newName.toLowerCase()}: beds for ${beds}, on the same plot. Everyone stays at home while the bricklayers work round them.`,
   underWay: (newName: string, seconds: number) => `Becoming a ${newName.toLowerCase()}, with everyone still at home. About ${seconds} seconds to go.`,
+  lamp: {
+    section: 'Aether lamp',
+    button: 'Fit an aether lamp',
+    offer: (cost: string, hearingTiles: number) => `${cost} would hang a crystal in the belfry. It shines day and night, and homes within ${hearingTiles} tiles would keep time by it.`,
+    underWay: (seconds: number) => `The lamp is going up. The clock goes on striking, and so, now and then, does the foreman. About ${seconds} seconds to go.`,
+  },
 } as const;
 
 export const confirmationText = {

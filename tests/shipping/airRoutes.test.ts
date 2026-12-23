@@ -132,6 +132,69 @@ describe('an airship', () => {
   });
 });
 
+describe('an airship with aether to burn', () => {
+  const fuel = requireValue(airship.quickeningFuel, 'the airship goes quicker for something');
+  const flightSecondsOver = (route: SeaRoute, hurry: number) => (route.waterPath.length - 1) / (airship.speedTilesPerSecond * (1 + hurry));
+
+  /** Flies out and back once, returning the seconds in the air each way. */
+  function flyRoundTrip(state: GameState, route: SeaRoute): number[] {
+    return [0, 1].map(() => {
+      secondsUntil(state, () => route.ship.dockedAt === null);
+      return secondsUntil(state, () => route.ship.dockedAt !== null);
+    });
+  }
+
+  it('goes a quarter quicker out and back on one crystal, then at its usual speed when there are no more', () => {
+    const { state, home, far } = twoDocks({ ...airshipCost, aether: 1 });
+    const route = openedRoute(state, home, far);
+    const [out = 0, back = 0] = flyRoundTrip(state, route);
+    expect(fuel).toEqual({ perRoundTrip: { aether: 1 }, hurry: 0.25 });
+    expect(out).toBeCloseTo(flightSecondsOver(route, fuel.hurry), 0);
+    expect(back).toBeCloseTo(flightSecondsOver(route, fuel.hurry), 0);
+    expect(islandStorageTotals(state, gameData, home.islandId).aether ?? 0).toBe(0);
+    const [slowOut = 0] = flyRoundTrip(state, route);
+    expect(slowOut).toBeCloseTo(flightSecondsOver(route, 0), 0);
+  });
+
+  it('takes aether from any store on the island it set out from first, and none from the other end', () => {
+    const { state, home, far } = twoDocks();
+    const route = openedRoute(state, home, far);
+    far.storage = { aether: 5 };
+    secondsUntil(state, () => route.ship.dockedAt === null);
+    expect(route.ship.burnsFuel).toBeUndefined();
+    const depot = buildAt(state, 'depot', 3, 2);
+    depot.storage = { aether: 2 };
+    secondsUntil(state, () => route.ship.dockedAt?.harbourId === far.id);
+    secondsUntil(state, () => route.ship.dockedAt?.harbourId === home.id);
+    secondsUntil(state, () => route.ship.dockedAt === null);
+    expect(route.ship.burnsFuel).toBe(true);
+    expect(depot.storage).toEqual({ aether: 1 });
+    expect(far.storage).toEqual({ aether: 5 });
+  });
+
+  it('gives back the crystal of a trip broken off, but not of one flown', () => {
+    const broken = twoDocks({ ...airshipCost, aether: 1 });
+    const route = openedRoute(broken.state, broken.home, broken.far);
+    secondsUntil(broken.state, () => route.ship.distanceAlongPathTiles > 2);
+    removeSeaRoute(broken.state, gameData, { kind: 'removeSeaRoute', seaRouteId: route.id });
+    expect(islandStorageTotals(broken.state, gameData, broken.home.islandId)).toEqual({ ...airshipCost, aether: 1 });
+
+    const flown = twoDocks({ ...airshipCost, aether: 1 });
+    const flownRoute = openedRoute(flown.state, flown.home, flown.far);
+    flyRoundTrip(flown.state, flownRoute);
+    removeSeaRoute(flown.state, gameData, { kind: 'removeSeaRoute', seaRouteId: flownRoute.id });
+    expect(islandStorageTotals(flown.state, gameData, flown.home.islandId)).toEqual(airshipCost);
+  });
+
+  it('is still burning it after a save made in mid-air', () => {
+    const { state, home, far } = twoDocks({ ...airshipCost, aether: 1 });
+    const route = openedRoute(state, home, far);
+    secondsUntil(state, () => route.ship.distanceAlongPathTiles > 2);
+    const loaded = loadGameFromJson(saveGameToJson(state), gameData);
+    expect(loaded.loaded ? loaded.state.seaRoutes[route.id]?.ship.burnsFuel : null).toBe(true);
+  });
+});
+
 describe('an airship dock', () => {
   it('may be paid for by another island, as a harbour may, and is where settlers land', () => {
     const state = createHandBuiltWorld(archipelago);

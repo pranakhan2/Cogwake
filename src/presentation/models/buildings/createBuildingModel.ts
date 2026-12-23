@@ -6,7 +6,7 @@ import { createAirshipDockModel } from './airshipDock';
 import { createBrassworksModel } from './brassworks';
 import { createBrickworksModel } from './brickworks';
 import { createClayPitModel } from './clayPit';
-import { createClockTowerModel } from './clockTower';
+import { createAetherClockModel, createClockTowerModel } from './clockTower';
 import { createCopperMineModel } from './copperMine';
 import { createCrystalMineModel } from './crystalMine';
 import { createCoalMineModel } from './coalMine';
@@ -41,6 +41,7 @@ const buildingModelMakers: Record<BuildingKind, () => GameModel> = {
   townhouse: createTownhouseModel,
   brassworks: createBrassworksModel,
   clockTower: createClockTowerModel,
+  aetherClock: createAetherClockModel,
   airshipDock: createAirshipDockModel,
 };
 

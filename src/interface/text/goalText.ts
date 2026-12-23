@@ -133,7 +133,7 @@ const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
   },
   crystalHome: {
     title: 'The crystal comes home',
-    body: 'Turn the lamp down a moment. There: it goes on shining by itself. We went over the clouds for that, in a brass birdcage, and we were back for supper. So ends chapter five. I do not yet know what aether is for, but it hums when I stand near the workshop, and I mean to ask it. The islands are yours, and so is the sky.',
+    body: 'Turn the lamp down a moment. There: it goes on shining by itself. We went over the clouds for that, in a brass birdcage, and we were back for supper. So ends chapter five. I asked the aether what it is for, and it says lamps: tap the town clock and we can fit one, to shine at all hours. The airship has been making eyes at a crystal too. I think she would go quicker for it. The islands are yours, and so is the sky.',
   },
 };
 

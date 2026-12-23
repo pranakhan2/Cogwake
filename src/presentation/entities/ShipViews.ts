@@ -37,6 +37,8 @@ interface ShipView extends EntityView {
   readonly ride: Ride;
   readonly distance: DistanceBlender;
   readonly smoother: MotionSmoother;
+  /** Lights or puts out an airship's aether lamps; a steamship has none. */
+  readonly showFuel: (isBurning: boolean) => void;
   /** Each ship bobs to its own rhythm. */
   readonly swellPhase: number;
 }
@@ -79,7 +81,8 @@ export class ShipViews {
     const object = new Group();
     object.name = `sea route ${route.id}`;
     const course = vessel === 'airship' ? airCourse(route, this.groundHeightAt) : seaCourse(route);
-    const ship = vessel === 'airship' ? createAirshipModel() : createSteamshipModel();
+    const airship = vessel === 'airship' ? createAirshipModel() : null;
+    const ship = airship ?? createSteamshipModel();
     markSelectable(ship.object, { kind: 'ship', seaRouteId: route.id });
     const routeLine = new Mesh(buildRouteDots(course, rides[vessel].routeDotRadiusTiles), this.routeDotMaterial);
     routeLine.renderOrder = 2;
@@ -92,6 +95,7 @@ export class ShipViews {
       ride: rides[vessel],
       distance: new DistanceBlender(),
       smoother: new MotionSmoother(),
+      showFuel: (isBurning) => airship?.burnAether(isBurning),
       swellPhase: route.waterPath.length * 1.7,
       dispose: () => {
         ship.dispose();
@@ -111,6 +115,7 @@ export class ShipViews {
     view.ship.object.position.copy(view.smoother.smoothPosition(target, deltaSeconds));
     const yaw = view.smoother.smoothYaw(yawFacing(point.headingX * travelSign, point.headingZ * travelSign), deltaSeconds);
     view.ship.object.rotation.set(Math.sin(swell * 0.7) * rollRadians * 0.5, yaw, Math.sin(swell + 1) * rollRadians, 'YXZ');
+    view.showFuel(ship.burnsFuel === true);
     view.ship.advanceAnimation(deltaSeconds, ship.dockedAt === null);
   }
 }

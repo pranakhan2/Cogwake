@@ -5,8 +5,9 @@
 // router needs:
 // - many goals at once (any place the track may be rejoined) stay fast,
 //   because the lower bound on the cost still to pay is read from a map of
-//   steps to the nearest goal over tiles track could cross, worked out once
-//   per leg (so the search gives up early on places it cannot reach);
+//   steps to the nearest goal over tiles track could cross, spread out from
+//   the goals as far as each leg asks (so the search gives up early on
+//   places it cannot reach);
 // - a goal may carry an extra cost, so the router can prefer some places to
 //   rejoin over others; the bound counts it too, so with many goals the
 //   search heads for the ones worth arriving at;
@@ -16,7 +17,7 @@
 
 import type { RailwaySettings } from '../../game-data/railway';
 import { noHeading, searchRoute, type SearchResult } from '../routing/headingSearch';
-import { blockedCell, trackCell, type RouteGrid } from '../routing/routeGrid';
+import { blockedCell, tileOfIndexIn, trackCell, type RouteGrid } from '../routing/routeGrid';
 import { trackRouteProblem, type TrackRouteGoals, type TrackRouteStart } from '../railway/trackRouteProblem';
 
 export interface LegRequest {
@@ -47,8 +48,8 @@ export function searchLeg(request: LegRequest): SearchResult {
   const base = trackRouteProblem(grid, starts, goals, pull, settings, request.bendsRules ?? false);
   const bendsRules = request.bendsRules ?? false;
   const costToGoal = costToNearestGoal(grid, goals, goalCosts, (cell) => cell !== blockedCell && (bendsRules || cell !== trackCell));
-  const straightStepsToGoal = straightStepsToNearestGoal(grid, goals);
-  const leadsOn = (move: { readonly tileIndex: number }) => Number.isFinite(costToGoal[move.tileIndex] ?? Number.POSITIVE_INFINITY);
+  const straightStepsToGoal = straightStepsToNearestGoal(grid.widthTiles, goals);
+  const leadsOn = (move: { readonly tileIndex: number }) => Number.isFinite(costToGoal(move.tileIndex));
   const withGoalCosts: typeof base.movesFrom =
     goalCosts === undefined
       ? base.movesFrom
@@ -63,127 +64,96 @@ export function searchLeg(request: LegRequest): SearchResult {
     movesFrom: request.onlyToGoal === true ? (tileIndex, heading, start) => withGoalCosts(tileIndex, heading, start).filter(leadsOn) : withGoalCosts,
     isGoal: (tileIndex, heading) => heading !== noHeading && goals.has(tileIndex),
     // A tile no route can lead on from is not worth expanding: its bound is infinite.
-    leastCostToGoal: (tileIndex) => (costToGoal[tileIndex] ?? Number.POSITIVE_INFINITY) * boundWeight,
-    distanceToGoal: (tileIndex) => Math.max(straightStepsToGoal[tileIndex] ?? 0, 0),
+    leastCostToGoal: (tileIndex) => costToGoal(tileIndex) * boundWeight,
+    distanceToGoal: straightStepsToGoal,
   });
 }
 
 /**
- * From every tile, the least of steps to a goal plus that goal's extra cost,
+ * For any tile, the least of steps to a goal plus that goal's extra cost,
  * through tiles that may be crossed (Infinity where none leads to a goal): a
  * lower bound on what any route still pays, since every step of track costs
  * at least one. Goals are taken cheapest first and steps cost one each, so a
- * plain queue keeps the tiles in order.
+ * plain queue keeps the tiles in order, and the costs spread out from the
+ * goals only as far as the tiles asked about: most legs are short, and the
+ * map is large.
  */
-function costToNearestGoal(grid: RouteGrid, goals: TrackRouteGoals, goalCosts: ReadonlyMap<number, number> | undefined, mayCross: (cell: number) => boolean): Float64Array {
+function costToNearestGoal(grid: RouteGrid, goals: TrackRouteGoals, goalCosts: ReadonlyMap<number, number> | undefined, mayCross: (cell: number) => boolean): (tile: number) => number {
   const { widthTiles, heightTiles, cells } = grid;
   const tileCount = widthTiles * heightTiles;
   const cost = new Float64Array(tileCount).fill(Number.POSITIVE_INFINITY);
   const seeds = [...goals.keys()].map((tile) => ({ tile, cost: goalCosts?.get(tile) ?? 0 })).sort((first, second) => first.cost - second.cost || first.tile - second.tile);
-  const queuedTiles: number[] = [];
-  const queuedCosts: number[] = [];
+  seeds.forEach((seed) => (cost[seed.tile] = seed.cost));
+  // Each tile is queued at most once: tiles are taken in order of cost, so the first cost to reach one is its least.
+  const queue = new Int32Array(tileCount);
   let head = 0;
+  let tail = 0;
   let nextSeed = 0;
-  const reach = (tile: number, costThere: number) => {
-    if (costThere < (cost[tile] ?? 0)) {
-      queuedTiles.push(tile);
-      queuedCosts.push(costThere);
-    }
-  };
-  while (head < queuedTiles.length || nextSeed < seeds.length) {
-    const seed = seeds[nextSeed];
-    const takeSeed = seed !== undefined && (head >= queuedTiles.length || seed.cost <= (queuedCosts[head] ?? 0));
-    const current = takeSeed ? seed.tile : (queuedTiles[head] ?? 0);
-    const costHere = takeSeed ? seed.cost : (queuedCosts[head] ?? 0);
-    if (takeSeed) {
-      nextSeed += 1;
-    } else {
-      head += 1;
-    }
-    // A tile that may not be crossed still gets its cost, without leading further:
-    // a route may start there (side loops start on track) and must have a bound.
-    if (costHere >= (cost[current] ?? 0)) {
-      continue;
-    }
-    cost[current] = costHere;
-    if (!takeSeed && !mayCross(cells[current] ?? blockedCell)) {
-      continue;
-    }
-    const column = current % widthTiles;
+  let lastTaken = Number.NEGATIVE_INFINITY;
+  const spreadFrom = (tile: number, costHere: number) => {
+    const costThere = costHere + 1;
+    const reach = (next: number) => {
+      if (costThere < (cost[next] ?? 0)) {
+        cost[next] = costThere;
+        queue[tail] = next;
+        tail += 1;
+      }
+    };
+    const column = tile % widthTiles;
     if (column > 0) {
-      reach(current - 1, costHere + 1);
+      reach(tile - 1);
     }
     if (column < widthTiles - 1) {
-      reach(current + 1, costHere + 1);
+      reach(tile + 1);
     }
-    if (current >= widthTiles) {
-      reach(current - widthTiles, costHere + 1);
+    if (tile >= widthTiles) {
+      reach(tile - widthTiles);
     }
-    if (current < tileCount - widthTiles) {
-      reach(current + widthTiles, costHere + 1);
+    if (tile < tileCount - widthTiles) {
+      reach(tile + widthTiles);
     }
-  }
-  return cost;
-}
-
-const straightStepsCache = new WeakMap<TrackRouteGoals, { readonly widthTiles: number; readonly heightTiles: number; readonly steps: Int32Array }>();
-
-/** Edge steps to the nearest goal ignoring what is in the way, for judging how close a route came; kept per goals. */
-function straightStepsToNearestGoal(grid: RouteGrid, goals: TrackRouteGoals): Int32Array {
-  const cached = straightStepsCache.get(goals);
-  if (cached !== undefined && cached.widthTiles === grid.widthTiles && cached.heightTiles === grid.heightTiles) {
-    return cached.steps;
-  }
-  const steps = stepsToNearestGoal(grid, goals, () => true);
-  straightStepsCache.set(goals, { widthTiles: grid.widthTiles, heightTiles: grid.heightTiles, steps });
-  return steps;
-}
-
-/**
- * Edge steps from every tile to the nearest goal through tiles that may be
- * crossed (-1 where none leads there): a lower bound on any route's length,
- * since every step of track costs at least one.
- */
-function stepsToNearestGoal(grid: RouteGrid, goals: TrackRouteGoals, mayCross: (cell: number) => boolean): Int32Array {
-  const { widthTiles, heightTiles, cells } = grid;
-  const steps = new Int32Array(widthTiles * heightTiles).fill(-1);
-  const queue = new Int32Array(widthTiles * heightTiles);
-  let tail = 0;
-  for (const goal of goals.keys()) {
-    if (steps[goal] === -1) {
-      steps[goal] = 0;
-      queue[tail] = goal;
-      tail += 1;
-    }
-  }
-  // A tile that may not be crossed still gets its steps, without leading further:
-  // a route may start there (side loops start on track) and must have a bound.
-  const visit = (next: number, stepsThere: number) => {
-    if (steps[next] !== -1) {
+  };
+  const takeNext = () => {
+    const seed = seeds[nextSeed];
+    const queued = queue[head] ?? 0;
+    const queuedCost = head < tail ? (cost[queued] ?? 0) : Number.POSITIVE_INFINITY;
+    if (seed !== undefined && seed.cost <= queuedCost) {
+      nextSeed += 1;
+      lastTaken = seed.cost;
+      // A goal that another goal reaches for less than its own extra cost is only passed through, below.
+      if (seed.cost === cost[seed.tile]) {
+        spreadFrom(seed.tile, seed.cost);
+      }
       return;
     }
-    steps[next] = stepsThere;
-    if (mayCross(cells[next] ?? blockedCell)) {
-      queue[tail] = next;
-      tail += 1;
+    head += 1;
+    lastTaken = queuedCost;
+    // A tile that may not be crossed still gets its cost, without leading further:
+    // a route may start there (side loops start on track) and must have a bound.
+    if (mayCross(cells[queued] ?? blockedCell)) {
+      spreadFrom(queued, queuedCost);
     }
   };
-  for (let head = 0; head < tail; head += 1) {
-    const current = queue[head] ?? 0;
-    const column = current % widthTiles;
-    const stepsThere = (steps[current] ?? 0) + 1;
-    if (column > 0) {
-      visit(current - 1, stepsThere);
+  /** Whatever is taken later costs a tile at least one more than the last taken did. */
+  const isSettled = (tile: number) => (cost[tile] ?? Number.POSITIVE_INFINITY) <= lastTaken + 1;
+  return (tile) => {
+    while (!isSettled(tile) && (head < tail || nextSeed < seeds.length)) {
+      takeNext();
     }
-    if (column < widthTiles - 1) {
-      visit(current + 1, stepsThere);
+    return cost[tile] ?? Number.POSITIVE_INFINITY;
+  };
+}
+
+/** Edge steps to the nearest goal ignoring what is in the way, for judging how close a route came (0 with no goals). */
+function straightStepsToNearestGoal(widthTiles: number, goals: TrackRouteGoals): (tile: number) => number {
+  const goalTiles = [...goals.keys()].map((goal) => tileOfIndexIn(widthTiles, goal));
+  return (tile) => {
+    const column = tile % widthTiles;
+    const row = Math.floor(tile / widthTiles);
+    let fewest = Number.POSITIVE_INFINITY;
+    for (const goal of goalTiles) {
+      fewest = Math.min(fewest, Math.abs(goal.column - column) + Math.abs(goal.row - row));
     }
-    if (current >= widthTiles) {
-      visit(current - widthTiles, stepsThere);
-    }
-    if (current < widthTiles * (heightTiles - 1)) {
-      visit(current + widthTiles, stepsThere);
-    }
-  }
-  return steps;
+    return goalTiles.length === 0 ? 0 : fewest;
+  };
 }

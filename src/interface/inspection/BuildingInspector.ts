@@ -1,6 +1,6 @@
 // The inspector for one building: what it stores, who works or lives there,
 // how its production is going, what its carts reach or which carts reach it,
-// and the actions it offers (chart a sea route, rebuild a home, demolish). A producer that
+// and the actions it offers (chart a sea route, rebuild a home or a clock, demolish). A producer that
 // cannot deliver says what to do about it first.
 
 import type { BuildingKind, GameData, ResourceKind, VesselKind } from '../../game-data';
@@ -90,7 +90,7 @@ export class BuildingInspector implements Inspector {
       sections.push(new ResidentsSection(data));
     }
     if (this.rebuildStage !== 'none') {
-      sections.push(new RebuildSection(data));
+      sections.push(new RebuildSection(data, building));
     }
     if (definition.landmark !== undefined) {
       sections.push(new LandmarkSection(data));
@@ -123,7 +123,7 @@ export class BuildingInspector implements Inspector {
     const newKind = rebuildKindFor(gameData, kind);
     if (newKind !== null && this.rebuildStage === 'offered') {
       actions.push({
-        label: rebuildText.button(gameData.buildings[newKind].displayName),
+        label: gameData.buildings[newKind].landmark === undefined ? rebuildText.button(gameData.buildings[newKind].displayName) : rebuildText.lamp.button,
         glyph: 'build',
         style: 'primary',
         testId: 'rebuild',

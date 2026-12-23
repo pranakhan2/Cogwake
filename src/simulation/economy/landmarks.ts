@@ -27,9 +27,19 @@ export function homesHearing(state: GameState, data: GameData, landmark: Buildin
   return Object.values(state.buildings).filter((building) => building.housing !== null && hears(data, building, landmark));
 }
 
-/** True if the island has one of this kind of landmark already, finished or going up. */
+/** True if the island has one of this kind of landmark already, finished or going up, rebuilt as a better one or not. */
 export function hasItsLandmark(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId): boolean {
-  return data.buildings[kind].landmark !== undefined && Object.values(state.buildings).some((building) => building.kind === kind && building.islandId === islandId);
+  const first = firstKindOf(data, kind);
+  return (
+    data.buildings[kind].landmark !== undefined &&
+    Object.values(state.buildings).some((building) => building.islandId === islandId && firstKindOf(data, building.kind) === first)
+  );
+}
+
+/** The kind this one is rebuilt from, as far back as that goes; the kind itself if none. */
+function firstKindOf(data: GameData, kind: BuildingKind): BuildingKind {
+  const { rebuiltFrom } = data.buildings[kind];
+  return rebuiltFrom === undefined ? kind : firstKindOf(data, rebuiltFrom);
 }
 
 function hears(data: GameData, home: Building, landmark: Building): boolean {

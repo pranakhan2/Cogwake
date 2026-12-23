@@ -1,30 +1,45 @@
 // Side loop searches the goal card keeps between looks. Trying a few dozen
-// drags takes most of a second when none will do, and the card is worked
-// out afresh every tick, so what a search found is kept until something it
-// depends on changes: track, stations, buildings, roads or works.
+// drags takes longer than one drawn frame when few will do, and the card is
+// worked out afresh every second, so what a search found is kept until
+// something it depends on changes: track, stations, buildings, roads or works.
+//
+// A search stops for breath after every drag it tries, so that a look with
+// little time (see searchTime) can put it down there and the next look take
+// it up again. What it finds is the same either way.
 
 import type { GameState } from '../../simulation';
 import { homeIslandId, railwayOn } from './islandFacts';
+import { searchingFor } from './searchTime';
+
+/** A search that yields between tries and returns what it found. */
+export type Search<Found> = Generator<void, Found, void>;
 
 interface RememberedSearch {
   readonly groundKey: string;
-  readonly found: unknown;
+  readonly search: Search<unknown>;
+  /** What it found, once it has finished. */
+  outcome: { readonly found: unknown } | null;
 }
 
 const searchesByState = new WeakMap<GameState, Map<string, RememberedSearch>>();
 
-/** What the search named `name` found on this ground; it runs again only once the ground has changed. */
-export function rememberedWhileGroundStands<Found>(state: GameState, name: string, search: () => Found): Found {
+/** What the search named `name` found on this ground; it starts again only once the ground has changed. */
+export function rememberedWhileGroundStands<Found>(state: GameState, name: string, begin: () => Search<Found>): Found {
   const searches = searchesByState.get(state) ?? new Map<string, RememberedSearch>();
   searchesByState.set(state, searches);
   const groundKey = groundKeyOf(state);
   const known = searches.get(name);
-  if (known !== undefined && known.groundKey === groundKey) {
-    return known.found as Found;
+  const remembered: RememberedSearch = known !== undefined && known.groundKey === groundKey ? known : { groundKey, search: begin(), outcome: null };
+  searches.set(name, remembered);
+  while (remembered.outcome === null) {
+    searchingFor(() => {
+      const step = remembered.search.next();
+      if (step.done === true) {
+        remembered.outcome = { found: step.value };
+      }
+    });
   }
-  const found = search();
-  searches.set(name, { groundKey, found });
-  return found;
+  return remembered.outcome.found as Found;
 }
 
 function groundKeyOf(state: GameState): string {

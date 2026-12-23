@@ -24,8 +24,9 @@ import { markSelectable, synchroniseViews, disposeAll, type EntityView } from '.
 const footprintHalfWidthTiles = 0.4;
 /** A construction site's earth is levelled to the highest ground under it, but never raised more than this. */
 const highestLevelledGroundTiles = 0.08;
-/** Clear of a cottage's chimney and weather cog. */
-const rebuildRingHeightTiles = 0.85;
+/** Clear of a cottage's chimney and weather cog, or of a clock tower's spire. */
+const usualRebuildRingHeightTiles = 0.85;
+const rebuildRingHeightsTiles: Partial<Record<BuildingKind, number>> = { clockTower: 2.05 };
 
 interface BuildingView extends EntityView {
   readonly kind: BuildingKind;
@@ -36,6 +37,10 @@ interface BuildingView extends EntityView {
   /** Present while the building is under construction, and while its scaffolding comes down. */
   site: ConstructionSite | null;
   isBeingRebuilt: boolean;
+}
+
+function rebuildRingHeightOver(kind: BuildingKind): number {
+  return rebuildRingHeightsTiles[kind] ?? usualRebuildRingHeightTiles;
 }
 
 export class BuildingViews {
@@ -105,7 +110,7 @@ export class BuildingViews {
    */
   progressRingTopOf(buildingId: string): number {
     const view = this.views.get(buildingId);
-    const ringHeight = view?.site?.ringHeight ?? (view?.isBeingRebuilt === true ? rebuildRingHeightTiles : null);
+    const ringHeight = view?.site?.ringHeight ?? (view?.isBeingRebuilt === true ? rebuildRingHeightOver(view.kind) : null);
     return ringHeight === null ? 0 : ringHeight + this.progressRings.diameterTiles;
   }
 
@@ -179,7 +184,7 @@ export class BuildingViews {
     view.isBeingRebuilt = isBeingRebuilt(building);
     if (view.isBeingRebuilt) {
       const { x, y, z } = view.model.object.position;
-      this.progressRings.add(x, y + rebuildRingHeightTiles, z, rebuildProgress(building), 1);
+      this.progressRings.add(x, y + rebuildRingHeightOver(building.kind), z, rebuildProgress(building), 1);
     }
   }
 

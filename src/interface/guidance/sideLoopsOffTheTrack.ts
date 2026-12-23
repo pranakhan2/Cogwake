@@ -8,15 +8,19 @@
 // shore lies too close to the track for a side loop towards it.
 
 import type { GameData } from '../../game-data';
-import { chebyshevDistanceTiles, routeStretchFor, tileAt, type GameState, type StretchPlan, type TileCoordinate } from '../../simulation';
+import { chebyshevDistanceTiles, sideLoopRouterFor, tileAt, type GameState, type StretchPlan, type TileCoordinate } from '../../simulation';
 import { tilesOfIsland } from './buildingSites';
 import { homeIslandId } from './islandFacts';
+import type { Search } from './rememberedSearches';
 
 /** A side loop the guidance has in mind, and the far point to draw out past. */
 export interface SuggestedSideLoop {
   readonly plan: StretchPlan;
   readonly towards: TileCoordinate;
 }
+
+/** Routes a drag over the home island as it stands, whatever it costs. */
+export type SideLoopRouter = ReturnType<typeof sideLoopRouterFor>;
 
 /** How far from the track the far point lies on free ground, unless the caller asks for farther. */
 const nearestFarPointTiles = 3;
@@ -34,7 +38,7 @@ const mostTilesBetweenEnds = 10;
  * `isFarPoint` allows, at most `farthestFarPointTiles` away; null if none
  * of those tried will do.
  */
-export function sideLoopOffTheTrack(
+export function* sideLoopOffTheTrack(
   state: GameState,
   data: GameData,
   trackTiles: readonly TileCoordinate[],
@@ -42,7 +46,8 @@ export function sideLoopOffTheTrack(
   isFarPoint: (tile: TileCoordinate) => boolean,
   isWanted: (plan: StretchPlan) => boolean,
   farthestFarPointTiles = usualFarthestFarPointTiles,
-): SuggestedSideLoop | null {
+  routeOf: SideLoopRouter = sideLoopRouterFor(state, data, homeIslandId),
+): Search<SuggestedSideLoop | null> {
   if (trackTiles.length === 0) {
     return null;
   }
@@ -53,7 +58,7 @@ export function sideLoopOffTheTrack(
     .sort((first, second) => chebyshevDistanceTiles(first, nearTile) - chebyshevDistanceTiles(second, nearTile))
     .slice(0, farPointsTried);
   for (const farPoint of farPoints) {
-    const plan = sideLoopThrough(state, data, trackTiles, farPoint, isWanted);
+    const plan = yield* sideLoopThrough(routeOf, trackTiles, farPoint, isWanted);
     if (plan !== null) {
       return { plan, towards: farPoint };
     }
@@ -66,13 +71,12 @@ export function sideLoopOffTheTrack(
  * back onto the track a few tiles along, that would wake once built and
  * that `isWanted` accepts, whatever it costs; null if none tried will do.
  */
-export function sideLoopThrough(
-  state: GameState,
-  data: GameData,
+export function* sideLoopThrough(
+  routeOf: SideLoopRouter,
   trackTiles: readonly TileCoordinate[],
   farPoint: TileCoordinate,
-  isWanted: (plan: StretchPlan) => boolean = () => true,
-): StretchPlan | null {
+  isWanted: (plan: StretchPlan) => boolean,
+): Search<StretchPlan | null> {
   const nearestFirst = (tile: TileCoordinate) => [...trackTiles].sort((first, second) => chebyshevDistanceTiles(first, tile) - chebyshevDistanceTiles(second, tile));
   const [from] = nearestFirst(farPoint);
   if (from === undefined) {
@@ -82,10 +86,11 @@ export function sideLoopThrough(
     .filter((tile) => chebyshevDistanceTiles(tile, from) >= fewestTilesBetweenEnds && chebyshevDistanceTiles(tile, from) <= mostTilesBetweenEnds)
     .slice(0, rejoinsTried);
   for (const rejoin of rejoins) {
-    const { plan } = routeStretchFor(state, data, { from, through: [farPoint], to: rejoin }, false);
+    const { plan } = routeOf({ from, through: [farPoint], to: rejoin });
     if (plan.isBuildable && plan.outlook?.kind === 'wakes' && !plan.outlook.isFirstLoop && isWanted(plan)) {
       return plan;
     }
+    yield;
   }
   return null;
 }

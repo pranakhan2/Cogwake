@@ -13,6 +13,7 @@
 import type { GameData, TravelPace } from '../../game-data';
 import { secondsThroughDoors, tileAt, travelGridOf, travelReachFrom, withPlaceAt, type GameState, type TileCoordinate, type TravelGrid, type TravelReach } from '../../simulation';
 import { plannedGridOf } from './plannedGround';
+import { searchingFor } from './searchTime';
 
 /** The land as it is now, or as it will be once the planned home loop is down. */
 export type Ground = 'asItIs' | 'asPlanned';
@@ -96,8 +97,12 @@ function secondsWithin(
   const reaches = reachesByGrid.get(grid) ?? new Map<string, TravelReach>();
   reachesByGrid.set(grid, reaches);
   const key = `${kind}/${from.column},${from.row}`;
-  const reach = reaches.get(key) ?? travelReachFrom(withPlaceAt(grid, from), from, pace, rangeSeconds);
-  reaches.set(key, reach);
+  const search = () => {
+    const found = travelReachFrom(withPlaceAt(grid, from), from, pace, rangeSeconds);
+    reaches.set(key, found);
+    return found;
+  };
+  const reach = reaches.get(key) ?? searchingFor(search);
   return secondsThroughDoors(state.map, grid, reach, pace, to, rangeSeconds);
 }
 

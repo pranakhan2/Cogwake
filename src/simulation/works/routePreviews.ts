@@ -9,27 +9,49 @@
 
 import type { GameData, ResourceAmounts } from '../../game-data';
 import { islandStorageTotals } from '../economy/islandStorage';
+import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { finishStretchStep, layStretch, legalStationTiles, planStretch, routeStretch, type IssueLoopRailwayId, type StretchPlan, type StretchRoute } from '../loopRailway';
+import { finishStretchStep, layStretch, legalStationTiles, planStretch, routeStretch, stretchGroundOf, type IssueLoopRailwayId, type StretchPlan, type StretchRoute } from '../loopRailway';
 import type { TileCoordinate } from '../world/worldState';
 import { routeRoad, type RoadRoute } from '../roads/roadRouting';
 import type { LayStretchCommand } from '../commands/commandTypes';
 import type { RouteRequest } from '../routing/routeTypes';
+import { tileKey } from '../railway/tileSteps';
 import { plannedWorldOf } from './plannedWorld';
 import { islandOfDrag, railwayToPlanOn } from './worksPreviews';
 
 /** The stretch along the finger; `paidFromStorage` false routes it whatever it costs (the goal card prices a line before the stores can pay). */
 export function routeStretchFor(state: GameState, data: GameData, request: RouteRequest, paidFromStorage = true): StretchRoute {
   const world = plannedWorldOf(state, data);
-  const railway = railwayToPlanOn(state, islandOfDrag(state, [request.from, ...(request.through ?? []), request.to]));
+  const railway = railwayToPlanOn(world, islandOfDrag(state, [request.from, ...(request.through ?? []), request.to]));
   return routeStretch(world.trackGround, railway, request, data.railway, paidFromStorage ? { availableResources: storageFor(state, data, request) } : {});
+}
+
+/**
+ * For trying many drags on one island as it stands now, whatever they cost
+ * (the goal card looking for a side loop): the ground is read once for all,
+ * and a drag asked about again is not routed again.
+ */
+export function sideLoopRouterFor(state: GameState, data: GameData, islandId: IslandId): (request: RouteRequest) => StretchRoute {
+  const world = plannedWorldOf(state, data);
+  const { trackGround } = world;
+  const railway = railwayToPlanOn(world, islandId);
+  const stretchGround = stretchGroundOf(trackGround, railway, data.railway);
+  const routes = new Map<string, StretchRoute>();
+  return (request) => {
+    const key = [request.from, ...(request.through ?? []), request.to].map(tileKey).join(' ');
+    const route = routes.get(key) ?? routeStretch(trackGround, railway, request, data.railway, {}, stretchGround);
+    routes.set(key, route);
+    return route;
+  };
 }
 
 /** A line drawn out in full, every tile as chosen. */
 export function planDrawnStretch(state: GameState, data: GameData, lineTiles: readonly TileCoordinate[]): StretchPlan {
   const islandId = islandOfDrag(state, lineTiles);
   const availableResources = islandId === null ? {} : islandStorageTotals(state, data, islandId);
-  return planStretch(plannedWorldOf(state, data).trackGround, railwayToPlanOn(state, islandId), lineTiles, data.railway, { availableResources });
+  const world = plannedWorldOf(state, data);
+  return planStretch(world.trackGround, railwayToPlanOn(world, islandId), lineTiles, data.railway, { availableResources });
 }
 
 /** The command that lays a stretch exactly as planned. */
@@ -46,10 +68,11 @@ export function stationTilesOnceLaid(state: GameState, data: GameData, plan: Str
   if (plan.islandId === null) {
     return [];
   }
-  const railway = structuredClone(railwayToPlanOn(state, plan.islandId));
+  const world = plannedWorldOf(state, data);
+  const railway = structuredClone(railwayToPlanOn(world, plan.islandId));
   let issued = 0;
   const issueId: IssueLoopRailwayId = (category) => `${category}-preview-${(issued += 1)}`;
-  const laid = layStretch(plannedWorldOf(state, data).trackGround, railway, plan.lineTiles, data.railway, issueId);
+  const laid = layStretch(world.trackGround, railway, plan.lineTiles, data.railway, issueId);
   if (!laid.laid) {
     return [];
   }

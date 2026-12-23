@@ -21,7 +21,7 @@ import type { RoadTile } from '../roads/roadState';
 import { planRoad, roadCostOf } from '../roads/roadPlanning';
 import { tileAt } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
-import { plannedWorldOf, worksTouchedBy } from './plannedWorld';
+import { plannedWorldOf, worksTouchedBy, type PlannedWorld } from './plannedWorld';
 import { reservedTileKeysExcept } from './worksGround';
 import type { WorksStep } from './worksState';
 
@@ -39,7 +39,7 @@ export function previewStretch(state: GameState, data: GameData, lineTiles: read
   const islandId = islandOfDrag(state, lineTiles);
   const availableResources = islandId === null ? {} : islandStorageTotals(state, data, islandId);
   const world = plannedWorldOf(state, data);
-  const railway = railwayToPlanOn(state, islandId);
+  const railway = railwayToPlanOn(world, islandId);
   const plan = planStretch(world.trackGround, railway, lineTiles, data.railway, { availableResources });
   if (!plan.isBuildable) {
     return { plan, steps: [], waitsForWorksIds: [] };
@@ -54,9 +54,9 @@ export function previewStretch(state: GameState, data: GameData, lineTiles: read
   return { plan, steps, waitsForWorksIds: worksTouchedBy(world, plan.newTiles.map((trackTile) => trackTile.tile)) };
 }
 
-/** The island's railway, or an empty one (not kept) for an island with no track yet. */
-export function railwayToPlanOn(state: GameState, islandId: IslandId | null): LoopRailway {
-  return (islandId === null ? undefined : state.railways[islandId]) ?? createEmptyLoopRailway(islandId ?? 'none');
+/** The island's railway as it will be, or an empty one (not kept) for an island with no track yet. */
+export function railwayToPlanOn(world: PlannedWorld, islandId: IslandId | null): LoopRailway {
+  return (islandId === null ? undefined : world.railways[islandId]) ?? createEmptyLoopRailway(islandId ?? 'none');
 }
 
 export interface RoadWorksPreview {

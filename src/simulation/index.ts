@@ -44,7 +44,7 @@ export {
   type StationPlacementRefusal,
 } from './works/worksPreviews';
 /** The stretch of track along the finger's trail, and the route for a drawn road, on the live game. */
-export { layStretchCommandFor, planDrawnStretch, routeStretchFor, routeRoadFor, stationTilesOnceLaid } from './works/routePreviews';
+export { layStretchCommandFor, planDrawnStretch, routeStretchFor, routeRoadFor, sideLoopRouterFor, stationTilesOnceLaid } from './works/routePreviews';
 export { worksProgress, worksWorkRate, isWaitingForWorks } from './works/worksSystem';
 /** The tile builders walk to for the step under way (null if the works have no land tile left). */
 export { worksSiteTile } from './works/worksSite';
@@ -80,6 +80,7 @@ export { stockOutlookOf, type StockOutlook } from './naturalResources/stockOutlo
 
 // Sea routes.
 export { straightAirPath } from './shipping/airPath';
+export { fuelAboard } from './shipping/vesselFuel';
 export { berthOf, dockKindFor, vesselKindOf, vesselOf } from './shipping/vessels';
 export { seaRoutesUsingHarbour, resourcesShippedFrom } from './shipping/seaRouteQueries';
 export { shipPlacement, placementAlongPath, type MapHeading, type RoutePlacement } from './shipping/shipPlacement';

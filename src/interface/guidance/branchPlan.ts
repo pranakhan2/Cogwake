@@ -8,10 +8,11 @@
 // where it can.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import { chebyshevDistanceTiles, placementRulesFor, stationTilesOnceLaid, tileAt, type GameState, type LoopRailway, type StretchPlan, type TileCoordinate } from '../../simulation';
+import { chebyshevDistanceTiles, placementRulesFor, sideLoopRouterFor, stationTilesOnceLaid, tileAt, type GameState, type LoopRailway, type StretchPlan, type TileCoordinate } from '../../simulation';
 import { tileKeyOf, tilesOfIsland } from './buildingSites';
 import { homeIslandId } from './islandFacts';
-import { sideLoopOffTheTrack, sideLoopThrough } from './sideLoopsOffTheTrack';
+import type { Search } from './rememberedSearches';
+import { sideLoopOffTheTrack, sideLoopThrough, type SideLoopRouter } from './sideLoopsOffTheTrack';
 import { isInCartReach } from './travelReach';
 
 export interface BranchPlan {
@@ -30,15 +31,16 @@ const shoreSitesTried = 10;
  * track for that, a side loop out from the track anywhere, the harbour then
  * standing on the nearest shore. Null if no side loop will do.
  */
-export function branchPlanFor(state: GameState, data: GameData, railway: LoopRailway, keptClearKeys: ReadonlySet<string>): BranchPlan | null {
-  const towardsTheShore = sideLoopServingTheShore(state, data, railway, keptClearKeys);
+export function* branchPlanFor(state: GameState, data: GameData, railway: LoopRailway, keptClearKeys: ReadonlySet<string>): Search<BranchPlan | null> {
+  const routeOf = sideLoopRouterFor(state, data, homeIslandId);
+  const towardsTheShore = yield* sideLoopServingTheShore(state, data, railway, keptClearKeys, routeOf);
   if (towardsTheShore !== null) {
     return towardsTheShore;
   }
   // Shore hard by the track leaves no room for a side loop towards it, but the stations' carts reach it already.
   const trackTiles = tilesOfTrack(railway);
   const [nearestShore] = shoreNearestTheTrack(state, data, trackTiles, keptClearKeys);
-  const anywhere = nearestShore === undefined ? null : sideLoopOffTheTrack(state, data, trackTiles, nearestShore, (tile) => !keptClearKeys.has(tileKeyOf(tile)), () => true);
+  const anywhere = nearestShore === undefined ? null : yield* sideLoopOffTheTrack(state, data, trackTiles, nearestShore, (tile) => !keptClearKeys.has(tileKeyOf(tile)), () => true, undefined, routeOf);
   return nearestShore === undefined || anywhere === null ? null : { harbourSite: nearestShore, line: anywhere.plan, towards: anywhere.towards };
 }
 
@@ -47,12 +49,18 @@ export function branchPlanFor(state: GameState, data: GameData, railway: LoopRai
  * station whose carts reach the site, keeping clear round the site if any
  * allows it (its land side must stay open for carts and a smelter).
  */
-export function sideLoopServingTheShore(state: GameState, data: GameData, railway: LoopRailway, keptClearKeys: ReadonlySet<string>): BranchPlan | null {
+export function* sideLoopServingTheShore(
+  state: GameState,
+  data: GameData,
+  railway: LoopRailway,
+  keptClearKeys: ReadonlySet<string>,
+  routeOf: SideLoopRouter = sideLoopRouterFor(state, data, homeIslandId),
+): Search<BranchPlan | null> {
   const trackTiles = tilesOfTrack(railway);
   const shore = shoreNearestTheTrack(state, data, trackTiles, keptClearKeys).slice(0, shoreSitesTried);
   for (const keepsHarbourClear of [true, false]) {
     for (const harbourSite of shore) {
-      const branch = sideLoopTowards(state, data, trackTiles, harbourSite, keepsHarbourClear);
+      const branch = yield* sideLoopTowards(state, data, routeOf, trackTiles, harbourSite, keepsHarbourClear);
       if (branch !== null) {
         return branch;
       }
@@ -84,7 +92,14 @@ function shoreNearestTheTrack(state: GameState, data: GameData, trackTiles: read
  * and the track itself can put near ground out of reach. If asked, its new
  * track keeps off the tiles round the site.
  */
-function sideLoopTowards(state: GameState, data: GameData, trackTiles: readonly TileCoordinate[], harbourSite: TileCoordinate, keepsHarbourClear: boolean): BranchPlan | null {
+function* sideLoopTowards(
+  state: GameState,
+  data: GameData,
+  routeOf: SideLoopRouter,
+  trackTiles: readonly TileCoordinate[],
+  harbourSite: TileCoordinate,
+  keepsHarbourClear: boolean,
+): Search<BranchPlan | null> {
   const target = freeTileNear(state, trackTiles, harbourSite, keepsHarbourClear ? 2 : 1);
   if (target === null) {
     return null;
@@ -94,7 +109,7 @@ function sideLoopTowards(state: GameState, data: GameData, trackTiles: readonly 
     const clearOfHarbour = !keepsHarbourClear || newTiles.every((tile) => chebyshevDistanceTiles(tile, harbourSite) > 1);
     return clearOfHarbour && stationTilesOnceLaid(state, data, plan).some((tile) => isInCartReach(state, data, tile, harbourSite));
   };
-  const line = sideLoopThrough(state, data, trackTiles, target, isWanted);
+  const line = yield* sideLoopThrough(routeOf, trackTiles, target, isWanted);
   return line === null ? null : { harbourSite, line, towards: target };
 }
 

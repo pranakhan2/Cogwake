@@ -8,6 +8,10 @@ import { findPlacementRefusal } from '../../src/simulation/commands/placementRul
 import { homesHearing } from '../../src/simulation/economy/landmarks';
 import { advanceProduction, workSpeedOf } from '../../src/simulation/economy/productionSystem';
 import type { Building, GameState, Worker } from '../../src/simulation/GameState';
+import { companyCrewWorkPerSecond } from '../../src/simulation/economy/constructionSystem';
+import { advanceRebuilding, rebuildCost } from '../../src/simulation/economy/rebuilding';
+import { islandStorageTotals } from '../../src/simulation/economy/islandStorage';
+import { rebuildBuilding } from '../../src/simulation/commands/rebuildBuilding';
 import { build, createSmallWorld, putAtWork, residentsOf, runTicks, ticksIn } from '../helpers/smallWorld';
 import { requireValue } from '../helpers/testWorld';
 
@@ -21,6 +25,60 @@ function worldWithHome(isFed = true): { state: GameState; home: Building; reside
   requireValue(home.housing, 'housing').residentsAreFed = isFed;
   return { state, home, resident: requireValue(residentsOf(state, home)[0], 'resident') };
 }
+
+const aetherHearingTiles = requireValue(gameData.buildings.aetherClock.landmark, 'the aether clock as a landmark').hearingTiles;
+
+describe('the aether lamp', () => {
+  function worldWithAClock() {
+    const { state, resident } = worldWithHome();
+    const depot = build(state, 'depot', homeColumn - 2, row, { aether: 12 });
+    const tower = build(state, 'clockTower', homeColumn + aetherHearingTiles, row);
+    const fit = () => rebuildBuilding(state, gameData, { kind: 'rebuildBuilding', buildingId: tower.id, buildingKind: 'aetherClock' });
+    return { state, resident, depot, tower, fit };
+  }
+
+  it('opens with the crystal brought home', () => {
+    const { state, fit } = worldWithAClock();
+    expect(fit()).toEqual({ succeeded: false, refusal: { reason: 'buildingLocked' } });
+    state.progression.completedMilestoneIds.push('crystalHome');
+    expect(fit().succeeded).toBe(true);
+  });
+
+  it('costs aether and nothing else, and carries the clock farther once it is up, never stopping it meanwhile', () => {
+    const { state, resident, tower, fit } = worldWithAClock();
+    state.progression.completedMilestoneIds.push('crystalHome');
+    const cost = rebuildCost(gameData, 'clockTower', 'aetherClock');
+    expect(Object.keys(cost)).toEqual(['aether']);
+    fit();
+    expect(islandStorageTotals(state, gameData, tower.islandId).aether).toBe(12 - (cost.aether ?? 0));
+    expect(workSpeedOf(state, gameData, resident)).toBe(1);
+    const workSeconds = gameData.buildings.aetherClock.constructionWorkSeconds - gameData.buildings.clockTower.constructionWorkSeconds;
+    runTicks(state, ticksIn(workSeconds / companyCrewWorkPerSecond(state, gameData, tower.islandId) + 1), [advanceRebuilding]);
+    expect(state.buildings[tower.id]?.kind).toBe('aetherClock');
+    expect(workSpeedOf(state, gameData, resident)).toBeCloseTo(1 + workHurry);
+  });
+
+  it('comes back in full with the tower, lamp up or still going up', () => {
+    const { state, tower, fit } = worldWithAClock();
+    state.progression.completedMilestoneIds.push('crystalHome');
+    fit();
+    demolishBuilding(state, gameData, { kind: 'demolishBuilding', buildingId: tower.id });
+    const { bricks, brass } = gameData.buildings.clockTower.constructionCost;
+    expect(islandStorageTotals(state, gameData, tower.islandId)).toEqual({ aether: 12, bricks, brass });
+  });
+
+  it('leaves the island with one clock: no plain one beside it, and none with a lamp beside a plain one', () => {
+    const state = createSmallWorld();
+    build(state, 'depot', 3, row, { bricks: 60, brass: 60, aether: 60 });
+    state.progression.completedMilestoneIds = gameData.milestones.map((milestone) => milestone.id);
+    const refusalOf = (kind: 'clockTower' | 'aetherClock') => findPlacementRefusal(state, gameData, kind, { column: 10, row })?.reason ?? null;
+    expect(refusalOf('aetherClock')).toBeNull();
+    const tower = build(state, 'clockTower', 8, row);
+    expect(refusalOf('aetherClock')).toBe('islandHasOneAlready');
+    state.buildings[tower.id] = { ...tower, kind: 'aetherClock' };
+    expect(refusalOf('clockTower')).toBe('islandHasOneAlready');
+  });
+});
 
 describe('the town clock', () => {
   it('quickens the work of those who live within hearing, and of nobody else', () => {

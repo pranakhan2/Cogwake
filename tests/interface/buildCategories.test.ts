@@ -60,7 +60,7 @@ describe('the build dock categories', () => {
     expect(keysIn('harvest')).toEqual(['lumberCamp', 'farm']);
     expect(keysIn('mines')).toEqual(['quarry', 'ironMine', 'coalMine', 'clayPit', 'copperMine', 'crystalMine']);
     expect(keysIn('works')).toEqual(['smelter', 'steelworks', 'brickworks', 'brassworks']);
-    expect(keysIn('town')).toEqual(['depot', 'cottage', 'townhouse', 'clockTower']);
+    expect(keysIn('town')).toEqual(['depot', 'cottage', 'townhouse', 'clockTower', 'aetherClock']);
     expect(keysIn('sea')).toEqual(['harbour', 'seaRoute', 'airshipDock', 'airRoute', 'fishery']);
   });
 

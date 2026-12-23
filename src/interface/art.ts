@@ -38,6 +38,7 @@ const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
   townhouse: 'townhouse.svg',
   brassworks: 'brassworks.svg',
   clockTower: 'clock-tower.svg',
+  aetherClock: 'aether-clock.svg',
   airshipDock: 'airship-dock.svg',
 };
 

@@ -18,7 +18,7 @@
 
 import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import { covers } from '../economy/resourceAmounts';
-import { allTileEdges, oppositeEdge } from '../railway/tileSteps';
+import { allTileEdges, oppositeEdge, tileKey } from '../railway/tileSteps';
 import { freeTileNear } from '../railway/trackRouteGrid';
 import { islandOfLand, type TrackGround } from '../railway/trackGround';
 import type { TrackRouteGoals, TrackRouteStart } from '../railway/trackRouteProblem';
@@ -31,7 +31,7 @@ import { chebyshevDistanceTiles } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
 import { buildTrackLineGrid } from './trackLineGrid';
 import { isOpenEnd } from './dormantLines';
-import { junctionPlacesOf } from './junctionPlaces';
+import { junctionPlacesOf, type JunctionPlace } from './junctionPlaces';
 import { searchLeg, type LegRequest } from './legSearch';
 import { whyLegStops } from './legStops';
 import type { DormantTrackTile, LoopRailway } from './loopRailwayState';
@@ -53,25 +53,78 @@ const fewestTilesBetweenEnds = 3;
 /** A start or end further from the finger costs this much per tile, so the nearest place wins. */
 const snapHandicapPerTile = 3;
 
-export function routeStretch(ground: TrackGround, railway: LoopRailway, request: RouteRequest, settings: LoopRailwaySettings, options: StretchPlanningOptions = {}): StretchRoute {
-  const grid = buildTrackLineGrid(ground, [...Object.values(railway.track), ...Object.values(railway.dormantTrack)], railway.islandId);
+/** What every drag over the same ground and railway reads: reading the whole map takes longer than routing one drag. */
+export interface StretchGround {
+  readonly grid: RouteGrid;
+  readonly junctionPlaces: readonly JunctionPlace[];
+  /** The legs already found through each run of points, by where they began: one drag out may be tried with several ways back. */
+  readonly legsFound: Map<string, PassedLegs>;
+}
+
+/** The line as far as the last point the finger passed. */
+interface PassedLegs {
+  readonly route: readonly number[];
+  /** The grid with the route so far blocked, so that the line never crosses itself. */
+  readonly legGrid: RouteGrid;
+  /** Where the next leg may start. */
+  readonly legStarts: readonly TrackRouteStart[];
+}
+
+/** Good until the ground or the railway changes. */
+export function stretchGroundOf(ground: TrackGround, railway: LoopRailway, settings: LoopRailwaySettings): StretchGround {
+  return {
+    grid: buildTrackLineGrid(ground, [...Object.values(railway.track), ...Object.values(railway.dormantTrack)], railway.islandId),
+    junctionPlaces: junctionPlacesOf(networkOf(railway), Object.values(railway.stations), settings, wagonCountsOf(railway)),
+    legsFound: new Map(),
+  };
+}
+
+export function routeStretch(
+  ground: TrackGround,
+  railway: LoopRailway,
+  request: RouteRequest,
+  settings: LoopRailwaySettings,
+  options: StretchPlanningOptions = {},
+  stretchGround: StretchGround = stretchGroundOf(ground, railway, settings),
+): StretchRoute {
+  const { grid } = stretchGround;
   const reach = settings.track.routeDrawing.snapReachTiles;
-  const starts = startsNear(grid, railway, request.from, settings);
+  const starts = startsNear(stretchGround, railway, request.from, settings);
   if (starts.length === 0) {
     return { plan: planStretch(ground, railway, [request.from], settings, options), stop: { reason: 'blocked', tile: request.from }, reachesTarget: false };
   }
   const points = keptPoints(request.from, request.through ?? []);
+  const passed = legsThroughPoints(stretchGround, starts, request.from, points, settings);
+  const legGrid: RouteGrid = { ...grid, cells: new Uint8Array(passed.legGrid.cells) };
+  const route = [...passed.route];
+  const { legStarts } = passed;
+  const startIndex = route[0] ?? legStarts[0]?.tileIndex ?? 0;
+  // Until a leg is laid the line may still begin on any of the starts near the finger.
+  const possibleStarts = route.length > 0 ? [startIndex] : legStarts.map((start) => start.tileIndex);
+  const ends = endsNear(stretchGround, legGrid, railway, request.to, startIndex, possibleStarts, points.length, settings);
+  // Points kept shape the line as legs; only a drag too short to keep any is pulled along its trail.
+  const pull = points.length > 0 ? null : fingerPullOf(grid.widthTiles, grid.heightTiles, request.from, request.through ?? [], ends.target, settings.track.routeDrawing);
+  const lastLeg: LegRequest = { grid: ends.grid, starts: legStarts, goals: ends.goals, goalCosts: ends.goalCosts, pull, settings: settings.track };
+  const leg = searchLeg(lastLeg);
+  appendLeg(route, leg.tileIndices, legGrid);
+  const lineTiles = tilesOfIndices(grid.widthTiles, route);
+  const stoppedAt = lineTiles[lineTiles.length - 1] ?? request.from;
+  const islandAt = (tile: TileCoordinate) => islandOfLand(ground, tile);
+  const targetIsElsewhere = islandAt(request.to) !== railway.islandId && !isBesideIsland(islandAt, request.to, railway.islandId);
+  const legStop = leg.reachedGoal || chebyshevDistanceTiles(stoppedAt, ends.target) <= reach ? null : whyLegStops(lastLeg, stoppedAt, ends.target, targetIsElsewhere, settings.track);
+  return affordablePart(ground, railway, lineTiles, legStop, settings, options);
+}
+
+/** Legs through the points the finger passed, each from where the last ended. */
+function legsThroughPoints({ grid, legsFound }: StretchGround, starts: readonly TrackRouteStart[], from: TileCoordinate, points: readonly TileCoordinate[], settings: LoopRailwaySettings): PassedLegs {
+  const key = [from, ...points].map(tileKey).join(' ');
+  const found = legsFound.get(key);
+  if (found !== undefined) {
+    return found;
+  }
   const legGrid: RouteGrid = { ...grid, cells: new Uint8Array(grid.cells) };
   const route: number[] = [];
-  const keepOff = (indices: readonly number[]) => {
-    for (const index of indices) {
-      if (legGrid.cells[index] !== trackCell) {
-        legGrid.cells[index] = blockedCell;
-      }
-    }
-  };
-  // Legs through the points the finger passed, each from where the last ended.
-  let legStarts: readonly TrackRouteStart[] = starts;
+  let legStarts = starts;
   for (const point of points) {
     const aim = indexOfTileIn(grid.widthTiles, grid.heightTiles, point);
     if (aim === null || legGrid.cells[aim] !== freeCell) {
@@ -81,23 +134,12 @@ export function routeStretch(ground: TrackGround, railway: LoopRailway, request:
     if (leg.tileIndices.length < 2) {
       continue;
     }
-    appendLeg(route, leg.tileIndices, keepOff);
+    appendLeg(route, leg.tileIndices, legGrid);
     legStarts = [continuingFrom(route, grid.widthTiles)];
   }
-  const startIndex = route[0] ?? legStarts[0]?.tileIndex ?? 0;
-  // Until a leg is laid the line may still begin on any of the starts near the finger.
-  const possibleStarts = route.length > 0 ? [startIndex] : legStarts.map((start) => start.tileIndex);
-  const ends = endsNear(grid, legGrid, railway, request.to, startIndex, possibleStarts, points.length, settings);
-  const pull = fingerPullOf(grid.widthTiles, grid.heightTiles, request.from, request.through ?? [], ends.target, settings.track.routeDrawing);
-  const lastLeg: LegRequest = { grid: ends.grid, starts: legStarts, goals: ends.goals, goalCosts: ends.goalCosts, pull: points.length === 0 ? pull : null, settings: settings.track };
-  const leg = searchLeg(lastLeg);
-  appendLeg(route, leg.tileIndices, keepOff);
-  const lineTiles = tilesOfIndices(grid.widthTiles, route);
-  const stoppedAt = lineTiles[lineTiles.length - 1] ?? request.from;
-  const islandAt = (tile: TileCoordinate) => islandOfLand(ground, tile);
-  const targetIsElsewhere = islandAt(request.to) !== railway.islandId && !isBesideIsland(islandAt, request.to, railway.islandId);
-  const legStop = leg.reachedGoal || chebyshevDistanceTiles(stoppedAt, ends.target) <= reach ? null : whyLegStops(lastLeg, stoppedAt, ends.target, targetIsElsewhere, settings.track);
-  return affordablePart(ground, railway, lineTiles, legStop, settings, options);
+  const passed = { route, legGrid, legStarts };
+  legsFound.set(key, passed);
+  return passed;
 }
 
 /** The stretch as far as the island can pay for it, saying so when it is cut back. */
@@ -116,7 +158,8 @@ function affordablePart(ground: TrackGround, railway: LoopRailway, lineTiles: re
 }
 
 /** Where the line may start near the finger: an open end of dormant track, track in service, or open ground. */
-function startsNear(grid: RouteGrid, railway: LoopRailway, finger: TileCoordinate, settings: LoopRailwaySettings): TrackRouteStart[] {
+function startsNear(stretchGround: StretchGround, railway: LoopRailway, finger: TileCoordinate, settings: LoopRailwaySettings): TrackRouteStart[] {
+  const { grid } = stretchGround;
   const reach = settings.track.routeDrawing.snapReachTiles;
   const indexOf = (tile: TileCoordinate) => indexOfTileIn(grid.widthTiles, grid.heightTiles, tile);
   const nearestEnd = nearestOpenEnd(railway, finger, reach);
@@ -126,7 +169,7 @@ function startsNear(grid: RouteGrid, railway: LoopRailway, finger: TileCoordinat
     const heading = onlyLink === undefined ? noHeading : headingOf(oppositeEdge(onlyLink));
     return tileIndex === null ? [] : [{ tileIndex, heading, cost: 0, firstHeadings: freeHeadingsOf(nearestEnd) }];
   }
-  const inService = trackInServiceNear(grid, railway, finger, settings);
+  const inService = trackInServiceNear(stretchGround, railway, finger, settings);
   if (inService.length > 0) {
     return inService.map((place) => ({ tileIndex: place.tileIndex, heading: noHeading, cost: place.cost, firstHeadings: place.headings }));
   }
@@ -143,7 +186,7 @@ interface Ends {
 
 /** Where the line may end near the finger: track near it (or its own start, come back round to), else the open ground under it. */
 function endsNear(
-  grid: RouteGrid,
+  stretchGround: StretchGround,
   legGrid: RouteGrid,
   railway: LoopRailway,
   finger: TileCoordinate,
@@ -152,6 +195,7 @@ function endsNear(
   pointsPassed: number,
   settings: LoopRailwaySettings,
 ): Ends {
+  const { grid } = stretchGround;
   const reach = settings.track.routeDrawing.snapReachTiles;
   const goals = new Map<number, readonly number[] | null>();
   const goalCosts = new Map<number, number>();
@@ -170,7 +214,7 @@ function endsNear(
       addGoal(tileIndex, freeHeadingsOf(end).map(arrivalThrough), handicap(end.tile, finger), 1);
     }
   }
-  trackInServiceNear(grid, railway, finger, settings).forEach((place) => addGoal(place.tileIndex, place.headings, place.cost, fewestTilesBetweenEnds));
+  trackInServiceNear(stretchGround, railway, finger, settings).forEach((place) => addGoal(place.tileIndex, place.headings, place.cost, fewestTilesBetweenEnds));
   const startIsNew = grid.cells[startIndex] !== trackCell;
   const comesBackRound = startIsNew && pointsPassed >= 2 && chebyshevDistanceTiles(startTile, finger) <= reach;
   if (comesBackRound) {
@@ -188,19 +232,18 @@ function endsNear(
 }
 
 /** Track in service within reach of the finger: the places a junction may go, or failing those any piece, nearest first by cost. */
-function trackInServiceNear(grid: RouteGrid, railway: LoopRailway, finger: TileCoordinate, settings: LoopRailwaySettings): { tileIndex: number; headings: readonly number[] | null; cost: number }[] {
+function trackInServiceNear({ grid, junctionPlaces }: StretchGround, railway: LoopRailway, finger: TileCoordinate, settings: LoopRailwaySettings): { tileIndex: number; headings: readonly number[] | null; cost: number }[] {
   const reach = settings.track.routeDrawing.snapReachTiles;
-  const network = networkOf(railway);
   const near = (tile: TileCoordinate) => chebyshevDistanceTiles(tile, finger) <= reach;
   const toEntry = (tile: TileCoordinate, headings: readonly number[] | null) => {
     const tileIndex = indexOfTileIn(grid.widthTiles, grid.heightTiles, tile);
     return tileIndex === null ? [] : [{ tileIndex, headings, cost: handicap(tile, finger) }];
   };
-  const places = junctionPlacesOf(network, Object.values(railway.stations), settings, wagonCountsOf(railway)).filter((place) => near(place.tile));
+  const places = junctionPlaces.filter((place) => near(place.tile));
   if (places.length > 0) {
     return places.flatMap((place) => toEntry(place.tile, place.sideHeadings));
   }
-  return network.tiles.filter((trackTile) => near(trackTile.tile)).flatMap((trackTile) => toEntry(trackTile.tile, null));
+  return networkOf(railway).tiles.filter((trackTile) => near(trackTile.tile)).flatMap((trackTile) => toEntry(trackTile.tile, null));
 }
 
 function nearestOpenEnd(railway: LoopRailway, finger: TileCoordinate, reach: number): DormantTrackTile | null {
@@ -236,10 +279,14 @@ function keptPoints(from: TileCoordinate, through: readonly TileCoordinate[]): T
 }
 
 /** Adds a leg's tiles after the route's last (which the leg starts on) and keeps later legs off them. */
-function appendLeg(route: number[], legTiles: readonly number[], keepOff: (indices: readonly number[]) => void): void {
+function appendLeg(route: number[], legTiles: readonly number[], legGrid: RouteGrid): void {
   const added = route.length === 0 ? legTiles : legTiles.slice(1);
   route.push(...added);
-  keepOff(added);
+  for (const index of added) {
+    if (legGrid.cells[index] !== trackCell) {
+      legGrid.cells[index] = blockedCell;
+    }
+  }
 }
 
 /** The start of the next leg: the route's last tile, heading on the way it came. */
