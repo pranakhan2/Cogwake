@@ -6,7 +6,7 @@
 
 import type { BuildingKind, GameData, ResourceAmounts } from '../../game-data';
 import { amountsAsList } from '../queries/affordability';
-import { buildCardLines, buildDockText, seaRouteCardWords, transportToolWords } from '../text';
+import { buildCardLines, buildDockText, percentOf, seaRouteCardWords, transportToolWords } from '../text';
 import type { BuildItem } from './buildCatalogue';
 import { toolCost } from './buildItemStates';
 
@@ -69,6 +69,9 @@ function buildingFigures(kind: BuildingKind, data: GameData): string[] {
   }
   if (definition.housing !== null) {
     return [buildDockText.houses(definition.housing.residentCount)];
+  }
+  if (definition.landmark !== undefined) {
+    return [buildDockText.hurriesWork(percentOf(definition.landmark.workHurry), definition.landmark.hearingTiles)];
   }
   return definition.isStorehouse ? [buildDockText.holdsEach(definition.storageCapacityPerResource)] : [];
 }

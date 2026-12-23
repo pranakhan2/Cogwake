@@ -14,7 +14,8 @@
 // the coal island, its first cargo home, and steel poured from iron and coal.
 // Chapter 3 finds the clay shoals, brings the first clay home, fires it with
 // coal into bricks and rebuilds cottages as a street of townhouses. Chapter 4
-// opens on the copper island, with a harbour there and its first copper home.
+// opens on the copper island, with a harbour there and its first copper home,
+// melts it with coal into brass, and closes with a brass clock over the town.
 
 import type { BuildingKind } from './buildings';
 import type { IslandRole } from './islands';
@@ -38,7 +39,9 @@ export type MilestoneId =
   | 'firstBricks'
   | 'brickStreet'
   | 'greenIsle'
-  | 'copperHome';
+  | 'copperHome'
+  | 'firstBrass'
+  | 'townClock';
 
 /**
  * What must be true for a milestone to complete. Each condition has a
@@ -246,6 +249,23 @@ export const milestoneDefinitions: readonly MilestoneDefinition[] = [
     chapter: 4,
     needsIsland: 'copper',
     condition: { kind: 'resourceStoredOnIsland', resource: 'copper', island: 'home', amount: 30 },
+    unlocksBuildings: ['brassworks'],
+    isCelebrated: false,
+  },
+  {
+    id: 'firstBrass',
+    chapter: 4,
+    needsIsland: 'copper',
+    // What the clock of the next goal takes.
+    condition: { kind: 'resourceStoredOnIsland', resource: 'brass', island: 'home', amount: 12 },
+    unlocksBuildings: ['clockTower'],
+    isCelebrated: false,
+  },
+  {
+    id: 'townClock',
+    chapter: 4,
+    needsIsland: 'copper',
+    condition: { kind: 'finishedBuildingOnIsland', building: 'clockTower', island: 'home' },
     unlocksBuildings: [],
     isCelebrated: true,
   },

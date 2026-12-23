@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles building picture: clock tower (dial, pendulum, bell and brass spire). Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- shaft -->
+    <path d="M15 45 L15 26 L33 26 L33 45 Z" fill="#a4553a"/>
+    <path d="M20 43 L20 31 L28 31 L28 43 Z" fill="#2e3238"/>
+    <path d="M24 31 L26 38" fill="none" stroke="#e6c878" stroke-width="1.6"/>
+    <circle cx="26" cy="39" r="2.200" fill="#e6c878" stroke-width="1.2"/>
+    <!-- belfry and spire -->
+    <path d="M16 13 L16 9 L32 9 L32 13" fill="#f1e4c6"/>
+    <path d="M13 10 L24 1 L35 10 Z" fill="#c8a04a"/>
+    <!-- clock room -->
+    <path d="M11 30 L11 12 L37 12 L37 30 Z" fill="#a4553a"/>
+    <path d="M9 30 L39 30 M9 12 L39 12" fill="none" stroke-width="4"/>
+    <path d="M9.500 30 L38.500 30 M9.500 12 L38.500 12" fill="none" stroke="#f1e4c6" stroke-width="1.8"/>
+    <circle cx="24" cy="21" r="7.500" fill="#fff1cc"/>
+    <circle cx="24" cy="21" r="7.500" fill="none" stroke="#c8a04a" stroke-width="1.6"/>
+    <path d="M24 21 L24 15.500 M24 21 L28 23" fill="none" stroke-width="2"/>
+    <path d="M8 46 L40 46" fill="none" stroke-width="2"/>
+  </g>
+</svg>

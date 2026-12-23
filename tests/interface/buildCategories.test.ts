@@ -50,14 +50,14 @@ describe('the build dock categories', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('sort buildings by what they do: what grows is harvest, what is dug mines, what turns goods into goods works, homes and storehouses town, shore buildings sea', () => {
+  it('sort buildings by what they do: what grows is harvest, what is dug mines, what turns goods into goods works, homes, storehouses and landmarks town, shore buildings sea', () => {
     const keysIn = (id: BuildCategoryId) => categories.find((category) => category.id === id)?.items.map(buildItemKey);
     expect(keysIn('rails')).toEqual(['drawTrack', 'placeStation', 'buyTrain']);
     expect(keysIn('roads')).toEqual(['drawRoad', 'removeRoad']);
     expect(keysIn('harvest')).toEqual(['lumberCamp', 'farm']);
     expect(keysIn('mines')).toEqual(['quarry', 'ironMine', 'coalMine', 'clayPit', 'copperMine']);
-    expect(keysIn('works')).toEqual(['smelter', 'steelworks', 'brickworks']);
-    expect(keysIn('town')).toEqual(['depot', 'cottage', 'townhouse']);
+    expect(keysIn('works')).toEqual(['smelter', 'steelworks', 'brickworks', 'brassworks']);
+    expect(keysIn('town')).toEqual(['depot', 'cottage', 'townhouse', 'clockTower']);
     expect(keysIn('sea')).toEqual(['harbour', 'fishery', 'seaRoute']);
   });
 

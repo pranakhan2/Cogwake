@@ -19,7 +19,9 @@ export type BuildingKind =
   | 'clayPit'
   | 'brickworks'
   | 'townhouse'
-  | 'copperMine';
+  | 'copperMine'
+  | 'brassworks'
+  | 'clockTower';
 
 /** One production cycle: consumes the inputs at the start, yields the outputs at the end. */
 export interface ProductionRecipe {
@@ -34,6 +36,17 @@ export interface HousingDefinition {
   readonly residentCount: number;
   /** Food the whole cottage eats per minute; food is a pooled need per cottage. */
   readonly foodEatenPerMinute: number;
+}
+
+/**
+ * A landmark serves the town by standing there: each island may have one of
+ * its kind. Those who live within hearing of its bell keep better time.
+ */
+export interface LandmarkDefinition {
+  /** Straight across the ground, in tiles, from the landmark to a home. */
+  readonly hearingTiles: number;
+  /** How much quicker those who hear it work: 0.1 is a tenth. */
+  readonly workHurry: number;
 }
 
 export interface BuildingDefinition {
@@ -72,6 +85,7 @@ export interface BuildingDefinition {
   readonly storageCapacityPerResource: number;
   readonly production: ProductionRecipe | null;
   readonly housing: HousingDefinition | null;
+  readonly landmark?: LandmarkDefinition;
 }
 
 /** Land a general-purpose building can stand on. */
@@ -292,6 +306,35 @@ export const buildingDefinitions: Readonly<Record<BuildingKind, BuildingDefiniti
     production: { inputs: {}, outputs: { copper: 3 }, cycleSeconds: 14 },
     housing: null,
   },
+  brassworks: {
+    kind: 'brassworks',
+    displayName: 'Brassworks',
+    constructionCost: { wood: 25, stone: 30 },
+    constructionWorkSeconds: 140,
+    allowedTerrain: ['grass', 'rock'],
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: false,
+    workerPosts: 3,
+    storageCapacityPerResource: 10,
+    production: { inputs: { copper: 2, coal: 1 }, outputs: { brass: 1 }, cycleSeconds: 9 },
+    housing: null,
+  },
+  clockTower: {
+    kind: 'clockTower',
+    displayName: 'Clock tower',
+    constructionCost: { bricks: 16, brass: 12 },
+    constructionWorkSeconds: 120,
+    allowedTerrain: ordinaryLand,
+    mustBeOnOrNextTo: null,
+    mustTouchOcean: false,
+    isStorehouse: false,
+    workerPosts: 0,
+    storageCapacityPerResource: 0,
+    production: null,
+    housing: null,
+    landmark: { hearingTiles: 10, workHurry: 0.1 },
+  },
 };
 
 /** Every building kind, in the order the build menu should list them. */
@@ -311,4 +354,6 @@ export const buildingKinds: readonly BuildingKind[] = [
   'brickworks',
   'townhouse',
   'copperMine',
+  'brassworks',
+  'clockTower',
 ];

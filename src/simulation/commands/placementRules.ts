@@ -3,6 +3,7 @@
 
 import type { BuildingDefinition, BuildingKind, GameData } from '../../game-data';
 import { findConstructionPayer } from '../economy/constructionPayment';
+import { hasItsLandmark } from '../economy/landmarks';
 import type { GameState } from '../GameState';
 import { isBuildingUnlocked } from '../progression/unlocks';
 import { trackTileKeys } from '../loopRailway';
@@ -31,6 +32,9 @@ export function findPlacementRefusal(
   }
   if (!terrainAllows(tile, definition, data) || tile.islandId === null) {
     return { reason: 'terrainNotAllowed' };
+  }
+  if (hasItsLandmark(state, data, buildingKind, tile.islandId)) {
+    return { reason: 'islandHasOneAlready' };
   }
   if (tile.buildingId !== null) {
     return { reason: 'tileOccupied' };

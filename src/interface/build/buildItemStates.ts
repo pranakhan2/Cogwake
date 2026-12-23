@@ -5,12 +5,12 @@
 // game state, so the grouping and its marks can be tested without a page.
 
 import type { GameData, ResourceAmounts } from '../../game-data';
-import { canEverBeUnlocked, isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
+import { canEverBeUnlocked, hasItsLandmark, isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
 import type { GuidanceAction } from '../guidance/adviceTypes';
 import { amountsAsList, missingForConstruction, type MissingResource } from '../queries/affordability';
 import { hasTrack, railwayOf } from '../queries/railwayFigures';
 import { lockedNoteFor } from '../queries/unlocks';
-import { seaRouteCardWords, toolCardText, type OfferedTransportTool } from '../text';
+import { buildDockText, seaRouteCardWords, toolCardText, type OfferedTransportTool } from '../text';
 import { buildCategories, buildItemKey, itemKeySuggestedBy, type BuildCategoryId, type BuildItem } from './buildCatalogue';
 
 export interface BuildItemState {
@@ -86,7 +86,7 @@ function lockedNoteOf({ state, data }: BuildSituation, item: BuildItem): string 
   return lockedNoteFor(state, data, lockingBuilding);
 }
 
-function unavailableNoteOf({ state, islandId, canDrawOnMap }: BuildSituation, item: BuildItem): string | null {
+function unavailableNoteOf({ state, data, islandId, canDrawOnMap }: BuildSituation, item: BuildItem): string | null {
   if (item.kind === 'seaRoute') {
     if (finishedHarbourOn(state, islandId) === null) {
       return seaRouteCardWords.needsHarbourHere;
@@ -94,8 +94,8 @@ function unavailableNoteOf({ state, islandId, canDrawOnMap }: BuildSituation, it
     const harbourElsewhere = finishedHarbours(state).some((harbour) => harbour.islandId !== islandId);
     return harbourElsewhere ? null : seaRouteCardWords.needsHarbourElsewhere;
   }
-  if (item.kind !== 'transportTool') {
-    return null;
+  if (item.kind === 'building') {
+    return hasItsLandmark(state, data, item.buildingKind, islandId) ? buildDockText.oneIsEnough : null;
   }
   if (!canDrawOnMap) {
     return toolCardText.needsWorldView;

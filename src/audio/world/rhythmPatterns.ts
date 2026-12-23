@@ -49,6 +49,10 @@ export const workRhythms: Partial<Record<ActivityKind, readonly RhythmStep[]>> =
   copperMine: [step('beamEngine', 0.6, 3.2), step('copperRing', 0.55, 1.3, true), step('copperRing', 0.5, 2.8)],
   // A long slow draught, then a stack counted out: nobody hurries a kiln.
   brickworks: [step('kilnRoar', 0.55, 3.4), step('brickClink', 0.5, 1.6), step('brickClink', 0.45, 3.8)],
+  // Poured, left to think about it, then tapped until it rings true.
+  brassworks: [step('brassPour', 0.55, 3.2), step('brassTap', 0.5, 1.9), step('brassTap', 0.4, 3.4)],
+  // Mostly it just ticks; now and then it strikes the quarter.
+  clockTower: [step('clockTick', 0.3, 7), step('clockTick', 0.3, 7), step('clockTick', 0.3, 7), step('clockChime', 0.45, 12)],
   construction: [
     step('hammerStrike', 0.7, 0.38),
     step('hammerStrike', 0.7, 0.38),
@@ -75,6 +79,8 @@ export const loudestSourcesHeard: Readonly<Record<ActivityKind, number>> = {
   clayPit: 2,
   copperMine: 2,
   brickworks: 1,
+  brassworks: 1,
+  clockTower: 1,
   construction: 3,
   ship: 1,
 };

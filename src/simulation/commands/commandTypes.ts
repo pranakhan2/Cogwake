@@ -172,6 +172,7 @@ export type SimpleRefusalReason =
   | 'tileReserved' // Track, a road or a station is being built here.
   | 'requiredTerrainNotNearby' // e.g. a lumber camp must be on or next to forest.
   | 'mustTouchOcean' // Harbours need open ocean along one edge.
+  | 'islandHasOneAlready' // One landmark of a kind to an island.
   // Demolishing
   | 'buildingNotFound'
   | 'harbourServesSeaRoute' // Remove the sea route first.

@@ -1,14 +1,14 @@
 // What is busy making a sound right now, from two snapshots a tick or more
 // apart: trains running (and how fast, and whether climbing), carts rolling,
 // producers actually working (their progress grew), building sites and works
-// whose crews are at it, and ships under way. Things that stand idle make no
+// whose crews are at it, ships under way, and the town clock. Things that stand idle make no
 // sound. A pure comparison; the rhythms (see ActivityRhythms) play it.
 
 import type { BuildingKind } from '../../game-data';
 import type { WorldPosition } from '../../simulation';
 import type { WorldSnapshot } from './worldSnapshot';
 
-export type ActivityKind = 'train' | 'cart' | 'lumberCamp' | 'quarry' | 'ironMine' | 'smelter' | 'farm' | 'fishery' | 'coalMine' | 'steelworks' | 'clayPit' | 'copperMine' | 'brickworks' | 'construction' | 'ship';
+export type ActivityKind = 'train' | 'cart' | 'lumberCamp' | 'quarry' | 'ironMine' | 'smelter' | 'farm' | 'fishery' | 'coalMine' | 'steelworks' | 'clayPit' | 'copperMine' | 'brickworks' | 'brassworks' | 'clockTower' | 'construction' | 'ship';
 
 export interface Activity {
   /** Stable from tick to tick, so each source keeps its own rhythm. */
@@ -33,6 +33,7 @@ const producerActivityKinds: Partial<Record<BuildingKind, ActivityKind>> = {
   clayPit: 'clayPit',
   copperMine: 'copperMine',
   brickworks: 'brickworks',
+  brassworks: 'brassworks',
 };
 
 /**
@@ -61,6 +62,9 @@ export function describeActivity(previous: WorldSnapshot, next: WorldSnapshot, f
     }
     if (building.constructionWorkSeconds !== null && before.constructionWorkSeconds !== null && building.constructionWorkSeconds > before.constructionWorkSeconds) {
       activities.push({ key: id, kind: 'construction', position: building.position, intensity: 1, heavy: false });
+    }
+    if (building.kind === 'clockTower' && building.constructionWorkSeconds === null) {
+      activities.push({ key: id, kind: 'clockTower', position: building.position, intensity: 1, heavy: false });
     }
     const producerKind = producerActivityKinds[building.kind];
     const progressed = building.productionProgressSeconds > before.productionProgressSeconds || building.completedCycles > before.completedCycles;

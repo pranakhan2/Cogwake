@@ -5,10 +5,14 @@
 // are passed in.
 
 /** "half speed" for 0.5, otherwise "60% speed". */
+/** 0.1 as 10. */
+export function percentOf(share: number): number {
+  return Math.round(share * 100);
+}
+
 export function workSpeedWords(speedFactor: number): string {
   const half = 0.5;
-  const percent = 100;
-  return speedFactor === half ? 'half speed' : `${Math.round(speedFactor * percent)}% speed`;
+  return speedFactor === half ? 'half speed' : `${percentOf(speedFactor)}% speed`;
 }
 
 export const staffingText = {
@@ -62,6 +66,14 @@ export const foodText = {
   sourcesEmpty: (names: string) => `The larder at ${names} is empty for now. It refills as grain and fish come in.`,
   noSourceInReach: (walkingRangeSeconds: number) =>
     `No store or station is within a ${walkingRangeSeconds}-second walk, so no food reaches this cottage. Rebuild it nearer one, or lay a road: demolishing refunds it all.`,
+} as const;
+
+export const clockText = {
+  /** Of a home within hearing of the town clock. */
+  hearsTheClock: (percent: number) => `Within hearing of the town clock: residents work ${percent}% quicker.`,
+  heading: 'Within hearing',
+  homesInHearing: (homes: number, percent: number) =>
+    homes === 0 ? 'No homes hear it. It is striking for the pigeons.' : `${homes === 1 ? '1 home hears' : `${homes} homes hear`} it. Everyone who lives there works ${percent}% quicker.`,
 } as const;
 
 export const harbourText = {

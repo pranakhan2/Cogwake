@@ -71,9 +71,9 @@
     max-width: none;
   }
 
-  /* On the shortest phones the tray scrolls rather than run off the top; 5em is the dock's labels and the gaps. */
+  /* On the shortest phones the tray scrolls rather than cover the time controls and the stores, one row under the other; 5em is the dock's labels and the gaps. */
   .build-tray {
-    max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom) - 2 * var(--dock-button) - 5em);
+    max-height: calc(100dvh - var(--edge-top) - var(--top-row-height) - var(--gap) - var(--edge-bottom) - 2 * var(--dock-button) - 5em);
     overflow-y: auto;
   }
 

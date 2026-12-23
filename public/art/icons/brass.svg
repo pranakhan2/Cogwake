@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <!-- Loopwright Isles resource icon: brass bars and a cog. Front-on, 48x48. -->
+  <g stroke="#2b1d14" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <!-- two bars below -->
+    <path d="M2 43 L5 33 L20 33 L23 43 Z" fill="#c8a04a"/>
+    <path d="M25 43 L28 33 L43 33 L46 43 Z" fill="#c8a04a"/>
+    <path d="M7 36 L18 36 M30 36 L41 36" fill="none" stroke="#f1dc9a" stroke-width="1.8"/>
+    <!-- the cog on top -->
+    <path d="M21 3 L27 3 L28 7 L31 8.500 L35 6.500 L39 10.500 L37 14.500 L38.500 17.500 L42 18.500 L42 23 L38.500 24.500 L37 27.500 L38 32 L10 32 L11 27.500 L9.500 24.500 L6 23 L6 18.500 L9.500 17.500 L11 14.500 L9 10.500 L13 6.500 L17 8.500 L20 7 Z" fill="#e6c878"/>
+    <circle cx="24" cy="20" r="6" fill="#8a6a2a"/>
+    <path d="M14 14 L18 11" fill="none" stroke="#fff3cf" stroke-width="1.8"/>
+  </g>
+</svg>

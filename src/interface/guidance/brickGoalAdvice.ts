@@ -4,11 +4,11 @@
 // townhouses: the oldest cottages rebuilt one after another, and bricks
 // fired for whichever are still to do.
 
-import type { GameData, ResourceKind } from '../../game-data';
+import type { GameData } from '../../game-data';
 import { isBeingRebuilt, isComplete, isUnderConstruction, rebuildCost, rebuildProgress, type Building, type GameState } from '../../simulation';
 import { buildingName } from '../queries/names';
-import { chapterThreeText, resourceWords } from '../text';
-import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
+import { chapterThreeText } from '../text';
+import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice } from './adviceTypes';
 import { adviseOnClayHome } from './clayGoalAdvice';
 import { adviseOnCoalHome } from './coalGoalAdvice';
@@ -16,8 +16,7 @@ import { adviceWhileUnderConstruction } from './constructionAdvice';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, homeIslandId, mainStorehouseOf, storedOnIsland } from './islandFacts';
-import { withARoadBetween } from './roadBetween';
-import { adviseOnWorksGoal, storeCutOffFrom, type WorksGoal } from './worksGoalAdvice';
+import { adviceIfInputCutOff, adviseOnWorksGoal, type WorksGoal } from './worksGoalAdvice';
 
 const words = chapterThreeText.bricks;
 
@@ -25,8 +24,8 @@ const firstBricks: WorksGoal = {
   kind: 'brickworks',
   output: 'bricks',
   inputs: [
-    { resource: 'clay', adviceToBring: (state, data, brickworks, stock) => adviceIfCutOff(state, data, brickworks, 'clay') ?? adviseOnClayHome(state, data, stock) },
-    { resource: 'coal', adviceToBring: (state, data, brickworks, stock) => adviceIfCutOff(state, data, brickworks, 'coal') ?? adviseOnCoalHome(state, data, stock) },
+    { resource: 'clay', adviceToBring: (state, data, brickworks, stock) => adviceIfInputCutOff(state, data, brickworks, 'clay', 'brickworksCutOff', words.cutOff) ?? adviseOnClayHome(state, data, stock) },
+    { resource: 'coal', adviceToBring: (state, data, brickworks, stock) => adviceIfInputCutOff(state, data, brickworks, 'coal', 'brickworksCutOff', words.cutOff) ?? adviseOnCoalHome(state, data, stock) },
   ],
   buildAdviceId: 'buildBrickworks',
   idleAdviceId: 'brickworksWaitingForInputs',
@@ -36,16 +35,6 @@ const firstBricks: WorksGoal = {
 
 export function adviseOnFirstBricks(state: GameState, data: GameData, progress: GoalProgress): Advice {
   return adviseOnWorksGoal(state, data, firstBricks, progress);
-}
-
-/** What there is lies in a store no cart or train can fetch it from: say so, and what would carry it. */
-function adviceIfCutOff(state: GameState, data: GameData, brickworks: Building, resource: ResourceKind): Advice | null {
-  const store = storeCutOffFrom(state, data, brickworks, resource);
-  if (store === null) {
-    return null;
-  }
-  const text = words.cutOff(resourceWords(data, resource), buildingName(state, data, store.id), buildingName(state, data, brickworks.id));
-  return withARoadBetween(state, data, problem('brickworksCutOff', text, null, store.id), store, brickworks);
 }
 
 export function adviseOnBrickStreet(state: GameState, data: GameData, progress: GoalProgress): Advice {

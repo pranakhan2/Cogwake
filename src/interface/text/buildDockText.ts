@@ -18,7 +18,7 @@ export const buildCategoryWords: Readonly<Record<BuildCategoryId, BuildCategoryW
   harvest: { name: 'Harvest', holds: 'Lumber camps and farms: what grows' },
   mines: { name: 'Mines', holds: 'Quarries, pits and mines that dig' },
   works: { name: 'Works', holds: 'Furnaces and works that turn goods into goods' },
-  town: { name: 'Town', holds: 'Homes and storehouses' },
+  town: { name: 'Town', holds: 'Homes, storehouses and the town clock' },
   sea: { name: 'Sea', holds: 'Harbours, fisheries and sea routes' },
 };
 
@@ -39,6 +39,8 @@ export const buildCardLines: Readonly<Record<BuildingKind, string>> = {
   brickworks: 'Bakes clay with coal into bricks.',
   townhouse: 'Twice the beds of a cottage.',
   copperMine: 'Digs copper. Goes on a lode.',
+  brassworks: 'Melts copper with coal into brass.',
+  clockTower: 'Homes in earshot work quicker.',
 };
 
 /** The sea route card: charting a route from this island's harbour, as its panel also offers. */
@@ -64,6 +66,9 @@ export const buildDockText = {
   /** Joins goods in a recipe: "1 wood + 2 iron ore". */
   goodsJoiner: ' + ',
   workers: (count: number) => (count === 1 ? '1 worker' : `${count} workers`),
+  /** On a landmark's card once the island has one. */
+  oneIsEnough: 'This island has one already',
+  hurriesWork: (percent: number, hearingTiles: number) => `${percent}% quicker within ${hearingTiles} tiles`,
   houses: (count: number) => `Houses ${count} settlers`,
   holdsEach: (count: number) => `Holds ${count} of each good`,
 } as const;

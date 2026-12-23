@@ -1,20 +1,22 @@
 // Advice for a goal met by one works on the home island that turns two goods
 // into a third: a site near the stores that hold both, hands for it, and
-// both goods kept coming. The steelworks (chapter 2) and the brickworks
-// (chapter 3) are both raised this way; each brings its own words and its
+// both goods kept coming. The steelworks (chapter 2), the brickworks
+// (chapter 3) and the brassworks (chapter 4) are all raised this way; each brings its own words and its
 // own way of having more of each good brought home.
 
 import type { BuildingKind, GameData, ResourceKind } from '../../game-data';
 import { goodsAboardCarts, type Building, type GameState } from '../../simulation';
 import { buildingName } from '../queries/names';
 import { populationFiguresOf } from '../queries/population';
-import { buildOrSaveUp, step, waiting, type BuildAction } from './adviceBuilders';
+import { resourceWords } from '../text';
+import { buildOrSaveUp, problem, step, waiting, type BuildAction } from './adviceBuilders';
 import type { Advice, AdviceId } from './adviceTypes';
 import type { GoalProgress } from './homeGoalAdvice';
 import { adviceOnFood } from './hungerAdvice';
 import { buildingsOfKind, homeIslandId, mainStorehouseOf, servedStationFor, storedOnIsland, storehousesOf } from './islandFacts';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
+import { withARoadBetween } from './roadBetween';
 import { suggestedSites } from './siteSuggestions';
 import { canSupply } from './supplyReach';
 
@@ -138,6 +140,23 @@ export function storeCutOffFrom(state: GameState, data: GameData, works: Buildin
   const stores = storehousesOf(state, data, homeIslandId);
   const getsThrough = stores.some((store) => (holdsSome(store) || store.kind === 'harbour') && canSupply(state, data, store, works));
   return getsThrough ? null : (stores.find(holdsSome) ?? null);
+}
+
+/** What there is of the good lies in a store no cart or train can fetch it from: say so, and offer what would carry it. */
+export function adviceIfInputCutOff(
+  state: GameState,
+  data: GameData,
+  works: Building,
+  resource: ResourceKind,
+  id: AdviceId,
+  words: (goods: string, store: string, works: string) => string,
+): Advice | null {
+  const store = storeCutOffFrom(state, data, works, resource);
+  if (store === null) {
+    return null;
+  }
+  const text = words(resourceWords(data, resource), buildingName(state, data, store.id), buildingName(state, data, works.id));
+  return withARoadBetween(state, data, problem(id, text, null, store.id), store, works);
 }
 
 /**

@@ -85,6 +85,14 @@ export const milestoneWords: Readonly<Record<MilestoneId, MilestoneWords>> = {
     title: 'Copper comes home',
     description: (required) => `Put ${required} copper in the home stores. It is the long way round, so pack the ship a lunch.`,
   },
+  firstBrass: {
+    title: 'First brass',
+    description: (required) => `Put ${required} brass in the home stores. Copper goes in, coal goes under, and out comes everything I have ever wanted.`,
+  },
+  townClock: {
+    title: 'The town clock',
+    description: () => 'Raise a clock tower on the home island. Those who live within hearing work a little quicker, having run out of excuses.',
+  },
 };
 
 /** The screen that closes a chapter. */
@@ -107,9 +115,9 @@ const chapterEndings: Partial<Record<MilestoneId, ChapterEnding>> = {
     title: 'A street of townhouses',
     body: 'Look at it: brick fronts, brass knockers, and somebody has already put out a geranium. That was a mudbank once, and we carried it home by the shipload. So ends chapter three. And the bigger chart I ordered has arrived. There is something green on it, far to the south-east, and it is not a forest.',
   },
-  copperHome: {
-    title: 'Copper comes home',
-    body: 'Listen to that: a good clear ring, all the way down to the bottom of the hold. I have been wanting copper since before you had a harbour, and I shall tell you what for as soon as I have finished sketching it. Until then, the islands are yours to build as you please.',
+  townClock: {
+    title: 'The town clock',
+    body: 'There. It is exactly now, and for once everybody knows it. So ends chapter four. I kept back a little of the brass: valves, a wheel, a very small bell. They are fittings, and they are not for a ship that floats on water. Until I have finished sketching the rest, the islands are yours, and so is the time.',
   },
 };
 

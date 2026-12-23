@@ -3,11 +3,11 @@
 // say whether settlers are coming to fill them, or what keeps them away.
 
 import type { GameData } from '../../game-data';
-import { foodHeldIn, holdsVariedFood, secondsBetweenSettlersOn, whatHoldsSettlersBack, type Building, type GameState } from '../../simulation';
+import { foodHeldIn, holdsVariedFood, secondsBetweenSettlersOn, whatHoldsSettlersBack, workHurryAt, type Building, type GameState } from '../../simulation';
 import { element, setTextIfChanged } from '../dom/elements';
 import { foodSourcesWithinWalk } from '../queries/foodSupply';
 import { listOfBuildingNames } from '../queries/names';
-import { foodText, inspectionLabels, populationText, workSpeedWords } from '../text';
+import { clockText, foodText, inspectionLabels, percentOf, populationText, workSpeedWords } from '../text';
 import type { BuildingSection } from './buildingSections';
 import { inspectorSection, StatusLine } from './Inspector';
 
@@ -16,6 +16,7 @@ export class ResidentsSection implements BuildingSection {
   private readonly count = element('p', 'inspector-text');
   private readonly fedStatus = new StatusLine();
   private readonly source = new StatusLine();
+  private readonly clock = new StatusLine();
 
   constructor(private readonly data: GameData) {
     this.element = inspectorSection(
@@ -23,6 +24,7 @@ export class ResidentsSection implements BuildingSection {
       this.count,
       this.fedStatus.element,
       this.source.element,
+      this.clock.element,
     );
   }
 
@@ -43,6 +45,9 @@ export class ResidentsSection implements BuildingSection {
       this.fedStatus.set(foodText.hungry(workSpeedWords(this.data.workers.hungryWorkSpeedFactor)), 'warning');
     }
     this.updateFoodSource(building, state, housing.residentsAreFed);
+    const hurry = workHurryAt(state, this.data, building);
+    this.clock.element.hidden = hurry === 0;
+    this.clock.set(clockText.hearsTheClock(percentOf(hurry)), 'good');
   }
 
   /** For a cottage nobody lives in yet: settlers on their way, or what keeps them off. */

@@ -24,6 +24,7 @@ export const cartLoadColours: Readonly<Record<ResourceKind, Color>> = {
   clay: palette.clay,
   bricks: palette.brick,
   copper: palette.copperGreen,
+  brass: palette.brass,
   iron: palette.iron,
 };
 

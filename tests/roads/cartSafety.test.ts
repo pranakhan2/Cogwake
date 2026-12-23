@@ -3,7 +3,7 @@
 // removed, buildings built and demolished, and storehouses taken away.
 
 import { describe, expect, it } from 'vitest';
-import { resourceKinds, type ResourceKind } from '../../src/game-data';
+import type { ResourceKind } from '../../src/game-data';
 import type { CartPlace } from '../../src/simulation/roads/cartPlaces';
 import { CartReachCache } from '../../src/simulation/roads/cartReach';
 import { createEmptyCartFleet, goodsAboardCarts, type CartFleet, type CartLeg } from '../../src/simulation/roads/cartState';
@@ -11,6 +11,11 @@ import { layRoad } from '../../src/simulation/roads/layRoad';
 import { removeRoad } from '../../src/simulation/roads/roadRemoval';
 import { SeededRandom } from '../../src/simulation/world/SeededRandom';
 import { at, demolish, path, place, road, roadWorld, runCarts, settings, type RoadWorld } from './roadTestGround';
+
+/** A list of its own rather than the game's, so a good added to the game does not reshuffle these runs. */
+const goodsInPlay: readonly ResourceKind[] = ['wood', 'stone', 'food', 'ironOre', 'iron', 'coal'];
+/** Carts keep at work to the end: runs in which they stop fall far short of this. */
+const fewestDeliveries = 200;
 
 function totalGoods(places: readonly CartPlace[], fleet: CartFleet, resource: ResourceKind): number {
   return places.reduce((total, held) => total + (held.storage[resource] ?? 0), 0) + goodsAboardCarts(fleet, resource);
@@ -36,8 +41,8 @@ function freeTile(world: RoadWorld, random: SeededRandom): { column: number; row
 }
 
 function randomWorkplace(world: RoadWorld, random: SeededRandom, id: string, startsEmpty = false): CartPlace {
-  const offers = random.nextBetween(0, 1) < 0.6 ? [random.pickFrom(resourceKinds)] : [];
-  const wanted = random.pickFrom(resourceKinds);
+  const offers = random.nextBetween(0, 1) < 0.6 ? [random.pickFrom(goodsInPlay)] : [];
+  const wanted = random.pickFrom(goodsInPlay);
   return place(world, id, 'workplace', freeTile(world, random), {
     offers,
     wants: offers.includes(wanted) ? {} : { [wanted]: 5 + random.nextIntegerBelow(6) },
@@ -59,7 +64,7 @@ describe('carts never lose or make goods, and never get stuck', () => {
     const cache = new CartReachCache(settings);
     const goneWithBuildings = new Map<ResourceKind, number>();
     const madeLessUsed = new Map<ResourceKind, number>();
-    const startTotals = new Map(resourceKinds.map((resource) => [resource, totalGoods(places, fleet, resource)]));
+    const startTotals = new Map(goodsInPlay.map((resource) => [resource, totalGoods(places, fleet, resource)]));
     const legStartedAt = new Map<string, { leg: CartLeg; tick: number }>();
     let deliveries = 0;
     let nextId = 100;
@@ -68,11 +73,11 @@ describe('carts never lose or make goods, and never get stuck', () => {
       for (const load of report.strandedLoads) {
         goneWithBuildings.set(load.resource, (goneWithBuildings.get(load.resource) ?? 0) + load.amount);
       }
-      for (const resource of resourceKinds) {
+      for (const resource of goodsInPlay) {
         expect(totalGoods(places, fleet, resource) + (goneWithBuildings.get(resource) ?? 0) - (madeLessUsed.get(resource) ?? 0)).toBe(startTotals.get(resource));
       }
       for (const held of places) {
-        for (const resource of resourceKinds) {
+        for (const resource of goodsInPlay) {
           expect(held.storage[resource] ?? 0).toBeGreaterThanOrEqual(0);
           expect(held.storage[resource] ?? 0).toBeLessThanOrEqual(held.capacityPerResource);
         }
@@ -93,7 +98,7 @@ describe('carts never lose or make goods, and never get stuck', () => {
         changeSomething(world, places, random, goneWithBuildings, () => `building-${(nextId += 1)}`);
       }
     });
-    expect(deliveries).toBeGreaterThan(40);
+    expect(deliveries).toBeGreaterThan(fewestDeliveries);
   });
 });
 
@@ -110,7 +115,7 @@ function produceAndConsume(places: readonly CartPlace[], madeLessUsed: Map<Resou
         madeLessUsed.set(resource, (madeLessUsed.get(resource) ?? 0) + 1);
       }
     }
-    for (const resource of resourceKinds.filter((candidate) => (held.wants[candidate] ?? 0) > 0)) {
+    for (const resource of goodsInPlay.filter((candidate) => (held.wants[candidate] ?? 0) > 0)) {
       if ((held.storage[resource] ?? 0) > 0) {
         held.storage[resource] = (held.storage[resource] ?? 0) - 1;
         madeLessUsed.set(resource, (madeLessUsed.get(resource) ?? 0) - 1);
@@ -120,6 +125,11 @@ function produceAndConsume(places: readonly CartPlace[], madeLessUsed: Map<Resou
 }
 
 function changeSomething(world: RoadWorld, places: CartPlace[], random: SeededRandom, gone: Map<ResourceKind, number>, newId: () => string): void {
+  if (!places.some((held) => held.role === 'storehouse')) {
+    // As a player would: without one there are no carts, and nothing left to check.
+    places.push(place(world, newId(), 'storehouse', freeTile(world, random)));
+    return;
+  }
   const choice = random.nextIntegerBelow(6);
   if (choice <= 1) {
     const from = freeTile(world, random);
@@ -135,7 +145,7 @@ function changeSomething(world: RoadWorld, places: CartPlace[], random: SeededRa
     const victim = random.pickFrom(places);
     places.splice(places.indexOf(victim), 1);
     demolish(world, victim);
-    for (const resource of resourceKinds) {
+    for (const resource of goodsInPlay) {
       gone.set(resource, (gone.get(resource) ?? 0) + (victim.storage[resource] ?? 0));
     }
   } else {

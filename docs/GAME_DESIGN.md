@@ -87,9 +87,10 @@ only slows you down.
 | Steel | Steelworks | Iron (2) + coal (1) | Steel locomotives, final milestone of chapter 2 |
 | Clay | Clay pit (on a clay bed) | — | Bricks |
 | Bricks | Brickworks | Clay (2) + coal (1) | Townhouses, last two goals of chapter 3 |
-| Copper | Copper mine (on a copper lode) | — | Chapter 4's opening goals; brass, in a later version |
+| Copper | Copper mine (on a copper lode) | — | Brass |
+| Brass | Brassworks | Copper (2) + coal (1) | The town clock, last two goals of chapter 4 |
 
-Later versions extend the tree: brass, glass, machine parts.
+Later versions extend the tree: glass, machine parts.
 
 ### The land is used up, slowly, and grows back
 
@@ -128,6 +129,8 @@ producer running thin wears a small plaque in the world.
 | Smelter | Converts iron ore and wood into iron. Needs workers. |
 | Steelworks | Converts iron and coal into steel. Needs three workers. |
 | Brickworks | Converts clay and coal into bricks, two at a time. Needs two workers. |
+| Brassworks | Converts copper and coal into brass. Needs three workers. |
+| Clock tower | A landmark, one to an island. Whoever lives within 10 tiles of it works 10% quicker. Costs 16 bricks and 12 brass. |
 | Townhouse | Houses 8 workers on a cottage's plot, and eats twice what a cottage does. |
 
 **Island storage rule:** the resources available for construction on an island
@@ -169,6 +172,14 @@ way gives back the cottage and the bricks (`src/simulation/economy/rebuilding.ts
   people equally well; a cottage keeps both in its pantry when it can and
   eats them in turn, so fish is eaten even where grain is plentiful. Fed workers work at full speed; hungry
   workers work at half speed. Nobody starves or leaves.
+- **The town clock.** Whoever lives within hearing of a finished clock tower
+  on their island (10 tiles in a straight line, home to tower) works a tenth
+  quicker, at a producer or on a building site, and wherever the job is. It
+  multiplies the food rule, so the hungry work at 55% and the fed at 110%,
+  which is the most there is: an island has room for one tower, and hearing
+  two would be no better (`src/simulation/economy/landmarks.ts`). It has
+  nothing to do with the hurry a varied table gives, which brings settlers
+  sooner and does not change how anyone works.
 - **Builders.** A worker with no job who can reach a construction site
   joins its crew and builds it, keeping the same daily rhythm, travel and
   food rules as any job; when the building is finished the crew take up its
@@ -514,18 +525,28 @@ start's depot from its harbour, and the road the guide offers is what brings
 the goods across. The straight run from a new game is checked on seed 3
 (tests/guidance/followingChapterThree.test.ts).
 
-### Chapter 4: the green isle (its opening)
+### Chapter 4: the green isle
 
 | # | Goal | Asks for | Unlocks |
 |---|---|---|---|
 | 1 | *The green isle* (`greenIsle`) | a finished harbour on the copper island | Copper mine |
-| 2 | *Copper comes home* (`copperHome`) | 30 copper in the home island's stores | — (celebrated) |
+| 2 | *Copper comes home* (`copperHome`) | 30 copper in the home island's stores | Brassworks |
+| 3 | *First brass* (`firstBrass`) | 12 brass in the home island's stores | Clock tower |
+| 4 | *The town clock* (`townClock`) | a finished clock tower on the home island | — (celebrated; closes chapter 4) |
 
 The copper island is settled as the coal island and the shoals were, with the
 same advice. From a home island with chapter 3 done, a scripted player who only
 obeys the goal card has the copper home in 10 to 16 minutes on the six seeds
 measured (tests/guidance/followingChapterFour.test.ts); playing on from the
 start of chapter 3, it takes 13 to 25 minutes after the street stands.
+
+The brassworks and the clock are advised in
+`src/interface/guidance/brassGoalAdvice.ts`; the tower's place is a short walk
+from the home with the most others about it. For a player who came by way of
+chapter 3, with coal and bricks already coming in, the clock ticks 5 to 8
+minutes after the copper is home (measured on the same seeds). The prepared
+start of the test has neither, so there the player settles the coal island and
+the shoals as well, and takes 37 to 61 minutes over the whole chapter.
 
 ### How goals work
 
@@ -665,7 +686,7 @@ loop out there if the track has no such place.
   refunded.
 - The build dock sorts what can be built by what the player is doing: Rails,
   Roads, Harvest (what is grown or gathered: lumber camp and farm), Mines (what
-  is dug: quarry, mines, clay pit), Works (what turns goods into goods), Town (homes and storehouses) and
+  is dug: quarry, mines, clay pit), Works (what turns goods into goods), Town (homes, storehouses and the clock tower) and
   Sea (what stands on the shore, the fishery among them). A tray holds six
   cards at most, so none scrolls away; the sorting follows from game data.
 - Remove: the build dock's last button, one tap from anywhere. Drag along

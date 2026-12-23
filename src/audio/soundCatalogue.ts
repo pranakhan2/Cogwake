@@ -9,6 +9,7 @@ import * as interfaceRecipes from './recipes/interfaceRecipes';
 import { birdSong, shipBell, shipCreak, shipHorn } from './recipes/shipAndNatureRecipes';
 import { couplingClunk, trainBrakeHiss, trainChuff, trainClatter, trainWhistle } from './recipes/trainRecipes';
 import { axeChop, chiselTap, hammerStrike, mineCartRoll, pickStrike, sawStroke, scytheSwish, smelterPour } from './recipes/workRecipes';
+import { brassPour, brassTap, clockChime, clockTick } from './recipes/brassRecipes';
 import { brickClink, kilnRoar } from './recipes/brickworksRecipes';
 import { bucketWheel, claySlap } from './recipes/clayPitRecipes';
 import { beamEngine, copperRing } from './recipes/copperMineRecipes';
@@ -65,6 +66,10 @@ export const soundCatalogue = {
   copperRing: world(copperRing, 2, 0.4, 'A pick ringing on copper-bearing rock'),
   kilnRoar: world(kilnRoar, 1, 1, 'A brick kiln drawing, with a crackle of coal'),
   brickClink: world(brickClink, 2, 0.5, 'Dry bricks clinked down one upon another'),
+  brassPour: world(brassPour, 1, 1, 'Molten brass hissing into its moulds'),
+  brassTap: world(brassTap, 2, 0.6, 'A small hammer tapping a brass cog to hear whether it rings true'),
+  clockTick: world(clockTick, 1, 3, 'The town clock: four even ticks'),
+  clockChime: world(clockChime, 1, 8, 'The town clock striking the quarter on its bell'),
   hammerStrike: world(hammerStrike, 4, 0.12, 'A mallet driving a peg into a beam'),
   buildingDone: world(buildingDone, 1, 1.2, 'A building finished: a rising brass flourish'),
   worksDone: world(worksDone, 1, 1, 'A stretch of track or road finished'),

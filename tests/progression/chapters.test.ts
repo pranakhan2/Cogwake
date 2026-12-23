@@ -3,7 +3,8 @@
 // goals, chapter 2's goals count fish eaten, a harbour on the coal island,
 // and coal and then steel at home, and chapter 3's a harbour on the shoals,
 // clay and then bricks at home, and a street of townhouses there, and
-// chapter 4's a harbour on the copper island and copper at home.
+// chapter 4's a harbour on the copper island, copper and then brass at
+// home, and a clock tower there.
 
 import { describe, expect, it } from 'vitest';
 import { gameData, type MilestoneId } from '../../src/game-data';
@@ -167,7 +168,7 @@ describe('chapter 4', () => {
     expect(isBuildingUnlocked(state, gameData, 'copperMine')).toBe(true);
   });
 
-  it('Copper comes home counts copper in the home stores only, and ends the story', () => {
+  it('Copper comes home counts copper in the home stores only, and opens the brassworks', () => {
     const state = worldAt('copperHome');
     const isle = requireValue(state.islands[islandIdFor('copper')], 'copper island');
     const harbour = constructBuilding(state, gameData, 'harbour', findFreeTileOfTerrain(state, isle, 'shore'));
@@ -175,6 +176,28 @@ describe('chapter 4', () => {
     expect(isReached(state, 'copperHome')).toBe(false);
     homeDepot(state).storage = { copper: amountAsked('copperHome') };
     expect(isReached(state, 'copperHome')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'brassworks')).toBe(true);
+  });
+
+  it('First brass asks for what the clock tower takes, and opens it', () => {
+    const state = worldAt('firstBrass');
+    expect(amountAsked('firstBrass')).toBe(gameData.buildings.clockTower.constructionCost.brass);
+    expect(isBuildingUnlocked(state, gameData, 'clockTower')).toBe(false);
+    homeDepot(state).storage = { brass: amountAsked('firstBrass') };
+    expect(isReached(state, 'firstBrass')).toBe(true);
+    expect(isBuildingUnlocked(state, gameData, 'clockTower')).toBe(true);
+  });
+
+  it('The town clock asks for a finished tower on the home island, and closes the chapter and the story', () => {
+    const state = worldAt('townClock');
+    const raise = (island: Island) => constructBuilding(state, gameData, 'clockTower', findFreeTileOfTerrain(state, island, 'grass'));
+    raise(ironIsland(state));
+    const tower = raise(homeIsland(state));
+    tower.construction = { workDoneSeconds: 0, workRequiredSeconds: 1, builderWorkerIds: [] };
+    expect(isReached(state, 'townClock')).toBe(false);
+    tower.construction = null;
+    expect(isReached(state, 'townClock')).toBe(true);
     expect(currentMilestone(state, gameData)).toBeNull();
+    expect(chapterEndingFor('townClock', true).body).toMatch(/chapter four/);
   });
 });

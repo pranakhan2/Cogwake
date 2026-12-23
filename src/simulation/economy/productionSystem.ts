@@ -6,7 +6,8 @@
 // records production.stall when it cannot proceed.
 //
 // Each worker on site contributes their own share, so a fed and a hungry
-// worker together work at (1 + hungryWorkSpeedFactor) ÷ posts.
+// worker together work at (1 + hungryWorkSpeedFactor) ÷ posts. One who lives
+// within hearing of the town clock works a little quicker (see landmarks).
 //
 // A cycle starts only if its outputs will fit, counting goods a cart is
 // already on its way to fetch as gone, so a producer whose store holds less
@@ -29,6 +30,7 @@ import type { Worker } from '../population/workerState';
 import type { Building, ProductionStall, ProductionState } from './buildingState';
 import { freeSpaceFor, storeInBuilding, takeFromBuilding } from './buildingStorage';
 import { isComplete } from './constructionSites';
+import { workHurryAt } from './landmarks';
 import { covers, positiveEntriesOf } from './resourceAmounts';
 
 /** Absorbs floating-point error so a 15-second cycle takes exactly 150 ticks of 0.1 s. */
@@ -53,10 +55,11 @@ export function workersOnSite(state: GameState, workplace: Building): Worker[] {
     );
 }
 
-/** 1 for a worker whose cottage is fed, hungryWorkSpeedFactor for one whose cottage is not. */
+/** 1 for a worker whose cottage is fed, hungryWorkSpeedFactor for one whose cottage is not; a landmark in hearing of it quickens either. */
 export function workSpeedOf(state: GameState, data: GameData, worker: Worker): number {
-  const residentsAreFed = state.buildings[worker.homeId]?.housing?.residentsAreFed ?? false;
-  return residentsAreFed ? 1 : data.workers.hungryWorkSpeedFactor;
+  const home = state.buildings[worker.homeId];
+  const speedAsFed = home?.housing?.residentsAreFed === true ? 1 : data.workers.hungryWorkSpeedFactor;
+  return home === undefined ? speedAsFed : speedAsFed * (1 + workHurryAt(state, data, home));
 }
 
 function advanceProducer(
@@ -112,11 +115,8 @@ function staffedShare(state: GameState, data: GameData, building: Building): num
   if (workerPosts === 0) {
     return 0;
   }
-  const combinedWorkSpeed = workersOnSite(state, building).reduce(
-    (total, worker) => total + workSpeedOf(state, data, worker),
-    0,
-  );
-  return Math.min(combinedWorkSpeed, workerPosts) / workerPosts;
+  const atTheirPosts = workersOnSite(state, building).slice(0, workerPosts);
+  return atTheirPosts.reduce((total, worker) => total + workSpeedOf(state, data, worker), 0) / workerPosts;
 }
 
 /** Whether the outputs fit in the store, counting `fetchedSoon` of each good as already gone. */

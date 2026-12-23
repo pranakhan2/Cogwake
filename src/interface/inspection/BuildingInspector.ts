@@ -14,6 +14,7 @@ import { confirmDemolition } from './demolition';
 import { CartServiceSection } from './cartServiceSection';
 import { FixSection } from './guidanceSections';
 import { HarbourCargoSection } from './harbourCargoSection';
+import { LandmarkSection } from './landmarkSection';
 import { LandStockSection } from './landStockSection';
 import { ProductionSection, TransportLinksSection, WorkforceSection, type BuildingSection } from './buildingSections';
 import { RebuildSection, rebuildStageOf, type RebuildStage } from './rebuildSection';
@@ -41,13 +42,10 @@ export class BuildingInspector implements Inspector {
     this.heading = new InspectorHeading(iconImage(buildingPictureUrl(building.kind), 'inspector-heading__image'));
     this.storage = new StorageRows(data, inspectionLabels.emptyStorage);
     this.sections = this.sectionsFor(building, data);
-    this.element = element(
-      'div',
-      'inspector building-inspector',
-      this.heading.element,
-      ...this.sections.map((section) => section.element),
-      inspectorSection(hasBeds(data, building.kind) ? inspectionLabels.pantry : inspectionLabels.storage, this.storage.element),
-    );
+    this.element = element('div', 'inspector building-inspector', this.heading.element, ...this.sections.map((section) => section.element));
+    if (data.buildings[building.kind].storageCapacityPerResource > 0) {
+      this.element.append(inspectorSection(hasBeds(data, building.kind) ? inspectionLabels.pantry : inspectionLabels.storage, this.storage.element));
+    }
     this.actions = inspectorActions(this.actionsFor(building.kind));
   }
 
@@ -94,7 +92,9 @@ export class BuildingInspector implements Inspector {
     if (this.rebuildStage !== 'none') {
       sections.push(new RebuildSection(data));
     }
-    if (definition.housing === null) {
+    if (definition.landmark !== undefined) {
+      sections.push(new LandmarkSection(data));
+    } else if (definition.housing === null) {
       sections.push(new CartServiceSection(this.context));
     }
     if (building.kind === 'harbour') {

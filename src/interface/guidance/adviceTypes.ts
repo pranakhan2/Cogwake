@@ -151,6 +151,11 @@ export type AdviceId =
   | 'rebuildCottage'
   | 'buildTownhouse'
   | 'waitForTownhouses'
+  | 'buildBrassworks'
+  | 'brassworksWaitingForInputs'
+  | 'brassworksCutOff'
+  | 'waitForBrass'
+  | 'buildClockTower'
   | 'goalStalled'
   | 'allGoalsReached';
 

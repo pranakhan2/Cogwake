@@ -21,6 +21,8 @@ export const buildingPurposes: Readonly<Record<BuildingKind, string>> = {
   brickworks: 'Bakes clay into bricks over a coal fire. Bricks turn cottages into townhouses.',
   townhouse: 'Beds for 8 settlers on a cottage’s plot. A cottage can be rebuilt as one from its panel, and nobody has to move out.',
   copperMine: 'Raises copper from under the red rock with a nodding beam engine. Goes on a copper lode.',
+  brassworks: 'Melts copper over coal into brass, for clocks and other things that must not be late.',
+  clockTower: 'Tells the whole town the time. Everyone who lives within hearing works a little quicker. One to an island.',
 };
 
 /**
@@ -45,4 +47,6 @@ export const buildingPlacementHints: Readonly<Record<BuildingKind, (cartRangeSec
   brickworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the clay and coal.`,
   townhouse: () => 'Tap a highlighted tile a short walk from work and food, or tap a cottage to rebuild it instead.',
   copperMine: (cartRangeSeconds) => `Tap a green copper lode, within a ${cartRangeSeconds}-second cart trip of a harbour or station.`,
+  brassworks: (cartRangeSeconds) => `Tap within a ${cartRangeSeconds}-second cart trip of the stores that hold the copper and coal.`,
+  clockTower: () => 'Tap a highlighted tile in the middle of town, where the most homes will hear it.',
 };

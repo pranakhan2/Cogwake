@@ -95,6 +95,7 @@ export { emptyStatistics } from './statistics';
 export { findConstructionPayer } from './economy/constructionPayment';
 export type { ConstructionPayer } from './economy/constructionPayment';
 export { workersOnSite, workSpeedOf } from './economy/productionSystem';
+export { hasItsLandmark, homesHearing, workHurryAt } from './economy/landmarks';
 export { isUnderConstruction, isComplete, constructionProgress } from './economy/constructionSites';
 export { isBeingRebuilt, rebuildCost, rebuildKindFor, rebuildProgress } from './economy/rebuilding';
 export { findRebuildRefusal } from './commands/rebuildBuilding';

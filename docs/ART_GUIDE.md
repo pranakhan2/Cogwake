@@ -89,6 +89,12 @@ interface GameModel {
 - The townhouse stands three brick floors high on a cottage's plot: cream bands,
   arched gaslit windows, a blue door, a slate roof, two chimneys and the
   cottage's brass cog, so a rebuilt home still looks like the same family's.
+- The brassworks is a brick melting house under a vaulted brass roof, a brass
+  cog turning over its glowing door and one banded copper stack beside it; a
+  crucible tips over the moulds in the yard, by crossed layers of new bars.
+- The clock tower is the tallest thing in town: brick with stone corners, a
+  gaslit dial on every side with hands that tick, a pendulum swinging in a
+  brass-framed slit, a bell in the open belfry and a four-sided brass spire.
 - A locomotive or wagon is about 0.8 long and rides with its origin on the
   rail top at its centre. A steamship is about 1.6 long with its origin at the
   waterline.

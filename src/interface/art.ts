@@ -15,6 +15,7 @@ const iconFileNames: Readonly<Record<ResourceKind, string>> = {
   clay: 'clay.svg',
   copper: 'copper.svg',
   bricks: 'bricks.svg',
+  brass: 'brass.svg',
 };
 
 const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
@@ -33,6 +34,8 @@ const buildingPictureFileNames: Readonly<Record<BuildingKind, string>> = {
   copperMine: 'copper-mine.svg',
   brickworks: 'brickworks.svg',
   townhouse: 'townhouse.svg',
+  brassworks: 'brassworks.svg',
+  clockTower: 'clock-tower.svg',
 };
 
 const iconFolder = `${import.meta.env.BASE_URL}art/icons/`;

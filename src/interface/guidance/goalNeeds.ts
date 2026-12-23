@@ -47,6 +47,9 @@ const neededFor: Readonly<Record<MilestoneId, GoalNeeds>> = {
   greenIsle: { goods: buildingGoods, islandIds: home },
   // As with the coal and the clay.
   copperHome: { goods: ['copper', 'wood', 'stone'], islandIds: [homeIslandId, copperIslandId] },
+  // Brass from copper and coal, all at home, and bricks besides for the clock tower.
+  firstBrass: { goods: ['brass', 'copper', 'coal'], islandIds: home },
+  townClock: { goods: ['brass', 'copper', 'bricks', 'clay', 'coal'], islandIds: home },
 };
 
 export function goalNeedsOf(state: GameState, data: GameData, milestoneId: MilestoneId): GoalNeeds {
