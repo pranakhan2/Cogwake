@@ -25,7 +25,7 @@ export function routeStretchFor(state: GameState, data: GameData, request: Route
   return routeStretch(world.trackGround, railway, request, data.railway, paidFromStorage ? { availableResources: storageFor(state, data, request) } : {});
 }
 
-/** A line drawn out in full, every tile as the player (or a scripted player) chose it. */
+/** A line drawn out in full, every tile as chosen. */
 export function planDrawnStretch(state: GameState, data: GameData, lineTiles: readonly TileCoordinate[]): StretchPlan {
   const islandId = islandOfDrag(state, lineTiles);
   const availableResources = islandId === null ? {} : islandStorageTotals(state, data, islandId);

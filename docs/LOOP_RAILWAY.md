@@ -130,13 +130,17 @@ grid, the loop survey, train physics).
     junction, plus enough plain track beyond it for the whole train. It
     takes all of this or none of it, so it never stands across a junction
     while moving.
-  - Junctions serve trains in turn. The train that has waited longest for a
-    junction is first in line there, and no other train may take a run from
-    that junction meanwhile. Waiting trains also move first each tick.
-  - A train kept waiting 6 s (`detourAfterWaitingSeconds`) by a train that is
-    itself held up takes any free run on, not only the one towards its call,
-    and finds its way from where that leads. It does not turn aside for a
-    train that is only calling at a station or passing through.
+  - Junctions serve trains in turn (`junctionTurns.ts`). The train that has
+    waited longest goes first, and its turn covers every junction in the
+    clearance run it needs, up to the first train already in that run (which
+    must be free to move on out of it). No train that has waited less may
+    pass those junctions meanwhile. Waiting trains also move first each tick.
+  - A train kept waiting 6 s (`detourAfterWaitingSeconds`; 18 s if it has
+    calls to make, as a detour takes it round again) by a train that is
+    itself held up, or by another's turn, takes any free run on, not only the
+    one towards its call, and finds its way from where that leads. It does
+    not turn aside for a train that is only calling at a station or passing
+    through.
   - A train at a station stands with the platform under it and its tail
     clear of every junction (stations need a 7-tile stretch, above).
   - **Cap** (`trainCapacity.ts` has the full argument). Trains that stood for
@@ -157,14 +161,18 @@ grid, the loop survey, train physics).
     queue. Purchases, refits and lines that would break the cap are
     refused (`networkFull`, `trainsWouldNotFit`). Clearance runs that could go
     round for ever (junctions too close all the way round) allow no trains.
-  - What the argument does not cover: a train can in principle be held up
-    for a long time by a steady stream of trains entering its clearance run
-    through a second junction inside that run. The randomized runs never
-    showed it (see the tests).
-- **Idle trains never block.** A train with nothing to do keeps circulating
-  towards the busiest station. It may rest there only while no train is
-  within 8 tiles behind it and no train anywhere is held up. Otherwise it
-  moves on.
+  - What the argument does not cover is a train that keeps moving but never
+    arrives: turned aside at the last junction by trains crowding its way,
+    round and back again. Spreading idle trains out (below) and the longer
+    wait before a loaded train turns aside make it rare, not impossible: in
+    a sweep of 160 random networks filled to a train per 20 tiles, no train
+    stood still for good, and on one (seed 421) a load was still going round
+    after 30,000 ticks.
+- **Idle trains never block.** A train with nothing to do keeps circulating:
+  the first towards the busiest station, the next towards the next busiest,
+  and so on, so they do not all crowd one place. It may rest there only while
+  no train is within 8 tiles behind it and no train anywhere is held up.
+  Otherwise it moves on.
 
 ### Deviations
 

@@ -77,8 +77,9 @@ src/
 public/art/icons/  SVG icons for the interface. See docs/ART_GUIDE.md.
 public/art/guide/  The guide's portraits, cut from her character sheet by
                    scripts/cutGuidePortraits.py.
-tests/             Vitest tests mirroring src/simulation, plus scripted-player
-                   playthroughs on every seed (tests/playthrough).
+tests/             Vitest tests mirroring src/simulation, plus whole games
+                   played by following the goal card (tests/guidance) and
+                   replayed command by command (tests/playthrough).
 ```
 
 ## Data flow

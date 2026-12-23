@@ -126,6 +126,7 @@ Screenshots: `docs/screenshots/debug/`.
   and read the state through `state/stateAccess.ts`.
 - `src/main.ts` — boots the session, the world view and the interface.
 - `scripts/` — the browser smoke test and the screenshot script.
-- `tests/` — unit tests for the simulation; `tests/playthrough/` plays the
-  whole slice headlessly with a scripted player, and `tests/guidance/` with a
-  player who does only what the goal card says, from several wrong starts.
+- `tests/` — unit tests for the simulation; `tests/guidance/` plays the first
+  chapter headlessly with a player who does only what the goal card says, from
+  several wrong starts, and prints how long each goal took;
+  `tests/playthrough/` replays such a game and checks it comes out the same.

@@ -495,41 +495,34 @@ than an empty screen to wait on. Trains are pleasant to watch, not a blur
 (2.6 tiles a second on the flat, six seconds at each station). The target
 is the first pour in about 40–50 minutes of game time at 1×, the home
 island (up to *A harbour*) in about 22–28 of them; the 2× and 3× speeds are
-there for a brisker game. The scripted player (tests/playthrough), which
-plays every seed without foresight, finishes the twelve seeds it plays in
-33–54 minutes (mean about 43), with the home island done in 16–32 (mean
-about 23); its timelines, with what each goal waited on, are printed with
-`PRINT_PLAYTHROUGH=1`. Average minutes per goal across the twelve seeds:
+there for a brisker game. A player who does exactly what the goal card says
+on each of the seeds 1 to 12 reaches the first pour in 34–53 minutes (mean
+42), with the home island done in 13–26 (mean 18): the total is on target,
+the home island a little quicker than aimed at.
+`tests/guidance/followingTheGoalCard.test.ts` prints these figures for every
+seed and fails only if a game or a single goal becomes a slog
+(`tests/guidance/pacing.ts`). Minutes per goal:
 
-| Goal | Brisk tuning (20–30 min target) | Now |
+| Goal | Mean minutes | Range over the seeds |
 |---|---|---|
-| A first line | 0:15 | 0:20 |
-| The iron horse (closing the loop and the train's first work) | 4:01 + 4:18 | 15:24 |
-| A road inland | 1:54 | 5:24 |
-| Reach farther | 0:06 | 0:09 |
-| A harbour | 1:39 | 1:38 |
-| Set sail | 4:40 | 4:56 |
-| A foothold | 3:53 | 3:06 |
-| The first pour | 5:46 | 12:21 |
-| **Home island** | **12:12** (8–18) | **22:55** (16–32) |
-| **Total** | **26:30** (19–33) | **43:18** (33–54) |
-
-These figures were measured on the small islands. On the large islands
-(section 4), with the two-way railway and *The iron horse* counting station
-calls, the scripted player completed 7 of the 12 seeds in 37–90 minutes
-(home island 17–66, median about 33); the longer first loop (more track to
-pay for in wood, longer laps) was most of the difference. The figures for
-the loop railway and the goal as it now stands are still to be measured.
+| A first line | 1.9 | 1.1–5.0 |
+| The iron horse | 5.8 | 4.0–13.8 |
+| A road inland | 7.4 | 2.8–15.8 |
+| Reach farther | 0.1 | 0.1–0.3 |
+| A harbour | 3.1 | 1.5–8.3 |
+| Set sail | 7.1 | 4.3–11.5 |
+| A foothold | 4.1 | 1.3–7.6 |
+| The first pour | 12.4 | 10.4–17.0 |
+| **Home island** | **18.4** | 12.9–26.1 |
+| **Total** | **42.0** | 33.5–53.1 |
 
 The slower pace comes from larger counted goals, somewhat slower
 production and building, settlers arriving at a calmer rate and slower
 trains, not from multiplying every timer.
 
-The spread between seeds comes mostly from *The iron horse*: how soon the
-player can afford and close a loop, which depends on how near wood and
-stone lie to the depot. Seeds with both close by finish it in under ten
-minutes; seeds whose quarry or camp sits on thin or distant land wait
-longer, until a fresh one goes up on unworked ground. The pace is balanced in `src/game-data` (build times, production,
+The spread between seeds comes mostly from *The iron horse*, *A road inland*
+and *Set sail*: how near wood and stone lie to the depot, and how soon the
+stores fill up. The pace is balanced in `src/game-data` (build times, production,
 carts per station, the counted goals), not by special rules.
 
 One goal is shown at a time on the **goal card**: its title, one line about

@@ -27,7 +27,7 @@ import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from '.
 import { withRoomForASmelter } from './harbourRoom';
 import { homeIslandId, mineKindFor, stationsOn, storehousesOf } from './islandFacts';
 import { withoutSitesThatCutOff } from './siteSafety';
-import { isBeyondCartReach, isInCartReach, isReachableByCart, shortWalkSeconds } from './travelReach';
+import { isBeyondCartReach, isInCartReach, isInCartReachOnlyByRoad, isReachableByCart, shortWalkSeconds } from './travelReach';
 
 type BuildAction = Extract<GuidanceAction, { kind: 'build' }>;
 
@@ -91,6 +91,10 @@ function sitesServingThePurpose(state: GameState, data: GameData, action: BuildA
     }
     case 'whereARoadBringsItIn':
       return sitesARoadBringsIn(state, data, sites, action, placeTiles(state, purpose.hubIds));
+    case 'servedByTheRoadOf': {
+      const [producer] = placeTiles(state, [purpose.producerId]);
+      return producer === undefined ? [] : nearestFirst(sites, purpose.near).filter((site) => isInCartReachOnlyByRoad(state, data, site, producer));
+    }
     case 'withinWalkOf':
       return sitesWithinWalkOf(state, data, sites, placeTiles(state, purpose.placeIds));
     case 'nearTile':

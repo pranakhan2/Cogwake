@@ -59,12 +59,7 @@ Tests that come back: `tests/interface/populationFigures.test.ts`,
 ## Guidance (src/interface/guidance)
 
 The goal card's advice must follow the new chain (docs/GAME_DESIGN.md section
-9). The scripted player in `tests/playthrough` is a worked example of every
-step: where to draw the first stretch and the loop (`railwayPlanning.ts`,
-`findLoopNearSites`), when a road brings a producer in (`transportSteps.ts`,
-`suggestRoad`), harbour and smelter sites (`seaSteps.ts`), and the hitches it
-had to learn to avoid (a building that cuts carts off, `serviceGuard.ts`; a
-full depot; a wagon taken by one good). Hitches to detect:
+9). `tests/guidance` plays whole games by following it. Hitches to detect:
 
 - a producer no cart reaches (offer a road via `suggestRoadFor`, a station,
   or a storehouse);

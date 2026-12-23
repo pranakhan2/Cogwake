@@ -17,11 +17,6 @@ import type { TileCoordinate } from '../world/worldState';
 import { walkingReachOf } from './stationDemand';
 import { cartViewOf, travelGridOf } from './travelNetwork';
 
-/** The places carts see (buildings by building id, stations by station id), with their stock, offers and wants right now. */
-export function cartPlacesOf(state: GameState, data: GameData): readonly CartPlace[] {
-  return cartViewOf(state, data).places;
-}
-
 /**
  * Which hubs' carts reach a building or station, and which hub fetches each
  * good it makes and brings each good it wants. Null if there is no such place.

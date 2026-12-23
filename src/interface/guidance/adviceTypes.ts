@@ -14,6 +14,8 @@ export type SitePurpose =
   | { readonly kind: 'collectedOnlyBy'; readonly hubId: string; readonly beyondHubIds: readonly string[] }
   /** Beyond every hub's reach, but where the road the game suggests would bring it in; nearest the first hub. */
   | { readonly kind: 'whereARoadBringsItIn'; readonly hubIds: readonly string[] }
+  /** In the carts' reach of the producer, but only thanks to a road; as near the tile as can be. */
+  | { readonly kind: 'servedByTheRoadOf'; readonly producerId: string; readonly near: TileCoordinate }
   /** Within a short walk of every one of these places (a cottage near work and food); nearest the first. */
   | { readonly kind: 'withinWalkOf'; readonly placeIds: readonly string[] }
   /** As near the tile as the building can stand. */

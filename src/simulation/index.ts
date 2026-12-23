@@ -63,7 +63,7 @@ export { goodsAtStation } from './trains/platformExchange';
 export { rideSecondsBetween } from './population/journeyPlanner';
 
 // Carts and walking as the running game sees them.
-export { cartPlacesOf, cartServiceOf, placesServedByHub, suggestRoadFor, walkingReachFromTile, nearestStorehouseByCart } from './travel/transportQueries';
+export { cartServiceOf, placesServedByHub, suggestRoadFor, walkingReachFromTile, nearestStorehouseByCart } from './travel/transportQueries';
 /** The world as carts see it now, stations' wants included; make a new one after anything changes. */
 export { cartViewOf, travelGridOf } from './travel/travelNetwork';
 /** Whether a building on a site would cut a cottage, building or hub off from what it reaches now. */

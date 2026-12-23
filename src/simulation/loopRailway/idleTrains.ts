@@ -1,24 +1,36 @@
 // Trains with nothing to do must never block a one-way line. An idle train
-// keeps circulating gently towards the busiest station (the one with most
-// waiting), where it is soonest needed, and may rest there only while no
-// other train is close behind it and no train anywhere is held up. The
+// keeps circulating gently towards one of the busiest stations, where it is
+// soonest needed, and may rest there only while no other train is close behind it and no train anywhere is held up. The
 // moment a train comes up behind, or any train is waiting, or work turns
 // up, it moves on.
 
 import { tileKey } from '../railway/tileSteps';
-import type { LoopRailway, LoopStationId, LoopTrain } from './loopRailwayState';
+import type { LoopRailway, LoopStationId, LoopTrain, LoopTrainId } from './loopRailwayState';
 import type { MovementContext } from './movementContext';
 import { isHeldByAnother } from './trackHolding';
 
-/** The station with most waiting (goods units and passengers), then most wanted; null without stations. */
-export function busiestStation(railway: LoopRailway): LoopStationId | null {
+/**
+ * Where each train with nothing to do heads for: the first to the busiest
+ * station (most waiting, then most wanted), the next to the next busiest,
+ * and round again. All of them making for one station would crowd the track
+ * round it, and trains with work could not get in.
+ */
+export function idleDestinationsOf(railway: LoopRailway): ReadonlyMap<LoopTrainId, LoopStationId> {
   const scored = Object.values(railway.stations).map((station) => ({
     id: station.id,
     waiting: station.goods.reduce((total, lot) => total + lot.amount, 0) + station.passengers.reduce((total, group) => total + group.count, 0),
     wanted: Object.values(station.wants).reduce((total: number, amount) => total + (amount ?? 0), 0),
   }));
   scored.sort((first, second) => second.waiting - first.waiting || second.wanted - first.wanted || first.id.localeCompare(second.id));
-  return scored[0]?.id ?? null;
+  const idle = Object.values(railway.trains).filter((train) => train.plan.length === 0).sort((first, second) => first.id.localeCompare(second.id));
+  const destinations = new Map<LoopTrainId, LoopStationId>();
+  idle.forEach((train, index) => {
+    const station = scored[index % scored.length];
+    if (station !== undefined) {
+      destinations.set(train.id, station.id);
+    }
+  });
+  return destinations;
 }
 
 /** True while an idle train may stand at its station: no train close behind it and none held up anywhere. */

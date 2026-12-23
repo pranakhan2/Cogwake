@@ -37,6 +37,8 @@ export interface LoopTrainSettings {
    * holding each other up for good.
    */
   readonly detourAfterWaitingSeconds: number;
+  /** The same for a train with calls to make: longer, as turning aside takes it round again, while an idle train loses nothing. */
+  readonly detourWithCallsAfterWaitingSeconds: number;
 }
 
 /** How the dispatcher weighs work against work when it gives a free train something to do. */
@@ -96,6 +98,7 @@ export const loopRailwaySettings: LoopRailwaySettings = {
     passengersPerLoadingRound: 4,
     idleRestClearBehindTiles: 8,
     detourAfterWaitingSeconds: 6,
+    detourWithCallsAfterWaitingSeconds: 18,
   },
   dispatch: {
     urgencyPerSecondWaiting: 1,

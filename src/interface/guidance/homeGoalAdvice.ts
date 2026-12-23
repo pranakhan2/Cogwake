@@ -25,7 +25,7 @@ import { hasWorkedOutItsLand, hasWorkersAssigned, homeIslandId, isCollected, mai
 import { adviceToBuyTrain, adviceWhileWorksUnderWay, worksUnderWay } from './railwaySteps';
 import { adviceOnPopulationBalance } from './populationAdvice';
 import { adviceForProducer } from './producerAdvice';
-import { adviceWhenCartsCannotKeepUp, adviceWhenStoresAreFull } from './storesAdvice';
+import { adviceWhenCartsCannotKeepUp, adviceWhenRoadEndsAtFullStores, adviceWhenStoresAreFull } from './storesAdvice';
 import { adviceToGiveTheTrainsWork, trainOnlyProducers } from './trainFreight';
 import { isInCartReachOnlyByRoad } from './travelReach';
 
@@ -114,6 +114,7 @@ export function adviseOnRoadInland(state: GameState, data: GameData, progress: G
   const fix = firstStepBeforeWaiting([adviceForFirstStuck(state, data, roadFed)]);
   return (
     fix.step ??
+    adviceWhenRoadEndsAtFullStores(state, data, roadFed) ??
     adviceWhenStoresAreFull(state, data) ??
     fix.wait ??
     adviceWhileWaiting(state, data, waiting('waitForRoadGoods', guidanceText.waitForRoadGoods(progress.achieved, progress.required)))

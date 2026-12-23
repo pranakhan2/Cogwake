@@ -8,6 +8,7 @@ import { tileKey } from '../railway/tileSteps';
 import type { TileCoordinate } from '../world/worldState';
 import type { LoopRailway, LoopTrain, LoopTrainId } from './loopRailwayState';
 import { loopTrainLengthTiles } from './loopTrainPhysics';
+import type { TrackNetwork } from './trackNetwork';
 
 /** The train holding each tile, keyed by tileKey. */
 export type TrackHolding = Map<string, LoopTrainId>;
@@ -44,4 +45,10 @@ export function releaseHeld(holding: TrackHolding, trainId: LoopTrainId): void {
 export function isHeldByAnother(holding: TrackHolding, tile: TileCoordinate, trainId: LoopTrainId): boolean {
   const holder = holding.get(tileKey(tile));
   return holder !== undefined && holder !== trainId;
+}
+
+/** The network index of the last tile the train holds ahead: its last reserved tile, or the tile its front is heading into. */
+export function lastHeldIndex(network: TrackNetwork, train: LoopTrain): number | undefined {
+  const last = train.reservedTiles[train.reservedTiles.length - 1] ?? train.trail.tiles[0];
+  return last === undefined ? undefined : network.indexByKey.get(tileKey(last));
 }

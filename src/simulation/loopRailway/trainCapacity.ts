@@ -3,11 +3,12 @@
 // The rules trains keep: a junction is entered only together with its
 // clearance run, so a train that has moved through stands clear of it; a
 // train at a platform stands clear of junctions too (stations need a long
-// enough stretch, loopStations); at a junction the train waiting longest goes
-// first; and a train kept waiting there a while tries every way on, not only
-// its best. So a train that stands for good stands on a plain stretch, at
-// most ceil(length + gap) + 1 tiles held, either behind another train or,
-// at the end of the stretch, waiting for every clearance run on.
+// enough stretch, loopStations); the train waiting longest goes first through
+// every junction on its way (junctionTurns); and a train kept waiting a while
+// tries every way on, not only its best. So a train that stands for good
+// stands on a plain stretch, at most ceil(length + gap) + 1 tiles held, either
+// behind another train or, at the end of the stretch, waiting for every
+// clearance run on.
 //
 // Why the cap below rules out a jam. Suppose some trains stood for good,
 // each held up only by the others' track. On each stretch they are packed up
@@ -16,10 +17,12 @@
 // trains could pass into it: at least that many tiles free, or all its tiles
 // free when it is shorter. A junction leading into an open stretch has a free
 // run on; so does a junction leading through a short free stretch to such a
-// junction. No standing train can be waiting at one of these (it would take
-// that run), so the stretches into them hold no standing train and are free:
-// the set spreads backwards, and as every tile reaches every other, over the
-// whole network, which then holds no standing train at all. So with trains
+// junction. No standing train can be waiting at one of these: it would take
+// that run, or if it is the turn of a train that has waited longer, that one
+// would, whose way there is free by the same reasoning. So the stretches into
+// them hold no standing train and are free: the set spreads backwards, and as
+// every tile reaches every other, over the whole network, which then holds no
+// standing train at all. So with trains
 // standing, no stretch is open: a stretch of at least `clear` tiles has fewer
 // than `clear` free, a shorter one is free at most in full, and junctions are
 // free. The standing trains then hold at least

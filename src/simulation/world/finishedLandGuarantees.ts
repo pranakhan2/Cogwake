@@ -15,7 +15,7 @@
 //   still be won (see cartReachGuarantees).
 // - The loop guarantee: on every island a loop of track can be built, under
 //   every track rule, that passes near the places a railway there must
-//   serve (see loopSitesFor). The scripted player plans its railway with it.
+//   serve (see loopSitesFor).
 
 import type { GameData, IslandGenerationSettings } from '../../game-data';
 import type { IslandId } from '../entityIds';

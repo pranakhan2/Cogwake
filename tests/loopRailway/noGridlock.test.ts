@@ -113,7 +113,8 @@ function nothingLeftToDo(railway: LoopRailway): boolean {
 }
 
 describe('long randomized runs', () => {
-  for (let seed = 1; seed <= 12; seed += 1) {
+  // The seeds after 12 once failed: on 110, 151, 491 and 498 a loaded train went round for ever, on 416 and 429 trains stood for good.
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 110, 151, 416, 429, 491, 498]) {
     it(`never collide, never stick and deliver everything with a train per 20 tiles, seed ${seed}`, () => {
       const { railway, stations, issueId, random } = randomNetwork(seed);
       expect(findNetworkProblems(railway)).toEqual([]);
