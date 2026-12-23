@@ -17,7 +17,7 @@ import { buildTravelGrid, indexOfTile, stepSeconds, type TravelGrid } from '../r
 import { secondsTo, travelReachFrom } from '../roads/travelSearch';
 import type { FinishedLand } from './finishedLandGuarantees';
 import { harbourSitesFacing } from './harbourSites';
-import { allCoordinatesOf, allNeighboursOf, edgeNeighboursOf, tileAt } from './tileMap';
+import { allNeighboursOf, edgeNeighboursOf, tileAt, tilesOfIslandOn } from './tileMap';
 import type { Island, TileCoordinate, TileMap } from './worldState';
 
 /**
@@ -40,7 +40,7 @@ export function harbourCartsReachNeededSites(land: FinishedLand, data: GameData,
     return true;
   }
   const grid = travelGridFor(land, island.id);
-  const islandTiles = allCoordinatesOf(land.map).filter((tile) => tileAt(land.map, tile)?.islandId === island.id);
+  const islandTiles = tilesOfIslandOn(land.map, island.id);
   const terrainAt = (tile: TileCoordinate) => tileAt(land.map, tile)?.terrain ?? 'ocean';
   const sitesByNeed = needed.map((kind) => sitesFor(land.map, data, grid, kind));
   return harbourSitesFacing(land.map, islandTiles, island.centreTile, partner.centreTile, terrainAt)
@@ -68,7 +68,7 @@ function travelGridFor(land: FinishedLand, islandId: string): TravelGrid {
 
 /** Every tile of the grid's island where the building could stand; worked out once, however many harbours are tried. */
 function sitesFor(map: TileMap, data: GameData, grid: TravelGrid, kind: BuildingKind): TileCoordinate[] {
-  return allCoordinatesOf(map).filter((site) => {
+  return tilesOfIslandOn(map, grid.islandId).filter((site) => {
     const siteIndex = indexOfTile(grid, site);
     return siteIndex !== null && grid.cells[siteIndex] === 'ground' && couldStandOn(map, data, kind, site);
   });

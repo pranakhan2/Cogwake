@@ -23,7 +23,7 @@ import { SeededRandom } from './SeededRandom';
 import { meetsFinishedLandGuarantees } from './finishedLandGuarantees';
 import { landPiecesOf, withoutLandScraps } from './landPieces';
 import { growTerrainPatches } from './terrainPatches';
-import { allCoordinatesOf, tileAt } from './tileMap';
+import { tileAt, tilesOfIslandOn } from './tileMap';
 import type { Island, Tile, TileCoordinate, TileMap } from './worldState';
 
 export interface GeneratedWorld {
@@ -125,9 +125,9 @@ function everyIslandHasItsWaterway(world: GeneratedWorld, data: GameData): boole
 /** The land tile nearest the island's centre where a depot may stand; null if there is none. */
 export function nearestTileWhereDepotFits(map: TileMap, island: Island, data: GameData): TileCoordinate | null {
   const allowedTerrain = data.buildings.depot.allowedTerrain;
-  const sites = allCoordinatesOf(map).filter((coordinate) => {
+  const sites = tilesOfIslandOn(map, island.id).filter((coordinate) => {
     const tile = tileAt(map, coordinate);
-    return tile !== null && tile.islandId === island.id && tile.buildingId === null && allowedTerrain.includes(tile.terrain);
+    return tile !== null && tile.buildingId === null && allowedTerrain.includes(tile.terrain);
   });
   const centre = island.centreTile;
   const distanceFromCentre = (coordinate: TileCoordinate) => Math.hypot(coordinate.column - centre.column, coordinate.row - centre.row);

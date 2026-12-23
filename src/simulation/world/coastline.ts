@@ -48,10 +48,15 @@ export function raiseIsland(
   random: SeededRandom,
 ): void {
   const radiusAtAngle = createCoastlineShape(settings, random);
+  // The waves together never swell the coast by more than the roughness.
+  const farthestCoast = settings.averageRadiusTiles * (1 + settings.coastlineRoughness) + 1;
   for (const coordinate of allCoordinatesOf(grid)) {
     const eastwardOffset = coordinate.column - centre.column;
     const southwardOffset = coordinate.row - centre.row;
     const distance = Math.hypot(eastwardOffset, southwardOffset);
+    if (distance > farthestCoast) {
+      continue;
+    }
     const angle = Math.atan2(southwardOffset, eastwardOffset);
     const isOpenOcean = islandRoleAt(grid, coordinate) === null;
     if (isOpenOcean && distance <= radiusAtAngle(angle)) {

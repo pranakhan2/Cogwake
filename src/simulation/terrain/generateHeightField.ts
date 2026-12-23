@@ -14,7 +14,7 @@
 import { terrainHeightSettings, type IslandHeightSettings, type TerrainHeightSettings } from '../../game-data/terrainHeights';
 import type { IslandId } from '../entityIds';
 import { SeededRandom } from '../world/SeededRandom';
-import { allCoordinatesOf, allNeighboursOf, tileAt } from '../world/tileMap';
+import { allCoordinatesOf, allNeighboursOf, tileAt, tilesOfIslandOn } from '../world/tileMap';
 import type { Island, TileCoordinate, TileMap } from '../world/worldState';
 import { createLevelHeightField, heightLevelAt, setHeightLevel, type HeightField } from './heightField';
 import { chooseHills, hillRiseAt, type Hill } from './hills';
@@ -67,11 +67,8 @@ function chooseHillsForIslands(
       return;
     }
     const random = new SeededRandom((seed ^ heightStreamMixer) + islandIndex * 0x9e3779b9);
-    const crestCandidates = allCoordinatesOf(map).filter(
-      (coordinate) =>
-        tileAt(map, coordinate)?.islandId === island.id &&
-        (waterSteps[coordinate.row * map.widthTiles + coordinate.column] ?? 0) >=
-          islandSettings.hills.crestMinimumTilesFromWater,
+    const crestCandidates = tilesOfIslandOn(map, island.id).filter(
+      (coordinate) => (waterSteps[coordinate.row * map.widthTiles + coordinate.column] ?? 0) >= islandSettings.hills.crestMinimumTilesFromWater,
     );
     const rockCandidates = crestCandidates.filter((coordinate) => tileAt(map, coordinate)?.terrain === 'rock');
     hillsByIsland.set(island.id, chooseHills(crestCandidates, rockCandidates, islandSettings.hills, random));

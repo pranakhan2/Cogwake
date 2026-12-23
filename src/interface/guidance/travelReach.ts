@@ -6,9 +6,9 @@
 // on it yet is judged through its doors, as the travel grid will treat the
 // building once it stands (see the simulation's doorReach). Sites can also
 // be judged on the ground as planned, with the home loop down (see
-// plannedGround). Searches are
-// remembered for the current state and tick, as one look at the island
-// asks the same questions many times.
+// plannedGround). Searches are remembered with the travel grid they were
+// made on, and the simulation keeps the same grid until a building, a road
+// or track changes it, so a quiet minute costs no searching at all.
 
 import type { GameData, TravelPace } from '../../game-data';
 import { secondsThroughDoors, tileAt, travelGridOf, travelReachFrom, withPlaceAt, type GameState, type TileCoordinate, type TravelGrid, type TravelReach } from '../../simulation';
@@ -20,13 +20,13 @@ export type Ground = 'asItIs' | 'asPlanned';
 /** Seconds kept in hand inside a range, for the last step into a building and small changes to the ground. */
 const marginSeconds = 3;
 
-interface RememberedReaches {
+interface RememberedGrids {
   readonly tick: number;
-  readonly reaches: Map<string, TravelReach>;
   readonly grids: Map<string, TravelGrid>;
 }
 
-const reachesByState = new WeakMap<GameState, RememberedReaches>();
+const gridsByState = new WeakMap<GameState, RememberedGrids>();
+const reachesByGrid = new WeakMap<TravelGrid, Map<string, TravelReach>>();
 
 /** True if carts from a hub on `hubTile` would reach a building on `tile`, with seconds in hand. */
 export function isInCartReach(state: GameState, data: GameData, hubTile: TileCoordinate, tile: TileCoordinate, ground: Ground = 'asItIs'): boolean {
@@ -89,28 +89,25 @@ function secondsWithin(
   if (islandId === null || tileAt(state.map, to)?.islandId !== islandId) {
     return null;
   }
-  const remembered = rememberedFor(state);
+  const grids = gridsFor(state);
   const gridKey = `${ground}/${islandId}`;
-  let grid = remembered.grids.get(gridKey);
-  if (grid === undefined) {
-    grid = ground === 'asPlanned' ? plannedGridOf(state, data, islandId) : travelGridOf(state, data, islandId);
-    remembered.grids.set(gridKey, grid);
-  }
-  const key = `${ground}/${kind}/${from.column},${from.row}`;
-  let reach = remembered.reaches.get(key);
-  if (reach === undefined) {
-    reach = travelReachFrom(withPlaceAt(grid, from), from, pace, rangeSeconds);
-    remembered.reaches.set(key, reach);
-  }
+  const grid = grids.get(gridKey) ?? (ground === 'asPlanned' ? plannedGridOf(state, data, islandId) : travelGridOf(state, data, islandId));
+  grids.set(gridKey, grid);
+  const reaches = reachesByGrid.get(grid) ?? new Map<string, TravelReach>();
+  reachesByGrid.set(grid, reaches);
+  const key = `${kind}/${from.column},${from.row}`;
+  const reach = reaches.get(key) ?? travelReachFrom(withPlaceAt(grid, from), from, pace, rangeSeconds);
+  reaches.set(key, reach);
   return secondsThroughDoors(state.map, grid, reach, pace, to, rangeSeconds);
 }
 
-function rememberedFor(state: GameState): RememberedReaches {
-  const known = reachesByState.get(state);
+/** The grids looked up this tick: finding out whether an island's grid still holds takes a list of every place on it. */
+function gridsFor(state: GameState): Map<string, TravelGrid> {
+  const known = gridsByState.get(state);
   if (known !== undefined && known.tick === state.tick) {
-    return known;
+    return known.grids;
   }
-  const fresh = { tick: state.tick, reaches: new Map<string, TravelReach>(), grids: new Map<string, TravelGrid>() };
-  reachesByState.set(state, fresh);
-  return fresh;
+  const grids = new Map<string, TravelGrid>();
+  gridsByState.set(state, { tick: state.tick, grids });
+  return grids;
 }

@@ -9,8 +9,10 @@ import { gameData, type BuildingDefinition } from '../../src/game-data';
 import { buildCategories, buildItemKey, categoryOfBuilding, type BuildCategoryId } from '../../src/interface/build/buildCatalogue';
 import { keyFiguresOf, priceOf } from '../../src/interface/build/buildItemFigures';
 import { describeBuildCategories, type BuildCategoryState, type BuildSituation } from '../../src/interface/build/buildItemStates';
+import { whereARouteSetsOut } from '../../src/interface/build/routeDocks';
 import type { GuidanceAction } from '../../src/interface/guidance/adviceTypes';
 import { transportToolWords } from '../../src/interface/text';
+import { executeCommand, type Command } from '../../src/simulation';
 import type { GameState } from '../../src/simulation/GameState';
 import { islandIdFor } from '../../src/simulation/world/generateWorld';
 import { createNewGame } from '../../src/simulation/world/createNewGame';
@@ -138,6 +140,29 @@ describe('the build dock items', () => {
     expect(airRoute()).toMatchObject({ unavailableNote: null, missing: [{ resource: 'brass', amount: gameData.vehicles.airship.cost.brass }] });
     expect(priceOf({ kind: 'seaRoute', vessel: 'airship' }, gameData)).toEqual({ amounts: gameData.vehicles.airship.cost, unit: 'once' });
     expect(priceOf({ kind: 'seaRoute', vessel: 'steamship' }, gameData).unit).toBe('free');
+  });
+
+  it('price an air route by the island that will pay, and set out from its dock', () => {
+    const state = createSmallWorld({ oceanColumn: 20 });
+    const { cost } = gameData.vehicles.airship;
+    const setsOut = () => whereARouteSetsOut(state, gameData, ironIslandId, 'airship');
+    const homeDock = build(state, 'airshipDock', 15, 4);
+    expect(setsOut()).toBeNull();
+    const dockInView = build(state, 'airshipDock', 25, 4);
+    const homeStores = build(state, 'depot', 4, 4, cost);
+    expect(setsOut()).toEqual({ dock: homeDock, missing: [] });
+    // Charting from there is what the simulation then charges.
+    const command: Command = { kind: 'createSeaRoute', originHarbourId: homeDock.id, destinationHarbourId: dockInView.id };
+    expect(executeCommand(structuredClone(state), gameData, command).succeeded).toBe(true);
+    // With neither able to pay, the card names the smaller shortfall; with both able, the island in view pays.
+    homeStores.storage = { ...cost, brass: (cost.brass ?? 0) - 1 };
+    expect(setsOut()).toEqual({ dock: homeDock, missing: [{ resource: 'brass', amount: 1 }] });
+    dockInView.storage = { ...cost };
+    expect(setsOut()).toEqual({ dock: dockInView, missing: [] });
+    // A steamship is free, so it always sets out from the harbour in view.
+    build(state, 'harbour', 19, 4);
+    const harbourInView = build(state, 'harbour', 21, 4);
+    expect(whereARouteSetsOut(state, gameData, ironIslandId, 'steamship')).toEqual({ dock: harbourInView, missing: [] });
   });
 
   it('read their key figures from the game data', () => {

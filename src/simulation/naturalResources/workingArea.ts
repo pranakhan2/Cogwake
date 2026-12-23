@@ -8,7 +8,7 @@
 import type { BuildingKind, GameData, NaturalResourceDefinition } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import type { GameState } from '../GameState';
-import { trackTileKeys } from '../loopRailway';
+import type { LoopRailway } from '../loopRailway';
 import { roadAt } from '../roads/roadState';
 import { tileAt } from '../world/tileMap';
 import type { IslandId } from '../entityIds';
@@ -45,19 +45,24 @@ export function landInReachOfSite(state: GameState, data: GameData, kind: Buildi
 function workedTilesAround(state: GameState, ground: NaturalResourceDefinition, centre: TileCoordinate, islandId: IslandId): WorkedTile[] {
   const radius = ground.workingRadiusTiles;
   const railway = state.railways[islandId];
-  const trackKeys = trackTileKeys(railway);
   const worked: WorkedTile[] = [];
   for (let rowOffset = -radius; rowOffset <= radius; rowOffset += 1) {
     for (let columnOffset = -radius; columnOffset <= radius; columnOffset += 1) {
       const coordinate = { column: centre.column + columnOffset, row: centre.row + rowOffset };
       const tile = tileAt(state.map, coordinate);
-      const isClearedForTransport = trackKeys.has(tileKey(coordinate)) || roadAt(state.roads, coordinate) !== null;
-      if (tile !== null && tile.terrain === ground.terrain && isWithinReachOf(tile, islandId) && tile.buildingId === null && !isClearedForTransport) {
+      if (tile !== null && tile.terrain === ground.terrain && isWithinReachOf(tile, islandId) && tile.buildingId === null && !isClearedForTransport(state, railway, coordinate)) {
         worked.push({ tileIndex: tileIndexOf(state, coordinate), distanceTiles: Math.hypot(columnOffset, rowOffset) });
       }
     }
   }
   return worked.sort((first, second) => first.distanceTiles - second.distanceTiles || first.tileIndex - second.tileIndex);
+}
+
+/** Track, in service or dormant, or a road lies on the tile. */
+function isClearedForTransport(state: GameState, railway: LoopRailway | undefined, coordinate: TileCoordinate): boolean {
+  const key = tileKey(coordinate);
+  const hasTrack = railway !== undefined && (railway.track[key] !== undefined || railway.dormantTrack[key] !== undefined);
+  return hasTrack || roadAt(state.roads, coordinate) !== null;
 }
 
 /** The island's own land, or the sea, which has no island of its own. */

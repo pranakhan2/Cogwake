@@ -8,9 +8,9 @@ import { button, element, iconImage, replaceChildrenIfChanged, setTextIfChanged,
 import { glyph } from '../dom/glyphs';
 import { shieldMapFromPointerEvents } from '../dom/pointerShield';
 import type { InterfaceContext, LivePart } from '../InterfaceContext';
-import type { BuildingKind } from '../../game-data';
-import { berthOf, startingIslandId } from '../../simulation';
-import { payingIslandFor } from '../queries/affordability';
+import type { BuildingKind, VesselKind } from '../../game-data';
+import { berthOf, startingIslandId, type IslandId } from '../../simulation';
+import { amountsAsList, payingIslandFor } from '../queries/affordability';
 import { islandName, viewedIslandId } from '../queries/islandOverview';
 import { buildingName } from '../queries/names';
 import { buildingPlacementHints, modeHintText, placementText, vesselWords } from '../text';
@@ -76,10 +76,17 @@ export class ModeHintBar implements LivePart {
           pictureKey: picture,
           picture: () => glyph(picture),
           title: `${vesselWords[vessel].charting} · ${buildingName(state, gameData, mode.fromHarbourId)}`,
-          hint: vesselWords[vessel].chartingHint,
+          hint: joinSentences(vesselWords[vessel].chartingHint, this.vesselPaymentNote(vessel, state.buildings[mode.fromHarbourId]?.islandId)),
         };
       }
     }
+  }
+
+  /** Who pays for the vessel, where it costs something and the island in view is not the one paying. */
+  private vesselPaymentNote(vessel: VesselKind, payingIslandId: IslandId | undefined): string {
+    const { session } = this.context;
+    const isFree = amountsAsList(session.gameData.vehicles[vessel].cost, session.gameData).length === 0;
+    return isFree || payingIslandId === undefined || payingIslandId === viewedIslandId(session) ? '' : placementText.vesselPayment(islandName(session.state, payingIslandId));
   }
 
   /** Who pays, where that is not simply "this island's stores". */

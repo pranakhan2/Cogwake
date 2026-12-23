@@ -1,5 +1,6 @@
 // Looking up tiles and their neighbours on the tile map.
 
+import type { IslandId } from '../entityIds';
 import type { MapDimensions, Tile, TileCoordinate, TileMap } from './worldState';
 
 /** The four tiles sharing an edge with a tile: north, east, south, west. */
@@ -74,6 +75,17 @@ export function chebyshevDistanceTiles(first: TileCoordinate, second: TileCoordi
 
 export function isSameTile(first: TileCoordinate, second: TileCoordinate): boolean {
   return first.column === second.column && first.row === second.row;
+}
+
+/** The island's tiles, row by row; coordinates are made only for the tiles returned, as most of a map is sea. */
+export function tilesOfIslandOn(map: TileMap, islandId: IslandId): TileCoordinate[] {
+  const coordinates: TileCoordinate[] = [];
+  map.tiles.forEach((tile, index) => {
+    if (tile.islandId === islandId) {
+      coordinates.push({ column: index % map.widthTiles, row: Math.floor(index / map.widthTiles) });
+    }
+  });
+  return coordinates;
 }
 
 /** Every coordinate on the map, row by row. */

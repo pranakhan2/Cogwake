@@ -26,6 +26,7 @@ import { acceptableSites, hasLandToWork, nearestFirst, roomiestFirst, soundLandF
 import { isRoadKeepingClear, keptClearTileKeys, roadGroundKeepingClear } from './keptClear';
 import { withRoomForASmelter } from './harbourRoom';
 import { homeIslandId, mineKindFor, stationsOn, storehousesOf } from './islandFacts';
+import { rememberedInThisLook } from './oneLook';
 import { withoutSitesThatCutOff } from './siteSafety';
 import { isBeyondCartReach, isInCartReach, isInCartReachOnlyByRoad, isReachableByCart, shortWalkSeconds } from './travelReach';
 
@@ -41,7 +42,12 @@ const roadSitesWanted = 4;
 const oreSearchTiles = 8;
 
 /** Acceptable sites for the suggested building, best first; empty if none serves the purpose. */
-export function suggestedSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
+export function suggestedSites(state: GameState, data: GameData, action: BuildAction): readonly TileCoordinate[] {
+  const question = `sites/${action.buildingKind}/${action.islandId}/${JSON.stringify(action.purpose)}`;
+  return rememberedInThisLook(state, data, question, () => searchForSites(state, data, action));
+}
+
+function searchForSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
   // A producer on land with not even a batch left would stand idle: such sites are not suggested at all.
   const workable = sitesServingThePurpose(state, data, action).filter((site) => hasLandToWork(state, data, action.buildingKind, action.islandId, site));
   const served = soundLandFirst(state, data, action.buildingKind, action.islandId, workable);
@@ -68,9 +74,11 @@ export function sitesWithinWalkOfAll(state: GameState, data: GameData, action: B
 }
 
 /** Sites the simulation would accept, off the tiles kept clear for track. */
-function candidateSites(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {
-  const keptClear = keptClearTileKeys(state, data);
-  return acceptableSites(state, data, action.buildingKind, action.islandId).filter((site) => !keptClear.has(tileKeyOf(site)));
+function candidateSites(state: GameState, data: GameData, { buildingKind, islandId }: BuildAction): readonly TileCoordinate[] {
+  return rememberedInThisLook(state, data, `candidates/${buildingKind}/${islandId}`, () => {
+    const keptClear = keptClearTileKeys(state, data);
+    return acceptableSites(state, data, buildingKind, islandId).filter((site) => !keptClear.has(tileKeyOf(site)));
+  });
 }
 
 function sitesServingThePurpose(state: GameState, data: GameData, action: BuildAction): TileCoordinate[] {

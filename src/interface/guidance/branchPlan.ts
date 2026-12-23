@@ -8,7 +8,7 @@
 // where it can.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import { chebyshevDistanceTiles, findPlacementRefusal, stationTilesOnceLaid, tileAt, type GameState, type LoopRailway, type StretchPlan, type TileCoordinate } from '../../simulation';
+import { chebyshevDistanceTiles, placementRulesFor, stationTilesOnceLaid, tileAt, type GameState, type LoopRailway, type StretchPlan, type TileCoordinate } from '../../simulation';
 import { tileKeyOf, tilesOfIsland } from './buildingSites';
 import { homeIslandId } from './islandFacts';
 import { sideLoopOffTheTrack, sideLoopThrough } from './sideLoopsOffTheTrack';
@@ -69,8 +69,9 @@ function tilesOfTrack(railway: LoopRailway): TileCoordinate[] {
 function shoreNearestTheTrack(state: GameState, data: GameData, trackTiles: readonly TileCoordinate[], keptClearKeys: ReadonlySet<string>): TileCoordinate[] {
   const withHarbourOpen: GameData = { ...data, initiallyUnlockedBuildings: [...data.initiallyUnlockedBuildings, 'harbour' as BuildingKind] };
   const distanceToTrack = (tile: TileCoordinate) => Math.min(...trackTiles.map((trackTile) => chebyshevDistanceTiles(trackTile, tile)));
+  const refusalOf = placementRulesFor(state, withHarbourOpen, 'harbour');
   const shore = tilesOfIsland(state, homeIslandId).filter((tile) => {
-    const refusal = findPlacementRefusal(state, withHarbourOpen, 'harbour', tile);
+    const refusal = refusalOf(tile);
     return (refusal === null || refusal.reason === 'cannotAfford') && !keptClearKeys.has(tileKeyOf(tile));
   });
   return shore.sort((first, second) => distanceToTrack(first) - distanceToTrack(second));

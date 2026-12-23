@@ -19,7 +19,7 @@ import type { TerrainKind } from '../../game-data';
 import { terrainHeightSettings, type TerrainHeightSettings, type WaterwaySettings } from '../../game-data/terrainHeights';
 import type { IslandId } from '../entityIds';
 import { SeededRandom } from '../world/SeededRandom';
-import { allCoordinatesOf, allNeighboursOf, edgeNeighboursOf, tileAt } from '../world/tileMap';
+import { allNeighboursOf, edgeNeighboursOf, tileAt, tilesOfIslandOn } from '../world/tileMap';
 import type { Island, Tile, TileCoordinate, TileMap } from '../world/worldState';
 import { cheapestTilePath } from './cheapestTilePath';
 import { settingsForIsland } from './generateHeightField';
@@ -113,7 +113,7 @@ function waterwayPath(
 
 /** Shore tiles of the island with open sea along an edge, outside the clear area round the centre. */
 function mouthCandidates(map: TileMap, island: Island, settings: WaterwaySettings): TileCoordinate[] {
-  return allCoordinatesOf(map).filter(
+  return tilesOfIslandOn(map, island.id).filter(
     (coordinate) =>
       isIslandLand(map, island, coordinate) &&
       distanceTiles(coordinate, island.centreTile) > settings.clearanceFromCentreTiles &&

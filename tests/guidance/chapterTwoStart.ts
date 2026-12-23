@@ -44,7 +44,7 @@ function harbourPurpose(state: GameState, depot: Building): SitePurpose {
   return reaches ? byCart : { kind: 'nearTile', tile: ironIsland(state).centreTile };
 }
 
-function sitesFor(state: GameState, kind: BuildingKind, purpose: SitePurpose): TileCoordinate[] {
+function sitesFor(state: GameState, kind: BuildingKind, purpose: SitePurpose): readonly TileCoordinate[] {
   return suggestedSites(state, gameData, { kind: 'build', buildingKind: kind, islandId: homeIsland(state).id, purpose });
 }
 

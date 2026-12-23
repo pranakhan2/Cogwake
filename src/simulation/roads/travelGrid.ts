@@ -20,10 +20,9 @@
 
 import type { TravelPace } from '../../game-data/roads';
 import type { IslandId } from '../entityIds';
-import { trackTileKeys, type LoopRailway } from '../loopRailway';
-import { tileKey } from '../railway/tileSteps';
-import { heightLevelAt, type HeightField } from '../terrain/heightField';
-import type { TileCoordinate, TileMap } from '../world/worldState';
+import { everyTrackTile, type LoopRailway } from '../loopRailway';
+import type { HeightField } from '../terrain/heightField';
+import type { Tile, TileCoordinate, TileMap } from '../world/worldState';
 import type { RoadNetwork } from './roadState';
 
 export type TravelCell = 'blocked' | 'place' | 'road' | 'ground';
@@ -46,22 +45,25 @@ export interface TravelGridSources {
 
 export function buildTravelGrid(sources: TravelGridSources, islandId: IslandId): TravelGrid {
   const { map, heights, roads, railway } = sources;
-  const trackKeys = trackTileKeys(railway ?? undefined);
-  const stationKeys = new Set(railway === null ? [] : Object.values(railway.stations).map((station) => tileKey(station.tile)));
-  const cells: TravelCell[] = [];
-  const levels: number[] = [];
-  const isTrack: boolean[] = [];
-  for (let row = 0; row < map.heightTiles; row += 1) {
-    for (let column = 0; column < map.widthTiles; column += 1) {
-      const tile = map.tiles[row * map.widthTiles + column];
-      const key = tileKey({ column, row });
-      const road = roads.tilesByKey[key];
-      const onIsland = tile !== undefined && tile.islandId === islandId && tile.terrain !== 'ocean';
-      const roadHere = road !== undefined && road.islandId === islandId;
-      const isPlace = onIsland && (tile.buildingId !== null || stationKeys.has(key));
-      cells.push(isPlace ? 'place' : roadHere ? 'road' : onIsland ? 'ground' : 'blocked');
-      levels.push(road?.level ?? heightLevelAt(heights, { column, row }));
-      isTrack.push(trackKeys.has(key));
+  const indexOf = (tile: TileCoordinate) => tile.row * map.widthTiles + tile.column;
+  const onIsland = (tile: Tile | undefined) => tile !== undefined && tile.islandId === islandId && tile.terrain !== 'ocean';
+  // The bare land first, then what stands on it: a map is mostly sea, and few of its tiles carry anything.
+  const cells = map.tiles.map((tile): TravelCell => (!onIsland(tile) ? 'blocked' : tile.buildingId === null ? 'ground' : 'place'));
+  const levels = map.tiles.map((_tile, index) => heights.levels[index] ?? 0);
+  const isTrack = map.tiles.map(() => false);
+  for (const road of Object.values(roads.tilesByKey)) {
+    const index = indexOf(road.tile);
+    levels[index] = road.level;
+    if (road.islandId === islandId && cells[index] !== 'place') {
+      cells[index] = 'road';
+    }
+  }
+  if (railway !== null) {
+    everyTrackTile(railway).forEach((trackTile) => (isTrack[indexOf(trackTile.tile)] = true));
+    for (const station of Object.values(railway.stations)) {
+      if (onIsland(map.tiles[indexOf(station.tile)])) {
+        cells[indexOf(station.tile)] = 'place';
+      }
     }
   }
   return { widthTiles: map.widthTiles, heightTiles: map.heightTiles, islandId, cells, levels, isTrack };

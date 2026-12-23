@@ -4,6 +4,6 @@
 
 export * from './commandTypes';
 export { executeCommand } from './executeCommand';
-export { findPlacementRefusal } from './placementRules';
+export { findPlacementRefusal, placementRulesFor } from './placementRules';
 export * from './railwayPreviews';
 export { previewRemoval, removalCommandFor, type RemovalPreview, type RemovalTarget } from './removalPreviews';

@@ -1,9 +1,12 @@
-// The rules for where a building may be placed. The presentation can call
-// `findPlacementRefusal` for every tile to highlight the valid ones.
+// The rules for where a building may be placed. `findPlacementRefusal` asks
+// about one tile; to look over a whole island (the highlighted tiles, the
+// guidance's choice of site), take `placementRulesFor` once and ask it about
+// every tile, as it works out what all of them share only once.
 
 import type { BuildingDefinition, BuildingKind, GameData } from '../../game-data';
 import { findConstructionPayer } from '../economy/constructionPayment';
 import { hasItsLandmark } from '../economy/landmarks';
+import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
 import { isBuildingUnlocked } from '../progression/unlocks';
 import { trackTileKeys } from '../loopRailway';
@@ -22,24 +25,52 @@ export function findPlacementRefusal(
   buildingKind: BuildingKind,
   coordinate: TileCoordinate,
 ): Refusal | null {
-  const definition = data.buildings[buildingKind];
-  const tile = tileAt(state.map, coordinate);
+  return placementRulesFor(state, data, buildingKind)(coordinate);
+}
+
+/** The same rules for any number of tiles, for as long as the state stays as it is. */
+export function placementRulesFor(state: GameState, data: GameData, buildingKind: BuildingKind): (coordinate: TileCoordinate) => Refusal | null {
   if (!isBuildingUnlocked(state, data, buildingKind)) {
-    return { reason: 'buildingLocked' };
+    return () => ({ reason: 'buildingLocked' });
   }
+  const definition = data.buildings[buildingKind];
+  const transportOn = transportLookup(state);
+  const landmarkOn = rememberedByIsland((islandId) => hasItsLandmark(state, data, buildingKind, islandId));
+  const payerOn = rememberedByIsland((islandId) => findConstructionPayer(state, data, buildingKind, islandId));
+  return (coordinate) => {
+    const refusal = groundRefusal(state, data, definition, coordinate, landmarkOn, transportOn);
+    const islandId = tileAt(state.map, coordinate)?.islandId ?? null;
+    if (refusal !== null || islandId === null) {
+      return refusal;
+    }
+    const payer = payerOn(islandId);
+    return payer.canPay ? null : { reason: 'cannotAfford', missingResources: payer.shortfall };
+  };
+}
+
+/** The first rule the tile itself breaks, whoever pays. */
+function groundRefusal(
+  state: GameState,
+  data: GameData,
+  definition: BuildingDefinition,
+  coordinate: TileCoordinate,
+  hasLandmarkOn: (islandId: IslandId) => boolean,
+  transportOn: (coordinate: TileCoordinate) => TransportBlockage | null,
+): Refusal | null {
+  const tile = tileAt(state.map, coordinate);
   if (tile === null) {
     return { reason: 'tileOutsideMap' };
   }
   if (!terrainAllows(tile, definition, data) || tile.islandId === null) {
     return { reason: 'terrainNotAllowed' };
   }
-  if (hasItsLandmark(state, data, buildingKind, tile.islandId)) {
+  if (hasLandmarkOn(tile.islandId)) {
     return { reason: 'islandHasOneAlready' };
   }
   if (tile.buildingId !== null) {
     return { reason: 'tileOccupied' };
   }
-  const blockage = transportOn(state, coordinate);
+  const blockage = transportOn(coordinate);
   if (blockage !== null) {
     return { reason: blockage };
   }
@@ -49,11 +80,17 @@ export function findPlacementRefusal(
   if (definition.mustTouchOcean && !touchesOceanAlongAnEdge(state.map, coordinate, terrainLookup(state))) {
     return { reason: 'mustTouchOcean' };
   }
-  const payer = findConstructionPayer(state, data, buildingKind, tile.islandId);
-  if (!payer.canPay) {
-    return { reason: 'cannotAfford', missingResources: payer.shortfall };
-  }
   return null;
+}
+
+/** Works the answer out once for each island asked about. */
+function rememberedByIsland<Answer>(workOut: (islandId: IslandId) => Answer): (islandId: IslandId) => Answer {
+  const answers = new Map<IslandId, { readonly answer: Answer }>();
+  return (islandId) => {
+    const known = answers.get(islandId) ?? { answer: workOut(islandId) };
+    answers.set(islandId, known);
+    return known.answer;
+  };
 }
 
 function terrainAllows(tile: Tile, definition: BuildingDefinition, data: GameData): boolean {
@@ -80,15 +117,20 @@ function terrainLookup(state: GameState) {
   return (coordinate: TileCoordinate) => tileAt(state.map, coordinate)?.terrain ?? 'ocean';
 }
 
-/** Track, road or works in progress on the tile, which keep buildings off it. */
-function transportOn(state: GameState, coordinate: TileCoordinate): 'tileHasTrack' | 'tileHasRoad' | 'tileReserved' | null {
-  const key = tileKey(coordinate);
-  const hasTrack = Object.values(state.railways).some((railway) => trackTileKeys(railway).has(key));
-  if (hasTrack) {
-    return 'tileHasTrack';
-  }
-  if (hasRoad(state.roads, coordinate)) {
-    return 'tileHasRoad';
-  }
-  return reservedTileKeysExcept(state, null).has(key) ? 'tileReserved' : null;
+type TransportBlockage = 'tileHasTrack' | 'tileHasRoad' | 'tileReserved';
+
+/** Track, road or works in progress on a tile, which keep buildings off it. */
+function transportLookup(state: GameState): (coordinate: TileCoordinate) => TransportBlockage | null {
+  const trackKeys = Object.values(state.railways).map(trackTileKeys);
+  const reservedKeys = reservedTileKeysExcept(state, null);
+  return (coordinate) => {
+    const key = tileKey(coordinate);
+    if (trackKeys.some((keys) => keys.has(key))) {
+      return 'tileHasTrack';
+    }
+    if (hasRoad(state.roads, coordinate)) {
+      return 'tileHasRoad';
+    }
+    return reservedKeys.has(key) ? 'tileReserved' : null;
+  };
 }

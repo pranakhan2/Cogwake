@@ -9,6 +9,7 @@ import { chebyshevDistanceTiles, type GameState, type TileCoordinate } from '../
 import { acceptableSites, tileKeyOf } from './buildingSites';
 import { homeIslandId } from './islandFacts';
 import { keptClearTileKeys } from './keptClear';
+import { rememberedInThisLook } from './oneLook';
 import { isInCartReach } from './travelReach';
 
 /** Only the best few harbour sites are tested: each test searches the carts' reach from the site. */
@@ -22,7 +23,7 @@ const smelterSearchTiles = 8;
  * kept if none has room).
  */
 export function withRoomForASmelter(state: GameState, data: GameData, harbourSites: readonly TileCoordinate[], hubTiles: readonly TileCoordinate[]): TileCoordinate[] {
-  const smelterSites = smelterSitesAtHome(state, data);
+  const smelterSites = rememberedInThisLook(state, data, 'smelterSitesAtHome', () => smelterSitesAtHome(state, data));
   const hasRoom = (harbour: TileCoordinate) =>
     smelterSites.some(
       (smelter) =>

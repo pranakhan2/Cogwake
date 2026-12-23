@@ -4,12 +4,13 @@
 // the orderings it ranks them by.
 
 import type { BuildingKind, GameData } from '../../game-data';
-import { allNeighboursOf, everyTrackTile, edgeNeighboursOf, findPlacementRefusal, groundHarvestedBy, landInReachOfSite, tileAt, type GameState, type IslandId, type TileCoordinate } from '../../simulation';
+import { allNeighboursOf, everyTrackTile, edgeNeighboursOf, groundHarvestedBy, landInReachOfSite, placementRulesFor, tileAt, tilesOfIslandOn, type GameState, type IslandId, type TileCoordinate, type TileMap } from '../../simulation';
 
 export function acceptableSites(state: GameState, data: GameData, kind: BuildingKind, islandId: IslandId): TileCoordinate[] {
   const trackKeys = trackTileKeysOn(state, islandId);
+  const refusalOf = placementRulesFor(state, data, kind);
   return tilesOfIsland(state, islandId).filter((tile) => {
-    const refusal = findPlacementRefusal(state, data, kind, tile);
+    const refusal = refusalOf(tile);
     return (refusal === null || refusal.reason === 'cannotAfford') && hasAnOpenSide(state, trackKeys, tile);
   });
 }
@@ -32,15 +33,14 @@ function trackTileKeysOn(state: GameState, islandId: IslandId): Set<string> {
   return new Set(railway === undefined ? [] : everyTrackTile(railway).map((trackTile) => tileKeyOf(trackTile.tile)));
 }
 
-export function tilesOfIsland(state: GameState, islandId: IslandId): TileCoordinate[] {
-  const tiles: TileCoordinate[] = [];
-  for (let row = 0; row < state.map.heightTiles; row += 1) {
-    for (let column = 0; column < state.map.widthTiles; column += 1) {
-      if (tileAt(state.map, { column, row })?.islandId === islandId) {
-        tiles.push({ column, row });
-      }
-    }
-  }
+const islandTilesByMap = new WeakMap<TileMap, Map<IslandId, readonly TileCoordinate[]>>();
+
+/** The island's tiles in map order, listed once for each map: no tile ever changes island. */
+export function tilesOfIsland(state: GameState, islandId: IslandId): readonly TileCoordinate[] {
+  const listed = islandTilesByMap.get(state.map) ?? new Map<IslandId, readonly TileCoordinate[]>();
+  islandTilesByMap.set(state.map, listed);
+  const tiles = listed.get(islandId) ?? tilesOfIslandOn(state.map, islandId);
+  listed.set(islandId, tiles);
   return tiles;
 }
 

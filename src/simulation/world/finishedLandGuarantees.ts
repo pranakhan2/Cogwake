@@ -24,7 +24,7 @@ import { findLoopNearSites, type SurveySite } from '../railway/loopSurvey';
 import type { HeightField } from '../terrain/heightField';
 import { depotCartsReachSiteFor, harbourCartsReachNeededSites } from './cartReachGuarantees';
 import { harbourSitesFacing } from './harbourSites';
-import { allCoordinatesOf, tileAt } from './tileMap';
+import { tileAt, tilesOfIslandOn } from './tileMap';
 import type { Island, TileCoordinate, TileMap } from './worldState';
 
 export interface FinishedLand {
@@ -65,7 +65,7 @@ export function loopSitesFor(land: FinishedLand, islandId: IslandId, data: GameD
   if (island === undefined || settings === undefined) {
     return [];
   }
-  const islandTiles = allCoordinatesOf(land.map).filter((tile) => tileAt(land.map, tile)?.islandId === islandId);
+  const islandTiles = tilesOfIslandOn(land.map, islandId);
   const terrainSites = settings.terrainPatches.map((patch) => ({
     name: patch.terrain,
     tiles: islandTiles.filter((tile) => tileAt(land.map, tile)?.terrain === patch.terrain),
@@ -109,7 +109,7 @@ function keepsHarbourSites(
   islandSettings: readonly IslandGenerationSettings[],
 ): boolean {
   const settings = settingsOf(island, islandSettings);
-  const islandTiles = allCoordinatesOf(map).filter((tile) => tileAt(map, tile)?.islandId === island.id);
+  const islandTiles = tilesOfIslandOn(map, island.id);
   const terrainAt = (tile: TileCoordinate) => tileAt(map, tile)?.terrain ?? 'ocean';
   const hasNoShore = (candidate: Island) => settingsOf(candidate, islandSettings)?.coast === 'cliff';
   return hasNoShore(island) || Object.values(islands)

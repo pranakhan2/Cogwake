@@ -20,7 +20,7 @@ export type { LoadProblem, LoadResult } from './saving/saveGame';
 // A new world.
 export { createNewGame } from './world/createNewGame';
 export { generateWorld, islandIdFor, startingIslandId, type GeneratedWorld } from './world/generateWorld';
-export { tileAt, allNeighboursOf, edgeNeighboursOf, chebyshevDistanceTiles } from './world/tileMap';
+export { tileAt, tilesOfIslandOn, allNeighboursOf, edgeNeighboursOf, chebyshevDistanceTiles } from './world/tileMap';
 
 // The railway (hand-drawn track, dormant until it closes into one-way circuits; stations; self-routing trains),
 // roads, walking and carts, and the land's heights and waterways.

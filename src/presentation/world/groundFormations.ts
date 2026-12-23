@@ -7,7 +7,9 @@
 //
 // A stroke is a line of points (a track or road centreline) with the height
 // wanted at each; a pad is a square (a building plot). Each ground sample
-// takes the height of whichever stroke or pad holds it most firmly.
+// takes the height of whichever stroke or pad holds it most firmly, and
+// where several points of a line hold it fully, that of the nearest: on a
+// slope any other would leave the ground above the rails or below them.
 
 import { forEachSample, sampleCount, type GroundSampleGrid } from './groundSampleGrid';
 import { smoothStep } from './seededNoise';
@@ -56,9 +58,12 @@ export function gradeGround(
 ): GradedGround {
   const hold = new Float32Array(sampleCount(grid));
   const height = new Float32Array(sampleCount(grid));
-  const offer = (index: number, firmness: number, wantedHeight: number) => {
-    if (firmness > (hold[index] ?? 0)) {
+  const distance = new Float32Array(sampleCount(grid)).fill(Number.POSITIVE_INFINITY);
+  const offer: Offer = (index, firmness, wantedHeight, distanceTiles) => {
+    const held = hold[index] ?? 0;
+    if (firmness > held || (firmness > 0 && firmness === held && distanceTiles < (distance[index] ?? 0))) {
       hold[index] = firmness;
+      distance[index] = distanceTiles;
       height[index] = wantedHeight;
     }
   };
@@ -76,14 +81,14 @@ export function gradeGround(
   return { hold, height };
 }
 
-type Offer = (index: number, firmness: number, wantedHeight: number) => void;
+type Offer = (index: number, firmness: number, wantedHeight: number, distanceTiles: number) => void;
 
 function stampStroke(grid: GroundSampleGrid, stroke: FormationStroke, offer: Offer): void {
   const reach = stroke.coreHalfWidthTiles + stroke.shoulderWidthTiles;
   for (const point of stroke.points) {
     forSamplesNear(grid, point.x, point.z, reach, (index, sampleX, sampleZ) => {
       const distance = Math.hypot(sampleX - point.x, sampleZ - point.z);
-      offer(index, firmnessAt(distance, stroke.coreHalfWidthTiles, stroke.shoulderWidthTiles), point.height);
+      offer(index, firmnessAt(distance, stroke.coreHalfWidthTiles, stroke.shoulderWidthTiles), point.height, distance);
     });
   }
 }
@@ -92,7 +97,7 @@ function stampPad(grid: GroundSampleGrid, pad: FormationPad, offer: Offer): void
   const reach = pad.halfSizeTiles + pad.shoulderWidthTiles;
   forSamplesNear(grid, pad.centreX, pad.centreZ, reach, (index, sampleX, sampleZ) => {
     const distance = Math.max(Math.abs(sampleX - pad.centreX), Math.abs(sampleZ - pad.centreZ));
-    offer(index, firmnessAt(distance, pad.halfSizeTiles, pad.shoulderWidthTiles), pad.height);
+    offer(index, firmnessAt(distance, pad.halfSizeTiles, pad.shoulderWidthTiles), pad.height, distance);
   });
 }
 

@@ -20,6 +20,7 @@ import { adviseOnFirstLine } from './firstLineAdvice';
 import { adviseOnIronHorse, adviseOnRoadInland, type GoalProgress } from './homeGoalAdvice';
 import { adviseOnHarbourBuilt, adviseOnReachFarther } from './loopGoalAdvice';
 import { adviseOnFirstPour } from './firstPourAdvice';
+import { inOneLook } from './oneLook';
 import { adviseOnFoothold, adviseOnSetSail } from './seaGoalAdvice';
 import { adviseOnCrystalHome, adviseOnFirstFlight, adviseOnRaisingTheDock } from './skyGoalAdvice';
 import { adviseOnFirstSteel } from './steelGoalAdvice';
@@ -58,5 +59,5 @@ export function adviseOnCurrentGoal(state: GameState, data: GameData): Advice {
     return waiting('allGoalsReached', guidanceText.allGoalsReached);
   }
   const progress = state.progression.currentMilestoneProgress ?? { achieved: 0, required: 1 };
-  return adviceUnlessStalled(state, data, milestone.id, progress.achieved, adviceForMilestone[milestone.id](state, data, progress));
+  return inOneLook(state, data, () => adviceUnlessStalled(state, data, milestone.id, progress.achieved, adviceForMilestone[milestone.id](state, data, progress)));
 }

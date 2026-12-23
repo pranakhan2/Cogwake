@@ -10,8 +10,9 @@ import type { GameData, TravelPace } from '../../game-data';
 import type { Building } from '../economy/buildingState';
 import type { IslandId } from '../entityIds';
 import type { GameState } from '../GameState';
-import { buildTravelGrid, type TravelGrid } from '../roads/travelGrid';
+import type { TravelCell, TravelGrid } from '../roads/travelGrid';
 import { secondsTo, travelReachFrom } from '../roads/travelSearch';
+import { tileAt } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
 import { travelGridOf } from './travelNetwork';
 
@@ -58,11 +59,15 @@ export function gridWithPlacesAt(state: GameState, data: GameData, islandId: Isl
   if (placeTiles.length === 0) {
     return travelGridOf(state, data, islandId);
   }
-  const map = state.map;
-  const placeIndices = new Set(placeTiles.map((tile) => tile.row * map.widthTiles + tile.column));
-  const tiles = map.tiles.map((mapTile, at) => (placeIndices.has(at) ? { ...mapTile, buildingId: mapTile.buildingId ?? 'planned-building' } : mapTile));
-  const railway = state.railways[islandId] ?? null;
-  return buildTravelGrid({ map: { ...map, tiles }, heights: state.heights, roads: state.roads, railway }, islandId);
+  const standing = travelGridOf(state, data, islandId);
+  const cells: TravelCell[] = [...standing.cells];
+  for (const tile of placeTiles) {
+    const onMap = tileAt(state.map, tile);
+    if (onMap !== null && onMap.islandId === islandId && onMap.terrain !== 'ocean') {
+      cells[tile.row * standing.widthTiles + tile.column] = 'place';
+    }
+  }
+  return { ...standing, cells };
 }
 
 /**

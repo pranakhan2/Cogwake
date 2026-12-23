@@ -15,7 +15,7 @@ import type { LoopRailwaySettings } from '../../game-data/loopRailway';
 import type { RailwaySettings } from '../../game-data/railway';
 import type { IslandId } from '../entityIds';
 import { SeededRandom } from '../world/SeededRandom';
-import { allCoordinatesOf, chebyshevDistanceTiles } from '../world/tileMap';
+import { chebyshevDistanceTiles, tilesOfIslandOn } from '../world/tileMap';
 import type { TileCoordinate } from '../world/worldState';
 import { gentlestLeg, tilesBeside } from './loopLegs';
 import { hasBuilding, islandOfLand, isWater, type TrackGround } from './trackGround';
@@ -39,7 +39,7 @@ export function findLoopNearSites(
 ): TileCoordinate[] | null {
   const settings = railwaySettings.track;
   const reach = settings.loopGuarantee.siteReachTiles;
-  const trackable = allCoordinatesOf(ground.map).filter((tile) => islandOfLand(ground, tile) === islandId && !hasBuilding(ground, tile));
+  const trackable = tilesOfIslandOn(ground.map, islandId).filter((tile) => islandOfLand(ground, tile) === islandId && !hasBuilding(ground, tile));
   const candidatesBySite = sites.map((site) =>
     trackable.filter((tile) => site.tiles.some((siteTile) => chebyshevDistanceTiles(tile, siteTile) <= reach)),
   );

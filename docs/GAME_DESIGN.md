@@ -467,6 +467,8 @@ those works, built once they are finished, and cancelled with them.
 - Drag from one airship dock to another to open an **air route**. That builds
   its airship (12 wood, 6 steel, 8 brass) from the stores of the island it
   sets out from; closing the route gives all of it back. Sea routes stay free.
+  Charted from the build dock, it sets out from the island in view if that
+  can pay, otherwise from a dock whose island can.
 - The first dock on the sky island needs nobody there: home pays for it, as
   for a first harbour, and the company's pioneers raise it.
 - An airship flies a straight line over land and sea, as fast as a steamship

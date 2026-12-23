@@ -102,6 +102,7 @@ function withArticle(name: string, article: 'a' | 'A' = 'a'): string {
 export const placementText = {
   dockPayment: (dockName: string, islandName: string) =>
     `Paid from ${islandName}’s stores. Any island can pay for ${withArticle(dockName)}, which is how new islands get started.`,
+  vesselPayment: (islandName: string) => `Paid from ${islandName}’s stores, where it sets out.`,
   dockPaymentUnknown: (dockName: string) => `${withArticle(dockName, 'A')} may be paid for from any island’s stores, its own first.`,
   remoteIsland: (islandName: string) =>
     `Paid from ${islandName}’s own stores. Everything there, food included, arrives by ship.`,

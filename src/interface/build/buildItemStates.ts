@@ -4,14 +4,15 @@
 // it, and whether it is the goal card's next step. A pure function of the
 // game state, so the grouping and its marks can be tested without a page.
 
-import type { BuildingKind, GameData, ResourceAmounts, VesselKind } from '../../game-data';
-import { berthOf, canEverBeUnlocked, dockKindFor, hasItsLandmark, isUnderConstruction, islandStorageTotals, loopTrainCost, unlockedBuildingKinds, type Building, type GameState, type IslandId } from '../../simulation';
+import type { BuildingKind, GameData, ResourceAmounts } from '../../game-data';
+import { canEverBeUnlocked, dockKindFor, hasItsLandmark, loopTrainCost, unlockedBuildingKinds, type GameState, type IslandId } from '../../simulation';
 import type { GuidanceAction } from '../guidance/adviceTypes';
-import { amountsAsList, missingForConstruction, type MissingResource } from '../queries/affordability';
+import { missingForConstruction, type MissingResource } from '../queries/affordability';
 import { hasTrack, railwayOf } from '../queries/railwayFigures';
 import { lockedNoteFor } from '../queries/unlocks';
 import { buildDockText, toolCardText, vesselWords, type OfferedTransportTool } from '../text';
 import { buildCategories, buildItemKey, itemKeySuggestedBy, type BuildCategoryId, type BuildItem } from './buildCatalogue';
+import { finishedDockOn, finishedDocks, missingFromStores, whereARouteSetsOut } from './routeDocks';
 
 export interface BuildItemState {
   readonly item: BuildItem;
@@ -20,7 +21,7 @@ export interface BuildItemState {
   readonly lockedNote: string | null;
   /** Why it cannot be used on this island yet; null when it can. */
   readonly unavailableNote: string | null;
-  /** What the island's stores lack to pay for it (track and roads: one tile's worth). */
+  /** What the stores that would pay still lack (track and roads: one tile's worth). */
   readonly missing: readonly MissingResource[];
   readonly isNextStep: boolean;
 }
@@ -36,7 +37,7 @@ export interface BuildCategoryState {
 export interface BuildSituation {
   readonly state: GameState;
   readonly data: GameData;
-  /** The island the camera is over: it pays, and it is where things go. */
+  /** The island the camera is over: it is where things go, and it pays, save for a dock or a vessel that another island can pay for. */
   readonly islandId: IslandId;
   /** The goal card's suggested action, if it has one. */
   readonly suggestion: GuidanceAction | null;
@@ -68,11 +69,6 @@ function buildingThatUnlocks(data: GameData, item: BuildItem): BuildingKind | nu
     case 'transportTool':
       return null;
   }
-}
-
-/** The first finished dock for the vessel on the island, where a route charted from the build dock sets out. */
-export function finishedDockOn(state: GameState, data: GameData, islandId: IslandId, vessel: VesselKind): Building | null {
-  return finishedDocks(state, data, vessel).find((dock) => dock.islandId === islandId) ?? null;
 }
 
 function describeItem(situation: BuildSituation, item: BuildItem, suggestedKey: string | null): BuildItemState {
@@ -124,12 +120,9 @@ function missingFor({ state, data, islandId }: BuildSituation, item: BuildItem):
   if (item.kind === 'building') {
     return missingForConstruction(state, data, item.buildingKind, islandId);
   }
-  const cost = item.kind === 'transportTool' ? toolCost(item.tool, data) : data.vehicles[item.vessel].cost;
-  const stored = islandStorageTotals(state, data, islandId);
-  const shortfall = Object.fromEntries(
-    data.resourceKinds.map((resource) => [resource, Math.max(0, (cost[resource] ?? 0) - (stored[resource] ?? 0))]),
-  );
-  return amountsAsList(shortfall, data);
+  return item.kind === 'transportTool'
+    ? missingFromStores(state, data, islandId, toolCost(item.tool, data))
+    : (whereARouteSetsOut(state, data, islandId, item.vessel)?.missing ?? []);
 }
 
 /** What a tool costs to use once: one tile of track or road, a station, the cheapest train; taking up and removing are free. */
@@ -147,8 +140,4 @@ export function toolCost(tool: OfferedTransportTool, data: GameData): ResourceAm
     case 'remove':
       return {};
   }
-}
-
-function finishedDocks(state: GameState, data: GameData, vessel: VesselKind): Building[] {
-  return Object.values(state.buildings).filter((building) => berthOf(data, building) === vessel && !isUnderConstruction(building));
 }

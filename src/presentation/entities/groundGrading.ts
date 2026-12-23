@@ -12,7 +12,7 @@ import type { RoadNetwork, RoadTile } from '../../simulation/roads';
 import type { TrackWork, RoadWork } from '../transportWorld';
 import type { FormationPad, FormationStroke, GroundFormations } from '../world/groundFormations';
 import { heightOfLevel } from '../world/levelHeights';
-import { drawnPiecesOfRailway, drawnPiecesOfRoute, tileKeyOf, type DrawnTrackPiece } from './railway/drawnTrackPieces';
+import { drawnDormantPiecesOf, drawnPiecesOfRailway, drawnPiecesOfRoute, tileKeyOf, type DrawnTrackPiece } from './railway/drawnTrackPieces';
 import { pointAlongRun, railRunsOf } from './railway/railRuns';
 import { formationCoreHalfWidthTiles, formationShoulderWidthTiles } from './railway/trackDimensions';
 
@@ -56,8 +56,9 @@ export function groundFormationsFor(sources: GradingSources): GroundFormations {
   return { strokes, pads };
 }
 
+/** Every tile of track drawn: in service, dormant and being laid. */
 function trackPiecesToGrade(sources: GradingSources): DrawnTrackPiece[] {
-  const laid = sources.railways.flatMap((railway) => drawnPiecesOfRailway(railway));
+  const laid = sources.railways.flatMap((railway) => [...drawnPiecesOfRailway(railway), ...drawnDormantPiecesOf(railway)]);
   const levelByKey = new Map(laid.map((piece) => [tileKeyOf(piece.tile), piece.railLevel]));
   const building = sources.trackWorks.flatMap((work) =>
     drawnPiecesOfRoute({ routeTiles: work.routeTiles, newTiles: work.newTiles, levelOutsideRoute: (tile) => levelByKey.get(tileKeyOf(tile)) ?? heightLevelAt(sources.heights, tile) }),

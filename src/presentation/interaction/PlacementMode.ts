@@ -7,7 +7,7 @@
 
 import type { Vector2 } from 'three';
 import type { BuildingKind } from '../../game-data';
-import { findPlacementRefusal, tileAt, type TileCoordinate } from '../../simulation';
+import { findPlacementRefusal, placementRulesFor, tileAt, type TileCoordinate } from '../../simulation';
 import { buildingFacingYaw } from '../entities/BuildingViews';
 import { GhostBuilding } from './GhostBuilding';
 import type { InteractionContext, InteractionModeHandler } from './interactionContext';
@@ -93,10 +93,11 @@ export class PlacementMode implements InteractionModeHandler {
   private highlightSites(): void {
     this.secondsSinceValidation = 0;
     const { state, gameData } = this.context.session;
+    const refusalOf = placementRulesFor(state, gameData, this.buildingKind);
     const sites: TileCoordinate[] = [];
     for (let row = 0; row < state.map.heightTiles; row += 1) {
       for (let column = 0; column < state.map.widthTiles; column += 1) {
-        const refusal = findPlacementRefusal(state, gameData, this.buildingKind, { column, row });
+        const refusal = refusalOf({ column, row });
         if (refusal === null || refusal.reason === 'cannotAfford') {
           sites.push({ column, row });
         }
